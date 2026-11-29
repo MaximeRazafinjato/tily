@@ -2,7 +2,7 @@
 
 Projet : `tests/Tily.Core.Tests`. Lancer avec `dotnet test Tily.slnx`.
 
-L'interface web n'a pas de tests automatisés : elle se vérifie dans l'application, sur une instance isolée pilotée par le protocole DevTools (voir `CLAUDE.md`).
+L'interface web n'a pas de tests automatisés : elle se vérifie dans l'application, sur une instance isolée pilotée par le protocole DevTools (voir `CLAUDE.md`). La batterie de `tests/e2e` rejoue ces vérifications de bout en bout sur une version publiée, pour comparer deux builds (voir son `README.md`).
 
 ## Organisation
 
