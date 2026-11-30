@@ -216,9 +216,6 @@ export const drawWinterFront = (context: CanvasRenderingContext2D, world: World,
   } else if (!dragged && night && !blob.parent && blob.mood !== BlobMood.Working) {
     parts.push(...candle(time, color))
   }
-  if (blob.warm > 0) {
-    parts.push(...[-0.5, 0.5].map((x): ClayPart => ({ points: ring(x, 0.18, 0.17, 0.1, 10), fill: '#ff8a8a', noLine: true, alpha: Math.min(1, blob.warm) * 0.8 })))
-  }
   if (blob.snow > 0.04) {
     parts.push(...snowCap(blob.snow))
   }

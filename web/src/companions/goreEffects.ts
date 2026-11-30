@@ -30,6 +30,7 @@ const SNIPER_CLICKS = 5
 const REGEN_DELAY_S = 8
 const REGEN_PER_S = 0.15
 const SNIPER_CLICK_WINDOW_MS = 2000
+const SNOW_FIGHT_S = 10
 
 const spray = (world: World, x: number, y: number, count: number, angle: number, spread: number, speed: number): void => {
   const room = Math.max(0, MAX_DROPS - world.particles.filter((particle) => particle.kind === ParticleKind.Drop).length)
@@ -170,8 +171,14 @@ export const registerShake = (world: World, blob: Blob, now: number): void => {
 
 export const countBasketClick = (world: World, now: number): void => {
   world.basketClicks = [...world.basketClicks.filter((time) => now - time < SNIPER_CLICK_WINDOW_MS), now]
-  if (world.gore && world.basketClicks.length >= SNIPER_CLICKS) {
+  if (world.basketClicks.length < SNIPER_CLICKS) {
+    return
+  }
+  if (world.gore) {
     world.basketClicks = []
     world.sniper = !world.sniper
+  } else if (world.winter) {
+    world.basketClicks = []
+    world.snowFight = SNOW_FIGHT_S
   }
 }

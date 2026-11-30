@@ -109,8 +109,6 @@ export interface Blob {
   cheers: number
   retaliate: Blob | null
   retaliateTimer: number
-  warm: number
-  toFire: boolean
 }
 
 export interface Tomb {
@@ -215,6 +213,7 @@ export interface World {
   sleepAfter: number
   clock: number
   basketClicks: number[]
+  snowFight: number
   width: number
   height: number
   trails: TrailParticle[]
@@ -242,6 +241,7 @@ export const createWorld = (size: number, speed: number, gore: boolean): World =
   sleepAfter: SLEEP_AFTER_S,
   clock: 0,
   basketClicks: [],
+  snowFight: 0,
   width: innerWidth,
   height: innerHeight,
   trails: [],
@@ -324,8 +324,6 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     cheers: 0,
     retaliate: null,
     retaliateTimer: 0,
-    warm: 0,
-    toFire: false,
   }
 }
 

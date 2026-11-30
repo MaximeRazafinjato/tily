@@ -1,4 +1,3 @@
-import { fireplaceOpening } from '../../ambiance/winterScenes'
 import { BlobMood, clamp, GRAVITY, impulse, jump, ParticleKind, randomBetween, type Blob, type World } from '../blobModel'
 
 const SNOW_FULL_S = 40
@@ -9,7 +8,8 @@ const ICE_KEEP = 0.65
 const SEAT_SPEED = 260
 const SEAT_CHANCE = 0.35
 const SEAT_S = 1.2
-const THROW_CHANCE_PER_S = 1 / 28
+const THROW_CHANCE_PER_S = 1 / 12
+const FIGHT_THROW_PER_S = 1.4
 const THROW_RANGE = 520
 const FLIGHT_S = 0.75
 const RETALIATE_S = 0.9
@@ -34,73 +34,7 @@ const shedSnow = (world: World, blob: Blob): void => {
   blob.snow = 0
 }
 
-const FIRE_VISIT_CHANCE_PER_S = 1 / 45
-const WARM_S = 7
-const FIRE_LANDING_SPEED = 380
-
-const nearFire = (blob: Blob): boolean => {
-  const opening = fireplaceOpening()
-  return opening !== null && blob.perch !== null && Math.abs(blob.y - opening.y) < 30 && blob.x >= opening.x1 && blob.x <= opening.x2
-}
-
-const steam = (world: World, blob: Blob, count: number): void => {
-  for (let index = 0; index < count; index++) {
-    world.particles.push({ kind: ParticleKind.Steam, x: blob.x + randomBetween(-0.6, 0.6) * blob.radius, y: blob.y - blob.radius * randomBetween(0.5, 1.8), vx: randomBetween(-12, 12), vy: -randomBetween(30, 60), life: 1, hue: 0, size: blob.radius * randomBetween(0.15, 0.3), lifetime: randomBetween(0.9, 1.6) })
-  }
-}
-
-const landInFire = (world: World, blob: Blob, speed: number): void => {
-  if (Math.abs(blob.vy) < FIRE_LANDING_SPEED && Math.abs(speed) < FIRE_LANDING_SPEED) {
-    return
-  }
-  const opening = fireplaceOpening()
-  if (!opening || blob.x < opening.x1 || blob.x > opening.x2 || Math.abs(blob.y - opening.y) > 40) {
-    return
-  }
-  steam(world, blob, 14)
-  if (world.gore && !blob.parent && blob.demo === 0) {
-    blob.exploded = 3
-    blob.tomb = null
-    return
-  }
-  blob.warm = WARM_S
-}
-
-const warmByFire = (world: World, blob: Blob, dt: number): void => {
-  blob.warm = Math.max(0, blob.warm - dt)
-  const opening = fireplaceOpening()
-  if (!opening || blob.mood !== BlobMood.Idle || blob === world.dragged || blob.parent) {
-    blob.toFire = false
-    return
-  }
-  if (nearFire(blob)) {
-    if (blob.toFire) {
-      blob.toFire = false
-      blob.warm = WARM_S
-      blob.vx = 0
-    }
-    if (blob.warm > 0) {
-      blob.idleTime = 0
-      if (Math.random() < dt * 2) {
-        steam(world, blob, 1)
-      }
-    }
-    return
-  }
-  if (!blob.toFire && blob.perch && Math.abs(blob.y - opening.y) < 30 && Math.random() < dt * FIRE_VISIT_CHANCE_PER_S) {
-    blob.toFire = true
-  }
-  if (blob.toFire && blob.perch && blob.approachCooldown <= 0) {
-    const target = (opening.x1 + opening.x2) / 2
-    blob.vx = Math.sign(target - blob.x) * randomBetween(140, 200)
-    blob.approachCooldown = 0.35
-    blob.idleTime = 0
-    jump(world, blob, 220)
-  }
-}
-
 export const landOnIce = (world: World, blob: Blob, speed: number): number => {
-  landInFire(world, blob, speed)
   if (!world.winter) {
     return 0.2
   }
@@ -131,7 +65,6 @@ export const updateWinterBlob = (world: World, blob: Blob, dt: number): void => 
     const side = blob.highFiveWith && blob.highFiveWith.x < blob.x ? -1 : 1
     world.particles.push({ kind: ParticleKind.Steam, x: blob.x + side * blob.radius * 0.95, y: blob.y - blob.radius * 2.1, vx: randomBetween(-8, 8), vy: -28, life: 1, hue: 0, size: blob.radius * 0.16, lifetime: 1.4 })
   }
-  warmByFire(world, blob, dt)
   if (!world.winter) {
     blob.snow = 0
     return
@@ -145,6 +78,9 @@ export const updateWinterBlob = (world: World, blob: Blob, dt: number): void => 
 
 const canThrow = (world: World, blob: Blob): boolean =>
   blob.mood === BlobMood.Idle && blob.perch !== null && !blob.stored && !blob.leaving && blob.exploded === 0 && blob.grow >= 1 && blob !== world.dragged && blob.idleTime < world.sleepAfter
+
+const canFight = (world: World, blob: Blob): boolean =>
+  blob.perch !== null && !blob.stored && !blob.leaving && blob.exploded === 0 && blob.grow >= 1 && blob !== world.dragged
 
 const throwAt = (world: World, from: Blob, target: Blob): void => {
   const startX = from.x + Math.sign(target.x - from.x) * from.radius * 0.6
@@ -186,7 +122,7 @@ const updateSnowballs = (world: World, dt: number): void => {
     if (target) {
       burstSnowball(world, ball.x, ball.y, ball.vx, ball.vy)
       strikeBlob(world, target, ball.vx)
-      if (canThrow(world, target) || target.mood === BlobMood.Idle) {
+      if (world.snowFight > 0 || canThrow(world, target) || target.mood === BlobMood.Idle) {
         target.retaliate = ball.from
         target.retaliateTimer = RETALIATE_S
       }
@@ -202,8 +138,14 @@ const updateSnowballs = (world: World, dt: number): void => {
 }
 
 const startFights = (world: World, dt: number): void => {
-  const throwers = world.blobs.filter((blob) => canThrow(world, blob))
+  const fighting = world.snowFight > 0
+  const throwers = world.blobs.filter((blob) => (fighting ? canFight(world, blob) : canThrow(world, blob)))
   throwers.forEach((blob) => {
+    if (fighting) {
+      blob.idleTime = 0
+      blob.vx = 0
+      blob.hopTimer = Math.max(blob.hopTimer, 0.3)
+    }
     if (blob.retaliate) {
       blob.retaliateTimer -= dt
       if (blob.retaliateTimer <= 0) {
@@ -215,10 +157,10 @@ const startFights = (world: World, dt: number): void => {
       }
       return
     }
-    if (Math.random() >= dt * THROW_CHANCE_PER_S) {
+    if (Math.random() >= dt * (fighting ? FIGHT_THROW_PER_S : THROW_CHANCE_PER_S)) {
       return
     }
-    const target = throwers.filter((other) => other !== blob && Math.abs(other.x - blob.x) < THROW_RANGE && Math.abs(other.x - blob.x) > blob.radius * 3).sort(() => Math.random() - 0.5)[0]
+    const target = throwers.filter((other) => other !== blob && (fighting || Math.abs(other.x - blob.x) < THROW_RANGE) && Math.abs(other.x - blob.x) > blob.radius * 3).sort(() => Math.random() - 0.5)[0]
     if (target) {
       throwAt(world, blob, target)
     }
@@ -228,8 +170,10 @@ const startFights = (world: World, dt: number): void => {
 export const updateWinterWorld = (world: World, dt: number): void => {
   if (!world.winter) {
     world.snowballs = []
+    world.snowFight = 0
     return
   }
+  world.snowFight = Math.max(0, world.snowFight - dt)
   startFights(world, dt)
   updateSnowballs(world, dt)
 }
