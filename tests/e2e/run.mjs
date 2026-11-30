@@ -53,11 +53,12 @@ const closeQuick = async (pid) => {
 
 const closeWithConfirmation = async (pid) => {
   execSync(`taskkill /PID ${pid}`, { stdio: 'ignore' })
-  const c = await connect(port)
-  const dialog = await c.waitFor(`document.querySelector('[role=alertdialog]')?.innerText ?? false`, 10000).catch(() => null)
+  const c = await connect(port).catch(() => null)
+  const dialog = c && await c.waitFor(`document.querySelector('[role=alertdialog]')?.innerText ?? false`, 10000).catch(() => null)
   if (dialog) await c.eval(`[...document.querySelector('[role=alertdialog]').querySelectorAll('button')].find(b => /^(Arrêter|Quitter|Fermer)/.test(b.textContent.trim())).click(), true`).catch(() => {})
-  c.close()
+  c?.close()
   const exited = await waitExit(pid, 30000)
+  if (!exited) execSync(`taskkill /PID ${pid} /T /F`, { stdio: 'ignore' })
   return { dialog, exited }
 }
 
@@ -95,6 +96,9 @@ record('Z-03', closing.dialog && closing.exited && survivors === 0 ? 'OK' : 'KO'
 
 const snapshot = JSON.parse(readFileSync(`${out}\\snapshot.json`, 'utf8'))
 rmSync(snapshot.gone, { recursive: true, force: true })
+const saved = `${T}\\data-${build}-pre`
+if (existsSync(saved)) rmSync(saved, { recursive: true, force: true })
+cpSync(data, saved, { recursive: true })
 ;({ pid } = await start(data))
 battery(data, 'RESTORE')
 await closeWithConfirmation(pid)

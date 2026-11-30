@@ -33,13 +33,21 @@ export async function open(url) {
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id) }
     else if (m.method) listeners.forEach((l) => l(m))
   }
-  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
+  const closed = { error: { message: 'connexion DevTools fermée' } }
+  ws.onclose = () => { pending.forEach((r) => r(closed)); pending.clear() }
+  const send = (method, params = {}) => new Promise((r) => {
+    if (ws.readyState !== WebSocket.OPEN) return r(closed)
+    const i = ++id
+    pending.set(i, r)
+    ws.send(JSON.stringify({ id: i, method, params }))
+  })
   const c = {
     send,
     on: (l) => listeners.push(l),
     close: () => ws.close(),
     async eval(expression) {
       const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+      if (r.error) throw new Error('eval: ' + r.error.message)
       if (r.result?.exceptionDetails) throw new Error('eval: ' + (r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text))
       return r.result?.result?.value
     },

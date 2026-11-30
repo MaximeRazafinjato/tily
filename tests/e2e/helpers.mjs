@@ -13,7 +13,7 @@ export async function launch(build, port, dataDir) {
   const child = spawn(`${T}\\${build}\\Tily.exe`, [], { env, detached: true, stdio: 'ignore', cwd: `${T}\\${build}` })
   child.unref()
   const started = Date.now()
-  for (let i = 0; i < 150; i++) {
+  while (Date.now() - started < 120000) {
     try {
       const c = await connect(port)
       await c.waitFor(`document.querySelectorAll('[data-pane-id]').length > 0 && !!document.querySelector('[aria-label="Paramètres"]')`, 30000)

@@ -16,11 +16,13 @@ dotnet publish src\Tily.Mcp\Tily.Mcp.csproj -c Release -r win-x64 -o "$work\mcp-
 Copy-Item "$work\mcp-aot\tily-mcp.exe" "$work\A\tily-mcp.exe" -Force
 ```
 
+Entre deux publications qui ne diffèrent que par un réglage du trim, supprimer `src\Tily.Host\obj\x64\Release\<tfm>\win-x64\linked` : sinon `dotnet publish` réutilise les assemblies déjà rognées.
+
 ## Lancement
 
 ```powershell
 node tests\e2e\run.mjs A 9411
-node tests\e2e\run.mjs B 9412 "$env:TEMP\tily-e2e\data-A" "$env:TEMP\tily-e2e\results-A\snapshot.json"
+node tests\e2e\run.mjs B 9412 "$env:TEMP\tily-e2e\data-A-pre" "$env:TEMP\tily-e2e\results-A\snapshot.json"
 ```
 
 `run.mjs` enchaîne :
@@ -33,7 +35,7 @@ node tests\e2e\run.mjs B 9412 "$env:TEMP\tily-e2e\data-A" "$env:TEMP\tily-e2e\re
 6. deux lancements sur une session corrompue ;
 7. le contrôle du journal d'événements Windows.
 
-Avec les deux derniers arguments, le build relit aussi les données écrites par un autre build, comme lors d'une mise à jour. Les résultats sont dans `%TILY_E2E_DIR%\results-<build>\all.json` : `OK`, `KO` avec le détail, `NR` pour un test non lancé (manuel ou écarté) et sa raison.
+Avec les deux derniers arguments, le build relit aussi les données écrites par un autre build, comme lors d’une mise à jour : `data-<build>-pre` est la copie des données de ce build juste après la fermeture qui suit la batterie, avant toute relance. Les résultats sont dans `%TILY_E2E_DIR%\results-<build>\all.json` : `OK`, `KO` avec le détail, `NR` pour un test non lancé (manuel ou écarté) et sa raison.
 
 Une section seule se rejoue sur une instance déjà lancée :
 

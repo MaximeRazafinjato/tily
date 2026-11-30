@@ -53,6 +53,11 @@ const newPane = async (options = {}) => {
   return { ...pane, result }
 }
 
+const show = async (pane) => {
+  await tool(dataDir, 'focus', s.caller, { pane })
+  await s.c.waitFor(`[...document.querySelectorAll('[data-pane-id="${pane}"]')].some(e => e.getBoundingClientRect().width > 0)`, 10000)
+}
+
 const cellOf = async (pane) => s.c.eval(`(() => {
   const screen = document.querySelector('[data-pane-id="${pane}"] .xterm-screen').getBoundingClientRect()
   const rows = document.querySelector('[data-pane-id="${pane}"] .xterm-rows')
@@ -81,6 +86,7 @@ sections.T = async () => {
     return found.join(', ')
   })
   await test('T-03', async () => {
+    await show(main.id)
     await s.run(main.id, `cd ${FX}\\projects; cd demo`)
     const started = Date.now()
     const panes = await s.waitPanes((list) => list.some((p) => p.id === main.id && p.path === DEMO && p.branch === 'develop'), 5000)
@@ -89,6 +95,7 @@ sections.T = async () => {
     return `dossier et branche suivis (${Date.now() - started} ms après la commande)`
   })
   await test('T-04', async () => {
+    await show(main.id)
     await s.run(main.id, `"largeur:" + $Host.UI.RawUI.WindowSize.Width`)
     const before = +(await s.waitText(main.id, /largeur:(\d+)/)).match(/largeur:(\d+)\s*$/m)?.[1] || +(await s.read(main.id)).match(/largeur:(\d+)/g).at(-1).split(':')[1]
     await s.focusPane(main.id)
@@ -813,7 +820,7 @@ sections.G = async () => {
     await menu('Créer une branche ici')
     await s.c.waitFor(`document.activeElement?.tagName === 'INPUT'`, 4000)
     await s.c.eval(`(() => { const box = document.activeElement.closest('form,div')?.parentElement?.querySelector('input[type=checkbox]'); if (box?.checked) box.click(); return box?.checked })()`)
-    await s.c.eval(`document.querySelector('input[type=text]:focus') ?? [...document.querySelectorAll('input[type=text]')].find(i => i.getBoundingClientRect().width > 0 && i.closest('[class]'))?.focus()`)
+    await s.c.eval(`void (document.querySelector('input[type=text]:focus') ?? [...document.querySelectorAll('input[type=text]')].find(i => i.getBoundingClientRect().width > 0 && i.closest('[class]'))?.focus())`)
     await s.c.insert('tily-branche')
     await s.c.key('Enter', { code: 'Enter', vk: 13 })
     await waitGit(repo, 'branch --list tily-branche', (v) => v.includes('tily-branche'))
@@ -1340,11 +1347,15 @@ sections.C = async () => {
   })
   await test('K-03', async () => {
     await openSettings('Raccourcis clavier')
-    await s.c.click({ expr: `[...${panel}.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Raccourci direct de « Ambiance… »')` })
-    await sleep(300)
-    await s.c.key('j', { code: 'KeyJ', vk: 74, mods: s.c.ctrl | s.c.alt })
-    await sleep(500)
-    const label = await s.c.eval(`[...${panel}.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Raccourci direct de « Ambiance… »').textContent.trim()`)
+    const button = `[...${panel}.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Raccourci direct de « Ambiance… »')`
+    let label = ''
+    for (let attempt = 0; attempt < 2 && !label.includes('J'); attempt++) {
+      await s.c.click({ expr: button })
+      await sleep(300)
+      await s.c.key('j', { code: 'KeyJ', vk: 74, mods: s.c.ctrl | s.c.alt })
+      await sleep(500)
+      label = await s.c.eval(`${button}.textContent.trim()`)
+    }
     await saveSettings()
     await closeSettings()
     const saved = await waitJson('shortcuts.json', (x) => JSON.stringify(x).includes('J'))
@@ -1379,14 +1390,16 @@ sections.C = async () => {
     for (const k of 'adminadmin') { await keyChar(s.c, k); await sleep(40) }
     await s.c.waitFor(`[...document.querySelectorAll('${SETTINGS} [role=tab]')].some(t => t.textContent.trim() === 'Admin')`, 5000)
     await openSettings('Admin')
-    const before = json('feature-flags.json')
-    await s.c.eval(`${panel}.querySelector('input[type=checkbox]').click()`)
-    const after = await waitJson('feature-flags.json', (f) => JSON.stringify(f) !== JSON.stringify(before)).catch(() => json('feature-flags.json'))
-    await s.c.eval(`${panel}.querySelector('input[type=checkbox]').click()`)
-    await waitJson('feature-flags.json', (f) => JSON.stringify(f) === JSON.stringify(before)).catch(() => {})
+    const unlocked = (f) => Object.keys(f.unlocked ?? {}).length
+    const before = existsSync(`${dataDir}\\stats.json`) ? unlocked(json('stats.json')) : 0
+    await s.c.eval(`[...${panel}.querySelectorAll('button')].find(b => b.textContent.trim() === 'Tout débloquer').click()`)
+    const all = await waitJson('stats.json', (f) => unlocked(f) > before).then(unlocked, () => before)
+    await s.c.eval(`[...${panel}.querySelectorAll('button')].find(b => b.textContent.trim() === 'Réinitialiser').click()`)
+    const reset = await waitJson('stats.json', (f) => unlocked(f) === 0).then(unlocked, () => -1)
     await closeSettings()
-    assert(JSON.stringify(after) !== JSON.stringify(before), 'feature-flags.json inchangé')
-    return `panel admin ouvert ; flag ${JSON.stringify(before)} → ${JSON.stringify(after)}`
+    assert(all > before, 'stats.json : aucun succès débloqué')
+    assert(reset === 0, 'stats.json : succès non réinitialisés')
+    return `panel admin ouvert ; succès ${before} → ${all} → ${reset}`
   })
   rec.skip('C-08', 'manuel : sélecteurs de fichiers et de dossiers de Windows, import et export des préférences')
   rec.skip('C-09', 'non lancé : ouvrirait une fenêtre de l’Explorateur sur ton bureau')
@@ -1469,12 +1482,13 @@ sections.PRE = async () => {
     const marker = (await newPane({ path: `${FX}\\projects\\demo`, name: 'restauration' })).id
     await s.run(marker, `Write-Output texte-a-restaurer-${RID}`)
     await s.waitText(marker, `texte-a-restaurer-${RID}`)
-    const gone = `${FX}\\disparu-${RID}`
-    mkdirSync(gone, { recursive: true })
-    const lost = (await newPane({ path: gone, name: 'disparu' })).id
+    await newPane({ path: `${FX}\\projects\\demo`, name: 'a-fermer' })
     await s.palette('Fermer l’onglet')
     await sleep(500)
     await s.escapeAll()
+    const gone = `${FX}\\disparu-${RID}`
+    mkdirSync(gone, { recursive: true })
+    const lost = (await newPane({ path: gone, name: 'disparu' })).id
     const browsers = (await s.panes()).filter((p) => p.kind === 'browser').map((p) => ({ id: p.id, url: p.url }))
     const snapshot = { rid: RID, marker, lost, gone, browsers, summary: await summary(), fontSize: json('appearance.json').fontSize, accent: json('appearance.json').accent, interval: json('persistence.json').textIntervalSeconds, closed: session().closed?.length ?? 0 }
     writeFileSync(snapshotFile, JSON.stringify(snapshot, null, 1))
@@ -1511,9 +1525,11 @@ sections.RESTORE = async () => {
   await test('D-07', async () => {
     const items = (await s.paletteItems('Rouvrir l’onglet fermé')).filter((t) => t.startsWith('Rouvrir l’onglet fermé ·'))
     assert(items.length >= Math.min(1, snapshot.closed + 1), 'entrées : ' + items.length)
-    await s.palette(items[0])
-    await sleep(1500)
-    return `${items.length} onglets fermés restaurables, le plus récent rouvert`
+    const before = (await s.panes()).length
+    await s.palette('Rouvrir l’onglet fermé ·')
+    const reopened = await s.waitPanes((list) => list.length > before, 10000).then((list) => list.find((p) => p.tabName === 'a-fermer'), () => null)
+    assert(reopened, 'onglet « a-fermer » non rouvert')
+    return `${items.length} onglets fermés restaurables, « a-fermer » rouvert`
   })
   await test('T-13', async () => {
     const pane = (await s.panes()).find((p) => p.tabName === 'disparu') ?? (await s.panes()).find((p) => p.id === snapshot.lost)
@@ -1525,7 +1541,14 @@ sections.RESTORE = async () => {
   await test('B-07', async () => {
     const browser = (await s.panes()).find((p) => p.kind === 'browser' && /index\.html/.test(p.url ?? ''))
     assert(browser, 'pane navigateur absent de la session restaurée')
+    const server = (await s.panes()).find((p) => p.tabName === 'serveur-web' && p.kind !== 'browser')
+    assert(server, 'pane du serveur web absent de la session restaurée')
+    await show(server.id)
+    await s.waitText(server.id, />\s*$/m, 15000)
+    await s.run(server.id, `python -m http.server ${new URL(browser.url).port}`)
+    await s.waitText(server.id, /Serving HTTP/, 15000)
     await tool(dataDir, 'focus', s.caller, { pane: browser.id })
+    await tool(dataDir, 'browserReload', s.caller, { pane: browser.id })
     await sleep(2500)
     const cookie = await tool(dataDir, 'browserEvaluate', s.caller, { pane: browser.id, expression: 'document.cookie' }).catch((e) => e.message)
     assert(JSON.stringify(cookie).includes('trim=1'), 'cookie : ' + JSON.stringify(cookie).slice(0, 200))
