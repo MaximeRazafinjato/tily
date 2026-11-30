@@ -2,7 +2,6 @@ import type { CompanionOutfit } from '../../bridge/appearanceMessages'
 import { glow } from '../../ambiance/paperScenes'
 import { drawFigure } from '../blobFigure'
 import { BlobMood, createBlob, createWorld, type Blob, type World } from '../blobModel'
-import { basePose } from '../cosmetics/animationEffects'
 import { CompanionFace, CompanionHat } from '../cosmetics/cosmeticCatalog'
 
 const RED = '#c8453b'
@@ -45,7 +44,7 @@ const figure = (context: CanvasRenderingContext2D, world: World, blob: Blob, x: 
   blob.lookY = 0
   blob.blink = 1
   blob.outfit = outfit
-  const pose = { ...basePose(blob), dy: -lift }
+  const pose = { dx: 0, dy: -lift, sx: 1, sy: 1, rotation: 0, time, hue: blob.hue }
   context.save()
   context.translate(x, y - lift)
   drawFigure(context, world, blob, radius, outfit, pose)
@@ -93,4 +92,7 @@ export const drawBlobSleigh = (context: CanvasRenderingContext2D, x: number, y: 
   context.stroke()
 }
 
-export const BLOB_SLEIGH_SPAN = 7.6
+export const drawReindeerBlob = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, time: number, look: number): void => {
+  const { world, reindeer } = crewOf()
+  figure(context, world, reindeer[0], x, y, radius, REINDEER_OUTFIT, time, Math.abs(Math.sin(time * 7)) * radius * 0.4, look)
+}

@@ -1,5 +1,5 @@
 import { CompanionFace } from '../cosmeticCatalog'
-import { densify, puff, ring, roundedBox, star, type ClayPart, type Point } from '../clayShapes'
+import { densify, puff, ring, roundedBox, type ClayPart, type Point } from '../clayShapes'
 
 const FUR = '#ffffff'
 const FROST = '#e6f4ff'
@@ -66,11 +66,21 @@ const frostyMustache = (time: number): ClayPart[] => {
   ]
 }
 
-const snowflakeGlasses = (time: number): ClayPart[] => [
-  ...[-0.33, 0.33].map((x, index): ClayPart => ({ points: star(x, -0.12, 0.3, 0.55, 6).map(([px, py]): Point => [x + (px - x) * Math.cos(time * 0.8 * (index ? 1 : -1)) - (py + 0.12) * Math.sin(time * 0.8 * (index ? 1 : -1)), -0.12 + (px - x) * Math.sin(time * 0.8 * (index ? 1 : -1)) + (py + 0.12) * Math.cos(time * 0.8 * (index ? 1 : -1))]), fill: FLAKE })),
-  { stroke: [[-0.08, -0.14], [0.08, -0.14]], color: FLAKE_RIM, width: 0.06 },
-  { eyes: true },
-]
+const snowflakeGlasses = (time: number): ClayPart[] => {
+  const flake = (cx: number, cy: number, size: number): ClayPart[] =>
+    [0, 1, 2].map((index): ClayPart => {
+      const angle = (index * Math.PI) / 3 + time * 0.6
+      return { stroke: [[cx - Math.cos(angle) * size, cy - Math.sin(angle) * size], [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]], color: '#ffffff', width: 0.035, bare: true }
+    })
+  return [
+    { stroke: [[-0.1, -0.14], [0.1, -0.14]], color: FLAKE_RIM, width: 0.07 },
+    ...[-0.33, 0.33].map((x): ClayPart => ({ points: ring(x, -0.12, 0.25, 0.23, 18), fill: FLAKE })),
+    { eyes: true },
+    ...[-0.33, 0.33].map((x): ClayPart => ({ stroke: ring(x, -0.12, 0.25, 0.23, 18), color: FLAKE_RIM, width: 0.07, closed: true })),
+    ...flake(-0.47, -0.24, 0.07),
+    ...flake(0.47, -0.24, 0.07),
+  ]
+}
 
 export const WINTER_FACES: Partial<Record<CompanionFace, (time: number) => ClayPart[]>> = {
   [CompanionFace.WhiteBeard]: beard,

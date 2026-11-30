@@ -226,55 +226,66 @@ const windUpToy: SkinStyle = {
     fillBody(context, points, TIN_RED)
     insideBody(context, points, () => {
       context.fillStyle = TIN_BLUE
-      context.fillRect(-radius * 2, radius * 0.3, radius * 4, radius * 2)
+      context.fillRect(-radius * 2, radius * 0.25, radius * 4, radius * 2)
       context.fillStyle = GOLD
-      context.fillRect(-radius * 2, radius * 0.24, radius * 4, radius * 0.1)
+      context.fillRect(-radius * 2, radius * 0.18, radius * 4, radius * 0.14)
       context.fillStyle = RIVET
-      for (let index = -3; index <= 3; index++) {
+      for (let index = -4; index <= 4; index++) {
         context.beginPath()
-        context.arc(index * radius * 0.26, radius * 0.29, radius * 0.035, 0, TAU)
+        context.arc(index * radius * 0.22, radius * 0.25, radius * 0.035, 0, TAU)
         context.fill()
       }
-      context.fillStyle = 'rgba(255, 255, 255, 0.35)'
-      context.fillRect(-radius * 0.7, -radius * 2, radius * 0.12, radius * 4)
+      context.fillStyle = '#ffe08a'
+      ;[-1, 1].forEach((side) => {
+        context.beginPath()
+        context.arc(side * radius * 0.55, radius * 0.62, radius * 0.1, 0, TAU)
+        context.fill()
+      })
     })
     strokeBody(context, points, INK, line)
   },
   back: (context, { radius, time }) => {
-    const turn = Math.cos(time * 4)
-    drawClayParts(
-      context,
-      [
-        { stroke: [[0.8, 0], [1.2, 0]], color: KEY, width: 0.1 },
-        { points: ring(1.28, -0.22 * turn, 0.1, Math.max(0.03, 0.22 * Math.abs(turn)), 10), fill: KEY },
-        { points: ring(1.28, 0.22 * turn, 0.1, Math.max(0.03, 0.22 * Math.abs(turn)), 10), fill: KEY },
-      ],
-      time,
-      radius,
-    )
+    const turn = time * 3
+    const wing = (angle: number): ClayPart => {
+      const spread = Math.abs(Math.cos(angle))
+      return { points: densify([[1.18, -0.1], [1.18 + 0.12, -0.1 - 0.34 * spread], [1.18 + 0.36 * 0.5, -0.1 - 0.4 * spread], [1.18 + 0.3, -0.1], [1.18 + 0.36 * 0.5, -0.1 + 0.4 * spread], [1.18 + 0.12, -0.1 + 0.34 * spread]]), fill: KEY }
+    }
+    drawClayParts(context, [{ points: roundedBox(0.86, -0.17, 1.24, -0.03, 0.04), fill: KEY }, wing(turn), { points: ring(1.2, -0.1, 0.08, 0.08, 8), fill: GOLD, lineScale: 0.6 }], time, radius)
   },
 }
 
 const blownGlass: SkinStyle = {
-  paint: (context, { points, radius, line, time }) => {
-    const hue = (time * 25) % 360
-    const gradient = context.createLinearGradient(-radius, -radius, radius, radius)
-    gradient.addColorStop(0, `hsla(${hue}, 90%, 85%, 0.78)`)
-    gradient.addColorStop(0.5, `hsla(${(hue + 120) % 360}, 90%, 82%, 0.7)`)
-    gradient.addColorStop(1, `hsla(${(hue + 240) % 360}, 90%, 78%, 0.78)`)
-    fillBody(context, points, gradient)
+  paint: (context, { points, radius, line, hue, time }) => {
+    fillBody(context, points, `hsla(${hue}, 70%, 70%, 0.55)`)
     insideBody(context, points, () => {
-      context.fillStyle = 'rgba(255, 255, 255, 0.8)'
+      context.lineCap = 'round'
+      ;[['#ffffff', 0.13], [`hsl(${(hue + 40) % 360}, 85%, 62%)`, 0.09]].forEach(([color, width]) => {
+        context.strokeStyle = String(color)
+        context.lineWidth = radius * Number(width)
+        context.beginPath()
+        for (let step = 0; step <= 40; step++) {
+          const progress = step / 40
+          const angle = progress * TAU * 1.6 + time * 0.6
+          const reach = radius * (0.1 + progress * 0.85)
+          const x = Math.cos(angle) * reach
+          const y = Math.sin(angle) * reach * 0.9
+          if (step === 0) {
+            context.moveTo(x, y)
+          } else {
+            context.lineTo(x, y)
+          }
+        }
+        context.stroke()
+      })
+      context.fillStyle = 'rgba(255, 255, 255, 0.85)'
       context.beginPath()
-      context.ellipse(-radius * 0.45, -radius * 0.45, radius * 0.25, radius * 0.1, -0.7, 0, TAU)
+      context.ellipse(-radius * 0.45, -radius * 0.5, radius * 0.2, radius * 0.09, -0.7, 0, TAU)
       context.fill()
-      context.strokeStyle = 'rgba(255, 255, 255, 0.4)'
-      context.lineWidth = radius * 0.05
       context.beginPath()
-      context.arc(0, 0, radius * 0.8, Math.PI * 0.1, Math.PI * 0.6)
-      context.stroke()
+      context.arc(-radius * 0.18, -radius * 0.68, radius * 0.045, 0, TAU)
+      context.fill()
     })
-    strokeBody(context, points, 'rgba(26, 21, 48, 0.55)', line)
+    strokeBody(context, points, INK, line)
   },
 }
 

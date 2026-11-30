@@ -1,5 +1,5 @@
 import { CompanionHat } from '../cosmeticCatalog'
-import { arc, densify, mirror, puff, ring, roundedBox, star, TAU, type ClayPart, type Point } from '../clayShapes'
+import { arc, densify, mirror, puff, ring, roundedBox, star, type ClayPart, type Point } from '../clayShapes'
 
 export const WINTER_RED = '#e0404a'
 export const WINTER_FUR = '#ffffff'
@@ -9,8 +9,6 @@ const VELVET = '#9a6a3a'
 const VELVET_LIGHT = '#c28a52'
 const HOLLY = '#2c8a45'
 const BERRY = '#e0303a'
-const CANDLE = '#fff3d6'
-const FLAME = '#ffb020'
 const ICE = 'rgba(190, 230, 255, 0.85)'
 const ICE_DEEP = '#8ccfff'
 const MUFF = '#ff8aa8'
@@ -54,39 +52,45 @@ const earmuffs = (time: number): ClayPart[] => [
 ]
 
 const hollyCrown = (time: number): ClayPart[] => {
-  const leaves: ClayPart[] = [-0.6, -0.3, 0, 0.3, 0.6].map((x, index): ClayPart => ({
-    points: densify([[x - 0.26, -0.8], [x - 0.12, -0.94], [x, -0.84], [x + 0.12, -0.94], [x + 0.26, -0.8], [x + 0.12, -0.7], [x, -0.76], [x - 0.12, -0.7]]),
-    fill: index % 2 ? HOLLY : WINTER_GREEN,
-    lineScale: 0.7,
-  }))
-  const candles: ClayPart[] = [-0.42, 0, 0.42].flatMap((x, index): ClayPart[] => {
-    const flicker = 1 + Math.sin(time * 15 + index * 2) * 0.12
-    return [
-      { points: roundedBox(x - 0.07, -1.28, x + 0.07, -0.86, 0.03), fill: CANDLE, lineScale: 0.6 },
-      { points: densify([[x, -1.28 - 0.24 * flicker], [x - 0.07, -1.34], [x, -1.27], [x + 0.07, -1.34]]), fill: FLAME, lineScale: 0.4 },
-    ]
-  })
-  const berries: ClayPart[] = [-0.45, -0.15, 0.15, 0.45].map((x): ClayPart => ({ points: ring(x, -0.82, 0.07, 0.07, 8), fill: BERRY, lineScale: 0.4 }))
-  return [...candles, ...leaves, ...berries]
+  const leaf = (cx: number, cy: number, angle: number, fill: string): ClayPart => {
+    const points: Point[] = [[-0.24, 0], [-0.16, -0.08], [-0.08, -0.03], [0, -0.1], [0.08, -0.03], [0.16, -0.08], [0.24, 0], [0.16, 0.08], [0.08, 0.03], [0, 0.1], [-0.08, 0.03], [-0.16, 0.08]]
+    return { points: points.map(([x, y]): Point => [cx + x * Math.cos(angle) - y * Math.sin(angle), cy + x * Math.sin(angle) + y * Math.cos(angle)]), fill, lineScale: 0.6, sharp: true }
+  }
+  const leaves = [-0.62, -0.38, -0.12, 0.14, 0.4, 0.64].map((x, index) => leaf(x, -0.86 + Math.abs(x) * 0.1, (index % 2 ? 0.5 : -0.5) + x * 0.3, index % 2 ? HOLLY : WINTER_GREEN))
+  const bob = Math.sin(time * 3) * 0.015
+  return [
+    { points: arc(0, -0.78, 0.72, 0.18, Math.PI * 1.05, Math.PI * 1.95, 14).concat(arc(0, -0.78, 0.6, 0.1, Math.PI * 1.95, Math.PI * 1.05, 14)), fill: HOLLY },
+    ...leaves,
+    ...[[-0.24, -0.92], [-0.16, -0.98], [-0.3, -1.0], [0.26, -0.9], [0.34, -0.98]].map(([x, y]): ClayPart => ({ points: ring(x, y + bob, 0.07, 0.07, 8), fill: BERRY, lineScale: 0.5 })),
+  ]
 }
 
 const treeStar = (time: number): ClayPart[] => {
-  const spin = time * 0.6
-  const rays: ClayPart[] = Array.from({ length: 8 }, (_, index): ClayPart => {
-    const angle = spin + (index * TAU) / 8
-    const length = 0.5 + 0.12 * Math.sin(time * 4 + index)
-    return { stroke: [[Math.cos(angle) * 0.36, -1.5 + Math.sin(angle) * 0.36], [Math.cos(angle) * length, -1.5 + Math.sin(angle) * length]], color: '#fff3a0', width: 0.05, bare: true }
+  const tilt = Math.sin(time * 1.6) * 0.08
+  const points = star(0, -1.4, 0.44, 0.5, 5).map(([x, y]): Point => [x * Math.cos(tilt) - (y + 1.4) * Math.sin(tilt), -1.4 + x * Math.sin(tilt) + (y + 1.4) * Math.cos(tilt)])
+  const glints: ClayPart[] = [0, 1, 2].map((index): ClayPart => {
+    const phase = (time * 0.8 + index / 3) % 1
+    const angle = index * 2.1 + 0.6
+    return { points: star(Math.cos(angle) * 0.62, -1.4 + Math.sin(angle) * 0.5, 0.1 * Math.sin(phase * Math.PI), 0.3), fill: '#fff8c8', noLine: true }
   })
-  return [...rays, { points: star(0, -1.5, 0.38 + sway(time, 3, 0.03), 0.45, 5), fill: WINTER_GOLD }, { stroke: [[0, -1.12], [0, -0.82]], color: WINTER_GOLD, width: 0.06 }]
+  return [
+    { points: roundedBox(-0.1, -1.02, 0.1, -0.84, 0.04), fill: '#c99a20', lineScale: 0.6 },
+    { points, fill: WINTER_GOLD },
+    { points: star(-0.06, -1.44, 0.16, 0.5, 5), fill: '#fff2a8', noLine: true },
+    ...glints,
+  ]
 }
 
 const iceCrown = (time: number): ClayPart[] => {
-  const spikes: Point[] = [[-0.66, -0.72], [-0.7, -1.2], [-0.46, -0.96], [-0.24, -1.42], [0, -1.02], [0.24, -1.42], [0.46, -0.96], [0.7, -1.2], [0.66, -0.72]]
-  const glint = (time * 0.7) % 1
+  const spikes = [[-0.56, 0.36], [-0.28, 0.6], [0, 0.78], [0.28, 0.58], [0.56, 0.38]]
+  const glint = (time * 0.5) % 1
   return [
-    { points: densify(spikes), fill: ICE },
-    { points: roundedBox(-0.7, -0.86, 0.7, -0.68, 0.06), fill: ICE_DEEP },
-    { points: star(-0.6 + glint * 1.2, -1.0, 0.1), fill: '#ffffff', noLine: true },
+    ...spikes.map(([x, length]): ClayPart => ({ points: densify([[x - 0.14, -0.82], [x - 0.02, -0.82 - length], [x + 0.02, -0.82 - length], [x + 0.14, -0.82]]), fill: ICE })),
+    ...spikes.map(([x, length]): ClayPart => ({ stroke: [[x - 0.05, -0.86], [x - 0.02, -0.82 - length * 0.7]], color: '#ffffff', width: 0.04, bare: true })),
+    { points: roundedBox(-0.74, -0.92, 0.74, -0.7, 0.1), fill: ICE_DEEP },
+    { points: puff(-0.4, -0.94, 0.2, 0.06, 4, 0.2), fill: '#ffffff', lineScale: 0.5 },
+    { points: puff(0.36, -0.94, 0.16, 0.05, 4, 0.2), fill: '#ffffff', lineScale: 0.5 },
+    { points: star(-0.56 + glint * 1.12, -1.1, 0.08 * Math.sin(glint * Math.PI), 0.3), fill: '#ffffff', noLine: true },
   ]
 }
 
