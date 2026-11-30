@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { EventCosmetic } from '../bridge/seasonMessages'
-import { CosmeticSlot } from '../companions/cosmetics/cosmeticCatalog'
 import { startCosmeticPreview } from '../companions/wardrobePreview'
 import { startAdventScene } from '../season/adventScene'
 import { closeCalendar, openAdventDoor } from '../season/seasonActions'
@@ -12,16 +11,8 @@ import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
 
 const DOOR_ORDER = [13, 7, 21, 2, 18, 10, 5, 23, 15, 9, 1, 20, 17, 3, 11, 24, 6, 14, 8, 19, 4, 12, 22, 16]
 const DOOR_COLORS = ['#c0453a', '#3f7a5a', '#d08a3a', '#4a6ab0', '#a8505a', '#2f8a8a']
-const RUN_MS = 720
 const RUNNER_HUE = 145
 const LAYER_Z_INDEX = 40
-
-interface Runner {
-  day: number
-  from: { x: number; y: number }
-  to: { x: number; y: number }
-  arrived: boolean
-}
 
 const handleBackdrop = () => closeCalendar()
 
@@ -56,28 +47,11 @@ function DoorPrize({ cosmetic }: { cosmetic: EventCosmetic }) {
   )
 }
 
-function Runner({ runner }: { runner: Runner }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) {
-      return
-    }
-    const preview = startCosmeticPreview(canvas, CosmeticSlot.Animation, {}, RUNNER_HUE, 'advent-runner')
-    preview.setActive(true)
-    return () => preview.stop()
-  }, [])
-  const position = runner.arrived ? runner.to : runner.from
-  return <canvas ref={canvasRef} className="tily-advent-runner pointer-events-none absolute size-[54px]" style={{ left: position.x - 27, top: position.y - 46, transitionDuration: `${RUN_MS}ms` }} aria-hidden="true" />
-}
-
 export function AdventCalendar() {
   const season = useSeasonStore((store) => store.season)
   const lastDoor = useSeasonStore((store) => store.lastDoor)
   const panelRef = useRef<HTMLElement>(null)
   const sceneRef = useRef<HTMLCanvasElement>(null)
-  const boardRef = useRef<HTMLDivElement>(null)
-  const [runner, setRunner] = useState<Runner | null>(null)
 
   useLayoutEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
@@ -88,34 +62,15 @@ export function AdventCalendar() {
     return canvas ? startAdventScene(canvas) : undefined
   }, [])
 
-  useEffect(() => {
-    if (!runner) {
-      return
-    }
-    if (!runner.arrived) {
-      const frame = requestAnimationFrame(() => setRunner({ ...runner, arrived: true }))
-      return () => cancelAnimationFrame(frame)
-    }
-    const timer = setTimeout(() => {
-      openAdventDoor(runner.day)
-      setRunner(null)
-    }, RUN_MS + 60)
-    return () => clearTimeout(timer)
-  }, [runner])
-
   if (!season) {
     return null
   }
   const opened = new Set(season.advent.opened.map((door) => door.day))
   const cosmeticOf = (day: number) => season.cosmetics.find((cosmetic) => cosmetic.day === day)
-  const handleOpen = (day: number, element: HTMLElement) => {
-    const board = boardRef.current
-    if (!board || runner || opened.has(day) || day > season.advent.openableUntil) {
-      return
+  const handleOpen = (day: number) => {
+    if (!opened.has(day) && day <= season.advent.openableUntil) {
+      openAdventDoor(day)
     }
-    const bounds = board.getBoundingClientRect()
-    const door = element.getBoundingClientRect()
-    setRunner({ day, from: { x: 24, y: bounds.height - 12 }, to: { x: door.left - bounds.left + door.width / 2, y: door.bottom - bounds.top }, arrived: false })
   }
 
   return (
@@ -138,7 +93,7 @@ export function AdventCalendar() {
             <Icon name={IconName.Close} />
           </button>
         </header>
-        <div ref={boardRef} className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1">
           <canvas ref={sceneRef} className="absolute inset-0 size-full" aria-hidden="true" />
           <div className="absolute inset-x-[9%] top-[5%] bottom-[25%] grid grid-cols-6 grid-rows-4 gap-x-[3.2%] gap-y-[5%]">
             {DOOR_ORDER.map((day, index) => {
@@ -149,7 +104,7 @@ export function AdventCalendar() {
               const fresh = isOpen && lastDoor?.day === day && !lastDoor.alreadyOpened
               const style = { '--tily-door-color': DOOR_COLORS[(day * 5) % DOOR_COLORS.length], '--tily-door-index': index } as CSSProperties
               const tip = isOpen ? (cosmetic ? `${cosmetic.name} — ${cosmetic.description}` : `Case ${day}`) : openable ? `Ouvrir la case ${day}` : `Le ${day} décembre`
-              const handleClick = (event: MouseEvent<HTMLButtonElement>) => handleOpen(day, event.currentTarget)
+              const handleClick = () => handleOpen(day)
               return (
                 <button
                   key={day}
@@ -175,7 +130,6 @@ export function AdventCalendar() {
               )
             })}
           </div>
-          {runner && <Runner runner={runner} />}
         </div>
       </section>
     </div>

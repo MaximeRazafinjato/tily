@@ -9,7 +9,7 @@ const SNOW_LAYERS = [
 const HOUSE_COLORS = ['#c0453a', '#3f7a5a', '#d08a3a', '#5a6ab0', '#a8505a', '#4a8a8a']
 const LIGHTS = ['#ff5a5a', '#ffd84a', '#5ad87a', '#5ab4ff', '#c77dff']
 
-interface House {
+export interface House {
   x: number
   width: number
   height: number
@@ -20,8 +20,8 @@ interface House {
   seed: number
 }
 
-const clayFill = (context: CanvasRenderingContext2D, points: Point[], fill: string | CanvasGradient, line: number): void => {
-  tracePath(context, points, true, true)
+export const clayFill = (context: CanvasRenderingContext2D, points: Point[], fill: string | CanvasGradient, line: number, sharp = false): void => {
+  tracePath(context, points, !sharp, true)
   context.fillStyle = fill
   context.fill()
   if (line > 0) {
@@ -34,7 +34,7 @@ const clayFill = (context: CanvasRenderingContext2D, points: Point[], fill: stri
 
 const scaled = (points: Point[], x: number, y: number, size: number): Point[] => points.map(([px, py]) => [x + px * size, y + py * size])
 
-const housesFor = (width: number, height: number): House[] => {
+export const housesFor = (width: number, height: number): House[] => {
   const houses: House[] = []
   let x = -width * 0.02
   let index = 0
@@ -56,7 +56,7 @@ const housesFor = (width: number, height: number): House[] => {
   return houses
 }
 
-const drawSky = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
+export const drawSky = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
   const sky = context.createLinearGradient(0, 0, 0, height)
   sky.addColorStop(0, '#0d1030')
   sky.addColorStop(0.55, '#2a2660')
@@ -119,7 +119,7 @@ const drawSky = (context: CanvasRenderingContext2D, width: number, height: numbe
   })
 }
 
-const drawMountains = (context: CanvasRenderingContext2D, width: number, height: number): void => {
+export const drawMountains = (context: CanvasRenderingContext2D, width: number, height: number): void => {
   const base = height * 0.6
   const peaks: Point[] = [[0, base]]
   for (let index = 0; index <= 8; index++) {
@@ -127,7 +127,7 @@ const drawMountains = (context: CanvasRenderingContext2D, width: number, height:
     peaks.push([((index + 0.5) / 8) * width, base - height * (0.04 + hashUnit(index, 5, 2) * 0.05)])
   }
   peaks.push([width, base])
-  clayFill(context, peaks, '#3a3f78', 2.5)
+  clayFill(context, peaks, '#3a3f78', 2.5, true)
   context.save()
   tracePath(context, peaks, true, true)
   context.clip()
@@ -135,27 +135,46 @@ const drawMountains = (context: CanvasRenderingContext2D, width: number, height:
   for (let index = 0; index <= 8; index++) {
     const x = (index / 8) * width
     const y = base - height * (0.12 + hashUnit(index, 4, 2) * 0.16)
-    clayFill(context, [[x - width * 0.04, y + height * 0.06], [x, y - 4], [x + width * 0.04, y + height * 0.06], [x + width * 0.02, y + height * 0.05], [x, y + height * 0.07], [x - width * 0.02, y + height * 0.05]], 'rgba(235, 240, 255, 0.95)', 0)
+    clayFill(context, [[x - width * 0.04, y + height * 0.06], [x, y - 4], [x + width * 0.04, y + height * 0.06], [x + width * 0.02, y + height * 0.05], [x, y + height * 0.07], [x - width * 0.02, y + height * 0.05]], 'rgba(235, 240, 255, 0.95)', 0, true)
   }
   context.restore()
 }
 
-const drawHills = (context: CanvasRenderingContext2D, width: number, height: number, top: number, color: string, seed: number): void => {
-  const points: Point[] = [[0, height]]
-  for (let index = 0; index <= 10; index++) {
-    points.push([(index / 10) * width, top + Math.sin(index * 1.3 + seed) * height * 0.025])
-  }
-  points.push([width, height])
-  clayFill(context, points, color, 2.5)
+const snowGradient = (context: CanvasRenderingContext2D, top: number, bottom: number, tint: string): CanvasGradient => {
+  const gradient = context.createLinearGradient(0, top, 0, bottom)
+  gradient.addColorStop(0, '#ffffff')
+  gradient.addColorStop(0.45, tint)
+  gradient.addColorStop(1, '#b9c9e6')
+  return gradient
 }
 
-const drawTree = (context: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, seed: number): void => {
+const glints = (context: CanvasRenderingContext2D, points: Point[], time: number, seed: number): void => {
+  for (let index = 1; index < points.length - 1; index += 2) {
+    const [x, y] = points[index]
+    const flash = Math.max(0, Math.sin(time * 1.7 + index * 2.3 + seed))
+    if (flash > 0.85) {
+      clayFill(context, scaled(star(0, 0, 1, 0.25), x, y + 6, 3 + (flash - 0.85) * 18), '#ffffff', 0)
+    }
+  }
+}
+
+export const drawHills = (context: CanvasRenderingContext2D, width: number, height: number, top: number, color: string, seed: number, time = 0): void => {
+  const points: Point[] = [[0, height]]
+  for (let index = 0; index <= 14; index++) {
+    points.push([(index / 14) * width, top + Math.sin(index * 1.3 + seed) * height * 0.022 + Math.sin(index * 3.1 + seed) * height * 0.008])
+  }
+  points.push([width, height])
+  clayFill(context, points, snowGradient(context, top - height * 0.03, top + height * 0.25, color), 2.5)
+  glints(context, points, time, seed)
+}
+
+export const drawTree = (context: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, seed: number): void => {
   context.fillStyle = '#6a4424'
   context.fillRect(x - size * 0.08, y - size * 0.25, size * 0.16, size * 0.3)
   ;[0, 1, 2].forEach((tier) => {
     const top = y - size * (0.55 + tier * 0.38)
     const half = size * (0.55 - tier * 0.13)
-    clayFill(context, [[x - half, top + size * 0.42], [x, top - size * 0.12], [x + half, top + size * 0.42]], tier % 2 ? '#2c7a45' : '#24683a', 2)
+    clayFill(context, [[x - half, top + size * 0.42], [x, top - size * 0.12], [x + half, top + size * 0.42]], tier % 2 ? '#2c7a45' : '#24683a', 2, true)
     clayFill(context, puff(x, top + size * 0.02, half * 0.45, size * 0.06, 4, 0.2), '#f4f8ff', 1.5)
   })
   if (hashUnit(seed, 9, 3) > 0.6) {
@@ -171,12 +190,13 @@ const drawTree = (context: CanvasRenderingContext2D, x: number, y: number, size:
   }
 }
 
-const drawHouse = (context: CanvasRenderingContext2D, house: House, ground: number, time: number): void => {
+export const drawHouse = (context: CanvasRenderingContext2D, house: House, ground: number, time: number): void => {
   const { x, width, height, roof, color } = house
   const top = ground - height
   if (house.chimney) {
     const chimneyX = x + width * 0.68
-    clayFill(context, [[chimneyX, top - roof * 0.75], [chimneyX + width * 0.12, top - roof * 0.75], [chimneyX + width * 0.12, top - roof * 0.2], [chimneyX, top - roof * 0.2]], '#8a4a3a', 2)
+    clayFill(context, [[chimneyX, top - roof * 0.75], [chimneyX + width * 0.12, top - roof * 0.75], [chimneyX + width * 0.12, top - roof * 0.2], [chimneyX, top - roof * 0.2]], '#8a4a3a', 2, true)
+    clayFill(context, puff(chimneyX + width * 0.06, top - roof * 0.78, width * 0.09, roof * 0.08, 4, 0.15), '#ffffff', 1.5)
     for (let puffIndex = 0; puffIndex < 4; puffIndex++) {
       const rise = (time * 0.18 + puffIndex * 0.25 + house.seed * 0.13) % 1
       context.globalAlpha = (1 - rise) * 0.45
@@ -187,13 +207,34 @@ const drawHouse = (context: CanvasRenderingContext2D, house: House, ground: numb
     }
     context.globalAlpha = 1
   }
-  clayFill(context, [[x, top], [x + width, top], [x + width, ground], [x, ground]], color, 2.5)
+  context.beginPath()
+  context.roundRect(x, top, width, ground - top, 3)
+  context.fillStyle = color
+  context.fill()
+  context.strokeStyle = INK
+  context.lineWidth = 2.5
+  context.stroke()
   context.fillStyle = 'rgba(0, 0, 0, 0.12)'
   for (let plank = 1; plank < 5; plank++) {
     context.fillRect(x + 2, top + (height * plank) / 5, width - 4, 1.5)
   }
-  clayFill(context, [[x - width * 0.1, top + 2], [x + width / 2, top - roof], [x + width * 1.1, top + 2]], '#7a3a3a', 2.5)
-  clayFill(context, [[x - width * 0.14, top + 4], [x + width / 2, top - roof - 5], [x + width * 1.14, top + 4], [x + width * 0.9, top - 2], [x + width / 2, top - roof * 0.72], [x + width * 0.1, top - 2]], '#ffffff', 2)
+  clayFill(context, [[x - width * 0.1, top + 2], [x + width / 2, top - roof], [x + width * 1.1, top + 2]], '#7a3a3a', 2.5, true)
+  const roofSnow: Point[] = [[x - width * 0.16, top + 5], [x - width * 0.05, top - roof * 0.2], [x + width / 2, top - roof - 6], [x + width * 1.05, top - roof * 0.2], [x + width * 1.16, top + 5], [x + width * 0.92, top + 1], [x + width * 0.72, top + 6], [x + width / 2, top - roof * 0.45], [x + width * 0.3, top + 6], [x + width * 0.08, top + 1]]
+  clayFill(context, roofSnow, snowGradient(context, top - roof, top + 6, '#eef4fd'), 2, true)
+  context.fillStyle = 'rgba(210, 235, 255, 0.95)'
+  context.strokeStyle = INK
+  context.lineWidth = 1.2
+  for (let icicle = 0; icicle < 5; icicle++) {
+    const icicleX = x + width * (0.08 + icicle * 0.21)
+    const length = 4 + hashUnit(house.seed, icicle, 4) * 9
+    context.beginPath()
+    context.moveTo(icicleX - 2.5, top + 4)
+    context.lineTo(icicleX, top + 4 + length)
+    context.lineTo(icicleX + 2.5, top + 4)
+    context.closePath()
+    context.fill()
+    context.stroke()
+  }
   for (let index = 0; index < house.windows; index++) {
     const windowX = x + width * (0.2 + index * 0.4)
     const windowY = top + height * 0.25
@@ -204,7 +245,7 @@ const drawHouse = (context: CanvasRenderingContext2D, house: House, ground: numb
     glow.addColorStop(1, 'rgba(255, 210, 120, 0)')
     context.fillStyle = glow
     context.fillRect(windowX - size, windowY - size, size * 3, size * 3)
-    clayFill(context, [[windowX, windowY], [windowX + size, windowY], [windowX + size, windowY + size], [windowX, windowY + size]], `rgba(255, ${190 + 30 * flicker}, 110, 1)`, 2)
+    clayFill(context, [[windowX, windowY], [windowX + size, windowY], [windowX + size, windowY + size], [windowX, windowY + size]], `rgba(255, ${190 + 30 * flicker}, 110, 1)`, 2, true)
     context.strokeStyle = INK
     context.lineWidth = 1.5
     context.beginPath()
@@ -217,7 +258,7 @@ const drawHouse = (context: CanvasRenderingContext2D, house: House, ground: numb
   }
 }
 
-const drawGarland = (context: CanvasRenderingContext2D, houses: House[], ground: number, time: number): void => {
+export const drawGarland = (context: CanvasRenderingContext2D, houses: House[], ground: number, time: number): void => {
   for (let index = 0; index < houses.length - 1; index++) {
     const from = houses[index]
     const to = houses[index + 1]
@@ -251,16 +292,47 @@ const drawGarland = (context: CanvasRenderingContext2D, houses: House[], ground:
   }
 }
 
-const drawSnow = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
-  context.fillStyle = '#ffffff'
+const crystal = (context: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number): void => {
+  context.save()
+  context.translate(x, y)
+  context.rotate(rotation)
+  context.strokeStyle = '#ffffff'
+  context.lineCap = 'round'
+  context.lineWidth = Math.max(1, size * 0.2)
+  context.beginPath()
+  for (let arm = 0; arm < 6; arm++) {
+    const angle = (arm * TAU) / 6
+    const tipX = Math.cos(angle) * size
+    const tipY = Math.sin(angle) * size
+    context.moveTo(0, 0)
+    context.lineTo(tipX, tipY)
+    for (const side of [-1, 1]) {
+      context.moveTo(tipX * 0.55, tipY * 0.55)
+      context.lineTo(tipX * 0.55 + Math.cos(angle + side * 0.9) * size * 0.35, tipY * 0.55 + Math.sin(angle + side * 0.9) * size * 0.35)
+    }
+  }
+  context.stroke()
+  context.restore()
+}
+
+export const drawSnow = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
   SNOW_LAYERS.forEach((layer, depth) => {
     context.globalAlpha = layer.alpha
     for (let index = 0; index < layer.count; index++) {
       const seedX = hashUnit(index, depth, 11)
       const fall = (time * layer.speed + hashUnit(index, depth, 12) * height) % (height + 20)
       const x = (seedX * width + Math.sin(time * 0.8 + index) * layer.drift + width) % width
+      if (depth === SNOW_LAYERS.length - 1) {
+        crystal(context, x, fall - 10, layer.size * 1.6, time * (0.6 + hashUnit(index, 3, 13)) + index)
+        continue
+      }
+      const glow = context.createRadialGradient(x, fall - 10, 0, x, fall - 10, layer.size * 2.2)
+      glow.addColorStop(0, 'rgba(255, 255, 255, 1)')
+      glow.addColorStop(0.45, 'rgba(255, 255, 255, 0.85)')
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      context.fillStyle = glow
       context.beginPath()
-      context.arc(x, fall - 10, layer.size, 0, TAU)
+      context.arc(x, fall - 10, layer.size * 2.2, 0, TAU)
       context.fill()
     }
   })
@@ -295,14 +367,14 @@ export const startAdventScene = (canvas: HTMLCanvasElement): (() => void) => {
     const ground = height * 0.9
     drawSky(context, width, height, time)
     drawMountains(context, width, height)
-    drawHills(context, width, height, height * 0.62, '#dfe8f8', 1)
+    drawHills(context, width, height, height * 0.62, '#dfe8f8', 1, time)
     for (let index = 0; index < 16; index++) {
       drawTree(context, hashUnit(index, 1, 8) * width, height * (0.66 + hashUnit(index, 2, 8) * 0.06), height * (0.07 + hashUnit(index, 3, 8) * 0.05), time, index)
     }
-    drawHills(context, width, height, height * 0.78, '#eef3fc', 3)
+    drawHills(context, width, height, height * 0.78, '#eef3fc', 3, time)
     houses.forEach((house) => drawHouse(context, house, ground, time))
     drawGarland(context, houses, ground, time)
-    drawHills(context, width, height, ground - 4, '#ffffff', 5)
+    drawHills(context, width, height, ground - 4, '#f4f8ff', 5, time)
     drawSnow(context, width, height, time)
   }
   frame = requestAnimationFrame(draw)

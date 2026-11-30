@@ -4,6 +4,7 @@ import { drawClayParts } from '../companions/cosmetics/clayShapes'
 import { drawSleigh, giftParts, SLEIGH_WIDTH } from '../season/sleighDrawing'
 import { greetSleigh, openSleighGift, sleighPassed } from '../season/seasonActions'
 import { useSeasonStore } from '../store/seasonStore'
+import { GiftOpening } from './GiftOpening'
 
 const FLIGHT_S = 9
 const SLEIGH_SIZE = 24
@@ -41,7 +42,6 @@ const flightAt = (progress: number): { x: number; y: number } => {
 
 function RestingGift({ pass }: { pass: SleighPass }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [opening, setOpening] = useState(false)
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
@@ -65,14 +65,11 @@ function RestingGift({ pass }: { pass: SleighPass }) {
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
   }, [pass.id])
-  const handleOpen = () => {
-    setOpening(true)
-    openSleighGift(pass.id)
-  }
+  const handleOpen = () => openSleighGift(pass.id, landingX * innerWidth, groundY())
   return (
     <button
       type="button"
-      className={`fixed size-[48px] cursor-pointer ${opening ? 'tily-gift-opening' : 'tily-gift-land'}`}
+      className="tily-gift-land fixed size-[48px] cursor-pointer"
       style={{ left: landingX * innerWidth - 24, top: groundY() - 28, zIndex: LAYER_Z_INDEX }}
       aria-label="Ouvrir le cadeau du Père Noël"
       data-tip="Cadeau du Père Noël"
@@ -195,10 +192,12 @@ function Flight({ pass }: { pass: SleighPass }) {
 export function SleighFlyby() {
   const sleigh = useSeasonStore((store) => store.sleigh)
   const gift = useSeasonStore((store) => store.gift)
+  const opening = useSeasonStore((store) => store.opening)
   return (
     <>
       {sleigh && <Flight key={sleigh.id} pass={sleigh} />}
-      {gift && !sleigh && <RestingGift key={gift.id} pass={gift} />}
+      {gift && !sleigh && opening?.pass !== gift.id && <RestingGift key={gift.id} pass={gift} />}
+      {opening && <GiftOpening key={opening.pass} opening={opening} />}
     </>
   )
 }

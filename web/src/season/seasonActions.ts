@@ -11,7 +11,12 @@ export const eventCosmeticLocked = (slot: CosmeticSlot, id: string): boolean =>
 
 export const openAdventDoor = (day: number): void => bridge.send({ type: 'season.openDoor', day })
 
-export const openSleighGift = (pass: string): void => bridge.send({ type: 'season.giftOpened', pass })
+export const openSleighGift = (pass: string, x: number, y: number): void => {
+  useSeasonStore.getState().setOpening({ pass, x, y })
+  bridge.send({ type: 'season.giftOpened', pass })
+}
+
+export const giftOpeningDone = (): void => useSeasonStore.getState().setOpening(null)
 
 export const greetSleigh = (): void => bridge.send({ type: 'season.sleighClicked' })
 
@@ -44,7 +49,9 @@ export const sleighPassed = (pass: SleighPass): void => {
 }
 
 export const receiveGift = (cosmetic: EventCosmetic): void => {
-  useSeasonStore.getState().setGift(null)
+  const { setGift, setRevealed } = useSeasonStore.getState()
+  setGift(null)
+  setRevealed(cosmetic)
   useHostStore.getState().setStatus(`🎁 Cadeau du Père Noël : « ${cosmetic.name} » rejoint la garde-robe (Événements)`)
 }
 
