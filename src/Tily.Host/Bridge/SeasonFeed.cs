@@ -67,6 +67,14 @@ public sealed class SeasonFeed : IDisposable
                 _stats.RaiseTo(StatKind.SleighGifts, Tracker.ExclusivesObtained);
                 Publish(false);
                 break;
+            case "season.adminSleigh":
+                _announce(new { type = "season.sleigh", pass = Tracker.SummonSleigh() });
+                Publish(false);
+                break;
+            case "season.adminReset":
+                Tracker.Reset();
+                Publish(true);
+                break;
             case "season.sleighClicked":
                 _stats.Add(StatKind.SleighGreetings);
                 break;

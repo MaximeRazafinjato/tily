@@ -21,6 +21,12 @@ const agentWorking = (): boolean => Object.values(useAgentStore.getState().agent
 
 const newYearKey = (now: Date): string => `tily-new-year-${now.getFullYear()}`
 
+export const playNewYearFireworks = (): void => {
+  for (let show = 0; show < FIREWORKS_SHOWS; show++) {
+    setTimeout(() => playFireworks(NEW_YEAR_COLORS[show % NEW_YEAR_COLORS.length]), show * FIREWORKS_GAP_MS)
+  }
+}
+
 const celebrateNewYear = (now: Date): void => {
   if (now.getMonth() !== 0 || now.getDate() !== 1 || now.getHours() !== 0 || now.getMinutes() > 4) {
     return
@@ -33,9 +39,7 @@ const celebrateNewYear = (now: Date): void => {
   } catch {
     return
   }
-  for (let show = 0; show < FIREWORKS_SHOWS; show++) {
-    setTimeout(() => playFireworks(NEW_YEAR_COLORS[show % NEW_YEAR_COLORS.length]), show * FIREWORKS_GAP_MS)
-  }
+  playNewYearFireworks()
 }
 
 export const startSeasonTimers = (): (() => void) => {

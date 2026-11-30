@@ -83,4 +83,4 @@ export type SeasonHostMessage =
   | { type: 'season.sleigh'; pass: SleighPass }
   | { type: 'season.giftReceived'; pass: string; cosmetic: EventCosmetic }
 
-export type SeasonWebMessage = { type: 'season.openDoor'; day: number } | { type: 'season.giftOpened'; pass: string } | { type: 'season.sleighClicked' }
+export type SeasonWebMessage = { type: 'season.openDoor'; day: number } | { type: 'season.giftOpened'; pass: string } | { type: 'season.sleighClicked' } | { type: 'season.adminSleigh' } | { type: 'season.adminReset' }

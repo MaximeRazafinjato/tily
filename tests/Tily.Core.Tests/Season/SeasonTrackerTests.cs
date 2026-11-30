@@ -81,6 +81,16 @@ public sealed class SeasonTrackerTests : IDisposable
     }
 
     [Fact]
+    public void SummonSleigh_WhenCalled_ThenPassesAtOnceWithAnExclusiveGift()
+    {
+        var tracker = Tracker();
+
+        var pass = tracker.SummonSleigh();
+
+        Assert.True(pass.Gift is { Exclusive: true });
+    }
+
+    [Fact]
     public void Snapshot_WhenReloaded_ThenDoorsAndCosmeticsKept()
     {
         Tracker().OpenDoor(2);

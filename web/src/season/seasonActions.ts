@@ -20,6 +20,10 @@ export const giftOpeningDone = (): void => useSeasonStore.getState().setOpening(
 
 export const greetSleigh = (): void => bridge.send({ type: 'season.sleighClicked' })
 
+export const summonSleigh = (): void => bridge.send({ type: 'season.adminSleigh' })
+
+export const resetSeason = (): void => bridge.send({ type: 'season.adminReset' })
+
 export const toggleCalendar = (): void => {
   const { calendarOpen, setCalendarOpen, season } = useSeasonStore.getState()
   setCalendarOpen(!calendarOpen && Boolean(season?.active))

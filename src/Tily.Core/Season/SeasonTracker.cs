@@ -207,6 +207,20 @@ public sealed class SeasonTracker
         }
     }
 
+    public SleighPassModel SummonSleigh()
+    {
+        lock (_sync)
+        {
+            var now = _clock();
+            var year = YearOf(SeasonCalendar.EventYear(DateOnly.FromDateTime(now)));
+            var pass = new SleighPassFileModel { DueAt = now, ChristmasEve = true };
+            year.Passes.Add(pass);
+            var fired = Fire(year, pass) ?? PassOf(pass);
+            Save();
+            return fired;
+        }
+    }
+
     public void Reset()
     {
         lock (_sync)
