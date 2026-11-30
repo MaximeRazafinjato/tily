@@ -1,9 +1,11 @@
 import { CompanionHat } from './cosmeticCatalog'
 import { arc, densify, drawClayParts, mirror, puff, ring, roundedBox, TAU, type ClayPart, type Point } from './clayShapes'
+import { WINTER_HATS } from './winter/winterHats'
 
 const VIKING_HORN: Point[] = [[-0.55, -0.95], [-0.85, -1.0], [-1.08, -1.25], [-1.15, -1.62], [-1.02, -1.88], [-0.97, -1.55], [-0.85, -1.32], [-0.55, -1.22]]
 
 const HATS: Partial<Record<CompanionHat, (time: number) => ClayPart[]>> = {
+  ...WINTER_HATS,
   [CompanionHat.Cap]: () => [
     { points: arc(0, -0.74, 0.66, 0.62, Math.PI, TAU, 12), fill: '#f07a70' },
     { points: ring(0.55, -0.76, 0.55, 0.15), fill: '#e0605a' },

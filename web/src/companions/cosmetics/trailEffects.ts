@@ -5,6 +5,7 @@ import { animationPose, updateAnimation } from './animationEffects'
 import { CompanionAnimation, CompanionTrail } from './cosmeticCatalog'
 import { clayLine, drawClayShape, HEART, INK, star, TAU } from './clayShapes'
 import type { TrailParticle } from './cosmeticState'
+import { WINTER_TRAILS } from './winter/winterTrails'
 
 const TRACE_S = 2.6
 const MAX_TRAILS = 600
@@ -13,7 +14,7 @@ const IDLE_SHARE = 0.25
 const RAINBOW = ['#f07a70', '#ffb05a', '#ffd84a', '#7ad97a', '#5ab4ff', '#a98fc9']
 const RIBBON_S: Partial<Record<CompanionTrail, number>> = { [CompanionTrail.Rainbow]: 1.1, [CompanionTrail.Slime]: 2.6 }
 
-interface TrailKind {
+export interface TrailKind {
   rate: number
   spawn: (blob: Blob, back: number, center: number, direction: number) => Partial<TrailParticle>
   draw: (context: CanvasRenderingContext2D, particle: TrailParticle, life: number, radius: number) => void
@@ -22,6 +23,7 @@ interface TrailKind {
 const fade = (life: number, speed = 1.6): number => Math.min(1, life * speed)
 
 const TRAILS: Partial<Record<CompanionTrail, TrailKind>> = {
+  ...WINTER_TRAILS,
   [CompanionTrail.Stars]: {
     rate: 9,
     spawn: (blob, back, center, direction) => ({ x: back, y: center + randomBetween(-0.6, 0.6) * blob.radius, vx: -direction * randomBetween(5, 25), vy: randomBetween(-30, 10), gravity: 30, life: 1.2, size: blob.radius * randomBetween(0.14, 0.24), spin: randomBetween(-3, 3), color: pick(['#ffe58a', '#fff3a0', '#ffd84a']) }),

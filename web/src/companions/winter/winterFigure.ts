@@ -1,4 +1,5 @@
 import { BlobMood, clamp, type Blob, type World } from '../blobModel'
+import { elfHatParts, santaHatParts } from '../cosmetics/winter/winterHats'
 import { densify, drawClayParts, mirror, puff, ring, roundedBox, star, tracePath, type ClayPart, type Point } from '../cosmetics/clayShapes'
 
 export const SANTA_CONTEXT = 500_000
@@ -9,7 +10,6 @@ const SNOWMAN_SNOW = 0.55
 const RED = '#e0404a'
 const FUR = '#ffffff'
 const FUR_SHADE = '#e6ecf5'
-const ELF_GREEN = '#3fae5a'
 const DARK_GREEN = '#2c8a45'
 const GOLD = '#ffd84a'
 const SACK = '#c28a52'
@@ -24,24 +24,6 @@ const CARROT = '#ff8a3a'
 const BELT = '#2a2633'
 
 const sway = (time: number, speed: number, amount: number): number => Math.sin(time * speed) * amount
-
-const santaHat = (time: number): ClayPart[] => {
-  const tip = sway(time, 2.6, 0.06)
-  return [
-    { points: densify([[-0.7, -0.78], [-0.48, -1.3], [-0.05, -1.62], [0.42, -1.66], [0.82 + tip, -1.42], [1.02 + tip, -1.06], [0.8 + tip, -1.18], [0.5, -1.32], [0.62, -0.78]]), fill: RED },
-    { points: roundedBox(-0.8, -0.96, 0.8, -0.64, 0.16), fill: FUR },
-    { points: puff(1.04 + tip, -0.98, 0.21, 0.2, 6, 0.12), fill: FUR },
-  ]
-}
-
-const elfHat = (time: number): ClayPart[] => {
-  const tip = sway(time, 3.4, 0.08)
-  return [
-    { points: densify([[-0.66, -0.8], [-0.3, -1.45], [0.1 + tip, -2.05], [0.42 + tip, -2.12], [0.3, -1.6], [0.66, -0.8]]), fill: ELF_GREEN },
-    ...[-0.5, -0.16, 0.18, 0.52].map((x, index): ClayPart => ({ points: roundedBox(x - 0.17, -0.94, x + 0.17, -0.66, 0.06), fill: index % 2 ? FUR : RED, lineScale: 0.6 })),
-    { points: ring(0.46 + tip, -2.12, 0.13, 0.13, 10), fill: GOLD, lineScale: 0.7 },
-  ]
-}
 
 const nightcap = (time: number): ClayPart[] => {
   const tip = sway(time, 1.8, 0.05)
@@ -140,12 +122,12 @@ export const winterHatOf = (world: World, blob: Blob, night: boolean): ((time: n
     return null
   }
   if (blob.parent) {
-    return elfHat
+    return elfHatParts
   }
   if (night && blob.mood !== BlobMood.Working) {
     return nightcap
   }
-  return isSanta(blob) ? santaHat : null
+  return isSanta(blob) ? santaHatParts : null
 }
 
 export const drawWinterHat = (context: CanvasRenderingContext2D, hat: (time: number) => ClayPart[], time: number, radius: number, top: number): void => {

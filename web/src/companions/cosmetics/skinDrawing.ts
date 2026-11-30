@@ -3,6 +3,7 @@ import { CLAY_SKINS } from './claySkins'
 import { REALISTIC_SKIN } from './realisticSkin'
 import { RETRO_SKINS } from './retroSkins'
 import { plainPaint, type SkinStyle } from './skinPaint'
+import { WINTER_SKINS } from './winter/winterSkins'
 
 const PIXEL_SIZE_RATIO = 6.5
 const PIXEL_MIN_SIZE = 2.5
@@ -14,6 +15,7 @@ const PLAIN: SkinStyle = { paint: plainPaint }
 const SKINS: Partial<Record<CompanionSkin, SkinStyle>> = {
   ...CLAY_SKINS,
   ...RETRO_SKINS,
+  ...WINTER_SKINS,
   [CompanionSkin.Realistic]: REALISTIC_SKIN,
 }
 

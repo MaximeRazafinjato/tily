@@ -1,5 +1,6 @@
 import { CompanionFace } from './cosmeticCatalog'
 import { drawClayParts, ring, smoothstep, type ClayPart } from './clayShapes'
+import { WINTER_FACES } from './winter/winterFaces'
 
 const EYE_LEVEL = -0.12
 const PIXEL_UNIT = 0.1
@@ -21,6 +22,7 @@ const pixelShades = (drop: number): ClayPart[] =>
   )
 
 const FACES: Partial<Record<CompanionFace, (time: number) => ClayPart[]>> = {
+  ...WINTER_FACES,
   [CompanionFace.Mustache]: (time) => {
     const wiggle = Math.sin(time * 6) * 0.05
     return [{ points: [[0, 0.1], [-0.22, 0.03], [-0.5, 0.06], [-0.72, 0.22 + wiggle], [-0.46, 0.34], [-0.22, 0.27], [0, 0.24], [0.22, 0.27], [0.46, 0.34], [0.72, 0.22 - wiggle], [0.5, 0.06], [0.22, 0.03]], fill: '#7a4a2a' }]

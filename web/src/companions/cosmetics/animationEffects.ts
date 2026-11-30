@@ -5,6 +5,7 @@ import { drawClayShape, easeInOutCubic, hashUnit, INK, ring, smoothstep, star, T
 import type { FigurePose } from './cosmeticState'
 import { hueOf } from '../shinyEffects'
 import { drawTinted } from './offscreenFigure'
+import { drawWinterBehind as drawWinterAnimationBehind, drawWinterFront as drawWinterAnimationFront, startFireside, winterPose } from './winter/winterAnimations'
 
 const STOP_MOTION_FPS = 7
 const TELEPORT_S = 0.7
@@ -75,17 +76,21 @@ const teleportSpot =(world: World, blob: Blob): { x: number; y: number; perch: E
   return null
 }
 
-const STARTERS:Partial<Record<CompanionAnimation, (world: World, blob: Blob, frozen: boolean) => void>> = {
-  [CompanionAnimation.Teleport]: (world, blob, frozen) => {
-    if (teleportPhase(blob) !== null) {
-      return
-    }
-    blob.effect.nextAt = blob.clock + randomBetween(5, 9)
-    const spot = frozen ? { x: blob.x, y: blob.y, perch: blob.perch } : teleportSpot(world, blob)
-    if (spot) {
-      Object.assign(blob.effect, { startedAt: blob.clock, fromX: blob.x, fromY: blob.y, toX: spot.x, toY: spot.y, toPerch: spot.perch, moved: false })
-    }
-  },
+const startTeleport = (world: World, blob: Blob, frozen: boolean): void => {
+  if (teleportPhase(blob) !== null) {
+    return
+  }
+  blob.effect.nextAt = blob.clock + randomBetween(5, 9)
+  const spot = frozen ? { x: blob.x, y: blob.y, perch: blob.perch } : teleportSpot(world, blob)
+  if (spot) {
+    Object.assign(blob.effect, { startedAt: blob.clock, fromX: blob.x, fromY: blob.y, toX: spot.x, toY: spot.y, toPerch: spot.perch, moved: false })
+  }
+}
+
+const STARTERS: Partial<Record<CompanionAnimation, (world: World, blob: Blob, frozen: boolean) => void>> = {
+  [CompanionAnimation.Teleport]: startTeleport,
+  [CompanionAnimation.SnowWhirl]: startTeleport,
+  [CompanionAnimation.Fireside]: (_world, blob) => startFireside(blob, randomBetween),
   [CompanionAnimation.Spin]: (world, blob, frozen) => {
     if (!frozen) {
       jump(world, blob, 560)
@@ -104,7 +109,7 @@ export const updateAnimation = (world: World, blob: Blob, animation: string | un
     }
   }
   const phase = teleportPhase(blob)
-  if (animation === CompanionAnimation.Teleport && phase !== null) {
+  if ((animation === CompanionAnimation.Teleport || animation === CompanionAnimation.SnowWhirl) && phase !== null) {
     blob.vx = 0
     if (phase >= 0.5 && !effect.moved && !frozen) {
       Object.assign(blob, { x: effect.toX, y: effect.toY, targetX: effect.toX, vy: 0, perch: effect.toPerch })
@@ -153,7 +158,7 @@ export const animationPose = (blob: Blob, outfit: CompanionOutfit, radius: numbe
       return { ...pose, dy: -(spring.length + spring.height), sx: 1 + spring.squash, sy: 1 - spring.squash, rotation: spring.height > 0 ? directionOf(blob) * 0.08 : 0 }
     }
     default:
-      return pose
+      return winterPose(blob, outfit.animation, pose, radius, teleportPhase(blob)) ?? pose
   }
 }
 
@@ -271,10 +276,12 @@ const BEHIND: Partial<Record<CompanionAnimation, (context: CanvasRenderingContex
 
 export const drawAnimationBehind = (context: CanvasRenderingContext2D, blob: Blob, outfit: CompanionOutfit, pose: FigurePose, radius: number, figure: Figure): void => {
   BEHIND[outfit.animation as CompanionAnimation]?.(context, blob, pose, radius, figure)
+  drawWinterAnimationBehind(context, blob, outfit.animation, pose, radius, teleportPhase(blob))
 }
 
 export const drawAnimationFront = (context: CanvasRenderingContext2D, blob: Blob, outfit: CompanionOutfit, pose: FigurePose, radius: number): void => {
   if (outfit.animation === CompanionAnimation.Levitation) {
     drawOrbs(context, blob, radius, blob.y + pose.dy - radius, true)
   }
+  drawWinterAnimationFront(context, blob, outfit.animation, pose, radius)
 }
