@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { SeasonTree } from './SeasonTree'
 import { useShallow } from 'zustand/react/shallow'
 import { openCloneDialog } from '../clone/cloneActions'
 import type { Session } from '../model/session'
@@ -102,6 +103,7 @@ export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, act
           </div>
         )}
       </nav>
+      <SeasonTree />
       <ActivityPanel session={session} />
       {menu && (
         <WorkspaceContextMenu
