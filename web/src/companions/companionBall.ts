@@ -79,11 +79,11 @@ const fall = (world: World, ball: Ball, dt: number): void => {
   ball.y += ball.vy * dt
   if (ball.x < ball.radius || ball.x > world.width - ball.radius) {
     ball.x = clamp(ball.x, ball.radius, world.width - ball.radius)
-    ball.vx *= -WALL_BOUNCE
+    ball.vx *= world.winter ? 0 : -WALL_BOUNCE
   }
   if (ball.y < ball.radius) {
     ball.y = ball.radius
-    ball.vy = Math.abs(ball.vy) * BOUNCE
+    ball.vy = world.winter ? 0 : Math.abs(ball.vy) * BOUNCE
   }
   const bottom = ball.y + ball.radius
   const landing = world.perches
@@ -93,7 +93,8 @@ const fall = (world: World, ball: Ball, dt: number): void => {
     return
   }
   ball.y = landing.y - ball.radius
-  if (ball.vy < REST_SPEED) {
+  if (world.winter || ball.vy < REST_SPEED) {
+    ball.vx = world.winter ? 0 : ball.vx
     ball.vy = 0
     ball.resting = true
     ball.perch = landing.element

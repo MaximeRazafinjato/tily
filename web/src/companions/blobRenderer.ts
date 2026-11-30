@@ -5,7 +5,7 @@ import { animationPose, drawAnimationBehind, drawAnimationFront } from './cosmet
 import type { FigurePose } from './cosmetics/cosmeticState'
 import { drawFocusBehind, drawFocusFront, focusPose, focusScale, isFocused, outfitOf } from './wardrobeFocus'
 import { drawShinyParticle } from './shinyEffects'
-import { drawMeltedSnowman, drawSnowball, drawStocking, drawWinterParticle, drawWinterStain } from './winter/winterRender'
+import { drawMeltedSnowman, drawSnowball, drawWinterParticle, drawWinterStain } from './winter/winterRender'
 
 const INK = '#1a1530'
 
@@ -249,10 +249,6 @@ export const drawReticle = (context: CanvasRenderingContext2D, world: World): vo
 }
 
 export const drawBasket = (context: CanvasRenderingContext2D, world: World): void => {
-  if (world.winter) {
-    drawStocking(context, world)
-    return
-  }
   const { basket } = world
   const radius = basket.radius * basket.scale
   const grown = (basket.scale - 1) / 2.2

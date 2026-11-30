@@ -1,16 +1,12 @@
 import { ParticleKind, type Blob, type Particle, type World } from '../blobModel'
-import { densify, drawClayParts, puff, ring, roundedBox, star, type ClayPart } from '../cosmetics/clayShapes'
+import { densify, drawClayParts, puff, ring, type ClayPart } from '../cosmetics/clayShapes'
 
 const SNOW = '#ffffff'
 const SNOW_SHADE = '#dfe8f5'
 const PUDDLE = '#cfe3f7'
 const GLITTER = ['#ffd84a', '#ffffff', '#ff8aa8', '#8ad8ff']
-const STOCKING = '#e0404a'
-const STOCKING_HEEL = '#b8303c'
-const CUFF = '#ffffff'
 const COAL = '#2a2633'
 const CARROT = '#ff8a3a'
-const HOOK = '#c9cdd8'
 
 const flake = (context: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void => {
   context.save()
@@ -138,31 +134,6 @@ export const drawMeltedSnowman = (context: CanvasRenderingContext2D, blob: Blob)
     ...[[-0.4, -0.3], [0.2, -0.36], [-0.05, -0.15]].map(([px, py]): ClayPart => ({ points: ring(px, py, 0.08, 0.08, 8), fill: COAL, lineScale: 0.4 })),
   ]
   drawClayParts(context, parts, 0, size)
-  context.restore()
-}
-
-export const drawStocking = (context: CanvasRenderingContext2D, world: World): void => {
-  const { basket } = world
-  const size = basket.radius * basket.scale * 1.9
-  const swing = Math.sin(world.clock * 1.6) * 0.06 * (basket.hover ? 2 : 1)
-  context.save()
-  context.translate(basket.x, basket.y - size * 0.55)
-  context.rotate(swing)
-  const stored = world.blobs.filter((blob) => blob.stored && !blob.parent && !blob.leaving)
-  const peeking: ClayPart[] = stored.slice(0, 4).map((blob, index): ClayPart => {
-    const offset = (index - (Math.min(4, stored.length) - 1) / 2) * 0.32
-    return { points: ring(offset, -0.08 - Math.abs(Math.sin(world.clock * 2 + index)) * 0.08, 0.17, 0.17, 10), fill: `hsl(${blob.hue}, 85%, 64%)`, lineScale: 0.5 }
-  })
-  const parts: ClayPart[] = [
-    { stroke: [[0, -0.5], [0, -0.22]], color: HOOK, width: 0.08 },
-    ...peeking,
-    { points: densify([[-0.5, 0.08], [0.42, 0.08], [0.44, 0.9], [0.86, 1.08], [0.92, 1.38], [0.6, 1.5], [-0.12, 1.36], [-0.5, 1.1]]), fill: STOCKING },
-    { points: puff(0.56, 1.3, 0.3, 0.2, 5, 0.08), fill: STOCKING_HEEL, lineScale: 0.5 },
-    { points: roundedBox(-0.62, -0.18, 0.56, 0.24, 0.12), fill: CUFF },
-    { points: star(-0.05, 0.72, 0.18), fill: '#ffd84a', lineScale: 0.5 },
-  ]
-  context.globalAlpha = 0.65 + Math.min(0.35, (basket.scale - 1) * 0.3)
-  drawClayParts(context, parts, world.clock, size)
   context.restore()
 }
 
