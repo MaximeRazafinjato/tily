@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from 'react'
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { useShallow } from 'zustand/react/shallow'
 import { bridge } from '../bridge/bridge'
 import { BrowserPlacement, openBrowser } from '../browser/browserActions'
@@ -33,6 +35,7 @@ import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, c
 import { focusPane, joinPane } from '../terminal/terminalActions'
 import { togglePaneZoom, useEndZoomWhenPaneChanges, zoomedPaneOf } from '../terminal/paneZoom'
 import { AmbientBackground } from './AmbientBackground'
+import { AchievementToasts } from './AchievementToasts'
 import { AttentionToasts } from './AttentionToasts'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { McpConsentDialog } from './McpConsentDialog'
@@ -311,6 +314,7 @@ export function AppShell({ session }: AppShellProps) {
   const handleRunPaletteItem = (item: PaletteItem) => {
     handleClosePalette()
     item.run()
+    recordStat(StatKind.PaletteCommands)
   }
   const handleOpenSettings = () => {
     bridge.send({ type: 'settings.get' })
@@ -415,6 +419,7 @@ export function AppShell({ session }: AppShellProps) {
         )}
       </div>
       <AttentionToasts waiting={waiting} onJoin={handleJoinPane} onDismiss={handleDismissAttention} />
+      <AchievementToasts />
       <FilePicker />
       <CommitPicker />
       <TabMergePicker />

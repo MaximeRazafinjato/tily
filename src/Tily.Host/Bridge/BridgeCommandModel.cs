@@ -3,6 +3,7 @@ using Tily.Core.Appearance;
 using Tily.Core.Forge;
 using Tily.Core.Git;
 using Tily.Core.Settings;
+using Tily.Core.Stats;
 
 namespace Tily.Host.Bridge;
 
@@ -62,6 +63,8 @@ public sealed class BridgeCommandModel
     public MergeRequestInputModel? Original { get; init; }
     public CompanionOutfitModel? Outfit { get; init; }
     public FeatureFlagsModel? Flags { get; init; }
+    public StatKind? Stat { get; init; }
+    public string? Achievement { get; init; }
     public int Cols { get; init; }
     public int Rows { get; init; }
     public int Line { get; init; }

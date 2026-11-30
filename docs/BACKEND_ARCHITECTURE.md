@@ -163,6 +163,17 @@ Clonage d'un dépôt (spec, §9, « Cloner un dépôt ») : `CloneAddress`, `Clo
 - Compagnons chromatiques : `ShinyRoll` tire une chance sur 512 à partir des quatre premiers octets du SHA-256 de l'identifiant de session (nom du fichier `transcript`, lu par `AgentStateRepository`) ou de sous-agent, jamais par `GetHashCode`, qui change d'un processus à l'autre. Le tirage reste stable après un redémarrage ou une reprise ; `ClaudeCodeAdapter` marque `shiny` l'agent et ses sous-agents. `ShinyEncounterRepository` (`shiny.json`) compte chaque identifiant chromatique une seule fois et retient les 1 000 derniers vus ; un fichier illisible est mis en quarantaine, un fichier impossible à lire n'est pas réécrit pendant la session.
 - `PreviewRequestRepository` consomme les demandes d'aperçu du hook dans l'ordre d'écriture et ignore un `.tmp` ou tout chemin qui n'est pas une page `.html` / `.htm` existante.
 
+### Stats/
+
+Statistiques et succès (spec, §3, « Ambiance ») : `StatCatalog` (libellé et famille de chaque statistique, celles que l'interface rapporte), `AchievementCatalog` (succès, seuil, cosmétique récompensé, cosmétiques offerts), `StatsRepository` (`stats.json`), `AgentStatsObserver`, `StatsTracker`.
+
+- `StatsTracker` est la seule source des déblocages : chaque changement réévalue les seuils, enregistre aussitôt un succès atteint (date et marque « nouveau ») et le rend à l'appelant ; les compteurs sont écrits à chaque minute et à la fermeture. Le compteur de chromatiques n'est pas copié : il est lu dans `ShinyEncounterRepository`, et un chromatique déjà rencontré débloque son succès au premier changement.
+- `AgentStatsObserver` compare deux évaluations successives des agents : fin d'un tour (hors interruption et hors premier état vu), sortie d'une attente, utilisation d'un outil quand l'agent principal récrit son état (`ReportedAtUtc`, date du fichier du hook, qui distingue deux `Bash` de suite) ou qu'un sous-agent change d'outil. Des écritures du hook plus rapprochées qu'une évaluation ne comptent qu'une fois : les compteurs d'outils sont des minorants. Sessions et sous-agents sont comptés une fois par identifiant, les 1 000 derniers étant retenus comme pour les chromatiques.
+- Workspaces, onglets et panes créés sont déduits des sessions enregistrées par la fenêtre principale : la première amorce les identifiants connus, chaque suivante compte les nouveaux, onglets fermés compris, pour qu'un onglet rouvert ou revenu d'une fenêtre détachée ne compte pas.
+- Jours : un jour compte à la première minute d'ouverture ; la série croît d'un jour sur l'autre et repart à 1 après un jour manqué, la meilleure série est gardée. Les minutes de minuit à 5 h comptent aussi à part.
+- `LockedReason` refuse une tenue qui met un cosmétique verrouillé dans un emplacement où il n'était pas : un cosmétique verrouillé déjà enregistré reste accepté, pour être masqué sans être perdu.
+- Un fichier illisible est mis en quarantaine ; un fichier impossible à lire n'est pas réécrit pendant la session.
+
 ### Mcp/
 
 Serveur MCP (spec, §11, « Pilotage par Claude Code (MCP) »), partie partagée par l'hôte et `tily-mcp.exe` : pipe nommé (`McpPipeServer`, `McpPipeClient`), déclaration dans Claude Code, noms et bornes des outils.
@@ -295,6 +306,12 @@ Mises à jour par les releases GitHub (spec, §13).
 - Une fenêtre demandée avec taille ou position (popup de connexion MSAL) s'ouvre dans une fenêtre WebView2 qui partage la session et garde `window.opener` ; toute autre devient `browser.newPane`.
 - `tily.key` rend le focus à l'interface puis devient `browser.key` ; quand les raccourcis changent, le script est réinscrit et rejoué.
 
+### Statistiques et succès (`StatsFeed`)
+
+- Partagé par les fenêtres (`HostServices.Stats`), il tient le `StatsTracker`. Il reçoit les évaluations d'agents (`AgentStateFeed`, après l'enregistrement des chromatiques, même quand l'état envoyé ne change pas), les sessions enregistrées par la fenêtre principale, les opérations Git réussies (`GitOperationRunner` : commit, push, commit et push, marquer résolu, résolveur, version gardée), les MR/PR créées (`ForgeFeed`), les worktrees créés (`WorktreeFeed`) et, de l'interface, `stats.add` pour les seules statistiques qu'elle observe (`StatCatalog`), refusé sinon.
+- Un minuteur d'une minute compte le temps d'ouverture et écrit les compteurs. `achievements.state` part vers toutes les fenêtres au plus une fois par seconde, seulement si la révision du tracker a changé ; `achievements.unlocked` part vers la fenêtre principale.
+- `appearance.projectOutfit` passe par `LockedReason` : un refus remonte en `error`, en français, avec le succès à obtenir.
+
 ### Couleurs (`AppearanceFeed`)
 
 - Le thème ne dépend que des réglages : calculé au démarrage, recalculé à chaque enregistrement, `appearance.theme` seulement s'il change.
@@ -324,12 +341,13 @@ Mises à jour par les releases GitHub (spec, §13).
 
 ## Contrat du pont
 
-Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, session, réglages, terminaux, agents, projets, explorateur), `windowMessages.ts`, `appearanceMessages.ts`, `gitMessages.ts`, `forgeMessages.ts`, `worktreeMessages.ts`, `cloneMessages.ts`, `previewMessages.ts`, `mcpMessages.ts`, `browserMessages.ts`, `updateMessages.ts`, `statusLogMessages.ts`. Les champs se lisent là et dans les modèles C#. Toute évolution se fait des deux côtés dans le même commit.
+Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, session, réglages, terminaux, agents, projets, explorateur), `achievementMessages.ts`, `windowMessages.ts`, `appearanceMessages.ts`, `gitMessages.ts`, `forgeMessages.ts`, `worktreeMessages.ts`, `cloneMessages.ts`, `previewMessages.ts`, `mcpMessages.ts`, `browserMessages.ts`, `updateMessages.ts`, `statusLogMessages.ts`. Les champs se lisent là et dans les modèles C#. Toute évolution se fait des deux côtés dans le même commit.
 
 ### Web → hôte
 
 - Application : `app.ready` (interface prête : `app.hello` en retour, appels MCP acceptés), `window.title` (titre « workspace › onglet »), `window.close` (fermeture réelle, disposition et texte envoyés), `window.closeCancel` (fermeture annulée).
 - Session : `session.save` (session complète), `text.save` (texte des panes modifiés et panes à garder).
+- Statistiques et succès : `stats.add` (statistique observée par l'interface), `achievements.seen` (cosmétique gagné survolé), `achievements.unlockAll`, `achievements.reset` (panneau admin, fenêtre principale).
 - Réglages : `settings.get` (demande `settings.result`), `settings.save` (enregistre et applique), `settings.export` (sélecteur puis export), `settings.import` (sélecteur puis lecture sans écriture), `appearance.fontSize` (taille du texte choisie dans la palette), `appearance.ambianceEnabled` (ambiance activée ou coupée par sa commande), `appearance.importMedia` (image ou vidéo de l'ambiance à copier), `appearance.projects` (dossier du pane actif de chaque workspace et de chaque pane d'agent), `appearance.projectColor` (couleur d'un projet, vide pour la retirer), `appearance.projectOutfit` (tenue des compagnons d'un projet), `dialog.pick` (sélecteur natif), `agents.installHooks`, `agents.removeHooks` (hooks Claude Code), `mcp.install`, `mcp.remove` (déclaration du serveur MCP).
 - Attention : `attention.raise` (attente ou fin d'agent non acquittée), `attention.flash` (fin d'une commande longue), `attention.test` (aperçu d'une notification avec les réglages en cours d'édition).
 - Terminaux : `terminal.create` (lance le shell, commande initiale facultative), `terminal.input` (frappe), `terminal.resize` (dimensions), `terminal.ack` (caractères affichés, contre-pression), `terminal.close` (arrête le pane et ses processus), `terminal.activity` (programmes encore actifs ; `request` distingue le serveur MCP de la confirmation de fermeture), `terminal.drop` (fichiers déposés, en objets joints), `terminal.dropPath` (chemin d'une ligne de l'arbre des fichiers).
@@ -353,6 +371,7 @@ Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, s
 ### Hôte → web
 
 - Application : `app.hello` (état initial, avec `theme` : couleur affichée et préréglages, et `recovery` après une quarantaine), `app.closing` (demande de fermeture avec l'activité des panes), `session.saved`, `session.saveFailed` (résultat d'une écriture), `error` (erreur à afficher, `pane` pour un échec `terminal.*` seulement).
+- Statistiques et succès : `achievements.state` (statistiques et succès, aussi dans `app.hello`), `achievements.unlocked` (succès débloqués à annoncer).
 - Réglages : `settings.result` (réglages et état des intégrations pour l'écran Paramètres), `settings.exported`, `settings.imported` (à confirmer par `settings.save`), `appearance.changed` (taille enregistrée), `appearance.ambiance` (ambiance enregistrée après sa commande), `appearance.mediaImported` (nom du fichier copié), `appearance.theme` (tokens et thème du terminal de la couleur de Tily), `appearance.projectsResolved` (projet, couleur de projet et tenue des compagnons de chaque dossier), `dialog.picked` (chemin choisi).
 - Terminaux : `terminal.output` (sortie), `terminal.cwd` (OSC 7), `terminal.exit` (fin du shell), `terminal.pathMissing` (dossier disparu et repli), `terminal.dropped` (chemins mis en forme pour le shell), `terminal.activityResult` (panes actifs, `request` renvoyé, 0 sans numéro).
 - Agents : `agent.states` (agent de chaque pane qui en a un), `agent.join` (notification cliquée), `companions.shiny` (compagnons chromatiques rencontrés pour la première fois et total), `mcp.request` (outil appelé par Claude Code, nommé comme l'enum `McpTool` de `mcpMessages.ts`).

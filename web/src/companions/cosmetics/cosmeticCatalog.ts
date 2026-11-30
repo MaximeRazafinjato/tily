@@ -85,7 +85,6 @@ export interface CosmeticEntry {
 export interface WardrobeCategory {
   slot: CosmeticSlot
   name: string
-  description: string
   items: CosmeticEntry[]
 }
 
@@ -95,7 +94,6 @@ export const WARDROBE: WardrobeCategory[] = [
   {
     slot: CosmeticSlot.Hat,
     name: 'Chapeaux',
-    description: 'Posés sur le haut du compagnon, ils suivent son rebond.',
     items: [
       { id: CompanionHat.Cap, name: 'Casquette', description: 'Visière sur le côté, bouton sur le dessus.', tier: Common },
       { id: CompanionHat.Beanie, name: 'Bonnet à pompon', description: 'Revers côtelé, pompon qui ballotte.', tier: Common },
@@ -110,7 +108,6 @@ export const WARDROBE: WardrobeCategory[] = [
   {
     slot: CosmeticSlot.Face,
     name: 'Visage',
-    description: 'Accrochés aux yeux, au nez ou à la bouche.',
     items: [
       { id: CompanionFace.Mustache, name: 'Moustache', description: 'En guidon, les pointes frétillent.', tier: Common },
       { id: CompanionFace.ClownNose, name: 'Nez de clown', description: 'Rouge, rond et brillant.', tier: Common },
@@ -123,7 +120,6 @@ export const WARDROBE: WardrobeCategory[] = [
   {
     slot: CosmeticSlot.Skin,
     name: 'Apparence',
-    description: 'Remplace la matière du compagnon, en gardant sa teinte quand c’est possible.',
     items: [
       { id: CompanionSkin.RpgDrop, name: 'Goutte de RPG', description: 'Le premier monstre de toute aventure : pointe molle et grand sourire.', tier: Common },
       { id: CompanionSkin.Pixel, name: 'Pixel', description: 'Basse résolution, animé à 10 images par seconde.', tier: Rare },
@@ -143,7 +139,6 @@ export const WARDROBE: WardrobeCategory[] = [
   {
     slot: CosmeticSlot.Trail,
     name: 'Traînée',
-    description: 'Laissée derrière lui quand il se déplace, elle s’estompe jusqu’à disparaître.',
     items: [
       { id: CompanionTrail.Stars, name: 'Étoiles', description: 'Petites étoiles qui tournoient et retombent.', tier: Common },
       { id: CompanionTrail.Bubbles, name: 'Bulles', description: 'Bulles de savon qui montent et éclatent.', tier: Common },
@@ -156,7 +151,6 @@ export const WARDROBE: WardrobeCategory[] = [
   {
     slot: CosmeticSlot.Animation,
     name: 'Animations',
-    description: 'Changent sa façon de bouger.',
     items: [
       { id: CompanionAnimation.Spring, name: 'Ressort', description: 'Monté sur ressort, il rebondit sans cesse.', tier: Common },
       { id: CompanionAnimation.StopMotion, name: 'Stop-motion', description: 'Saccadé comme un film en pâte à modeler.', tier: Rare },
@@ -168,6 +162,8 @@ export const WARDROBE: WardrobeCategory[] = [
     ],
   },
 ]
+
+export const WARDROBE_SIZE = WARDROBE.reduce((total, category) => total + category.items.length, 0)
 
 export const EMPTY_OUTFIT: CompanionOutfit = {}
 

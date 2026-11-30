@@ -5,6 +5,7 @@ using Tily.Core.Appearance;
 using Tily.Core.Native;
 using Tily.Core.Settings;
 using Tily.Core.Shell;
+using Tily.Core.Stats;
 using Tily.Core.Terminal;
 using Microsoft.UI.Dispatching;
 
@@ -34,7 +35,8 @@ public sealed class HostServices : IDisposable
         FeatureFlags = _featureFlagsRepository.Load();
         Terminals = new TerminalManager();
         Panes = new PaneRouter(Terminals);
-        Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters);
+        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
         Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception));
@@ -59,6 +61,8 @@ public sealed class HostServices : IDisposable
     public PaneRouter Panes { get; }
 
     public AgentStateFeed Agents { get; }
+
+    public StatsFeed Stats { get; }
 
     public PreviewRequestFeed PreviewRequests { get; }
 
@@ -100,6 +104,7 @@ public sealed class HostServices : IDisposable
     public void Start()
     {
         Agents.Start();
+        Stats.Start();
         Mcp.Start();
     }
 
@@ -267,6 +272,7 @@ public sealed class HostServices : IDisposable
     {
         _ghost?.Close();
         Agents.Dispose();
+        Stats.Dispose();
         PreviewRequests.Dispose();
         Mcp.Dispose();
         Activity.Dispose();

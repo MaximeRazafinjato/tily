@@ -8,6 +8,7 @@ import { sameFolder } from '../worktree/worktreePaths'
 import { useHostStore } from '../store/hostStore'
 import { useUiStore } from '../store/uiStore'
 import { adminCodeTyped, countsForAdminCode, withTypedKey, type TypedKey } from './adminCode'
+import { AchievementsSettingsSection } from './AchievementsSettingsSection'
 import { AdminSettingsSection } from './AdminSettingsSection'
 import { AmbianceSettingsSection } from './AmbianceSettingsSection'
 import { AppearanceSettingsSection } from './AppearanceSettingsSection'
@@ -57,7 +58,7 @@ const IMPORT = 'Importer des préférences JSON'
 const EXPORT = 'Exporter la configuration enregistrée'
 const REVEAL_FILES = 'Ouvrir le dossier des réglages'
 const NOTICE = 'rounded border bg-tily-paper px-3 py-2 text-[12px]'
-const ADMIN_SECTIONS = [...PUBLIC_SETTINGS_SECTIONS, SettingsSection.Admin]
+const ADMIN_SECTIONS = Object.values(SettingsSection)
 
 const comparable = (settings: Settings): Settings => ({ ...settings, shells: Object.fromEntries(Object.entries(settings.shells).filter(([, path]) => path.trim().length > 0)) })
 
@@ -294,6 +295,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
         return <UpdateSettingsSection title={title} autoCheck={settings.updates.autoCheck} onAutoCheckChange={handleAutoCheckChange} />
       case SettingsSection.ReleaseNotes:
         return <ReleaseNotesSettingsSection title={title} />
+      case SettingsSection.Achievements:
+        return <AchievementsSettingsSection title={title} />
       case SettingsSection.Admin:
         return <AdminSettingsSection title={title} />
     }

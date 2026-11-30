@@ -1,28 +1,27 @@
-import type { ChangeEvent } from 'react'
-import { saveFeatureFlags } from '../featureFlags/featureFlagActions'
-import { useFeatureFlagStore } from '../store/featureFlagStore'
+import { resetAchievements, unlockAllAchievements } from '../achievements/achievementActions'
 import { SettingsField } from './SettingsField'
 import { SettingsPanel } from './SettingsPanel'
-import { SETTINGS_CHECKBOX, SETTINGS_HINT } from './settingsStyles'
+import { SETTINGS_ROW, SETTINGS_SECONDARY } from './settingsStyles'
 
 interface AdminSettingsSectionProps {
   title: string
 }
 
-const SECTION_TIP = 'Feature flags enregistrés dans feature-flags.json, appliqués aussitôt dans toutes les fenêtres, sans passer par Enregistrer.'
-const COSMETICS_TIP = 'Garde-robe au clic droit sur un compagnon et tenues portées. Désactivées, les tenues restent enregistrées et reviennent à la réactivation.'
+const SECTION_TIP = 'Outils d’administration, appliqués aussitôt dans toutes les fenêtres, sans passer par Enregistrer.'
+const ACHIEVEMENTS_DATA_TIP = 'Agit sur stats.json. Réinitialiser remet les statistiques et les succès à zéro, sauf le compteur de chromatiques, gardé dans shiny.json.'
 
 export function AdminSettingsSection({ title }: AdminSettingsSectionProps) {
-  const companionCosmetics = useFeatureFlagStore((state) => state.flags.companionCosmetics)
-  const handleCompanionCosmeticsChange = (event: ChangeEvent<HTMLInputElement>) => saveFeatureFlags({ companionCosmetics: event.target.checked })
   return (
     <SettingsPanel title={title} tip={SECTION_TIP}>
-      <SettingsField label="Cosmétiques des compagnons" tip={COSMETICS_TIP}>
-        <label className={SETTINGS_CHECKBOX}>
-          <input type="checkbox" checked={companionCosmetics} onChange={handleCompanionCosmeticsChange} />
-          Activer
-        </label>
-        <span className={SETTINGS_HINT}>Appliqué immédiatement.</span>
+      <SettingsField label="Succès" tip={ACHIEVEMENTS_DATA_TIP}>
+        <div className={SETTINGS_ROW}>
+          <button type="button" className={SETTINGS_SECONDARY} onClick={unlockAllAchievements}>
+            Tout débloquer
+          </button>
+          <button type="button" className={SETTINGS_SECONDARY} onClick={resetAchievements}>
+            Réinitialiser
+          </button>
+        </div>
       </SettingsField>
     </SettingsPanel>
   )

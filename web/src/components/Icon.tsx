@@ -113,6 +113,12 @@ const SHAPES: Record<IconName, ReactNode> = {
       <path d="M6 5.5v2.9M6 3.7v.1" />
     </>
   ),
+  [IconName.Lock]: (
+    <>
+      <rect x="2.4" y="5.2" width="7.2" height="5.3" rx="0.9" />
+      <path d="M4 5.2V3.8a2 2 0 0 1 4 0v1.4" />
+    </>
+  ),
   [IconName.Local]: (
     <>
       <rect x="2.3" y="2.5" width="7.4" height="5" rx=".7" />

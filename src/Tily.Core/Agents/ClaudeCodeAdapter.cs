@@ -27,6 +27,7 @@ public sealed class ClaudeCodeAdapter : IAgentAdapter
                 Subagents = reported.Subagents?.Select(subagent => subagent with { Shiny = ShinyRoll.IsShiny(subagent.Id) }).ToList(),
                 ContextTokens = reported.ContextTokens,
                 SessionId = reported.SessionId,
+                ReportedAtUtc = reported.UpdatedAtUtc,
                 Shiny = ShinyRoll.IsShiny(reported.SessionId)
             }, reported, session)
             : session is not null || probe.Processes.Contains(Id, StringComparer.OrdinalIgnoreCase)

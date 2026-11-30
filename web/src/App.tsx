@@ -3,6 +3,7 @@ import { clearSeenCommandNotices } from './terminal/commandNotices'
 import { startAttentionNotifier } from './agents/attentionNotifier'
 import { startCompanions } from './companions/companionLoader'
 import { announceShinyCompanions } from './companions/shinyAnnouncement'
+import { announceAchievements, receiveAchievements } from './achievements/achievementActions'
 import { AMBIANCE_MEDIA_FIELD, AMBIANCE_MEDIA_PICK_FIELD, importAmbianceMedia, receiveAmbiance, startAmbiance } from './ambiance/ambianceActions'
 import { receiveAppearance, receiveAppearanceCatalog, receiveProjects, startAppearanceProjects } from './appearance/appearanceActions'
 import { bridge } from './bridge/bridge'
@@ -92,6 +93,7 @@ export default function App() {
         receiveAppearanceCatalog(message.theme)
         useShortcutStore.getState().setShortcuts(message.shortcuts)
         receiveFeatureFlags(message.featureFlags)
+        receiveAchievements(message.achievements)
         useStatusLogStore.getState().load(message.statusLog)
         terminalRegistry.configure(message.persistence.linesPerPane)
         terminalRegistry.setFontSize(message.appearance.fontSize)
@@ -114,6 +116,8 @@ export default function App() {
         })
       }),
       bridge.on('featureFlags.changed', (message) => receiveFeatureFlags(message.flags)),
+      bridge.on('achievements.state', (message) => receiveAchievements(message.achievements)),
+      bridge.on('achievements.unlocked', (message) => announceAchievements(message.achievements)),
       bridge.on('appearance.changed', (message) => {
         terminalRegistry.setFontSize(message.fontSize)
         setStatus(`Taille du texte des terminaux : ${message.fontSize} px`)

@@ -1,3 +1,5 @@
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { joinPane } from '../terminal/terminalActions'
 import { clamp, impulse, type Blob, type World } from './blobModel'
 import { ballAt, grabBall, releaseBall, spawnBall, vanishBall } from './companionBall'
@@ -10,6 +12,7 @@ import { openWardrobeFor } from './wardrobeLink'
 const HISTORY_LENGTH = 6
 const CLICK_DISTANCE = 3
 const THROW_LIMIT = 1400
+const THROWN_SPEED = 600
 const POKE_S = 0.8
 const CONTEXT_BUTTON = 2
 const HOVER_CLASS = 'tily-companion-hover'
@@ -43,12 +46,16 @@ const release = (world: World, blob: Blob): void => {
   document.documentElement.classList.remove(DRAG_CLASS)
   if (world.basket.hover) {
     storeBlob(blob)
+    recordStat(StatKind.Stored)
     return
   }
   const { vx, vy, moved } = throwVelocity(world)
   blob.targetX = blob.x
   blob.vx = vx
   blob.vy = vy
+  if (blob.demo === 0 && moved >= CLICK_DISTANCE && Math.hypot(vx, vy) >= THROWN_SPEED) {
+    recordStat(StatKind.Throws)
+  }
   if (moved < CLICK_DISTANCE) {
     blob.poke = POKE_S
     if (blob.demo === 0) {

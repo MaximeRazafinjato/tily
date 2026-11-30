@@ -32,6 +32,9 @@ public sealed record PaneAgentModel(string PaneId, string Agent, AgentState Stat
     [JsonIgnore]
     public string? SessionId { get; init; }
 
+    [JsonIgnore]
+    public DateTime? ReportedAtUtc { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Shiny { get; init; }
 }

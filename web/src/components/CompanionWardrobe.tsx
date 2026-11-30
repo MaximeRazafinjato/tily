@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { CosmeticSlot, WARDROBE } from '../companions/cosmetics/cosmeticCatalog'
+import { markAchievementSeen, wearableOutfit } from '../achievements/achievementActions'
+import { CosmeticSlot, WARDROBE, WARDROBE_SIZE } from '../companions/cosmetics/cosmeticCatalog'
 import { closeWardrobe, removeCosmetic, undress, wearCosmetic } from '../companions/wardrobeActions'
+import { useAchievementStore } from '../store/achievementStore'
 import { useAppearanceStore } from '../store/appearanceStore'
 import { useWardrobeStore, type WardrobeTarget } from '../store/wardrobeStore'
 import { CompanionWardrobeTile } from './CompanionWardrobeTile'
@@ -33,7 +35,8 @@ const handleStopTrying = () => useWardrobeStore.getState().tryOn(null)
 export function CompanionWardrobe() {
   const target = useWardrobeStore((store) => store.target)
   const slot = useWardrobeStore((store) => store.slot)
-  const outfit = useAppearanceStore((store) => (target ? Object.values(store.projects).find((folder) => (folder.project ?? folder.path) === target.project)?.outfit : undefined))
+  const stored = useAppearanceStore((store) => (target ? Object.values(store.projects).find((folder) => (folder.project ?? folder.path) === target.project)?.outfit : undefined))
+  const snapshot = useAchievementStore((store) => store.snapshot)
   const panelRef = useRef<HTMLElement>(null)
   const [firstSlot] = useState(slot)
   const [switched, setSwitched] = useState(false)
@@ -71,7 +74,14 @@ export function CompanionWardrobe() {
   if (!switched && slot !== firstSlot) {
     setSwitched(true)
   }
+  const outfit = stored ? wearableOutfit(stored) : undefined
+  const achievementOf = (slotOfItem: CosmeticSlot, id: string) => snapshot?.achievements.find(({ reward }) => reward.slot === slotOfItem && reward.id === id)
+  const lockedCount = snapshot?.achievements.filter((achievement) => achievement.locked).length ?? 0
   const handleWear = (id: string) => wearCosmetic(category.slot, id)
+  const handleTryItem = (id: string) => {
+    handleTry(id)
+    markAchievementSeen(achievementOf(category.slot, id))
+  }
   const handleRemove = () => removeCosmetic(category.slot)
 
   return (
@@ -86,6 +96,7 @@ export function CompanionWardrobe() {
       <header className="flex shrink-0 items-center gap-[10px] border-b border-tily-line px-[14px] py-[10px]">
         <h2 className="text-[14px] font-semibold text-tily-ink">Garde-robe</h2>
         <span className="truncate text-[12px] text-tily-muted">{target.name}</span>
+        {snapshot?.enabled && <span className="shrink-0 rounded-full bg-tily-green-soft px-2 py-px text-[11px] text-tily-green-deep" data-tip="Cosmétiques débloqués par les succès (Paramètres › Stats et Succès)">{`${WARDROBE_SIZE - lockedCount} / ${WARDROBE_SIZE}`}</span>}
         <button type="button" className={`${PANEL_HEADER_BUTTON} ml-auto`} aria-label="Fermer" data-tip="Fermer (Échap)" onClick={closeWardrobe}>
           <Icon name={IconName.Close} />
         </button>
@@ -94,6 +105,7 @@ export function CompanionWardrobe() {
         <nav className="flex flex-col gap-[2px] border-r border-tily-line p-[6px]" aria-label="Catégories">
           {WARDROBE.map((candidate, index) => {
             const worn = outfit?.[candidate.slot]
+            const fresh = candidate.items.some((item) => achievementOf(candidate.slot, item.id)?.unseen)
             const handleSelect = () => handleSlot(candidate.slot)
             return (
               <button
@@ -104,6 +116,7 @@ export function CompanionWardrobe() {
                 onClick={handleSelect}
               >
                 <span className="grid size-5 shrink-0 place-items-center rounded-full bg-tily-green-soft text-[11px] text-tily-green-deep">{index + 1}</span>
+                {fresh && <span className="absolute top-[5px] right-[6px] size-[7px] rounded-full bg-tily-tier-legendary" data-tip="Nouveau cosmétique" />}
                 <span className="min-w-0">
                   <span className="block text-[12px] font-semibold">{candidate.name}</span>
                   <span className="block truncate text-[10.5px] text-tily-muted">{candidate.items.find((item) => item.id === worn)?.name ?? '—'}</span>
@@ -113,17 +126,15 @@ export function CompanionWardrobe() {
           })}
         </nav>
         <div className="min-w-0 overflow-y-auto px-3 py-[10px]">
-          <h3 className="text-[13px] font-semibold text-tily-ink">{category.name}</h3>
-          <p className="mt-[2px] mb-[9px] truncate text-[11.5px] text-tily-muted">{category.description}</p>
+          <h3 className="mb-[9px] text-[13px] font-semibold text-tily-ink">{category.name}</h3>
           <div key={category.slot} className="grid grid-cols-5 gap-[6px]" onPointerLeave={handleStopTrying}>
             {category.items.map((item, index) => (
-              <CompanionWardrobeTile key={item.id} slot={category.slot} item={item} index={index} entering={!switched} hue={target.hue} seed={target.paneId} worn={outfit?.[category.slot] === item.id} onWear={handleWear} onTry={handleTry} />
+              <CompanionWardrobeTile key={item.id} slot={category.slot} item={item} index={index} entering={!switched} hue={target.hue} seed={target.paneId} worn={outfit?.[category.slot] === item.id} achievement={achievementOf(category.slot, item.id)} onWear={handleWear} onTry={handleTryItem} />
             ))}
           </div>
         </div>
       </div>
-      <footer className="flex shrink-0 items-center gap-[6px] border-t border-tily-line px-3 py-2">
-        <span className="flex-1 text-[11.5px] text-tily-muted">Survoler pour essayer, cliquer pour porter</span>
+      <footer className="flex shrink-0 items-center justify-end gap-[6px] border-t border-tily-line px-3 py-2">
         <button type="button" className={GIT_SECONDARY} onClick={handleRemove}>
           Retirer
         </button>

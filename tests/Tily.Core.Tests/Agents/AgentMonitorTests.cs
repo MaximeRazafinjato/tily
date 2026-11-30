@@ -24,7 +24,7 @@ public sealed class AgentMonitorTests : IDisposable
 
         var agents = _monitor.Resolve([new PaneProbeModel("pane-a", started, ["node"])]);
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation requise"), agents.Single());
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation requise"), agents.Single() with { ReportedAtUtc = null });
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class AgentMonitorTests : IDisposable
 
         var agents = _monitor.Resolve([new PaneProbeModel("pane-a", started, ["node"])]);
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation demandée : Bash", "git add . git push --force"), agents.Single());
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation demandée : Bash", "git add . git push --force"), agents.Single() with { ReportedAtUtc = null });
     }
 
     [Fact]

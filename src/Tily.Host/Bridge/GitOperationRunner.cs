@@ -9,14 +9,16 @@ public sealed class GitOperationRunner
     private readonly Func<string?, GitRepository> _open;
     private readonly Action<object> _post;
     private readonly Action<GitChangeScope> _completed;
+    private readonly Action<BridgeCommandModel> _succeeded;
     private readonly BackgroundQueue _queue;
     private static readonly HashSet<string> WorkingTreeOperations = ["git.stage", "git.unstage", "git.discard", "git.stageLines", "git.unstageLines", "git.discardLines", "git.ignore", "git.resolve", "git.resolveText", "git.takeSide"];
 
     private readonly ConcurrentDictionary<string, byte> _forceAllowed = new(StringComparer.OrdinalIgnoreCase);
     private readonly GitAutoFetchSchedule _autoFetches = new();
 
-    public GitOperationRunner(Func<string?, GitRepository> open, Action<object> post, Action<GitChangeScope> completed, Action<Exception> onError)
+    public GitOperationRunner(Func<string?, GitRepository> open, Action<object> post, Action<GitChangeScope> completed, Action<BridgeCommandModel> succeeded, Action<Exception> onError)
     {
+        _succeeded = succeeded;
         _open = open;
         _post = post;
         _completed = completed;
@@ -87,6 +89,7 @@ public sealed class GitOperationRunner
             var outcome = action(repository);
             Journal.Apply(repository.Root, outcome);
             _post(new { type = "git.done", operation = command.Type, message = outcome.Message, warning = outcome.Warning, output = outcome.Output });
+            _succeeded(command);
         }
         catch (GitPushRejectedException rejected)
         {
