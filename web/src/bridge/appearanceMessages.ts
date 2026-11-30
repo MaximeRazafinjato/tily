@@ -21,11 +21,20 @@ export interface AppearanceState {
   defaultColor: string
 }
 
+export interface CompanionOutfit {
+  hat?: string
+  face?: string
+  skin?: string
+  trail?: string
+  animation?: string
+}
+
 export interface FolderProject {
   path: string
   project?: string
   projectName?: string
   color?: string
+  outfit?: CompanionOutfit
 }
 
 export interface AppearanceCatalog {
@@ -115,6 +124,18 @@ export interface AmbiancePerformance {
   pauseInactive: boolean
 }
 
+export interface AmbianceCompanions {
+  enabled: boolean
+  size: number
+  speed: number
+  gore: boolean
+}
+
+export const COMPANION_SIZE_MIN = 14
+export const COMPANION_SIZE_MAX = 48
+export const COMPANION_SPEED_MIN = 25
+export const COMPANION_SPEED_MAX = 200
+
 export interface AmbianceSettings {
   enabled: boolean
   gradient: AmbianceGradient
@@ -125,6 +146,7 @@ export interface AmbianceSettings {
   done: AmbianceAlert
   waiting: AmbianceAlert
   performance: AmbiancePerformance
+  companions: AmbianceCompanions
   presets: AmbiancePreset[]
 }
 
@@ -137,5 +159,6 @@ export type AppearanceHostMessage =
 export type AppearanceWebMessage =
   | { type: 'appearance.projects'; paths: string[] }
   | { type: 'appearance.projectColor'; project: string; color?: string }
+  | { type: 'appearance.projectOutfit'; project: string; outfit: CompanionOutfit }
   | { type: 'appearance.ambianceEnabled'; enabled: boolean }
   | { type: 'appearance.importMedia'; path: string }

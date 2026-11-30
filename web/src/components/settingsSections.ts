@@ -7,6 +7,8 @@ export enum SettingsSection {
   Projects = 'projects',
   Notifications = 'notifications',
   Agents = 'agents',
+  Achievements = 'achievements',
+  Admin = 'admin',
   Updates = 'updates',
   ReleaseNotes = 'releaseNotes',
 }
@@ -22,6 +24,10 @@ export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   [SettingsSection.Agents]: 'Agents et MCP',
   [SettingsSection.Updates]: 'Mises à jour',
   [SettingsSection.ReleaseNotes]: 'Notes de version',
+  [SettingsSection.Achievements]: 'Stats et Succès',
+  [SettingsSection.Admin]: 'Admin',
 }
+
+export const PUBLIC_SETTINGS_SECTIONS = Object.values(SettingsSection).filter((section) => section !== SettingsSection.Admin)
 
 export const settingsTabId = (section: SettingsSection): string => `settings-tab-${section}`

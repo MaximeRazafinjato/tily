@@ -14,6 +14,7 @@ public sealed class WorktreeFeed
     private readonly Func<SettingsModel> _settings;
     private readonly Action<string, string> _rememberFolder;
     private readonly Action _changed;
+    private readonly Action _created;
     private readonly GitRunner _runner = new();
     private readonly WorktreeDatabase _database = new();
     private readonly WorktreeProjectsRepository _projects;
@@ -21,8 +22,9 @@ public sealed class WorktreeFeed
     private readonly BackgroundQueue _operations;
     private readonly BackgroundQueue _purges;
 
-    public WorktreeFeed(Action<object> post, Func<SettingsModel> settings, Action<string, string> rememberFolder, Action changed, Action<Exception> onError, string dataDirectory)
+    public WorktreeFeed(Action<object> post, Func<SettingsModel> settings, Action<string, string> rememberFolder, Action changed, Action created, Action<Exception> onError, string dataDirectory)
     {
+        _created = created;
         _post = post;
         _projects = new WorktreeProjectsRepository(dataDirectory);
         _settings = settings;
@@ -138,6 +140,7 @@ public sealed class WorktreeFeed
             var install = WorktreeCreator.InstallCommandFor(creation.Path, command.Install);
             _post(new { type = "worktrees.created", request, path = creation.Path, name = creation.Name, branch = creation.Branch, install, claude });
             _changed();
+            _created();
             List<WorktreeStepModel> steps = [.. creation.Steps, ports];
             if (command.Remember)
             {

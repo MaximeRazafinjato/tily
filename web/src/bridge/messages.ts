@@ -1,6 +1,7 @@
 import type { Session } from '../model/session'
+import type { AchievementHostMessage, AchievementsSnapshot, AchievementWebMessage } from './achievementMessages'
 import type { ActivityHostMessage, ActivityWebMessage } from './activityMessages'
-import type { AmbianceSettings, AppearanceCatalog, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
+import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
 import type { BrowserHostMessage, BrowserWebMessage } from './browserMessages'
 import type { CloneHostMessage, CloneWebMessage } from './cloneMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
@@ -66,6 +67,7 @@ export interface AppearanceSettings {
   fontSize: number
   accent?: string
   projectColors: Record<string, string>
+  projectOutfits: Record<string, CompanionOutfit>
   ambiance: AmbianceSettings
 }
 
@@ -84,6 +86,7 @@ export interface PersistenceSettings {
   textIntervalSeconds: number
   linesPerPane: number
   maxTextMebibytes: number
+  transientBuildServers: boolean
 }
 
 export enum NotificationSound {
@@ -155,6 +158,7 @@ export interface SettingsSnapshot {
   files: Record<string, string>
   warnings: string[]
   agents: AgentHooksInfo
+  shinyEncounters: number
   mcp: McpServerInfo
   notifications: NotificationAvailability
   shortcutDefaults: ShortcutSettings
@@ -191,11 +195,30 @@ export interface PaneAgent {
   message?: string
   detail?: string
   interrupted?: boolean
+  tool?: string
+  subagents?: Subagent[]
+  contextTokens?: number
+  shiny?: boolean
 }
+
+export interface Subagent {
+  id: string
+  type: string
+  tool?: string
+  shiny?: boolean
+}
+
+export interface ShinyEncounter {
+  pane: string
+  subagent: string | null
+}
+
+export type FeatureFlags = Record<string, boolean>
 
 export type HostToWebMessage =
   | { type: 'appearance.changed'; fontSize: number }
-  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; statusLog: StatusLogEntry[]; recovery?: string }
+  | { type: 'featureFlags.changed'; flags: FeatureFlags }
+  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; statusLog: StatusLogEntry[]; recovery?: string }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
   | { type: 'session.saveFailed'; message: string }
@@ -211,6 +234,7 @@ export type HostToWebMessage =
   | { type: 'terminal.activityResult'; request?: number; panes: PaneActivity[] }
   | { type: 'agent.states'; panes: PaneAgent[] }
   | { type: 'agent.join'; pane: string }
+  | { type: 'companions.shiny'; encounters: ShinyEncounter[]; total: number }
   | { type: 'projects.listed'; root: string; projects: Project[]; error?: string; additionalRoots: string[] }
   | { type: 'projects.repositoriesFound'; request: number; sources: WorktreeSources }
   | { type: 'projects.repositoryRemembered'; project: string; repository: string }
@@ -223,6 +247,7 @@ export type HostToWebMessage =
   | { type: 'files.searched'; path: string; root: string; files: string[]; changed: string[]; truncated: boolean; error?: string }
   | { type: 'error'; pane?: string; message: string }
   | AppearanceHostMessage
+  | AchievementHostMessage
   | GitHostMessage
   | ForgeHostMessage
   | PreviewHostMessage
@@ -241,6 +266,7 @@ export type WebToHostMessage =
   | { type: 'text.save'; text: Record<string, string>; keep: string[] }
   | { type: 'settings.get' }
   | { type: 'settings.save'; settings: Settings }
+  | { type: 'featureFlags.save'; flags: FeatureFlags }
   | { type: 'appearance.fontSize'; fontSize: number }
   | { type: 'settings.export' }
   | { type: 'settings.import' }
@@ -277,6 +303,7 @@ export type WebToHostMessage =
   | { type: 'window.closeCancel' }
   | { type: 'window.title'; title: string }
   | AppearanceWebMessage
+  | AchievementWebMessage
   | GitWebMessage
   | ForgeWebMessage
   | PreviewWebMessage

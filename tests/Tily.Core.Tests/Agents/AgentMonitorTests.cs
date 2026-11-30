@@ -24,7 +24,7 @@ public sealed class AgentMonitorTests : IDisposable
 
         var agents = _monitor.Resolve([new PaneProbeModel("pane-a", started, ["node"])]);
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation requise"), agents.Single());
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation requise"), agents.Single() with { ReportedAtUtc = null });
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class AgentMonitorTests : IDisposable
 
         var agents = _monitor.Resolve([new PaneProbeModel("pane-a", started, ["node"])]);
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation demandée : Bash", "git add . git push --force"), agents.Single());
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "Autorisation demandée : Bash", "git add . git push --force"), agents.Single() with { ReportedAtUtc = null });
     }
 
     [Fact]
@@ -118,6 +118,76 @@ public sealed class AgentMonitorTests : IDisposable
         var agent = monitor.Resolve([new PaneProbeModel("pane-a", DateTime.UtcNow.AddMinutes(-1), ["claude"], [4242])]).Single();
 
         Assert.Equal((AgentState.Done, true), (agent.State, agent.Interrupted));
+    }
+
+    [Fact]
+    public void Resolve_WhenSubagentsReported_ThenListsThemWithToolAndMainTool()
+    {
+        var started = DateTime.UtcNow.AddMinutes(-1);
+        File.WriteAllText(_states.FilePathFor("pane-a"), "{ \"agent\": \"claude\", \"state\": \"working\", \"tool\": \"Agent\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-a", "a1"), "{ \"type\": \"Explore\", \"tool\": \"Grep\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-a", "a2"), "{ \"type\": \"Plan\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-b", "b1"), "{ \"type\": \"Explore\" }");
+
+        var agent = _monitor.Resolve([new PaneProbeModel("pane-a", started, ["node"])]).Single();
+
+        Assert.Equal("Agent", agent.Tool);
+        Assert.Equal([new SubagentModel("a1", "Explore", "Grep"), new SubagentModel("a2", "Plan")], agent.Subagents!);
+    }
+
+    [Fact]
+    public void Resolve_WhenTranscriptSessionIsShiny_ThenAgentIsShinyWithItsSession()
+    {
+        File.WriteAllText(_states.FilePathFor("pane-a"), "{ \"agent\": \"claude\", \"state\": \"working\", \"transcript\": \"C:\\\\Users\\\\moi\\\\.claude\\\\projects\\\\app\\\\session-142.jsonl\" }");
+
+        var agent = _monitor.Resolve([new PaneProbeModel("pane-a", DateTime.UtcNow.AddMinutes(-1), ["node"])]).Single();
+
+        Assert.Equal(("session-142", true), (agent.SessionId, agent.Shiny));
+    }
+
+    [Fact]
+    public void Resolve_WhenNoTranscript_ThenAgentIsNotShiny()
+    {
+        File.WriteAllText(_states.FilePathFor("pane-a"), "{ \"agent\": \"claude\", \"state\": \"working\" }");
+
+        var agent = _monitor.Resolve([new PaneProbeModel("pane-a", DateTime.UtcNow.AddMinutes(-1), ["node"])]).Single();
+
+        Assert.False(agent.Shiny);
+    }
+
+    [Fact]
+    public void Resolve_WhenSubagentIdIsShiny_ThenOnlyThatSubagentIsShiny()
+    {
+        File.WriteAllText(_states.FilePathFor("pane-a"), "{ \"agent\": \"claude\", \"state\": \"working\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-a", "agent-259"), "{ \"type\": \"Explore\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-a", "agent-0"), "{ \"type\": \"Plan\" }");
+
+        var agent = _monitor.Resolve([new PaneProbeModel("pane-a", DateTime.UtcNow.AddMinutes(-1), ["node"])]).Single();
+
+        Assert.Equal(["agent-259"], agent.Subagents!.Where(subagent => subagent.Shiny).Select(subagent => subagent.Id));
+    }
+
+    [Fact]
+    public void Resolve_WhenSubagentMarkedStopped_ThenIgnored()
+    {
+        File.WriteAllText(_states.FilePathFor("pane-a"), "{ \"agent\": \"claude\", \"state\": \"working\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-a", "a1"), "{ \"type\": \"Explore\" }");
+        File.WriteAllText(Path.ChangeExtension(_states.SubagentFilePathFor("pane-a", "a1"), ".stopped"), "");
+
+        var agent = _monitor.Resolve([new PaneProbeModel("pane-a", DateTime.UtcNow.AddMinutes(-1), ["node"])]).Single();
+
+        Assert.Null(agent.Subagents);
+    }
+
+    [Fact]
+    public void Resolve_WhenNoProcessLeft_ThenDeletesSubagentFiles()
+    {
+        File.WriteAllText(_states.FilePathFor("pane-idle"), "{ \"agent\": \"claude\", \"state\": \"done\" }");
+        File.WriteAllText(_states.SubagentFilePathFor("pane-idle", "a1"), "{ \"type\": \"Explore\" }");
+
+        _monitor.Resolve([new PaneProbeModel("pane-idle", DateTime.UtcNow.AddMinutes(-1), [])]);
+
+        Assert.Empty(Directory.GetFiles(_states.Directory));
     }
 
     [Fact]

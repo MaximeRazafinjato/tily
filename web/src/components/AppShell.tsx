@@ -1,6 +1,9 @@
 import { useEffect, useMemo } from 'react'
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { useShallow } from 'zustand/react/shallow'
 import { bridge } from '../bridge/bridge'
+import { BrowserPlacement, openBrowser } from '../browser/browserActions'
 import { PickTarget, type AttentionKind, type NotificationSettings, type Settings } from '../bridge/messages'
 import { activePane, activeTab, activeWorkspace, DEFAULT_SHELL, EXPLORER_DEFAULT, EXPLORER_MAX, EXPLORER_MIN, findWorkspace, RightPanelView, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, type Session, type SplitAxis, type SplitPath, type Workspace } from '../model/session'
 import { toggleFavoriteCommand, type PaletteItem } from '../palette/paletteItems'
@@ -32,6 +35,7 @@ import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, c
 import { focusPane, joinPane } from '../terminal/terminalActions'
 import { togglePaneZoom, useEndZoomWhenPaneChanges, zoomedPaneOf } from '../terminal/paneZoom'
 import { AmbientBackground } from './AmbientBackground'
+import { AchievementToasts } from './AchievementToasts'
 import { AttentionToasts } from './AttentionToasts'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { McpConsentDialog } from './McpConsentDialog'
@@ -44,6 +48,7 @@ import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 import { EmptyState } from './EmptyState'
 import { GitConfirmDialog } from './GitConfirmDialog'
 import { GitContextMenu } from './GitContextMenu'
+import { LazyCompanionWardrobe } from './LazyCompanionWardrobe'
 import { LazyFilePreview } from './LazyFilePreview'
 import { UnsavedPreviewDialog } from './UnsavedPreviewDialog'
 import { GitConflictDrawer } from './GitConflictDrawer'
@@ -156,10 +161,15 @@ const handleNewWorkspace = (): void => {
 
 const handleOpenProjects = (): void => runCommand(Command.Projects)
 
-const handleNewTabIn = (workspaceId: string): void => {
+const handleNewTabIn = (workspaceId: string, shellId: string): void => {
   const { selectWorkspace, newTab } = useSessionStore.getState()
   selectWorkspace(workspaceId)
-  newTab(DEFAULT_SHELL)
+  newTab(shellId)
+}
+
+const handleNewBrowserIn = (workspaceId: string): void => {
+  useSessionStore.getState().selectWorkspace(workspaceId)
+  openBrowser(BrowserPlacement.Tab)
 }
 
 const togglePanelFromTabBar = (view: RightPanelView): void => togglePanelView(view, true)
@@ -208,6 +218,7 @@ const panelActions: WorkspacePanelActions = {
   closeWorkspace: closeWorkspaceKeepingText,
   openNotes: openWorkspaceNotes,
   newTabIn: handleNewTabIn,
+  newBrowserIn: handleNewBrowserIn,
   collapseOthers: (workspaceId) => useSessionStore.getState().collapseOtherWorkspaces(workspaceId),
   moveWorkspace: (workspaceId, offset) => useSessionStore.getState().moveWorkspace(workspaceId, offset),
   moveWorkspaceBefore: (workspaceId, beforeWorkspaceId) => useSessionStore.getState().moveWorkspaceBefore(workspaceId, beforeWorkspaceId),
@@ -303,6 +314,7 @@ export function AppShell({ session }: AppShellProps) {
   const handleRunPaletteItem = (item: PaletteItem) => {
     handleClosePalette()
     item.run()
+    recordStat(StatKind.PaletteCommands)
   }
   const handleOpenSettings = () => {
     bridge.send({ type: 'settings.get' })
@@ -354,7 +366,7 @@ export function AppShell({ session }: AppShellProps) {
           onNew={newTab}
           onMove={moveTab}
         />
-        <div data-surface="panel" className="relative min-h-0 flex-1 border-t border-tily-line bg-tily-panel p-1">
+        <div data-surface="panel" data-perch="" className="relative min-h-0 flex-1 border-t border-tily-line bg-tily-panel p-1">
           <SplitView key={currentTab.id} node={zoomedPane ? { pane: zoomedPane } : currentTab.tree} zoomed={zoomedPane !== undefined} onToggleZoom={togglePaneZoom} activePaneId={currentTab.active} onFocus={selectPane} onClose={closePaneKeepingText} onSplit={handleSplit} onResize={handleResize} shells={availableShells} onRestart={restartPane} onRestartIn={restartPaneIn} onChangeShell={changePaneShell} onDismissState={dismissPaneState} />
           {graphShown && <GitGraphView layout={session.gitGraph} />}
           {gitShown && <GitDiffDrawer />}
@@ -367,7 +379,7 @@ export function AppShell({ session }: AppShellProps) {
   }
 
   return (
-    <div className="relative isolate flex h-full flex-col">
+    <div data-companion-host="" className="relative isolate flex h-full flex-col">
       <AmbientBackground />
       <Header
         workspaceName={workspace?.name ?? null}
@@ -407,6 +419,7 @@ export function AppShell({ session }: AppShellProps) {
         )}
       </div>
       <AttentionToasts waiting={waiting} onJoin={handleJoinPane} onDismiss={handleDismissAttention} />
+      <AchievementToasts />
       <FilePicker />
       <CommitPicker />
       <TabMergePicker />
@@ -423,6 +436,7 @@ export function AppShell({ session }: AppShellProps) {
       {closeConfirmation && <CloseConfirmDialog confirmation={closeConfirmation} onConfirm={confirmClose} onCancel={handleCancelClose} />}
       <PasteConfirmDialog />
       <ColorDialog />
+      <LazyCompanionWardrobe />
       {unsavedPreview && <UnsavedPreviewDialog />}
       <McpConsentDialog />
       <PaneDropIndicator />

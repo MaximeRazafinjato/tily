@@ -9,6 +9,7 @@ namespace Tily.Host.Bridge;
 public sealed class AppearanceFeed
 {
     private readonly Func<SettingsModel> _settings;
+    private readonly Func<CompanionOutfitModel?, CompanionOutfitModel?, string?> _lockedReason;
     private readonly SettingsService _settingsService;
     private readonly Action<object> _post;
     private readonly Action<WindowColorsModel> _applyWindow;
@@ -18,10 +19,11 @@ public sealed class AppearanceFeed
     private AppearanceStateModel? _state;
     private string? _postedProjects;
 
-    public AppearanceFeed(Func<SettingsModel> settings, SettingsService settingsService, Action<object> post, Action<WindowColorsModel> applyWindow, Action<Exception> onError, string dataDirectory)
+    public AppearanceFeed(Func<SettingsModel> settings, Func<CompanionOutfitModel?, CompanionOutfitModel?, string?> lockedReason, SettingsService settingsService, Action<object> post, Action<WindowColorsModel> applyWindow, Action<Exception> onError, string dataDirectory)
     {
         _media = new AmbianceMedia(dataDirectory);
         _settings = settings;
+        _lockedReason = lockedReason;
         _settingsService = settingsService;
         _post = post;
         _applyWindow = applyWindow;
@@ -54,6 +56,9 @@ public sealed class AppearanceFeed
             case "appearance.projectColor":
                 SaveProjectColor(command.Project ?? throw new InvalidOperationException("Projet manquant."), command.Color);
                 break;
+            case "appearance.projectOutfit":
+                SaveProjectOutfit(command.Project ?? throw new InvalidOperationException("Projet manquant."), command.Outfit);
+                break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -62,7 +67,7 @@ public sealed class AppearanceFeed
     public void Refresh()
     {
         var state = AccentResolver.Resolve(_settings().Appearance, ReleaseChannels.Current);
-        if (_state is null || JsonSerializer.Serialize(state, SessionRepository.JsonOptions) != JsonSerializer.Serialize(_state, SessionRepository.JsonOptions))
+        if (_state is null || JsonSerializer.Serialize(state, HostBridge.JsonOptions) != JsonSerializer.Serialize(_state, HostBridge.JsonOptions))
         {
             _state = state;
             _applyWindow(state.Theme.Window);
@@ -84,7 +89,7 @@ public sealed class AppearanceFeed
         _queue.Enqueue(() =>
         {
             var projects = AccentResolver.ProjectsOf(settings, paths);
-            var serialized = JsonSerializer.Serialize(projects, SessionRepository.JsonOptions);
+            var serialized = JsonSerializer.Serialize(projects, HostBridge.JsonOptions);
             if (serialized == _postedProjects)
             {
                 return;
@@ -99,6 +104,18 @@ public sealed class AppearanceFeed
     {
         var settings = _settings();
         settings.Appearance = _settingsService.SaveAppearance(settings.Appearance.WithProjectColor(project, color));
+        RefreshProjects();
+    }
+
+    private void SaveProjectOutfit(string project, CompanionOutfitModel? outfit)
+    {
+        var settings = _settings();
+        if (_lockedReason(AccentResolver.ProjectOutfit(settings.Appearance, project), outfit?.Normalized()) is { } locked)
+        {
+            throw new InvalidOperationException(locked);
+        }
+
+        settings.Appearance = _settingsService.SaveAppearance(settings.Appearance.WithProjectOutfit(project, outfit));
         RefreshProjects();
     }
 }

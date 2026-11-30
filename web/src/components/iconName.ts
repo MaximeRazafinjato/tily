@@ -20,6 +20,7 @@ export enum IconName {
   Graph = 'graph',
   Info = 'info',
   Local = 'local',
+  Lock = 'lock',
   Menu = 'menu',
   MergeRequest = 'mergeRequest',
   Minus = 'minus',

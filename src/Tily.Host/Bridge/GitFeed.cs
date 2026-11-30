@@ -31,13 +31,13 @@ public sealed class GitFeed : IDisposable
     private long _repositoryReadAt;
     private int _pendingRefresh;
 
-    public GitFeed(Action<object> post, Func<bool> autoFetch, Action<Exception> onError)
+    public GitFeed(Action<object> post, Func<bool> autoFetch, Action<BridgeCommandModel> succeeded, Action<Exception> onError)
     {
         _post = post;
         _autoFetch = autoFetch;
         _reads = new BackgroundQueue(onError);
         _lookups = new BackgroundQueue(onError);
-        _operations = new GitOperationRunner(Open, post, ScheduleRefresh, onError);
+        _operations = new GitOperationRunner(Open, post, ScheduleRefresh, succeeded, onError);
     }
 
     public void Handle(BridgeCommandModel command)
@@ -155,7 +155,7 @@ public sealed class GitFeed : IDisposable
 
             if (GitRepository.Locate(_runner, path) is null)
             {
-                GitRepository.Require(_runner.Run(path, ["init"]), $"Initialisation d’un dépôt Git impossible dans {path}.");
+                GitRepository.Require(_runner.Run(path, new[] { "init" }), $"Initialisation d’un dépôt Git impossible dans {path}.");
             }
         }
         catch (GitCommandException exception)
@@ -254,7 +254,7 @@ public sealed class GitFeed : IDisposable
             return;
         }
 
-        var json = JsonSerializer.Serialize(state, SessionRepository.JsonOptions);
+        var json = JsonSerializer.Serialize(state, HostBridge.JsonOptions);
         var signature = $"{GitStateReader.Signature(state)}\n{scope}\n{count}";
         bool postState;
         bool postHistory;

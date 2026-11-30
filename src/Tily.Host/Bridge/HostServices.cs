@@ -5,6 +5,7 @@ using Tily.Core.Appearance;
 using Tily.Core.Native;
 using Tily.Core.Settings;
 using Tily.Core.Shell;
+using Tily.Core.Stats;
 using Tily.Core.Terminal;
 using Microsoft.UI.Dispatching;
 
@@ -22,6 +23,7 @@ public sealed class HostServices : IDisposable
     private IReadOnlyList<PaneAgentModel> _agentStates = [];
     private DragGhostWindow? _ghost;
     private HostBridge? _dragTarget;
+    private readonly FeatureFlagsRepository _featureFlagsRepository;
 
     public HostServices(DispatcherQueue dispatcher, string dataDirectory)
     {
@@ -29,9 +31,12 @@ public sealed class HostServices : IDisposable
         DataDirectory = dataDirectory;
         SettingsService = new SettingsService(dataDirectory);
         Settings = SettingsService.Load();
+        _featureFlagsRepository = new FeatureFlagsRepository(dataDirectory);
+        FeatureFlags = _featureFlagsRepository.Load();
         Terminals = new TerminalManager();
         Panes = new PaneRouter(Terminals);
-        Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents);
+        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
         Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception));
@@ -47,6 +52,8 @@ public sealed class HostServices : IDisposable
 
     public SettingsModel Settings { get; private set; }
 
+    public FeatureFlagsModel FeatureFlags { get; private set; }
+
     public ShellPathsModel ShellPaths { get; private set; } = ShellPathsModel.Empty;
 
     public TerminalManager Terminals { get; }
@@ -54,6 +61,8 @@ public sealed class HostServices : IDisposable
     public PaneRouter Panes { get; }
 
     public AgentStateFeed Agents { get; }
+
+    public StatsFeed Stats { get; }
 
     public PreviewRequestFeed PreviewRequests { get; }
 
@@ -95,6 +104,7 @@ public sealed class HostServices : IDisposable
     public void Start()
     {
         Agents.Start();
+        Stats.Start();
         Mcp.Start();
     }
 
@@ -105,6 +115,13 @@ public sealed class HostServices : IDisposable
         {
             window.ApplySettings();
         }
+    }
+
+    public void SaveFeatureFlags(FeatureFlagsModel flags)
+    {
+        _featureFlagsRepository.Save(flags);
+        FeatureFlags = flags;
+        Broadcast(new { type = "featureFlags.changed", flags });
     }
 
     public void Broadcast(object message)
@@ -226,11 +243,28 @@ public sealed class HostServices : IDisposable
             RepostAgents();
         });
 
+    private bool CompanionsShown() => Settings.Appearance.Ambiance is { Enabled: true, Companions.Enabled: true };
+
+    private void PublishShinyEncounters(IReadOnlyList<ShinyEncounterModel> encounters) =>
+        Dispatcher.TryEnqueue(() =>
+        {
+            foreach (var window in encounters.GroupBy(encounter => Panes.OwnerOf(encounter.PaneId) ?? Main))
+            {
+                window.Key?.Post(new
+                {
+                    type = "companions.shiny",
+                    encounters = window.Select(encounter => new { pane = encounter.PaneId, subagent = encounter.SubagentId }).ToList(),
+                    total = encounters[^1].Total
+                });
+            }
+        });
+
     private void ApplySharedSettings(SettingsModel settings)
     {
         Settings = settings;
         ShellPaths = SettingsService.ShellPaths(settings);
         Terminals.UpdatePaths(ShellPaths);
+        Terminals.UpdateEnvironment(BuildServerEnvironment.Of(settings.Persistence.TransientBuildServers));
         Updates.Configure(settings.Updates.AutoCheck);
     }
 
@@ -238,6 +272,7 @@ public sealed class HostServices : IDisposable
     {
         _ghost?.Close();
         Agents.Dispose();
+        Stats.Dispose();
         PreviewRequests.Dispose();
         Mcp.Dispose();
         Activity.Dispose();

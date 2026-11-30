@@ -1,9 +1,13 @@
 import { useEffect } from 'react'
 import { clearSeenCommandNotices } from './terminal/commandNotices'
 import { startAttentionNotifier } from './agents/attentionNotifier'
+import { startCompanions } from './companions/companionLoader'
+import { announceShinyCompanions } from './companions/shinyAnnouncement'
+import { announceAchievements, receiveAchievements } from './achievements/achievementActions'
 import { AMBIANCE_MEDIA_FIELD, AMBIANCE_MEDIA_PICK_FIELD, importAmbianceMedia, receiveAmbiance, startAmbiance } from './ambiance/ambianceActions'
 import { receiveAppearance, receiveAppearanceCatalog, receiveProjects, startAppearanceProjects } from './appearance/appearanceActions'
 import { bridge } from './bridge/bridge'
+import { receiveFeatureFlags } from './featureFlags/featureFlagActions'
 import { receiveBrowserFailure, receiveBrowserFocused, receiveBrowserState, receiveNewBrowserPane } from './browser/browserActions'
 import { receiveBrowserKey } from './browser/browserKeys'
 import { disposeMissingBrowsers, startBrowserLayer } from './browser/browserLayer'
@@ -29,7 +33,7 @@ import { receiveMergeRequestComparison, receiveMergeRequestCreated, receiveMerge
 import { startExternalDrops } from './terminal/externalDrop'
 import { receiveCreated, receiveDeleted, receiveGitMarks, receiveListing, receiveRenamed } from './explorer/fileExplorerActions'
 import { receiveProjectFiles } from './explorer/projectFileActions'
-import { receivePreview, receivePreviewRequest, startDeferredPreviews } from './preview/previewActions'
+import { receivePreview, receivePreviewRequest, startTabPreviews } from './preview/previewActions'
 import { receivePreviewSaved, receivePreviewSaveFailed } from './preview/previewEdit'
 import { receiveGitConflict } from './git/gitConflictActions'
 import { receiveGitAutoFetchEnded, receiveGitAutoFetchStarted, receiveGitChanged, receiveGitDetails, receiveGitDiff, receiveGitDone, receiveGitFailed, receiveGitHistory, receiveGitPushRejected, receiveGitState } from './git/gitReceivers'
@@ -64,7 +68,7 @@ const DETACHED_STATUS = 'Fenêtre détachée : rien n’y est enregistré, les P
 export default function App() {
   const session = useSessionStore((state) => state.session)
   const connected = useHostStore((state) => state.connected)
-  const status = useHostStore((state) => state.status)
+  const waitingText = useHostStore((state) => (session && state.connected ? '' : state.status.text))
 
   useEffect(() => {
     const { load, setPanePath } = useSessionStore.getState()
@@ -73,10 +77,11 @@ export default function App() {
     const stopNotifier = startAttentionNotifier()
     const stopExternalDrops = startExternalDrops()
     const stopStatusLog = startStatusLog()
-    const stopDeferredPreviews = startDeferredPreviews()
+    const stopTabPreviews = startTabPreviews()
     const stopBrowserLayer = startBrowserLayer()
     const stopAppearanceProjects = startAppearanceProjects()
     const stopAmbiance = startAmbiance()
+    const stopCompanions = startCompanions()
     const stopWindowSync = startWindowSync()
     const stopLinkedNoteSync = startLinkedNoteSync()
     const { markFailed, markExited, markPathMissing, markAlive } = usePaneStore.getState()
@@ -87,6 +92,8 @@ export default function App() {
         setHello(message.version, message.name, message.shells, message.home, message.persistence)
         receiveAppearanceCatalog(message.theme)
         useShortcutStore.getState().setShortcuts(message.shortcuts)
+        receiveFeatureFlags(message.featureFlags)
+        receiveAchievements(message.achievements)
         useStatusLogStore.getState().load(message.statusLog)
         terminalRegistry.configure(message.persistence.linesPerPane)
         terminalRegistry.setFontSize(message.appearance.fontSize)
@@ -108,6 +115,9 @@ export default function App() {
           }
         })
       }),
+      bridge.on('featureFlags.changed', (message) => receiveFeatureFlags(message.flags)),
+      bridge.on('achievements.state', (message) => receiveAchievements(message.achievements)),
+      bridge.on('achievements.unlocked', (message) => announceAchievements(message.achievements)),
       bridge.on('appearance.changed', (message) => {
         terminalRegistry.setFontSize(message.fontSize)
         setStatus(`Taille du texte des terminaux : ${message.fontSize} px`)
@@ -120,7 +130,7 @@ export default function App() {
       bridge.on('appearance.theme', (message) => receiveAppearance(message.state)),
       bridge.on('appearance.projectsResolved', (message) => receiveProjects(message.projects)),
       bridge.on('settings.result', (message) => {
-        applySettings({ settings: message.settings, shellSettings: message.shellSettings, files: message.files, warnings: message.warnings, agents: message.agents, mcp: message.mcp, notifications: message.notifications, shortcutDefaults: message.shortcutDefaults }, message.shells, message.persistence)
+        applySettings({ settings: message.settings, shellSettings: message.shellSettings, files: message.files, warnings: message.warnings, agents: message.agents, shinyEncounters: message.shinyEncounters, mcp: message.mcp, notifications: message.notifications, shortcutDefaults: message.shortcutDefaults }, message.shells, message.persistence)
         useShortcutStore.getState().setShortcuts(message.settings.shortcuts)
         if (!message.saved) {
           return
@@ -176,6 +186,7 @@ export default function App() {
       }),
       bridge.on('agent.states', (message) => useAgentStore.getState().setAgents(message.panes)),
       bridge.on('agent.join', (message) => joinPane(message.pane)),
+      bridge.on('companions.shiny', (message) => announceShinyCompanions(message.encounters, message.total)),
       bridge.on('session.saved', () => setUnsaved(false)),
       bridge.on('session.saveFailed', (message) => {
         setUnsaved(true)
@@ -274,10 +285,11 @@ export default function App() {
       stopNotifier()
       stopExternalDrops()
       stopStatusLog()
-      stopDeferredPreviews()
+      stopTabPreviews()
       stopBrowserLayer()
       stopAppearanceProjects()
       stopAmbiance()
+      stopCompanions()
       stopWindowSync()
       stopLinkedNoteSync()
       stopAutosave?.()
@@ -310,7 +322,7 @@ export default function App() {
   }, [])
 
   if (!session || !connected) {
-    return <div className="flex h-full items-center justify-center text-tily-muted">{status.text}</div>
+    return <div className="flex h-full items-center justify-center text-tily-muted">{waitingText}</div>
   }
 
   return <AppShell session={session} />
