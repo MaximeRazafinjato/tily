@@ -50,6 +50,7 @@ public static class EventCosmeticCatalog
         new(CosmeticSlot.Skin, "christmasSpirit", "Esprit de Noël", "Corps de lumière dorée, étincelles qui s’en échappent.", Legendary, null),
         new(CosmeticSlot.Skin, "windUpToy", "Jouet à remontoir", "Fer-blanc peint, clé qui tourne dans son dos.", Rare, null),
         new(CosmeticSlot.Skin, "blownGlass", "Verre soufflé", "Verre irisé, presque transparent.", Legendary, null),
+        new(CosmeticSlot.Skin, "snowGlobe", "Boule à neige", "Dans un globe de verre où la neige tourbillonne quand on le secoue.", Legendary, null),
         new(CosmeticSlot.Trail, "shootingStars", "Étoiles filantes", "Étoiles qui filent en laissant un sillage.", Rare, null),
         new(CosmeticSlot.Trail, "giftRibbons", "Rubans de cadeau", "Rubans bouclés qui se déroulent derrière lui.", Rare, null),
         new(CosmeticSlot.Animation, "snowWhirl", "Tourbillon de neige", "Un tourbillon de neige l’emporte et le dépose plus loin.", Legendary, null)

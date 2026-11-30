@@ -2,7 +2,7 @@ namespace Tily.Core.Season;
 
 public static class SleighPlanner
 {
-    public const int Passes = 10;
+    public const int Passes = 11;
     public const int FirstHour = 9;
     public const int LastHour = 19;
     private const int MinutesPerHour = 60;

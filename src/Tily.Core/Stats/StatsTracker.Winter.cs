@@ -8,7 +8,6 @@ public sealed class WinterStatsFileModel
     public int Turns { get; set; }
     public int Errors { get; set; }
     public int Subagents { get; set; }
-    public List<string> SeasonDays { get; set; } = [];
     public List<string> PushDays { get; set; } = [];
     public int TruceYear { get; set; }
 }
@@ -18,7 +17,6 @@ public sealed partial class StatsTracker
     public const int WiseDayMinTurns = 5;
     private const int ChristmasEveCommitHour = 20;
     private const int TruceEvaluationDay = 27;
-    private const int MaxSeasonDays = 60;
     private static readonly int[] TruceDays = [24, 25, 26];
 
     private bool SeasonActive => SeasonCalendar.IsActive(_seasonMode(), _clock());
@@ -94,18 +92,6 @@ public sealed partial class StatsTracker
             return;
         }
 
-        var today = DayKey(DateOnly.FromDateTime(_clock()));
-        if (!Winter.SeasonDays.Contains(today))
-        {
-            Winter.SeasonDays.Add(today);
-            if (Winter.SeasonDays.Count > MaxSeasonDays)
-            {
-                Winter.SeasonDays.RemoveRange(0, Winter.SeasonDays.Count - MaxSeasonDays);
-            }
-
-            MarkDirty();
-        }
-
         EvaluateTruce();
     }
 
@@ -141,7 +127,7 @@ public sealed partial class StatsTracker
         Winter.TruceYear = year;
         MarkDirty();
         var truceDays = TruceDays.Select(day => DayKey(new DateOnly(year, SeasonCalendar.December, day))).ToList();
-        if (truceDays.Any(Winter.SeasonDays.Contains) && !truceDays.Any(Winter.PushDays.Contains))
+        if (!truceDays.Any(Winter.PushDays.Contains))
         {
             Increase(StatKind.Truces, 1);
         }

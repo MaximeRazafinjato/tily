@@ -109,7 +109,7 @@ public sealed class SeasonTrackerTests : IDisposable
 
         var gift = tracker.OpenGift(pass.Id);
 
-        Assert.Equal((pass.Gift!.Id, false, 9), (gift.Id, gift.Locked, tracker.Snapshot().SleighGiftsLeft));
+        Assert.Equal((pass.Gift!.Id, false, 10), (gift.Id, gift.Locked, tracker.Snapshot().SleighGiftsLeft));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class SeasonTrackerTests : IDisposable
     }
 
     [Fact]
-    public void DuePass_WhenEveryGiftOpened_ThenNeverTheSameCosmeticTwiceAndStopsAfterTen()
+    public void DuePass_WhenEveryGiftOpened_ThenNeverTheSameCosmeticTwiceAndStopsAfterEleven()
     {
         _now = new DateTime(2026, 12, 1, 8, 0, 0);
         var tracker = Tracker();
@@ -141,7 +141,7 @@ public sealed class SeasonTrackerTests : IDisposable
             }
         }
 
-        Assert.Equal((10, 10, 0), (gifts.Count, gifts.Distinct().Count(), tracker.Snapshot().SleighGiftsLeft));
+        Assert.Equal((11, 11, 0), (gifts.Count, gifts.Distinct().Count(), tracker.Snapshot().SleighGiftsLeft));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class SeasonTrackerTests : IDisposable
 
         var error = Assert.Throws<InvalidOperationException>(() => tracker.OpenGift(ignored.Id));
 
-        Assert.Equal((10, true, "Ce cadeau n’est plus disponible."), (tracker.Snapshot().SleighGiftsLeft, next.Gift is not null, error.Message));
+        Assert.Equal((11, true, "Ce cadeau n’est plus disponible."), (tracker.Snapshot().SleighGiftsLeft, next.Gift is not null, error.Message));
     }
 
     [Fact]

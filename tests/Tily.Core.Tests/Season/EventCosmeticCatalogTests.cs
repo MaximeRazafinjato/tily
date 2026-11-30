@@ -11,7 +11,7 @@ public sealed class EventCosmeticCatalogTests
     {
         var counts = (EventCosmeticCatalog.All.Count, EventCosmeticCatalog.Advent.Count, EventCosmeticCatalog.Sleigh.Count);
 
-        Assert.Equal((34, 24, 10), counts);
+        Assert.Equal((35, 24, 11), counts);
     }
 
     [Fact]

@@ -77,6 +77,7 @@ export enum CompanionSkin {
   ChristmasSpirit = 'christmasSpirit',
   WindUpToy = 'windUpToy',
   BlownGlass = 'blownGlass',
+  SnowGlobe = 'snowGlobe',
 }
 
 export enum CompanionTrail {

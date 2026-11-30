@@ -68,7 +68,7 @@ public static class AchievementCatalog
         Noel("helloSanta", "Bonjour Père Noël", "Saluer le traîneau du Père Noël d’un clic.", Common, StatKind.SleighGreetings, 1, true),
         Noel("firesideNook", "Coin du feu", "Passer 2 heures devant le fond Cheminée avec un agent au travail.", Rare, StatKind.FiresideMinutes, 120),
         Noel("cheers", "Trinquons", "Voir vos agents trinquer au chocolat chaud 20 fois.", Common, StatKind.HotChocolates, 20),
-        Noel("fullSack", "Hotte pleine", "Ouvrir les 10 cadeaux du traîneau.", Legendary, StatKind.SleighGifts, 10)
+        Noel("fullSack", "Hotte pleine", "Ouvrir les 11 cadeaux du traîneau.", Legendary, StatKind.SleighGifts, 11)
     ];
 
     public static AchievementDefinitionModel? RewardingWith(CosmeticSlot slot, string id) => All.FirstOrDefault(achievement => achievement.Reward is { } reward && reward.Slot == slot && reward.Id == id);

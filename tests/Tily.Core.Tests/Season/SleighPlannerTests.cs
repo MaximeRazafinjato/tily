@@ -6,13 +6,13 @@ namespace Tily.Core.Tests.Season;
 public sealed class SleighPlannerTests
 {
     [Fact]
-    public void Plan_WhenFirstOfDecember_ThenTenPassesOnDistinctDays()
+    public void Plan_WhenFirstOfDecember_ThenElevenPassesOnDistinctDays()
     {
         var now = new DateTime(2026, 12, 1, 8, 0, 0);
 
         var passes = SleighPlanner.Plan(now, new Random(7));
 
-        Assert.Equal((10, 10), (passes.Count, passes.Select(pass => pass.DueAt.Date).Distinct().Count()));
+        Assert.Equal((11, 11), (passes.Count, passes.Select(pass => pass.DueAt.Date).Distinct().Count()));
     }
 
     [Fact]

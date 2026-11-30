@@ -62,8 +62,6 @@ public sealed class StatsTrackerWinterTests : IDisposable
     public void RecordDay_WhenNoPushFromTwentyFourthToTwentySixth_ThenTruceOnTheTwentySeventh()
     {
         var tracker = Tracker();
-        _now = new DateTime(2026, 12, 25, 10, 0, 0);
-        tracker.RecordDay();
         _now = new DateTime(2026, 12, 27, 9, 0, 0);
 
         var unlocked = tracker.RecordDay();
@@ -144,11 +142,11 @@ public sealed class StatsTrackerWinterTests : IDisposable
     }
 
     [Fact]
-    public void RaiseTo_WhenTenSleighGifts_ThenFullSackUnlocked()
+    public void RaiseTo_WhenElevenSleighGifts_ThenFullSackUnlocked()
     {
         var tracker = Tracker();
 
-        var unlocked = tracker.RaiseTo(StatKind.SleighGifts, 10);
+        var unlocked = tracker.RaiseTo(StatKind.SleighGifts, 11);
 
         Assert.Equal("fullSack", unlocked.Single().Id);
     }
