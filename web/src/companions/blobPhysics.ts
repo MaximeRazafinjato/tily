@@ -234,8 +234,12 @@ export const updateParticles = (world: World, dt: number): void => {
       return particle.life > 0
     }
     particle.life -= particle.lifetime ? dt / particle.lifetime : dt * (particle.kind === ParticleKind.Snore ? 0.5 : particle.kind === ParticleKind.Drop ? 0.7 : 1)
-    if (particle.kind === ParticleKind.Spark || particle.kind === ParticleKind.Drop) {
+    if (particle.kind === ParticleKind.Spark || particle.kind === ParticleKind.Drop || particle.kind === ParticleKind.Snow) {
       particle.vy += GRAVITY * 0.5 * dt
+    }
+    if (particle.kind === ParticleKind.Glitter) {
+      particle.vy += GRAVITY * 0.12 * dt
+      particle.vx *= 1 - dt * 2
     }
     slowTwinkle(particle, dt)
     particle.x += particle.vx * dt

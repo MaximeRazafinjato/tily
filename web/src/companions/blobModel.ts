@@ -109,6 +109,8 @@ export interface Blob {
   cheers: number
   retaliate: Blob | null
   retaliateTimer: number
+  warm: number
+  toFire: boolean
 }
 
 export interface Tomb {
@@ -130,6 +132,7 @@ export enum ParticleKind {
   Snow = 'snow',
   Glitter = 'glitter',
   Steam = 'steam',
+  Splat = 'splat',
 }
 
 export interface Particle {
@@ -179,6 +182,7 @@ export interface Ball {
   appear: number
   vanishing: boolean
   vanish: number
+  thrown: boolean
 }
 
 export interface Snowball {
@@ -320,6 +324,8 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     cheers: 0,
     retaliate: null,
     retaliateTimer: 0,
+    warm: 0,
+    toFire: false,
   }
 }
 

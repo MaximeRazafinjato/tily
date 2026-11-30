@@ -1,7 +1,6 @@
 import { ParticleKind, type Blob, type Particle, type World } from '../blobModel'
 import { densify, drawClayParts, puff, ring, roundedBox, star, type ClayPart } from '../cosmetics/clayShapes'
 
-const INK = '#1a1530'
 const SNOW = '#ffffff'
 const SNOW_SHADE = '#dfe8f5'
 const PUDDLE = '#cfe3f7'
@@ -30,28 +29,76 @@ const flake = (context: CanvasRenderingContext2D, x: number, y: number, size: nu
   context.restore()
 }
 
+const SNOW_SHADE_SOFT = '#dce8f8'
+const SPLAT: [number, number][] = Array.from({ length: 14 }, (_, index) => {
+  const angle = (index / 14) * Math.PI * 2
+  const reach = index % 2 ? 0.55 : 1
+  return [Math.cos(angle) * reach, Math.sin(angle) * reach]
+})
+
+const snowChunk = (context: CanvasRenderingContext2D, x: number, y: number, size: number): void => {
+  context.fillStyle = SNOW_SHADE_SOFT
+  context.beginPath()
+  context.arc(x, y, size, 0, Math.PI * 2)
+  context.fill()
+  context.fillStyle = SNOW
+  context.beginPath()
+  context.arc(x - size * 0.22, y - size * 0.22, size * 0.78, 0, Math.PI * 2)
+  context.fill()
+}
+
+const sparkle = (context: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void => {
+  context.fillStyle = color
+  context.beginPath()
+  context.moveTo(x, y - size)
+  context.quadraticCurveTo(x, y, x + size, y)
+  context.quadraticCurveTo(x, y, x, y + size)
+  context.quadraticCurveTo(x, y, x - size, y)
+  context.quadraticCurveTo(x, y, x, y - size)
+  context.fill()
+}
+
 export const drawWinterParticle = (context: CanvasRenderingContext2D, world: World, particle: Particle): boolean => {
   if (particle.kind === ParticleKind.Snow) {
-    context.fillStyle = SNOW
+    snowChunk(context, particle.x, particle.y, particle.size * (0.55 + 0.45 * particle.life))
+    return true
+  }
+  if (particle.kind === ParticleKind.Splat) {
+    const grow = 1 + (1 - particle.life) * 0.5
+    context.save()
+    context.translate(particle.x, particle.y)
+    context.scale(grow, grow * 0.8)
     context.beginPath()
-    context.arc(particle.x, particle.y, particle.size * (0.6 + 0.4 * particle.life), 0, Math.PI * 2)
+    SPLAT.forEach(([px, py], index) => {
+      const next = SPLAT[(index + 1) % SPLAT.length]
+      const mid: [number, number] = [((px + next[0]) / 2) * particle.size, ((py + next[1]) / 2) * particle.size]
+      if (index === 0) {
+        context.moveTo(mid[0], mid[1])
+      }
+      context.quadraticCurveTo(next[0] * particle.size, next[1] * particle.size, ((next[0] + SPLAT[(index + 2) % SPLAT.length][0]) / 2) * particle.size, ((next[1] + SPLAT[(index + 2) % SPLAT.length][1]) / 2) * particle.size)
+    })
+    context.closePath()
+    context.fillStyle = SNOW
     context.fill()
+    context.lineWidth = 1.5
+    context.strokeStyle = 'rgba(26, 21, 48, 0.55)'
+    context.stroke()
+    context.restore()
     return true
   }
   if (particle.kind === ParticleKind.Steam) {
-    context.fillStyle = 'rgba(255, 255, 255, 0.55)'
+    context.fillStyle = 'rgba(255, 255, 255, 0.5)'
     context.beginPath()
     context.arc(particle.x + Math.sin(particle.life * 9) * 3, particle.y, particle.size * (1.6 - particle.life), 0, Math.PI * 2)
     context.fill()
     return true
   }
   if (particle.kind === ParticleKind.Glitter || (world.winter && particle.kind === ParticleKind.Drop)) {
-    const index = Math.floor(particle.x + particle.y) % GLITTER.length
-    if (particle.size > 3) {
+    const index = Math.abs(Math.floor(particle.x * 0.7 + particle.y)) % GLITTER.length
+    if (particle.kind === ParticleKind.Drop && particle.size > 3) {
       flake(context, particle.x, particle.y, particle.size * 1.3, particle.life * 4)
     } else {
-      context.fillStyle = GLITTER[Math.abs(index)]
-      context.fillRect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size)
+      sparkle(context, particle.x, particle.y, particle.size * (0.6 + 0.4 * Math.abs(Math.sin(particle.life * 12))), GLITTER[index])
     }
     return true
   }
@@ -122,20 +169,21 @@ export const drawStocking = (context: CanvasRenderingContext2D, world: World): v
 export const drawSnowball = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number): void => {
   context.save()
   context.globalAlpha = alpha
-  context.fillStyle = SNOW
-  context.strokeStyle = INK
-  context.lineWidth = 2
-  context.beginPath()
-  context.arc(x, y, radius, 0, Math.PI * 2)
-  context.fill()
-  context.stroke()
-  context.fillStyle = SNOW_SHADE
-  context.beginPath()
-  context.arc(x + radius * 0.25, y + radius * 0.25, radius * 0.45, 0, Math.PI * 2)
-  context.fill()
+  context.translate(x, y)
+  drawClayParts(
+    context,
+    [
+      { points: puff(0, 0, 1, 0.94, 7, 0.07), fill: SNOW },
+      { points: puff(0.22, 0.26, 0.55, 0.48, 5, 0.12), fill: SNOW_SHADE, noLine: true },
+      { points: ring(-0.34, -0.36, 0.2, 0.13, 8), fill: '#ffffff', noLine: true },
+      { points: ring(0.38, -0.1, 0.07, 0.07, 6), fill: SNOW_SHADE, noLine: true },
+    ],
+    0,
+    radius,
+  )
   context.restore()
 }
 
 export const drawSnowballs = (context: CanvasRenderingContext2D, world: World): void => {
-  world.snowballs.forEach((ball) => drawSnowball(context, ball.x, ball.y, 5, 1))
+  world.snowballs.forEach((ball) => drawSnowball(context, ball.x, ball.y, 5.5, 1))
 }

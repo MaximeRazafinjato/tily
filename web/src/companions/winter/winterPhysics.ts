@@ -1,3 +1,4 @@
+import { fireplaceOpening } from '../../ambiance/winterScenes'
 import { BlobMood, clamp, GRAVITY, impulse, jump, ParticleKind, randomBetween, type Blob, type World } from '../blobModel'
 
 const SNOW_FULL_S = 40
@@ -33,7 +34,73 @@ const shedSnow = (world: World, blob: Blob): void => {
   blob.snow = 0
 }
 
+const FIRE_VISIT_CHANCE_PER_S = 1 / 45
+const WARM_S = 7
+const FIRE_LANDING_SPEED = 380
+
+const nearFire = (blob: Blob): boolean => {
+  const opening = fireplaceOpening()
+  return opening !== null && blob.perch !== null && Math.abs(blob.y - opening.y) < 30 && blob.x >= opening.x1 && blob.x <= opening.x2
+}
+
+const steam = (world: World, blob: Blob, count: number): void => {
+  for (let index = 0; index < count; index++) {
+    world.particles.push({ kind: ParticleKind.Steam, x: blob.x + randomBetween(-0.6, 0.6) * blob.radius, y: blob.y - blob.radius * randomBetween(0.5, 1.8), vx: randomBetween(-12, 12), vy: -randomBetween(30, 60), life: 1, hue: 0, size: blob.radius * randomBetween(0.15, 0.3), lifetime: randomBetween(0.9, 1.6) })
+  }
+}
+
+const landInFire = (world: World, blob: Blob, speed: number): void => {
+  if (Math.abs(blob.vy) < FIRE_LANDING_SPEED && Math.abs(speed) < FIRE_LANDING_SPEED) {
+    return
+  }
+  const opening = fireplaceOpening()
+  if (!opening || blob.x < opening.x1 || blob.x > opening.x2 || Math.abs(blob.y - opening.y) > 40) {
+    return
+  }
+  steam(world, blob, 14)
+  if (world.gore && !blob.parent && blob.demo === 0) {
+    blob.exploded = 3
+    blob.tomb = null
+    return
+  }
+  blob.warm = WARM_S
+}
+
+const warmByFire = (world: World, blob: Blob, dt: number): void => {
+  blob.warm = Math.max(0, blob.warm - dt)
+  const opening = fireplaceOpening()
+  if (!opening || blob.mood !== BlobMood.Idle || blob === world.dragged || blob.parent) {
+    blob.toFire = false
+    return
+  }
+  if (nearFire(blob)) {
+    if (blob.toFire) {
+      blob.toFire = false
+      blob.warm = WARM_S
+      blob.vx = 0
+    }
+    if (blob.warm > 0) {
+      blob.idleTime = 0
+      if (Math.random() < dt * 2) {
+        steam(world, blob, 1)
+      }
+    }
+    return
+  }
+  if (!blob.toFire && blob.perch && Math.abs(blob.y - opening.y) < 30 && Math.random() < dt * FIRE_VISIT_CHANCE_PER_S) {
+    blob.toFire = true
+  }
+  if (blob.toFire && blob.perch && blob.approachCooldown <= 0) {
+    const target = (opening.x1 + opening.x2) / 2
+    blob.vx = Math.sign(target - blob.x) * randomBetween(140, 200)
+    blob.approachCooldown = 0.35
+    blob.idleTime = 0
+    jump(world, blob, 220)
+  }
+}
+
 export const landOnIce = (world: World, blob: Blob, speed: number): number => {
+  landInFire(world, blob, speed)
   if (!world.winter) {
     return 0.2
   }
@@ -64,6 +131,7 @@ export const updateWinterBlob = (world: World, blob: Blob, dt: number): void => 
     const side = blob.highFiveWith && blob.highFiveWith.x < blob.x ? -1 : 1
     world.particles.push({ kind: ParticleKind.Steam, x: blob.x + side * blob.radius * 0.95, y: blob.y - blob.radius * 2.1, vx: randomBetween(-8, 8), vy: -28, life: 1, hue: 0, size: blob.radius * 0.16, lifetime: 1.4 })
   }
+  warmByFire(world, blob, dt)
   if (!world.winter) {
     blob.snow = 0
     return
@@ -116,6 +184,7 @@ const updateSnowballs = (world: World, dt: number): void => {
     ball.y += ball.vy * dt
     const target = hitBlob(world, ball.x, ball.y, ball.from)
     if (target) {
+      burstSnowball(world, ball.x, ball.y, ball.vx, ball.vy)
       strikeBlob(world, target, ball.vx)
       if (canThrow(world, target) || target.mood === BlobMood.Idle) {
         target.retaliate = ball.from
@@ -125,7 +194,7 @@ const updateSnowballs = (world: World, dt: number): void => {
     }
     const floor = world.perches.find((perch) => ball.x >= perch.x1 && ball.x <= perch.x2 && ball.y >= perch.y && ball.y - ball.vy * dt <= perch.y)
     if (floor || ball.y > world.height || ball.x < 0 || ball.x > world.width || ball.life <= 0) {
-      splashSnow(world, clamp(ball.x, 0, world.width), Math.min(ball.y, world.height), 8, 2.5)
+      burstSnowball(world, clamp(ball.x, 0, world.width), Math.min(ball.y, world.height), ball.vx, ball.vy)
       return false
     }
     return true
@@ -163,6 +232,20 @@ export const updateWinterWorld = (world: World, dt: number): void => {
   }
   startFights(world, dt)
   updateSnowballs(world, dt)
+}
+
+export const burstSnowball = (world: World, x: number, y: number, vx: number, vy: number): void => {
+  const heading = Math.atan2(-vy, -vx)
+  for (let index = 0; index < 26; index++) {
+    const angle = heading + randomBetween(-1.4, 1.4)
+    const speed = randomBetween(80, 360)
+    world.particles.push({ kind: ParticleKind.Snow, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 1, hue: 0, size: randomBetween(1.8, 4.6), lifetime: randomBetween(0.5, 1.1) })
+  }
+  for (let index = 0; index < 8; index++) {
+    const angle = randomBetween(0, Math.PI * 2)
+    world.particles.push({ kind: ParticleKind.Glitter, x, y, vx: Math.cos(angle) * 120, vy: Math.sin(angle) * 120 - 40, life: 1, hue: 0, size: randomBetween(4, 6.5), lifetime: 0.9 })
+  }
+  world.particles.push({ kind: ParticleKind.Splat, x, y, vx: 0, vy: 0, life: 1, hue: 0, size: 14, lifetime: 0.6 })
 }
 
 export const snowballHit = (world: World, x: number, y: number, vx: number): boolean => {
