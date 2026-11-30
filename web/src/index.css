@@ -406,49 +406,19 @@ html[data-git-dragging] * {
 }
 
 .tily-advent-leaf {
-  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--tily-door-color) 62%, white), var(--tily-door-color) 58%, color-mix(in srgb, var(--tily-door-color) 70%, black));
-  border: 3px solid #1a1530;
-  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.22), inset 0 3px 0 rgb(255 255 255 / 0.28), 0 4px 0 #1a1530;
   transform-origin: left center;
   transition: transform 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), filter 0.3s;
   backface-visibility: hidden;
-}
-
-.tily-advent-leaf::before {
-  content: '';
-  position: absolute;
-  inset: -12px -8px auto;
-  height: 22px;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2030%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23eef4fd%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c3d3ec%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M10%2020%20L14%2028%20L18%2020%20Z%20M48%2021%20L51%2029%20L54%2021%20Z%20M88%2020%20L92%2027%20L95%2020%20Z%22%20fill%3D%22%23d6ecff%22%20stroke%3D%22%231a1530%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M3%2018%20C2%2010%2012%206%2020%209%20C26%202%2040%203%2046%208%20C54%201%2070%202%2076%208%20C84%203%20100%204%20104%2010%20C112%208%20119%2013%20117%2019%20C116%2023%20110%2022%20104%2021%20C90%2023%2074%2020%2060%2022%20C44%2023%2024%2020%2010%2022%20C5%2023%203%2021%203%2018%20Z%22%20fill%3D%22url%28%23s%29%22%20stroke%3D%22%231a1530%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22/%3E%3Cellipse%20cx%3D%2230%22%20cy%3D%2211%22%20rx%3D%227%22%20ry%3D%222%22%20fill%3D%22%23ffffff%22/%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2210%22%20rx%3D%226%22%20ry%3D%221.6%22%20fill%3D%22%23ffffff%22/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 2px 0 rgb(26 21 48 / 0.25));
-}
-
-.tily-advent-leaf::after {
-  content: '';
-  position: absolute;
-  right: 9%;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ffd84a;
-  border: 2px solid #1a1530;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.35));
 }
 
 .tily-advent-number {
-  font: 800 clamp(16px, 2.4vw, 30px) / 1 system-ui, sans-serif;
-  color: #ffffff;
-  -webkit-text-stroke: 2.5px #1a1530;
+  font: 900 34px system-ui, sans-serif;
+  fill: #ffffff;
+  stroke: #1a1530;
+  stroke-width: 5px;
   paint-order: stroke fill;
-  text-shadow: 0 3px 0 #1a1530;
-}
-
-.tily-advent-split {
-  position: absolute;
-  inset: 8px auto 8px 50%;
-  width: 3px;
-  background: #1a1530;
-  border-radius: 2px;
+  stroke-linejoin: round;
 }
 
 .tily-advent-door {
@@ -456,9 +426,6 @@ html[data-git-dragging] * {
   animation-delay: calc(var(--tily-door-index) * 24ms + 120ms);
 }
 
-.tily-advent-door[data-big] {
-  --tily-door-color: #d4a020 !important;
-}
 
 .tily-advent-door[data-state='locked'] .tily-advent-leaf {
   filter: saturate(0.5) brightness(0.72);
@@ -469,7 +436,7 @@ html[data-git-dragging] * {
 }
 
 .tily-advent-door[data-today] .tily-advent-leaf {
-  animation: tily-advent-glow 1.8s ease-in-out infinite;
+  animation: tily-advent-wiggle 2.4s ease-in-out infinite;
 }
 
 .tily-advent-door[data-state='open'] .tily-advent-leaf {
@@ -502,11 +469,21 @@ html[data-git-dragging] * {
   }
 }
 
-@keyframes tily-advent-glow {
-  50% {
-    box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.22), inset 0 3px 0 rgb(255 255 255 / 0.28), 0 4px 0 #1a1530, 0 0 22px 6px rgb(255 216 74 / 0.75);
+@keyframes tily-advent-wiggle {
+  0%, 70%, 100% {
+    transform: rotate(0deg);
+  }
+  76% {
+    transform: rotate(-3deg);
+  }
+  84% {
+    transform: rotate(3deg);
+  }
+  92% {
+    transform: rotate(-1.5deg);
   }
 }
+
 
 @keyframes tily-advent-burst {
   from {
@@ -563,21 +540,8 @@ html[data-git-dragging] * {
   }
 }
 
-.tily-advent-door[data-shape='0'],
-.tily-advent-door[data-shape='0'] .tily-advent-leaf,
-.tily-advent-door[data-shape='0'] .tily-advent-prize {
-  border-radius: 999px 999px 10px 10px;
-}
-
-.tily-advent-door[data-shape='1'],
-.tily-advent-door[data-shape='1'] .tily-advent-leaf {
-  border-radius: 5px;
-}
-
-.tily-advent-door[data-shape='2'],
-.tily-advent-door[data-shape='2'] .tily-advent-leaf,
-.tily-advent-door[data-shape='2'] .tily-advent-prize {
-  border-radius: 16px;
+.tily-advent-prize {
+  border-radius: 14px;
 }
 
 .tily-advent-door[data-big] {

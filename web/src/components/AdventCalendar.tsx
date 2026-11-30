@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { EventCosmetic } from '../bridge/seasonMessages'
 import { startCosmeticPreview } from '../companions/wardrobePreview'
-import { startAdventScene } from '../season/adventScene'
+import { startCalendarScene } from '../season/calendarScene'
+import { AdventDoorArt } from './AdventDoorArt'
 import { closeCalendar, openAdventDoor, openWrapped, wrappedAvailable } from '../season/seasonActions'
 import { useSeasonStore } from '../store/seasonStore'
 import { keepTabInside } from './focusTrap'
@@ -10,7 +11,15 @@ import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
 
 const DOOR_ORDER = [13, 7, 21, 2, 18, 10, 5, 23, 15, 9, 1, 20, 17, 3, 11, 24, 6, 14, 8, 19, 4, 12, 22, 16]
-const DOOR_COLORS = ['#c0453a', '#3f7a5a', '#d08a3a', '#4a6ab0', '#a8505a', '#2f8a8a']
+const DOOR_COLORS: [string, string][] = [
+  ['#d0473d', '#b23a32'],
+  ['#3f8a60', '#33724f'],
+  ['#e09a3a', '#c4822c'],
+  ['#4f7fc0', '#416aa2'],
+  ['#b0506a', '#94425a'],
+  ['#2f9a92', '#28807a'],
+]
+const GOLD_DOOR: [string, string] = ['#e8b830', '#c99a20']
 const RUNNER_HUE = 145
 const LAYER_Z_INDEX = 40
 
@@ -59,7 +68,7 @@ export function AdventCalendar() {
 
   useEffect(() => {
     const canvas = sceneRef.current
-    return canvas ? startAdventScene(canvas) : undefined
+    return canvas ? startCalendarScene(canvas) : undefined
   }, [])
 
   if (!season) {
@@ -74,14 +83,14 @@ export function AdventCalendar() {
   }
 
   return (
-    <div className="fixed inset-0 grid place-items-center bg-black/55 backdrop-blur-[2px]" style={{ zIndex: LAYER_Z_INDEX }} onPointerDown={handleBackdrop}>
+    <div className="fixed inset-0 grid place-items-center bg-black/60" style={{ zIndex: LAYER_Z_INDEX }} onPointerDown={handleBackdrop}>
       <section
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Calendrier de l’Avent"
         tabIndex={-1}
-        className="tily-advent flex h-[min(620px,88vh)] w-[min(980px,94vw)] flex-col overflow-hidden rounded-2xl border-[3px] border-[#1a1530] bg-tily-panel shadow-[0_24px_60px_rgba(0,0,0,0.6)] outline-none"
+        className="tily-advent flex h-[min(620px,88vh)] w-[min(980px,94vw)] flex-col overflow-hidden rounded-2xl border-[3px] border-[#1a1530] bg-[#0b0f24] shadow-[0_24px_60px_rgba(0,0,0,0.6)] outline-none"
         onPointerDown={keepInside}
         onKeyDown={handleKeyDown}
       >
@@ -100,14 +109,15 @@ export function AdventCalendar() {
         </header>
         <div className="relative min-h-0 flex-1">
           <canvas ref={sceneRef} className="absolute inset-0 size-full" aria-hidden="true" />
-          <div className="absolute inset-x-[9%] top-[5%] bottom-[25%] grid grid-cols-6 grid-rows-4 gap-x-[3.2%] gap-y-[5%]">
+          <div className="absolute inset-x-[5%] top-[7%] bottom-[30%] grid grid-cols-8 grid-rows-3 gap-x-[2.2%] gap-y-[6%]">
             {DOOR_ORDER.map((day, index) => {
               const cosmetic = cosmeticOf(day)
               const isOpen = opened.has(day)
               const openable = !isOpen && day <= season.advent.openableUntil
               const today = openable && day === season.advent.openableUntil
               const fresh = isOpen && lastDoor?.day === day && !lastDoor.alreadyOpened
-              const style = { '--tily-door-color': DOOR_COLORS[(day * 5) % DOOR_COLORS.length], '--tily-door-index': index } as CSSProperties
+              const [color, panel] = day === 24 ? GOLD_DOOR : DOOR_COLORS[(day * 5) % DOOR_COLORS.length]
+              const style = { '--tily-door-index': index } as CSSProperties
               const tip = isOpen ? (cosmetic ? `${cosmetic.name} — ${cosmetic.description}` : `Case ${day}`) : openable ? `Ouvrir la case ${day}` : `Le ${day} décembre`
               const handleClick = () => handleOpen(day)
               return (
@@ -126,9 +136,8 @@ export function AdventCalendar() {
                   onClick={handleClick}
                 >
                   {isOpen && cosmetic && <DoorPrize cosmetic={cosmetic} />}
-                  <span className="tily-advent-leaf absolute inset-0 grid place-items-center rounded-[10px]">
-                    <span className="tily-advent-number">{day}</span>
-                    {day === 24 && <span className="tily-advent-split" />}
+                  <span className="tily-advent-leaf absolute inset-0">
+                    <AdventDoorArt day={day} color={color} panel={panel} shape={day % 3} />
                   </span>
                   {fresh && <span className="tily-advent-burst" aria-hidden="true" />}
                 </button>

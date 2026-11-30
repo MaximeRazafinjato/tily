@@ -1,6 +1,6 @@
 import { drawClayParts, star } from '../../companions/cosmetics/clayShapes'
 import { giftParts } from '../../season/sleighDrawing'
-import { drawPaperSleigh } from '../paperScenes'
+import { drawBlobSleigh } from '../../companions/winter/blobSleigh'
 import { ALERT_MS, animateCanvas, easedFrames, pick, randomBetween, removeWhenDone, shadesOf, spawnOverlay } from './alertKit'
 
 const GIFT_RAIN_MS = 2800
@@ -89,7 +89,7 @@ export const playSleighPass = (): void =>
         drawClayParts(context, [{ points: star(sparkle.x, sparkle.y, 4 + sparkle.life * 4, 0.4), fill: GOLD, noLine: true }], 0, 1)
       })
       context.globalAlpha = fade
-      drawPaperSleigh(context, x, y, size, progress * 8)
+      drawBlobSleigh(context, x, y, size, progress * 8)
     }
   })
 

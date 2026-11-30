@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { SleighPass } from '../bridge/seasonMessages'
 import { drawClayParts } from '../companions/cosmetics/clayShapes'
 import { giftParts, SLEIGH_WIDTH } from '../season/sleighDrawing'
-import { drawPaperSleigh } from '../ambiance/paperScenes'
+import { drawBlobSleigh } from '../companions/winter/blobSleigh'
+
 import { greetSleigh, openSleighGift, sleighPassed } from '../season/seasonActions'
 import { useSeasonStore } from '../store/seasonStore'
 import { GiftOpening } from './GiftOpening'
@@ -113,7 +114,7 @@ function Flight({ pass }: { pass: SleighPass }) {
         if (Math.random() < dt * 40) {
           sparkles.push({ x: sleigh.x - SLEIGH_SIZE * 1.6, y: sleigh.y + Math.random() * SLEIGH_SIZE * 0.8, life: 1, size: 2 + Math.random() * 3 })
         }
-        drawPaperSleigh(context, sleigh.x, sleigh.y, SLEIGH_SIZE, time)
+        drawBlobSleigh(context, sleigh.x, sleigh.y, SLEIGH_SIZE, time)
         const hit = hitRef.current
         if (hit) {
           hit.style.transform = `translate(${sleigh.x - SLEIGH_SIZE * 2}px, ${sleigh.y - SLEIGH_SIZE * 2.2}px)`
