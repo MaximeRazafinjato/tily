@@ -21,6 +21,7 @@ export enum IconName {
   Info = 'info',
   Local = 'local',
   Lock = 'lock',
+  Calendar = 'calendar',
   Menu = 'menu',
   MergeRequest = 'mergeRequest',
   Minus = 'minus',

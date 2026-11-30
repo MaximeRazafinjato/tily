@@ -5,7 +5,9 @@ import { useCloneStore } from '../store/cloneStore'
 import { useGitStore } from '../store/gitStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useStatusLogStore } from '../store/statusLogStore'
+import { useSeasonStore } from '../store/seasonStore'
 import { useWorktreeStore } from '../store/worktreeStore'
+import { doorOpenedToday, toggleCalendar } from '../season/seasonActions'
 import { toggleStatusLog } from '../statusLog/statusLogActions'
 import { formatCommandDuration } from '../terminal/commandNotices'
 import { Icon } from './Icon'
@@ -35,6 +37,7 @@ export function StatusBar() {
   const waiting = worktreeTasks - 1
   const logOpen = useStatusLogStore((state) => state.open)
   const spinning = Boolean(busy) || worktreeBusy
+  const season = useSeasonStore((state) => (state.season?.active ? state.season : null))
 
   useEffect(() => {
     if (status.level !== StatusLevel.Info || !status.at) {
@@ -83,6 +86,17 @@ export function StatusBar() {
             <Spinner size={10} className="shrink-0 text-tily-green" />
             {`Effacement de « ${purge.name} » : ${purge.files.toLocaleString('fr-FR')} fichiers (${formatCommandDuration(purge.elapsedMs)})`}
           </span>
+        )}
+        {season?.daysUntilChristmas !== undefined && season.daysUntilChristmas > 0 && (
+          <span className="shrink-0 px-2 text-tily-muted tabular-nums" data-tip={`Noël dans ${season.daysUntilChristmas} jour${season.daysUntilChristmas > 1 ? 's' : ''}`}>
+            {`J-${season.daysUntilChristmas}`}
+          </span>
+        )}
+        {season && season.advent.openableUntil > 0 && (
+          <button type="button" className="relative flex h-full shrink-0 cursor-pointer items-center px-[9px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink" aria-label="Calendrier de l’Avent" data-tip="Calendrier de l’Avent" onClick={toggleCalendar}>
+            <Icon name={IconName.Calendar} size={12} />
+            {!doorOpenedToday(season) && <span className="absolute top-[4px] right-[6px] size-[6px] rounded-full bg-tily-tier-legendary" />}
+          </button>
         )}
         {unsaved && (
           <span className="shrink-0 px-3 text-tily-error" data-tip="La dernière sauvegarde a échoué : la session restera en l’état d’avant tant qu’une écriture ne réussit pas.">

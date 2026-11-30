@@ -278,6 +278,15 @@ Compagnons d'agents (section 3 de la spec, « Ambiance »), sans React. `startCo
 - `season/seasonActions.ts` reçoit l'état de la saison (`receiveSeason`), envoie l'ouverture d'une case, d'un cadeau et le salut au traîneau, et dit si un cosmétique d'événement est verrouillé : `cosmeticLocked` le consulte pour tout cosmétique qu'aucun succès ne récompense.
 - `achievementFilters.ts` filtre les succès de la section « Stats et Succès » par état et par rareté, les groupe par rareté et place en tête les plus avancés, puis les débloqués du plus récent au plus ancien ; les filtres restent un état local du composant.
 
+### `src/season/`
+
+Saison de Noël (section 3 de la spec, « Ambiance ») : l'hôte décide des dates, des cases ouvrables, des passages du traîneau et de leurs cadeaux ; le web affiche et rapporte.
+
+- `seasonStore` : état reçu (`season.state`, aussi dans `app.hello`), ouverture du calendrier, dernière case ouverte, traîneau en vol et cadeau posé (repris de `pendingGift` au démarrage). `seasonActions.ts` reçoit `season.doorOpened`, `season.sleigh` et `season.giftReceived` et écrit la barre de statut.
+- `StatusBar` affiche « J-n » avant Noël et l'icône du calendrier, avec un point tant que la case du jour est fermée. `SeasonLayers`, monté par `AppShell`, ne rend rien hors saison.
+- `AdventCalendar` est une fenêtre modale (comptée par `confirmationOpen`) : le village (`adventScene.ts`, canvas animé : ciel et aurore, lune, montagnes, sapins décorés, maisons aux fenêtres éclairées et aux cheminées qui fument, guirlandes, neige en trois plans) sous 24 portes en boutons, dans un ordre mélangé fixe. Ouvrir une case fait courir un petit compagnon (`startCosmeticPreview`) jusqu'à la porte, puis envoie `season.openDoor` ; la porte pivote quand l'état reçu la dit ouverte et montre le cosmétique gagné.
+- `SleighFlyby` : traîneau dessiné en pâte à modeler (`sleighDrawing.ts`) qui traverse le haut de la fenêtre dans un canvas sans pointeur, avec une zone cliquable qui le suit (`season.sleighClicked`, bulle « Ho ho ho ! ») ; son cadeau tombe sur la barre de statut et reste un bouton jusqu'à son ouverture (`season.giftOpened`).
+
 ### `src/agents/`
 
 États des agents (section 11 de la spec). L'hôte lit les états écrits par les hooks Claude Code ; le web les reçoit dans `agent.states` et les présente.

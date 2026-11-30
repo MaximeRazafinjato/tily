@@ -1,6 +1,7 @@
-import type { SeasonState } from '../bridge/seasonMessages'
+import type { AdventDoorResult, EventCosmetic, SeasonState, SleighPass } from '../bridge/seasonMessages'
 import { bridge } from '../bridge/bridge'
 import type { CosmeticSlot } from '../companions/cosmetics/cosmeticCatalog'
+import { useHostStore } from '../store/hostStore'
 import { useSeasonStore } from '../store/seasonStore'
 
 export const receiveSeason = (season: SeasonState): void => useSeasonStore.getState().setSeason(season)
@@ -13,3 +14,38 @@ export const openAdventDoor = (day: number): void => bridge.send({ type: 'season
 export const openSleighGift = (pass: string): void => bridge.send({ type: 'season.giftOpened', pass })
 
 export const greetSleigh = (): void => bridge.send({ type: 'season.sleighClicked' })
+
+export const toggleCalendar = (): void => {
+  const { calendarOpen, setCalendarOpen, season } = useSeasonStore.getState()
+  setCalendarOpen(!calendarOpen && Boolean(season?.active))
+}
+
+export const closeCalendar = (): void => useSeasonStore.getState().setCalendarOpen(false)
+
+export const receiveDoorOpened = (door: AdventDoorResult): void => {
+  const { setLastDoor, setSleigh } = useSeasonStore.getState()
+  setLastDoor(door)
+  if (!door.alreadyOpened) {
+    useHostStore.getState().setStatus(`🎄 Case ${door.day} : « ${door.cosmetic.name} » rejoint la garde-robe (Événements)`)
+  }
+  if (door.sleigh) {
+    setSleigh(door.sleigh)
+  }
+}
+
+export const receiveSleigh = (pass: SleighPass): void => useSeasonStore.getState().setSleigh(pass)
+
+export const sleighPassed = (pass: SleighPass): void => {
+  const { setSleigh, setGift } = useSeasonStore.getState()
+  setSleigh(null)
+  if (pass.gift) {
+    setGift(pass)
+  }
+}
+
+export const receiveGift = (cosmetic: EventCosmetic): void => {
+  useSeasonStore.getState().setGift(null)
+  useHostStore.getState().setStatus(`🎁 Cadeau du Père Noël : « ${cosmetic.name} » rejoint la garde-robe (Événements)`)
+}
+
+export const doorOpenedToday = (season: SeasonState): boolean => season.advent.openableUntil === 0 || season.advent.opened.some((door) => door.day === season.advent.openableUntil)

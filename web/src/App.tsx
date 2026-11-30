@@ -56,7 +56,7 @@ import {
 } from './worktree/worktreeReceivers'
 import { terminalRegistry } from './terminal/terminalRegistry'
 import { receiveReleaseHistory, receiveUpdateRestart, receiveUpdateState } from './update/updateActions'
-import { receiveSeason } from './season/seasonActions'
+import { receiveDoorOpened, receiveGift, receiveSeason, receiveSleigh } from './season/seasonActions'
 import { receiveStatusLogCleared, receiveStatusLogEntry, startStatusLog } from './statusLog/statusLogActions'
 import { useShortcutStore } from './store/shortcutStore'
 import { useActivityStore } from './store/activityStore'
@@ -121,6 +121,9 @@ export default function App() {
       bridge.on('achievements.state', (message) => receiveAchievements(message.achievements)),
       bridge.on('achievements.unlocked', (message) => announceAchievements(message.achievements)),
       bridge.on('season.state', (message) => receiveSeason(message.season)),
+      bridge.on('season.doorOpened', (message) => receiveDoorOpened(message.door)),
+      bridge.on('season.sleigh', (message) => receiveSleigh(message.pass)),
+      bridge.on('season.giftReceived', (message) => receiveGift(message.cosmetic)),
       bridge.on('appearance.changed', (message) => {
         terminalRegistry.setFontSize(message.fontSize)
         setStatus(`Taille du texte des terminaux : ${message.fontSize} px`)
