@@ -5,6 +5,7 @@ import { animationPose, drawAnimationBehind, drawAnimationFront } from './cosmet
 import type { FigurePose } from './cosmetics/cosmeticState'
 import { drawFocusBehind, drawFocusFront, focusPose, focusScale, isFocused, outfitOf } from './wardrobeFocus'
 import { drawShinyParticle } from './shinyEffects'
+import { drawMeltedSnowman, drawSnowball, drawStocking, drawWinterParticle, drawWinterStain } from './winter/winterRender'
 
 const INK = '#1a1530'
 
@@ -127,7 +128,9 @@ export const drawParticles = (context: CanvasRenderingContext2D, world: World): 
       return
     }
     context.globalAlpha = Math.max(0, particle.life)
-    if (particle.kind === ParticleKind.Drop) {
+    if (drawWinterParticle(context, world, particle)) {
+      style = ''
+    } else if (particle.kind === ParticleKind.Drop) {
       paint(`hsl(${particle.hue}, 85%, 38%)`)
       context.beginPath()
       context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
@@ -157,6 +160,9 @@ export const drawStains = (context: CanvasRenderingContext2D, world: World): voi
     if (particle.kind !== ParticleKind.Stain && particle.kind !== ParticleKind.Hole) {
       return
     }
+    if (drawWinterStain(context, world, particle)) {
+      return
+    }
     if (particle.kind === ParticleKind.Hole) {
       context.globalAlpha = Math.min(1, particle.life * 1.5)
       context.fillStyle = INK
@@ -181,6 +187,10 @@ export const drawStains = (context: CanvasRenderingContext2D, world: World): voi
 export const drawTombs = (context: CanvasRenderingContext2D, world: World): void => {
   world.blobs.forEach((blob) => {
     if (!blob.tomb) {
+      return
+    }
+    if (world.winter) {
+      drawMeltedSnowman(context, blob)
       return
     }
     const width = Math.max(16, blob.radius * 0.9)
@@ -239,6 +249,10 @@ export const drawReticle = (context: CanvasRenderingContext2D, world: World): vo
 }
 
 export const drawBasket = (context: CanvasRenderingContext2D, world: World): void => {
+  if (world.winter) {
+    drawStocking(context, world)
+    return
+  }
   const { basket } = world
   const radius = basket.radius * basket.scale
   const grown = (basket.scale - 1) / 2.2
@@ -268,6 +282,10 @@ export const drawBall = (context: CanvasRenderingContext2D, world: World): void 
   const { ball } = world
   const radius = ball ? ball.radius * ball.scale : 0
   if (!ball || radius <= 0.5) {
+    return
+  }
+  if (world.winter) {
+    drawSnowball(context, ball.x, ball.y, radius, ball.alpha)
     return
   }
   context.globalAlpha = ball.alpha

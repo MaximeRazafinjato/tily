@@ -1,6 +1,7 @@
 import { isFocused } from './wardrobeFocus'
 import { FLOOR_HURT_SPEED, FLOOR_SPLAT_SPEED, impact, reform, regenerate, WALL_HURT_SPEED, WALL_SPLAT_SPEED } from './goreEffects'
 import { slowTwinkle, updateShiny } from './shinyEffects'
+import { landOnIce, slideOnIce, updateWinterBlob } from './winter/winterPhysics'
 import { BlobMood, targetRadius, clamp, DONE_CELEBRATION_S, GRAVITY, impulse, jump, lerp, ParticleKind, PETTED, randomBetween, removeBlob, setMood, type Blob, type Perch, type World } from './blobModel'
 
 const PET_DECAY = 0.5
@@ -31,7 +32,7 @@ const land = (world: World, blob: Blob, previousY: number): void => {
   }
   blob.y = landing.y
   blob.vy = 0
-  blob.vx *= 0.2
+  blob.vx *= landOnIce(world, blob, blob.vx)
   blob.perch = landing.element
 }
 
@@ -94,6 +95,7 @@ const move = (world: World, blob: Blob, dt: number): void => {
   }
   if (perch && blob.perch) {
     blob.y = perch.y
+    slideOnIce(world, blob, dt, perch.x1, perch.x2)
     if (blob.dizzy > 0 && Math.random() < dt * 2) {
       blob.vx = randomBetween(-90, 90)
       jump(world, blob, 160)
@@ -222,6 +224,7 @@ export const updateBlob = (world: World, blob: Blob, dt: number): void => {
     move(world, blob, dt)
   }
   animate(world, blob, dt)
+  updateWinterBlob(world, blob, dt)
 }
 
 export const updateParticles = (world: World, dt: number): void => {

@@ -1,5 +1,6 @@
 import { recordStat } from '../achievements/achievementActions'
 import { StatKind } from '../bridge/achievementMessages'
+import { snowballHit } from './winter/winterPhysics'
 import { BlobMood, clamp, GRAVITY, impulse, jump, randomBetween, type Ball, type Blob, type Perch, type World } from './blobModel'
 
 const BALL_RADIUS = 9
@@ -15,6 +16,7 @@ const PICKUP_REACH = 0.7
 const DELIVERY_REACH = 1.5
 const APPEAR_S = 0.35
 const VANISH_S = 0.25
+const SNOWBALL_HIT_SPEED = 320
 
 const easeOutBack = (progress: number): number => 1 + 2.7 * (progress - 1) ** 3 + 1.7 * (progress - 1) ** 2
 
@@ -200,6 +202,10 @@ export const updateBall = (world: World, dt: number): void => {
     roll(world, ball, dt)
   } else {
     fall(world, ball, dt)
+    if (world.winter && Math.hypot(ball.vx, ball.vy) > SNOWBALL_HIT_SPEED && snowballHit(world, ball.x, ball.y, ball.vx)) {
+      world.ball = null
+      return
+    }
   }
   chase(world, ball)
 }

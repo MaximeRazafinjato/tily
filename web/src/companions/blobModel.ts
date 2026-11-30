@@ -28,6 +28,7 @@ export const SHAPES: Record<BlobShape, { sides: number; rotation: number }> = {
 export const SHAPE_ORDER = Object.values(BlobShape)
 export const GRAVITY = 2200
 export const CHILD_SCALE = 0.5
+export const ELF_SCALE = 0.68
 export const DONE_CELEBRATION_S = 2.5
 export const SLEEP_AFTER_S = 5
 export const PETTED = 0.3
@@ -103,6 +104,11 @@ export interface Blob {
   shiny: boolean
   twinkle: number
   demo: number
+  snow: number
+  seated: number
+  cheers: number
+  retaliate: Blob | null
+  retaliateTimer: number
 }
 
 export interface Tomb {
@@ -121,6 +127,9 @@ export enum ParticleKind {
   Hole = 'hole',
   Twinkle = 'twinkle',
   Nova = 'nova',
+  Snow = 'snow',
+  Glitter = 'glitter',
+  Steam = 'steam',
 }
 
 export interface Particle {
@@ -172,7 +181,18 @@ export interface Ball {
   vanish: number
 }
 
+export interface Snowball {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  from: Blob
+  life: number
+}
+
 export interface World {
+  winter: boolean
+  snowballs: Snowball[]
   blobs: Blob[]
   ball: Ball | null
   particles: Particle[]
@@ -198,6 +218,8 @@ export interface World {
 }
 
 export const createWorld = (size: number, speed: number, gore: boolean): World => ({
+  winter: false,
+  snowballs: [],
   blobs: [],
   ball: null,
   particles: [],
@@ -239,7 +261,7 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     paneId,
     name: '',
     hue,
-    radius: world.size * (parent ? CHILD_SCALE : 1),
+    radius: world.size * (parent ? childScaleOf(world) : 1),
     contextScale: 1,
     x,
     y: parent ? parent.y - parent.radius : world.height * 0.4,
@@ -293,6 +315,11 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     shiny: false,
     twinkle: 0,
     demo: 0,
+    snow: 0,
+    seated: 0,
+    cheers: 0,
+    retaliate: null,
+    retaliateTimer: 0,
   }
 }
 
@@ -317,6 +344,14 @@ export const burst = (world: World, blob: Blob, count: number): void => {
   }
 }
 
+export const starBurst = (world: World, blob: Blob, count: number): void => {
+  for (let index = 0; index < count; index++) {
+    const angle = randomBetween(-Math.PI * 0.95, -Math.PI * 0.05)
+    const speed = randomBetween(160, 460)
+    world.particles.push({ kind: ParticleKind.Twinkle, x: blob.x, y: blob.y - blob.radius * 0.6, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, hue: 48 + randomBetween(-14, 14), size: blob.radius * randomBetween(0.14, 0.3), lifetime: randomBetween(0.9, 1.5) })
+  }
+}
+
 export const setMood = (world: World, blob: Blob, mood: BlobMood): void => {
   if (blob.mood === mood) {
     return
@@ -328,7 +363,11 @@ export const setMood = (world: World, blob: Blob, mood: BlobMood): void => {
   if (mood === BlobMood.Done) {
     blob.doneAt = world.clock
     jump(world, blob, 900)
-    burst(world, blob, 26)
+    if (world.winter) {
+      starBurst(world, blob, 22)
+    } else {
+      burst(world, blob, 26)
+    }
   }
   if (mood === BlobMood.Waiting) {
     jump(world, blob, 420)
@@ -351,7 +390,9 @@ export const removeBlob = (world: World, blob: Blob): void => {
   }
 }
 
-export const targetRadius = (world: World, blob: Blob): number => world.size * (blob.parent ? CHILD_SCALE : blob.contextScale)
+export const childScaleOf = (world: World): number => (world.winter ? ELF_SCALE : CHILD_SCALE)
+
+export const targetRadius = (world: World, blob: Blob): number => world.size * (blob.parent ? childScaleOf(world) : blob.contextScale)
 
 export const contextScaleOf = (tokens: number | undefined): number => {
   if (tokens === undefined) {
