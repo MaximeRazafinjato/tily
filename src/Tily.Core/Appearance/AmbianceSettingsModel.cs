@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using Tily.Core.Session;
 
 namespace Tily.Core.Appearance;
 
-[JsonConverter(typeof(JsonStringEnumConverter<AmbianceGradientType>))]
+[JsonConverter(typeof(LenientStringEnumConverter<AmbianceGradientType>))]
 public enum AmbianceGradientType
 {
     [JsonStringEnumMemberName("linear")] Linear,
@@ -13,7 +14,6 @@ public enum AmbianceGradientType
     [JsonStringEnumMemberName("nebula")] Nebula,
     [JsonStringEnumMemberName("sky")] Sky,
     [JsonStringEnumMemberName("caustics")] Caustics,
-    [JsonStringEnumMemberName("cheminee")] Cheminee,
     [JsonStringEnumMemberName("village")] Village,
     [JsonStringEnumMemberName("aurore-sapins")] AuroreSapins
 }

@@ -38,11 +38,11 @@ public sealed class AchievementCatalogTests
     }
 
     [Fact]
-    public void All_WhenNoelAchievementsCounted_ThenElevenWithTwoSecrets()
+    public void All_WhenNoelAchievementsCounted_ThenTenWithTwoSecrets()
     {
         var noel = AchievementCatalog.All.Where(achievement => achievement.Event == SeasonCalendar.EventId).ToList();
 
-        Assert.Equal((11, 2), (noel.Count, noel.Count(achievement => achievement.Secret)));
+        Assert.Equal((10, 2), (noel.Count, noel.Count(achievement => achievement.Secret)));
     }
 
     [Fact]

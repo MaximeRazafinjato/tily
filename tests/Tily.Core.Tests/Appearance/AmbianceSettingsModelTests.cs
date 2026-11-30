@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Tily.Core.Appearance;
+using Tily.Core.Session;
 using Xunit;
 
 namespace Tily.Core.Tests.Appearance;
@@ -183,5 +185,15 @@ public sealed class AmbianceSettingsModelTests
         var normalized = settings.Normalized();
 
         Assert.Equal(AmbianceGradientType.AuroreSapins, normalized.Gradient.Type);
+    }
+
+    [Fact]
+    public void Deserialize_WhenGradientTypeRemoved_ThenDefaultTypeAndOtherSettingsKept()
+    {
+        const string json = """{"enabled":true,"interfaceVeil":40,"gradient":{"colors":["#111111","#222222"],"type":"cheminee","angle":45}}""";
+
+        var normalized = JsonSerializer.Deserialize<AmbianceSettingsModel>(json, SessionRepository.JsonOptions)!.Normalized();
+
+        Assert.Equal((AmbianceGradientType.Linear, true, 40, 45), (normalized.Gradient.Type, normalized.Enabled, normalized.InterfaceVeil, normalized.Gradient.Angle));
     }
 }

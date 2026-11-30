@@ -45,7 +45,6 @@ public static class StatCatalog
         new(StatKind.ChristmasEveCommits, StatGroup.Noel, "Commits le 24 décembre après 20 h"),
         new(StatKind.Truces, StatGroup.Noel, "Trêves des confiseurs"),
         new(StatKind.SleighGreetings, StatGroup.Noel, "Traîneaux salués"),
-        new(StatKind.FiresideMinutes, StatGroup.Noel, "Minutes au coin du feu", true),
         new(StatKind.HotChocolates, StatGroup.Noel, "Chocolats chauds partagés", true),
         new(StatKind.SleighGifts, StatGroup.Noel, "Cadeaux du traîneau ouverts")
     ];

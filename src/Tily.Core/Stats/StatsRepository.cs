@@ -37,7 +37,9 @@ public sealed class StatsRepository
 
         try
         {
-            return JsonSerializer.Deserialize<StatsFileModel>(File.ReadAllText(FilePath), SessionRepository.JsonOptions) ?? new StatsFileModel();
+            var stats = JsonSerializer.Deserialize<StatsFileModel>(File.ReadAllText(FilePath), SessionRepository.JsonOptions) ?? new StatsFileModel();
+            stats.Counters.Remove(LenientStringEnumConverter<StatKind>.Unknown);
+            return stats;
         }
         catch (JsonException)
         {

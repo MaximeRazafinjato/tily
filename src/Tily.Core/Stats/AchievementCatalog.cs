@@ -66,7 +66,6 @@ public static class AchievementCatalog
         Noel("hoHoHotfix", "Ho ho hotfix", "Faire un commit le 24 décembre après 20 h.", Rare, StatKind.ChristmasEveCommits, 1),
         Noel("confectionersTruce", "Trêve des confiseurs", "Ne faire aucun push du 24 au 26 décembre.", Rare, StatKind.Truces, 1, true),
         Noel("helloSanta", "Bonjour Père Noël", "Saluer le traîneau du Père Noël d’un clic.", Common, StatKind.SleighGreetings, 1, true),
-        Noel("firesideNook", "Coin du feu", "Passer 2 heures devant le fond Cheminée avec un agent au travail.", Rare, StatKind.FiresideMinutes, 120),
         Noel("cheers", "Trinquons", "Voir vos agents trinquer au chocolat chaud 20 fois.", Common, StatKind.HotChocolates, 20),
         Noel("fullSack", "Hotte pleine", "Ouvrir les 11 cadeaux du traîneau.", Legendary, StatKind.SleighGifts, 11)
     ];

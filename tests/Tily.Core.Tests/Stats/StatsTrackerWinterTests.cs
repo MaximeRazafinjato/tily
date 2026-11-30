@@ -42,7 +42,7 @@ public sealed class StatsTrackerWinterTests : IDisposable
     {
         var snapshot = Tracker().Snapshot(true);
 
-        Assert.Equal((11, false), (snapshot.EventAchievements.Count, snapshot.Achievements.Any(achievement => achievement.Id == "fullSack")));
+        Assert.Equal((10, false), (snapshot.EventAchievements.Count, snapshot.Achievements.Any(achievement => achievement.Id == "fullSack")));
     }
 
     [Theory]

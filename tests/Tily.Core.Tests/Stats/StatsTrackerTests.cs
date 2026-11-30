@@ -197,6 +197,16 @@ public sealed class StatsTrackerTests : IDisposable
         Assert.Equal(10L, Achievement(tracker, "acrobat").Progress);
     }
 
+    [Fact]
+    public void Value_WhenStatsFileHasRemovedStat_ThenOtherCountersKept()
+    {
+        File.WriteAllText(Path.Combine(_directory, StatsRepository.FileName), """{"counters":{"firesideMinutes":42,"pets":7}}""");
+
+        var tracker = Tracker();
+
+        Assert.Equal(7L, tracker.Value(StatKind.Pets));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))

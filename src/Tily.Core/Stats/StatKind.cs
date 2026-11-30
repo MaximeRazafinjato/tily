@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using Tily.Core.Session;
 
 namespace Tily.Core.Stats;
 
-[JsonConverter(typeof(JsonStringEnumConverter<StatKind>))]
+[JsonConverter(typeof(LenientStringEnumConverter<StatKind>))]
 public enum StatKind
 {
     [JsonStringEnumMemberName("agentTurns")] AgentTurns,
@@ -44,7 +45,6 @@ public enum StatKind
     [JsonStringEnumMemberName("christmasEveCommits")] ChristmasEveCommits,
     [JsonStringEnumMemberName("truces")] Truces,
     [JsonStringEnumMemberName("sleighGreetings")] SleighGreetings,
-    [JsonStringEnumMemberName("firesideMinutes")] FiresideMinutes,
     [JsonStringEnumMemberName("hotChocolates")] HotChocolates,
     [JsonStringEnumMemberName("sleighGifts")] SleighGifts
 }
