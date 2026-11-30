@@ -29,6 +29,13 @@ export enum CompanionHat {
   Viking = 'viking',
   Propeller = 'propeller',
   Crown = 'crown',
+  SantaHat = 'santaHat',
+  ElfHat = 'elfHat',
+  ReindeerAntlers = 'reindeerAntlers',
+  Earmuffs = 'earmuffs',
+  HollyCrown = 'hollyCrown',
+  TreeStar = 'treeStar',
+  IceCrown = 'iceCrown',
 }
 
 export enum CompanionFace {
@@ -38,6 +45,13 @@ export enum CompanionFace {
   EyePatch = 'eyePatch',
   HeroMask = 'heroMask',
   PixelShades = 'pixelShades',
+  WhiteBeard = 'whiteBeard',
+  Scarf = 'scarf',
+  ReindeerNose = 'reindeerNose',
+  FrostyCheeks = 'frostyCheeks',
+  SkiGoggles = 'skiGoggles',
+  FrostyMustache = 'frostyMustache',
+  SnowflakeGlasses = 'snowflakeGlasses',
 }
 
 export enum CompanionSkin {
@@ -54,6 +68,15 @@ export enum CompanionSkin {
   Realistic = 'realistic',
   Mecha = 'mecha',
   Hologram = 'hologram',
+  Snowman = 'snowman',
+  Gingerbread = 'gingerbread',
+  UglySweater = 'uglySweater',
+  Bauble = 'bauble',
+  IceCrystal = 'iceCrystal',
+  GiftWrap = 'giftWrap',
+  ChristmasSpirit = 'christmasSpirit',
+  WindUpToy = 'windUpToy',
+  BlownGlass = 'blownGlass',
 }
 
 export enum CompanionTrail {
@@ -63,6 +86,12 @@ export enum CompanionTrail {
   Slime = 'slime',
   Rainbow = 'rainbow',
   Pixels = 'pixels',
+  Snowflakes = 'snowflakes',
+  Glitter = 'glitter',
+  Garland = 'garland',
+  Aurora = 'aurora',
+  ShootingStars = 'shootingStars',
+  GiftRibbons = 'giftRibbons',
 }
 
 export enum CompanionAnimation {
@@ -73,6 +102,11 @@ export enum CompanionAnimation {
   Ninja = 'ninja',
   Teleport = 'teleport',
   Disco = 'disco',
+  Skating = 'skating',
+  Sledding = 'sledding',
+  Sleigh = 'sleigh',
+  Fireside = 'fireside',
+  SnowWhirl = 'snowWhirl',
 }
 
 export interface CosmeticEntry {
