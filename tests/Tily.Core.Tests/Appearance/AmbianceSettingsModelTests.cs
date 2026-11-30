@@ -126,4 +126,62 @@ public sealed class AmbianceSettingsModelTests
 
         Assert.Equal(expected, normalized.Terminal.FontFamily);
     }
+
+    [Fact]
+    public void Normalized_WhenSeasonMissing_ThenAutoWithNormalSnowAndNoJingle()
+    {
+        var settings = AmbianceSettingsModel.Default with { Season = null! };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.Normal, false), normalized.Season);
+    }
+
+    [Fact]
+    public void Normalized_WhenSeasonValuesUnknown_ThenDefaults()
+    {
+        var settings = AmbianceSettingsModel.Default with { Season = new AmbianceSeasonModel((SeasonMode)42, (SnowIntensity)42, true) };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.Normal, true), normalized.Season);
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterEffectsOnTheirAlert_ThenKept()
+    {
+        var settings = AmbianceSettingsModel.Default with
+        {
+            Done = new AmbianceAlertModel(true, AmbianceAlertEffect.HoHoHo, "#ff0000"),
+            Waiting = new AmbianceAlertModel(true, AmbianceAlertEffect.Clochettes, "#ff0000")
+        };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal((AmbianceAlertEffect.HoHoHo, AmbianceAlertEffect.Clochettes), (normalized.Done.Effect, normalized.Waiting.Effect));
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterEffectsSwapped_ThenDefaultEffects()
+    {
+        var settings = AmbianceSettingsModel.Default with
+        {
+            Done = new AmbianceAlertModel(true, AmbianceAlertEffect.RafaleFlocons, "#ff0000"),
+            Waiting = new AmbianceAlertModel(true, AmbianceAlertEffect.PluieCadeaux, "#ff0000")
+        };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal((AmbianceSettingsModel.Default.Done.Effect, AmbianceSettingsModel.Default.Waiting.Effect), (normalized.Done.Effect, normalized.Waiting.Effect));
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterBackground_ThenKept()
+    {
+        var settings = AmbianceSettingsModel.Default with { Gradient = AmbianceSettingsModel.Default.Gradient with { Type = AmbianceGradientType.AuroreSapins } };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(AmbianceGradientType.AuroreSapins, normalized.Gradient.Type);
+    }
 }

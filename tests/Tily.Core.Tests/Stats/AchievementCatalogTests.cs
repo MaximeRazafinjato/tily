@@ -1,4 +1,5 @@
 using Tily.Core.Appearance;
+using Tily.Core.Season;
 using Tily.Core.Stats;
 using Xunit;
 
@@ -16,13 +17,32 @@ public sealed class AchievementCatalogTests
     };
 
     [Fact]
-    public void All_WhenEveryCosmeticListed_ThenEachIsFreeOrRewardedExactlyOnce()
+    public void All_WhenEveryCosmeticListed_ThenEachIsFreeRewardedOrFromAnEventExactlyOnce()
     {
-        var rewards = AchievementCatalog.All.Select(achievement => achievement.Reward).Concat(AchievementCatalog.FreeCosmetics).ToList();
+        var rewards = AchievementCatalog.All.Select(achievement => achievement.Reward).OfType<CosmeticRefModel>()
+            .Concat(AchievementCatalog.FreeCosmetics)
+            .Concat(EventCosmeticCatalog.All.Select(cosmetic => new CosmeticRefModel(cosmetic.Slot, cosmetic.Id)))
+            .ToList();
 
         var expected = Cosmetics.SelectMany(entry => entry.Value.Select(id => new CosmeticRefModel(entry.Key, id))).OrderBy(Key).ToList();
 
         Assert.Equal(expected, rewards.OrderBy(Key).ToList());
+    }
+
+    [Fact]
+    public void All_WhenEventAchievementsRead_ThenNoneRewardsACosmeticAndOthersAllDo()
+    {
+        var mismatched = AchievementCatalog.All.Where(achievement => (achievement.Event is null) == (achievement.Reward is null)).Select(achievement => achievement.Id).ToList();
+
+        Assert.Empty(mismatched);
+    }
+
+    [Fact]
+    public void All_WhenNoelAchievementsCounted_ThenElevenWithTwoSecrets()
+    {
+        var noel = AchievementCatalog.All.Where(achievement => achievement.Event == SeasonCalendar.EventId).ToList();
+
+        Assert.Equal((11, 2), (noel.Count, noel.Count(achievement => achievement.Secret)));
     }
 
     [Fact]
