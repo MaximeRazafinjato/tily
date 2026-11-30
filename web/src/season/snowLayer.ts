@@ -10,12 +10,13 @@ const SWEEP_RADIUS = 16
 const SWEEP_REACH = 12
 const MAX_PIXEL_RATIO = 1.5
 const MAX_STEP_S = 0.05
+const SNOW_FPS = 30
 const SETTLE_PER_S = 0.012
 const RATES: Record<SnowIntensity, number> = {
   [SnowIntensity.Off]: 0,
-  [SnowIntensity.Flakes]: 14,
-  [SnowIntensity.Normal]: 38,
-  [SnowIntensity.Storm]: 110,
+  [SnowIntensity.VeryLight]: 3,
+  [SnowIntensity.Flakes]: 8,
+  [SnowIntensity.Normal]: 18,
 }
 
 interface Surface {
@@ -89,11 +90,7 @@ const drawDrift = (context: CanvasRenderingContext2D, surface: Surface): void =>
   heights.forEach((depth, index) => context.lineTo(left + index * BIN_PX + BIN_PX / 2, top - depth))
   context.lineTo(left + heights.length * BIN_PX, top)
   context.closePath()
-  const gradient = context.createLinearGradient(0, top - MAX_DEPTH, 0, top)
-  gradient.addColorStop(0, '#ffffff')
-  gradient.addColorStop(0.7, '#eef4fd')
-  gradient.addColorStop(1, '#c8d8f0')
-  context.fillStyle = gradient
+  context.fillStyle = '#f4f8ff'
   context.fill()
   context.beginPath()
   heights.forEach((depth, index) => {
@@ -183,7 +180,7 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
     const performanceSettings = useAppearanceStore.getState().ambiance?.performance
-    if (document.hidden || (performanceSettings && !shouldRender(performanceSettings, now, previous))) {
+    if (document.hidden || now - previous < 1000 / SNOW_FPS - 2 || (performanceSettings && !shouldRender(performanceSettings, now, previous))) {
       return
     }
     const dt = Math.min(MAX_STEP_S, (now - previous) / 1000)

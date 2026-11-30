@@ -31,6 +31,26 @@ const sharpRect = (context: CanvasRenderingContext2D, x: number, y: number, widt
   context.stroke()
 }
 
+const drawEmbers = (context: CanvasRenderingContext2D, embers: Ember[], time: number, dt: number, centerX: number, spread: number, y: number): void => {
+  if (Math.random() < dt * 10) {
+    embers.push({ x: centerX + (Math.random() - 0.5) * spread * 0.4, y, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 90, life: 1 })
+  }
+  for (let index = embers.length - 1; index >= 0; index--) {
+    const ember = embers[index]
+    ember.life -= dt * 0.7
+    ember.x += (ember.vx + Math.sin(time * 4 + index) * 20) * dt
+    ember.y += ember.vy * dt
+    if (ember.life <= 0) {
+      embers.splice(index, 1)
+      continue
+    }
+    context.globalAlpha = ember.life
+    context.fillStyle = ember.life > 0.5 ? '#ffd84a' : '#ff7a30'
+    context.fillRect(ember.x - 1.5, ember.y - 1.5, 3, 3)
+  }
+  context.globalAlpha = 1
+}
+
 interface Ember {
   x: number
   y: number
@@ -69,7 +89,26 @@ const drawFlames = (context: CanvasRenderingContext2D, x: number, y: number, siz
   })
 }
 
-const drawFireplace = (context: CanvasRenderingContext2D, width: number, height: number, time: number, embers: Ember[], dt: number): void => {
+const drawFireplace = (context: CanvasRenderingContext2D, width: number, height: number, time: number, embers: Ember[], dt: number, animated: boolean): void => {
+  const floorTop = height - STATUS_BAR_PX - height * 0.06
+  const centerX = width / 2
+  const outerWidth = Math.min(width * 0.42, 560)
+  const outerHeight = Math.min(height * 0.42, 340)
+  const top = floorTop - outerHeight
+  const openingWidth = outerWidth * 0.56
+  const openingHeight = outerHeight * 0.58
+  const logSize = openingWidth * 0.1
+  if (animated) {
+    const flicker = 0.82 + Math.sin(time * 9) * 0.08 + Math.sin(time * 23) * 0.05
+    const light = context.createRadialGradient(centerX, floorTop - openingHeight * 0.4, 10, centerX, floorTop - openingHeight * 0.4, Math.max(width, height) * 0.7)
+    light.addColorStop(0, `rgba(255, 170, 80, ${0.22 * flicker})`)
+    light.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    context.fillStyle = light
+    context.fillRect(0, 0, width, height)
+    drawFlames(context, centerX, floorTop - logSize * 1.1, openingWidth * 0.3 * flicker, time)
+    drawEmbers(context, embers, time, dt, centerX, openingWidth, floorTop - logSize * 1.5)
+    return
+  }
   const wall = context.createLinearGradient(0, 0, 0, height)
   wall.addColorStop(0, '#3a1f2a')
   wall.addColorStop(1, '#5a2e32')
@@ -79,7 +118,6 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
   for (let stripe = 0; stripe < width; stripe += 56) {
     context.fillRect(stripe, 0, 22, height)
   }
-  const floorTop = height - STATUS_BAR_PX - height * 0.06
   const floor = context.createLinearGradient(0, floorTop, 0, height)
   floor.addColorStop(0, '#6a4424')
   floor.addColorStop(1, '#4a2e18')
@@ -93,19 +131,6 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
     context.lineTo(plank - 30, height)
     context.stroke()
   }
-  const centerX = width / 2
-  const outerWidth = Math.min(width * 0.42, 560)
-  const outerHeight = Math.min(height * 0.42, 340)
-  const top = floorTop - outerHeight
-  const openingWidth = outerWidth * 0.56
-  const openingHeight = outerHeight * 0.58
-  const flicker = 0.82 + Math.sin(time * 9) * 0.08 + Math.sin(time * 23) * 0.05
-  const light = context.createRadialGradient(centerX, floorTop - openingHeight * 0.4, 10, centerX, floorTop - openingHeight * 0.4, Math.max(width, height) * 0.75)
-  light.addColorStop(0, `rgba(255, 170, 80, ${0.38 * flicker})`)
-  light.addColorStop(0.5, `rgba(255, 120, 60, ${0.12 * flicker})`)
-  light.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  context.fillStyle = light
-  context.fillRect(0, 0, width, height)
   const stoneRows = 7
   const rowHeight = outerHeight / stoneRows
   sharpRect(context, centerX - outerWidth / 2, top, outerWidth, floorTop - top, 8, '#5a5464')
@@ -148,7 +173,6 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
   context.stroke()
   sharpRect(context, openingLeft - 10, floorTop - 8, openingWidth + 20, 12, 3, '#4a4454')
   fireOpening = { x1: openingLeft + openingWidth * 0.12, x2: openingLeft + openingWidth * 0.88, y: Math.min(floorTop, height - STATUS_BAR_PX) }
-  const logSize = openingWidth * 0.1
   drawClayParts(
     context,
     [
@@ -159,26 +183,6 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
     time,
     1,
   )
-  drawFlames(context, centerX, floorTop - logSize * 1.1, openingWidth * 0.3 * flicker, time)
-  if (Math.random() < dt * 14) {
-    embers.push({ x: centerX + (Math.random() - 0.5) * openingWidth * 0.4, y: floorTop - logSize * 1.5, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 90, life: 1 })
-  }
-  for (let index = embers.length - 1; index >= 0; index--) {
-    const ember = embers[index]
-    ember.life -= dt * 0.7
-    ember.x += (ember.vx + Math.sin(time * 4 + index) * 20) * dt
-    ember.y += ember.vy * dt
-    if (ember.life <= 0) {
-      embers.splice(index, 1)
-      continue
-    }
-    context.globalAlpha = ember.life
-    context.fillStyle = ember.life > 0.5 ? '#ffd84a' : '#ff7a30'
-    context.beginPath()
-    context.arc(ember.x, ember.y, 1.5 + ember.life * 1.5, 0, TAU)
-    context.fill()
-  }
-  context.globalAlpha = 1
   const mantelY = top - 4
   sharpRect(context, centerX - outerWidth * 0.6, mantelY - 24, outerWidth * 1.2, 24, 5, '#8a5430')
   context.fillStyle = 'rgba(255, 255, 255, 0.12)'
@@ -200,10 +204,10 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
     if (index % 2) {
       return
     }
-    const on = Math.sin(time * 3 + index) > -0.3
+    const on = index % 4 !== 2
     context.save()
     context.shadowColor = BULBS[index % BULBS.length]
-    context.shadowBlur = on ? 10 : 0
+    context.shadowBlur = on ? 8 : 0
     context.fillStyle = BULBS[index % BULBS.length]
     context.globalAlpha = on ? 1 : 0.4
     context.beginPath()
@@ -213,7 +217,7 @@ const drawFireplace = (context: CanvasRenderingContext2D, width: number, height:
   })
   ;[-0.38, -0.12, 0.14, 0.4].forEach((share, index) => {
     const x = centerX + share * outerWidth
-    const sway = Math.sin(time * 1.2 + index) * 0.05
+    const sway = (index % 2 ? 1 : -1) * 0.04
     const sock: ClayPart[] = [
       { points: [[-0.5, 0], [0.4, 0], [0.42, 1.3], [0.95, 1.55], [0.95, 1.95], [0.3, 2.0], [-0.5, 1.55]], fill: index % 2 ? '#3fae5a' : '#e0404a' },
       { points: roundedBox(-0.62, -0.35, 0.55, 0.25, 0.12), fill: '#ffffff' },
@@ -265,46 +269,50 @@ const drawLamp = (context: CanvasRenderingContext2D, x: number, ground: number, 
   ], time, 1)
 }
 
-const drawAuroraForest = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
+const AURORA_SCALE = 0.25
+const AURORA_HORIZON = 0.66
+
+const drawAuroraBack = (context: CanvasRenderingContext2D, width: number, height: number): void => {
   const sky = context.createLinearGradient(0, 0, 0, height)
   sky.addColorStop(0, '#050818')
   sky.addColorStop(0.6, '#0f1a3a')
   sky.addColorStop(1, '#1a2a4a')
   context.fillStyle = sky
   context.fillRect(0, 0, width, height)
+  context.fillStyle = '#ffffff'
   for (let index = 0; index < 120; index++) {
-    context.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(time * (0.5 + hashUnit(index, 1, 2)) + index))
-    context.fillStyle = '#ffffff'
+    context.globalAlpha = 0.3 + 0.7 * hashUnit(index, 4, 2)
     context.fillRect(hashUnit(index, 2, 2) * width, hashUnit(index, 3, 2) * height * 0.6, 1.4, 1.4)
   }
   context.globalAlpha = 1
-  const horizon = height * 0.66
-  const curtains = (mirror: boolean): void => {
-    ;[
-      ['90, 255, 170', 0.0, 0.42],
-      ['120, 200, 255', 1.7, 0.26],
-      ['200, 110, 255', 3.4, 0.22],
-    ].forEach(([rgb, phase, alpha]) => {
-      for (let column = 0; column < width; column += 4) {
-        const wave = Math.sin(column / width * 5 + time * 0.3 + Number(phase)) * 0.5 + Math.sin(column / width * 11 - time * 0.5) * 0.25
-        const top = height * (0.12 + 0.08 * wave)
-        const length = height * (0.28 + 0.1 * Math.sin(column / 90 + time * 0.7 + Number(phase)))
-        const fromY = mirror ? horizon + (horizon - top) : top
-        const toY = mirror ? horizon + (horizon - top - length) : top + length
-        const gradient = context.createLinearGradient(0, fromY, 0, toY)
-        gradient.addColorStop(0, `rgba(${rgb}, 0)`)
-        const streak = 0.8 + 0.2 * Math.sin(column * 0.11 + time * 1.3)
-        gradient.addColorStop(0.75, `rgba(${rgb}, ${Number(alpha) * 0.45 * streak * (mirror ? 0.35 : 1)})`)
-        gradient.addColorStop(1, `rgba(${rgb}, 0)`)
-        context.fillStyle = gradient
-        context.fillRect(column - 3, Math.min(fromY, toY), 10, Math.abs(toY - fromY))
-      }
-    })
-  }
-  curtains(false)
+}
+
+const drawCurtains = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
+  context.clearRect(0, 0, width, height)
+  ;[
+    ['90, 255, 170', 0.0, 0.42],
+    ['120, 200, 255', 1.7, 0.26],
+    ['200, 110, 255', 3.4, 0.22],
+  ].forEach(([rgb, phase, alpha]) => {
+    for (let column = 0; column < width; column += 1) {
+      const wave = Math.sin((column / width) * 5 + time * 0.3 + Number(phase)) * 0.5 + Math.sin((column / width) * 11 - time * 0.5) * 0.25
+      const top = height * (0.12 + 0.08 * wave)
+      const length = height * (0.28 + 0.1 * Math.sin((column / width) * 16 + time * 0.7 + Number(phase)))
+      const gradient = context.createLinearGradient(0, top, 0, top + length)
+      gradient.addColorStop(0, `rgba(${rgb}, 0)`)
+      gradient.addColorStop(0.75, `rgba(${rgb}, ${Number(alpha) * 0.45 * (0.8 + 0.2 * Math.sin(column * 0.44 + time * 1.3))})`)
+      gradient.addColorStop(1, `rgba(${rgb}, 0)`)
+      context.fillStyle = gradient
+      context.fillRect(column - 1, top, 3, length)
+    }
+  })
+}
+
+const drawAuroraFront = (context: CanvasRenderingContext2D, width: number, height: number): void => {
+  const horizon = height * AURORA_HORIZON
   const forest = (): void => {
     for (let index = 0; index < 22; index++) {
-      drawTree(context, (index / 22) * width + hashUnit(index, 1, 5) * (width / 22), horizon - 2, height * (0.08 + hashUnit(index, 2, 6) * 0.07), time, index + 40)
+      drawTree(context, (index / 22) * width + hashUnit(index, 1, 5) * (width / 22), horizon - 2, height * (0.08 + hashUnit(index, 2, 6) * 0.07), 0, index + 40)
     }
   }
   forest()
@@ -313,28 +321,17 @@ const drawAuroraForest = (context: CanvasRenderingContext2D, width: number, heig
   dusk.addColorStop(1, 'rgba(10, 20, 45, 0.45)')
   context.fillStyle = dusk
   context.fillRect(0, horizon - height * 0.2, width, height * 0.2)
-  const lake = context.createLinearGradient(0, horizon, 0, height)
-  lake.addColorStop(0, '#1e3450')
-  lake.addColorStop(0.5, '#142640')
-  lake.addColorStop(1, '#0a1424')
-  context.fillStyle = lake
+  context.fillStyle = 'rgba(20, 38, 64, 0.55)'
   context.fillRect(0, horizon, width, height - horizon)
   context.save()
   context.beginPath()
   context.rect(0, horizon, width, height - horizon)
   context.clip()
-  curtains(true)
   context.translate(0, horizon * 2)
   context.scale(1, -1)
   forest()
   context.restore()
-  context.fillStyle = 'rgba(16, 32, 56, 0.72)'
-  context.fillRect(0, horizon, width, height - horizon)
-  const sheen = context.createLinearGradient(0, horizon, width, height)
-  sheen.addColorStop(0, 'rgba(255, 255, 255, 0)')
-  sheen.addColorStop(0.5, 'rgba(200, 230, 255, 0.08)')
-  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
-  context.fillStyle = sheen
+  context.fillStyle = 'rgba(16, 32, 56, 0.6)'
   context.fillRect(0, horizon, width, height - horizon)
   context.strokeStyle = 'rgba(220, 240, 255, 0.22)'
   context.lineWidth = 1.2
@@ -349,8 +346,46 @@ const drawAuroraForest = (context: CanvasRenderingContext2D, width: number, heig
     context.lineTo(x + length, y + 1)
     context.stroke()
   }
-  drawHills(context, width, height, height - STATUS_BAR_PX - height * 0.03, '#eef4fd', 7, time)
-  drawSnow(context, width, height, time)
+  drawHills(context, width, height, height - STATUS_BAR_PX - height * 0.03, '#eef4fd', 7, 0)
+}
+
+const SCENE_FPS = 24
+const AURORA_FPS = 12
+
+interface SceneLayers {
+  type: string
+  back: HTMLCanvasElement
+  front: HTMLCanvasElement | null
+}
+
+const layerCanvas = (width: number, height: number, ratio: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement => {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * ratio))
+  canvas.height = Math.max(1, Math.round(height * ratio))
+  const context = canvas.getContext('2d')
+  if (context) {
+    context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    paint(context)
+  }
+  return canvas
+}
+
+const villageGround = (height: number): number => height - STATUS_BAR_PX - height * 0.05
+
+const paintVillage = (context: CanvasRenderingContext2D, width: number, height: number, houses: House[]): void => {
+  const ground = villageGround(height)
+  drawSky(context, width, height, 0)
+  drawMountains(context, width, height)
+  drawHills(context, width, height, height * 0.6, '#dfe8f8', 1, 0)
+  for (let index = 0; index < 14; index++) {
+    drawTree(context, hashUnit(index, 1, 8) * width, height * (0.64 + hashUnit(index, 2, 8) * 0.05), height * (0.06 + hashUnit(index, 3, 8) * 0.04), 0, index)
+  }
+  houses.forEach((house) => drawHouse(context, house, ground - height * 0.07, 0))
+  drawGarland(context, houses, ground - height * 0.07, 0)
+  drawHills(context, width, height, ground - height * 0.065, '#eef4fd', 4, 0)
+  for (let lamp = 0; lamp < 5; lamp++) {
+    drawLamp(context, (lamp + 0.5) * (width / 5), ground, 13, 0)
+  }
 }
 
 export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader): (() => void) => {
@@ -361,11 +396,16 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
   let frame = 0
   let width = 0
   let height = 0
+  let ratio = 1
   let houses: House[] = []
   let walkers: Walker[] = []
+  let layers: SceneLayers | null = null
   const embers: Ember[] = []
+  const aurora = document.createElement('canvas')
+  const auroraContext = aurora.getContext('2d')
+  let auroraAt = -Infinity
   const fit = () => {
-    const ratio = Math.min(devicePixelRatio, 1.5) * Math.max(0.5, read().performance.shaderQuality / 100)
+    ratio = Math.min(devicePixelRatio, 1.5) * Math.max(0.5, read().performance.shaderQuality / 100)
     width = canvas.clientWidth
     height = canvas.clientHeight
     canvas.width = Math.max(1, Math.round(width * ratio))
@@ -373,6 +413,24 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     houses = housesFor(width, height)
     walkers = Array.from({ length: 6 }, (_, index) => ({ x: hashUnit(index, 1, 9) * width, speed: (hashUnit(index, 2, 9) > 0.5 ? 1 : -1) * (22 + hashUnit(index, 3, 9) * 26), hue: WALKER_COLORS[index], size: 14 + hashUnit(index, 4, 9) * 6, phase: index * 1.3 }))
+    aurora.width = Math.max(1, Math.round(width * AURORA_SCALE))
+    aurora.height = Math.max(1, Math.round(height * AURORA_HORIZON * AURORA_SCALE))
+    layers = null
+    auroraAt = -Infinity
+  }
+  const layersFor = (type: string): SceneLayers => {
+    if (layers?.type === type) {
+      return layers
+    }
+    const paint = (draw: (target: CanvasRenderingContext2D) => void) => layerCanvas(width, height, ratio, draw)
+    if (type === AmbianceGradientType.Cheminee) {
+      layers = { type, back: paint((target) => drawFireplace(target, width, height, 0, embers, 0, false)), front: null }
+    } else if (type === AmbianceGradientType.Village) {
+      layers = { type, back: paint((target) => paintVillage(target, width, height, houses)), front: null }
+    } else {
+      layers = { type, back: paint((target) => drawAuroraBack(target, width, height)), front: paint((target) => drawAuroraFront(target, width, height)) }
+    }
+    return layers
   }
   const observer = new ResizeObserver(fit)
   observer.observe(canvas)
@@ -382,49 +440,54 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw)
     const settings = read()
-    if (!shouldRender(settings.performance, now, previous)) {
+    if (!shouldRender(settings.performance, now, previous) || now - previous < 1000 / SCENE_FPS - 2) {
       return
     }
     const dt = Math.min(0.1, (now - previous) / 1000)
     previous = now
     const time = (now - started) / 1000
-    if (settings.gradient.type !== AmbianceGradientType.Cheminee) {
+    const type = settings.gradient.type
+    if (type !== AmbianceGradientType.Cheminee) {
       fireOpening = null
     }
-    switch (settings.gradient.type) {
-      case AmbianceGradientType.Cheminee:
-        drawFireplace(context, width, height, time, embers, dt)
-        break
-      case AmbianceGradientType.Village: {
-        const ground = height - STATUS_BAR_PX - height * 0.05
-        drawSky(context, width, height, time)
-        drawMountains(context, width, height)
-        drawHills(context, width, height, height * 0.6, '#dfe8f8', 1, time)
-        for (let index = 0; index < 14; index++) {
-          drawTree(context, hashUnit(index, 1, 8) * width, height * (0.64 + hashUnit(index, 2, 8) * 0.05), height * (0.06 + hashUnit(index, 3, 8) * 0.04), time, index)
-        }
-        houses.forEach((house) => drawHouse(context, house, ground - height * 0.07, time))
-        drawGarland(context, houses, ground - height * 0.07, time)
-        drawHills(context, width, height, ground - height * 0.065, '#eef4fd', 4, time)
-        for (let lamp = 0; lamp < 5; lamp++) {
-          drawLamp(context, (lamp + 0.5) * (width / 5), ground, 13, time)
-        }
-        walkers.forEach((walker) => {
-          walker.x += walker.speed * dt
-          if (walker.x < -40) {
-            walker.x = width + 40
-          }
-          if (walker.x > width + 40) {
-            walker.x = -40
-          }
-          drawWalker(context, walker, ground + 2, time)
-        })
-        drawSnow(context, width, height, time)
-        break
-      }
-      default:
-        drawAuroraForest(context, width, height, time)
+    const scene = layersFor(type)
+    context.drawImage(scene.back, 0, 0, width, height)
+    if (type === AmbianceGradientType.Cheminee) {
+      drawFireplace(context, width, height, time, embers, dt, true)
+      return
     }
+    if (type === AmbianceGradientType.Village) {
+      const ground = villageGround(height)
+      walkers.forEach((walker) => {
+        walker.x += walker.speed * dt
+        if (walker.x < -40) {
+          walker.x = width + 40
+        }
+        if (walker.x > width + 40) {
+          walker.x = -40
+        }
+        drawWalker(context, walker, ground + 2, time)
+      })
+      drawSnow(context, width, height, time)
+      return
+    }
+    if (auroraContext && now - auroraAt > 1000 / AURORA_FPS) {
+      auroraAt = now
+      auroraContext.setTransform(1, 0, 0, 1, 0, 0)
+      drawCurtains(auroraContext, aurora.width, aurora.height, time)
+    }
+    const horizon = height * AURORA_HORIZON
+    context.drawImage(aurora, 0, 0, width, horizon)
+    context.save()
+    context.globalAlpha = 0.35
+    context.translate(0, horizon * 2)
+    context.scale(1, -1)
+    context.drawImage(aurora, 0, 0, width, horizon)
+    context.restore()
+    if (scene.front) {
+      context.drawImage(scene.front, 0, 0, width, height)
+    }
+    drawSnow(context, width, height, time)
   }
   frame = requestAnimationFrame(draw)
   return () => {

@@ -13,20 +13,41 @@ const STATUS_BAR_PX = 24
 const GOLD = '#ffd84a'
 const INK = '#1a1530'
 
+const giftSprites = new Map<string, HTMLCanvasElement>()
+
+const giftSprite = (tint: string, size: number): HTMLCanvasElement => {
+  const rounded = Math.round(size)
+  const key = `${tint}:${rounded}`
+  const cached = giftSprites.get(key)
+  if (cached) {
+    return cached
+  }
+  const sprite = document.createElement('canvas')
+  sprite.width = rounded * 3
+  sprite.height = rounded * 3
+  const context = sprite.getContext('2d')
+  if (context) {
+    context.translate(sprite.width / 2, sprite.height / 2)
+    drawClayParts(context, giftParts(0, tint), 0, rounded)
+  }
+  giftSprites.set(key, sprite)
+  return sprite
+}
+
 export const playGiftRain = (color: string): void =>
   animateCanvas(GIFT_RAIN_MS, (context, width, height) => {
     const floor = height - STATUS_BAR_PX
-    const gifts = Array.from({ length: 26 }, () => ({
+    const gifts = Array.from({ length: 18 }, () => ({
       x: randomBetween(0.05, 0.95) * width,
       y: -randomBetween(20, height * 0.8),
       vy: randomBetween(2, 5),
       spin: randomBetween(-0.08, 0.08),
       angle: randomBetween(-0.5, 0.5),
-      size: randomBetween(11, 18),
+      size: Math.round(randomBetween(11, 18)),
       tint: pick([...GIFT_COLORS, color]),
       bounces: 0,
     }))
-    return (progress, step, fade) => {
+    return (_progress, step, fade) => {
       context.clearRect(0, 0, width, height)
       context.globalAlpha = fade
       gifts.forEach((gift) => {
@@ -39,10 +60,11 @@ export const playGiftRain = (color: string): void =>
           gift.spin *= 0.5
           gift.bounces++
         }
+        const sprite = giftSprite(gift.tint, gift.size)
         context.save()
         context.translate(gift.x, gift.y)
         context.rotate(gift.angle)
-        drawClayParts(context, giftParts(progress * 6, gift.tint), progress * 6, gift.size)
+        context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2)
         context.restore()
       })
     }

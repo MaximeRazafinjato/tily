@@ -326,13 +326,9 @@ export const drawSnow = (context: CanvasRenderingContext2D, width: number, heigh
         crystal(context, x, fall - 10, layer.size * 1.6, time * (0.6 + hashUnit(index, 3, 13)) + index)
         continue
       }
-      const glow = context.createRadialGradient(x, fall - 10, 0, x, fall - 10, layer.size * 2.2)
-      glow.addColorStop(0, 'rgba(255, 255, 255, 1)')
-      glow.addColorStop(0.45, 'rgba(255, 255, 255, 0.85)')
-      glow.addColorStop(1, 'rgba(255, 255, 255, 0)')
-      context.fillStyle = glow
+      context.fillStyle = '#ffffff'
       context.beginPath()
-      context.arc(x, fall - 10, layer.size * 2.2, 0, TAU)
+      context.arc(x, fall - 10, layer.size, 0, TAU)
       context.fill()
     }
   })
