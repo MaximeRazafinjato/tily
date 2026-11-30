@@ -662,3 +662,66 @@ html[data-git-dragging] * {
     transform: rotate(-18deg);
   }
 }
+
+.tily-wrapped-progress {
+  animation: tily-wrapped-progress linear forwards;
+}
+
+.tily-wrapped-card {
+  animation: tily-wrapped-card 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.tily-wrapped-number {
+  -webkit-text-stroke: 3px #1a1530;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 #1a1530;
+  animation: tily-wrapped-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.15s both;
+}
+
+.tily-wrapped-figure {
+  transform: scale(1.9);
+  animation: tily-wrapped-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.tily-wrapped-snow {
+  background-image:
+    radial-gradient(circle at 23% 31%, rgb(255 255 255 / 0.95) 0 2.2px, transparent 3px),
+    radial-gradient(circle at 71% 64%, rgb(255 255 255 / 0.7) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 44% 82%, rgb(255 255 255 / 0.55) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 86% 17%, rgb(255 255 255 / 0.8) 0 1.8px, transparent 2.6px);
+  background-size: 113px 127px, 71px 83px, 47px 59px, 157px 139px;
+  animation: tily-wrapped-snow 9s linear infinite;
+}
+
+@keyframes tily-wrapped-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes tily-wrapped-card {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+
+@keyframes tily-wrapped-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -6deg;
+  }
+}
+
+@keyframes tily-wrapped-snow {
+  from {
+    background-position: 0 0, 20px 0, 9px 4px, 40px 10px;
+  }
+  to {
+    background-position: 40px 508px, 0 332px, 30px 236px, 80px 556px;
+  }
+}

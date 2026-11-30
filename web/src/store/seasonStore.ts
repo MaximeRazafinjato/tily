@@ -10,6 +10,7 @@ export interface GiftOpening {
 interface SeasonStoreState {
   season: SeasonState | null
   calendarOpen: boolean
+  wrappedOpen: boolean
   openingDay: number | null
   lastDoor: AdventDoorResult | null
   sleigh: SleighPass | null
@@ -18,6 +19,7 @@ interface SeasonStoreState {
   revealed: EventCosmetic | null
   setSeason: (season: SeasonState) => void
   setCalendarOpen: (open: boolean) => void
+  setWrappedOpen: (open: boolean) => void
   setOpeningDay: (day: number | null) => void
   setLastDoor: (door: AdventDoorResult | null) => void
   setSleigh: (pass: SleighPass | null) => void
@@ -29,6 +31,7 @@ interface SeasonStoreState {
 export const useSeasonStore = create<SeasonStoreState>((set) => ({
   season: null,
   calendarOpen: false,
+  wrappedOpen: false,
   openingDay: null,
   lastDoor: null,
   sleigh: null,
@@ -37,6 +40,7 @@ export const useSeasonStore = create<SeasonStoreState>((set) => ({
   revealed: null,
   setSeason: (season) => set((state) => ({ season, gift: state.gift ?? season.pendingGift ?? null, calendarOpen: state.calendarOpen && season.active })),
   setCalendarOpen: (calendarOpen) => set({ calendarOpen, openingDay: null }),
+  setWrappedOpen: (wrappedOpen) => set({ wrappedOpen, calendarOpen: false }),
   setOpeningDay: (openingDay) => set({ openingDay }),
   setLastDoor: (lastDoor) => set({ lastDoor }),
   setSleigh: (sleigh) => set({ sleigh }),

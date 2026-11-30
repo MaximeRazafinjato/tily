@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEv
 import type { EventCosmetic } from '../bridge/seasonMessages'
 import { startCosmeticPreview } from '../companions/wardrobePreview'
 import { startAdventScene } from '../season/adventScene'
-import { closeCalendar, openAdventDoor } from '../season/seasonActions'
+import { closeCalendar, openAdventDoor, openWrapped, wrappedAvailable } from '../season/seasonActions'
 import { useSeasonStore } from '../store/seasonStore'
 import { keepTabInside } from './focusTrap'
 import { Icon } from './Icon'
@@ -89,7 +89,12 @@ export function AdventCalendar() {
           <h2 className="text-[15px] font-semibold text-tily-ink">Calendrier de l’Avent</h2>
           <span className="text-[12px] text-tily-muted">{season.event.name}</span>
           <span className="rounded-full bg-tily-green-soft px-2 py-px text-[11px] text-tily-green-deep tabular-nums">{`${opened.size} / 24`}</span>
-          <button type="button" className={`${PANEL_HEADER_BUTTON} ml-auto`} aria-label="Fermer" data-tip="Fermer (Échap)" onClick={closeCalendar}>
+          {wrappedAvailable(season) && (
+            <button type="button" className="ml-auto cursor-pointer rounded-full border-2 border-[#1a1530] bg-[#ffd84a] px-3 py-[2px] text-[12px] font-bold text-[#1a1530] shadow-[0_3px_0_#1a1530] hover:-translate-y-px" onClick={openWrapped}>
+              Bilan
+            </button>
+          )}
+          <button type="button" className={`${PANEL_HEADER_BUTTON} ${wrappedAvailable(season) ? '' : 'ml-auto'}`} aria-label="Fermer" data-tip="Fermer (Échap)" onClick={closeCalendar}>
             <Icon name={IconName.Close} />
           </button>
         </header>

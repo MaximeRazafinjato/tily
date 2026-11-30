@@ -27,6 +27,29 @@ export const toggleCalendar = (): void => {
 
 export const closeCalendar = (): void => useSeasonStore.getState().setCalendarOpen(false)
 
+const WRAPPED_KEY = 'tily-wrapped-shown'
+
+export const wrappedAvailable = (season: SeasonState): boolean => season.active && (season.today.slice(5) >= '12-25' || season.today.slice(5, 7) === '01')
+
+export const openWrapped = (): void => useSeasonStore.getState().setWrappedOpen(true)
+
+export const closeWrapped = (): void => useSeasonStore.getState().setWrappedOpen(false)
+
+export const openWrappedOnce = (season: SeasonState): void => {
+  if (!wrappedAvailable(season)) {
+    return
+  }
+  try {
+    if (localStorage.getItem(WRAPPED_KEY) === String(season.event.year)) {
+      return
+    }
+    localStorage.setItem(WRAPPED_KEY, String(season.event.year))
+  } catch {
+    return
+  }
+  openWrapped()
+}
+
 export const receiveDoorOpened = (door: AdventDoorResult): void => {
   const { setLastDoor, setSleigh } = useSeasonStore.getState()
   setLastDoor(door)
