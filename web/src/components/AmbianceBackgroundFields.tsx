@@ -36,7 +36,6 @@ const TYPE_LABELS: [AmbianceGradientType, string][] = [
   [AmbianceGradientType.Nebula, 'Nébuleuse'],
   [AmbianceGradientType.Sky, 'Ciel réel'],
   [AmbianceGradientType.Caustics, 'Fond marin'],
-  [AmbianceGradientType.Cheminee, 'Cheminée'],
   [AmbianceGradientType.Village, 'Village sous la neige'],
   [AmbianceGradientType.AuroreSapins, 'Aurore et sapins'],
 ]

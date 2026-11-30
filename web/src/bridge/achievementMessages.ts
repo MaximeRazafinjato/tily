@@ -40,7 +40,6 @@ export enum StatKind {
   ChristmasEveCommits = 'christmasEveCommits',
   Truces = 'truces',
   SleighGreetings = 'sleighGreetings',
-  FiresideMinutes = 'firesideMinutes',
   HotChocolates = 'hotChocolates',
   SleighGifts = 'sleighGifts',
 }

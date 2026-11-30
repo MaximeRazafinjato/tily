@@ -1,19 +1,12 @@
 import { AmbianceGradientType } from '../bridge/appearanceMessages'
-import { drawPaperAurora, drawPaperFire, drawPaperSnow, fireplaceGeometry, hashUnit, paintPaperAuroraBack, paintPaperAuroraFront, paintPaperFireplace, paintPaperVillage, villageGround } from './paperScenes'
+import { drawPaperAurora, drawPaperSnow, hashUnit, paintPaperAuroraBack, paintPaperAuroraFront, paintPaperVillage, villageGround } from './paperScenes'
 import { shouldRender, type AmbianceReader } from './renderPacing'
 
-const WINTER_SCENES = new Set<string>([AmbianceGradientType.Cheminee, AmbianceGradientType.Village, AmbianceGradientType.AuroreSapins])
+const WINTER_SCENES = new Set<string>([AmbianceGradientType.Village, AmbianceGradientType.AuroreSapins])
 const SCENE_FPS = 24
-const STATUS_BAR_PX = 24
 const MAX_RATIO = 1.5
 const WALKER_HUES = [150, 20, 210, 280, 45, 330]
 const SCARVES = ['#c8453b', '#e9b44c', '#f3eee3', '#3d7a5c']
-
-export interface FireOpening {
-  x1: number
-  x2: number
-  y: number
-}
 
 interface Walker {
   x: number
@@ -30,11 +23,8 @@ interface SceneLayers {
   front: HTMLCanvasElement | null
 }
 
-let fireOpening: FireOpening | null = null
 
 export const isWinterScene = (type: string): boolean => WINTER_SCENES.has(type)
-
-export const fireplaceOpening = (): FireOpening | null => fireOpening
 
 const layerCanvas = (width: number, height: number, ratio: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement => {
   const canvas = document.createElement('canvas')
@@ -98,9 +88,7 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
       return layers
     }
     const paint = (draw: (target: CanvasRenderingContext2D) => void) => layerCanvas(width, height, ratio, draw)
-    if (type === AmbianceGradientType.Cheminee) {
-      layers = { type, back: paint((target) => paintPaperFireplace(target, width, height)), front: null }
-    } else if (type === AmbianceGradientType.Village) {
+    if (type === AmbianceGradientType.Village) {
       layers = { type, back: paint((target) => paintPaperVillage(target, width, height)), front: null }
     } else {
       layers = { type, back: paint((target) => paintPaperAuroraBack(target, width, height)), front: paint((target) => paintPaperAuroraFront(target, width, height)) }
@@ -124,13 +112,6 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
     const type = settings.gradient.type
     const scene = layersFor(type)
     context.drawImage(scene.back, 0, 0, width, height)
-    if (type === AmbianceGradientType.Cheminee) {
-      const { centerX, opening, floor } = fireplaceGeometry(width, height)
-      fireOpening = { x1: centerX - opening * 0.6, x2: centerX + opening * 0.6, y: Math.max(floor, height - STATUS_BAR_PX) }
-      drawPaperFire(context, width, height, time)
-      return
-    }
-    fireOpening = null
     if (type === AmbianceGradientType.Village) {
       const ground = villageGround(height)
       walkers.forEach((walker) => {
@@ -151,6 +132,5 @@ export const startWinterScene = (canvas: HTMLCanvasElement, read: AmbianceReader
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
-    fireOpening = null
   }
 }

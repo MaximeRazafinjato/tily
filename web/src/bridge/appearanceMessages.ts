@@ -54,7 +54,6 @@ export enum AmbianceGradientType {
   Nebula = 'nebula',
   Sky = 'sky',
   Caustics = 'caustics',
-  Cheminee = 'cheminee',
   Village = 'village',
   AuroreSapins = 'aurore-sapins',
 }

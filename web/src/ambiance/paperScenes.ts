@@ -1,10 +1,7 @@
 const HILLS = ['#22325a', '#2b3f6e', '#364d83']
 const PAPER = '#f3eee3'
-const PAPER_SHADE = '#ddd5c3'
-const RED = '#c8453b'
 const GREEN = '#3d7a5c'
 const DARK_GREEN = '#2c5c45'
-const GOLD = '#e9b44c'
 const BROWN = '#7a5236'
 const WARM = '255, 200, 120'
 const WALLS = ['#3a2230', '#3a2c26', '#232c46', '#38222a', '#22332e', '#3a3022']
@@ -13,7 +10,6 @@ const VILLAGE_HILLS = ['#0f1532', '#141b3c', '#1a2246']
 const VILLAGE_TREES = ['#0e1c1f', '#132824']
 const MOONLIT_SNOW = '#cfd2de'
 const MOONLIT_SHADE = '#a9adbf'
-const BULBS = ['#ff6a5a', '#ffd84a', '#7ad97a', '#6ab4ff']
 
 export const hashUnit = (a: number, b: number): number => {
   const value = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453
@@ -76,7 +72,7 @@ const stars = (context: CanvasRenderingContext2D, width: number, height: number,
   }
 }
 
-export const paperTree = (context: CanvasRenderingContext2D, x: number, base: number, size: number, color: string, lights: boolean): void => {
+export const paperTree = (context: CanvasRenderingContext2D, x: number, base: number, size: number, color: string): void => {
   cut(context, () => {
     for (let tier = 0; tier < 3; tier++) {
       const y = base - size * (0.25 + tier * 0.28)
@@ -88,19 +84,6 @@ export const paperTree = (context: CanvasRenderingContext2D, x: number, base: nu
     }
     context.rect(x - size * 0.05, base - size * 0.26, size * 0.1, size * 0.26)
   }, color, 3)
-  if (!lights) {
-    return
-  }
-  for (let index = 0; index < 6; index++) {
-    const tier = index % 3
-    const bx = x + (hashUnit(index, x) - 0.5) * size * (0.4 - tier * 0.1)
-    const by = base - size * (0.3 + tier * 0.28)
-    glow(context, bx, by, size * 0.12, '255, 210, 120', 0.6)
-    context.fillStyle = BULBS[index % BULBS.length]
-    context.beginPath()
-    context.arc(bx, by, Math.max(1.5, size * 0.025), 0, Math.PI * 2)
-    context.fill()
-  }
 }
 
 const house = (context: CanvasRenderingContext2D, x: number, base: number, width: number, height: number, wall: string, seed: number): void => {
@@ -167,7 +150,7 @@ export const paintPaperVillage = (context: CanvasRenderingContext2D, width: numb
   })
   VILLAGE_HILLS.forEach((color, index) => cut(context, () => hill(context, width, height, height * (0.55 + index * 0.07), height * 0.035, index * 2), color, 6))
   for (let index = 0; index < Math.round(width / 50); index++) {
-    paperTree(context, hashUnit(index, 7) * width, height * (0.7 + hashUnit(index, 8) * 0.04), height * (0.14 + hashUnit(index, 9) * 0.07), VILLAGE_TREES[index % 2], false)
+    paperTree(context, hashUnit(index, 7) * width, height * (0.7 + hashUnit(index, 8) * 0.04), height * (0.14 + hashUnit(index, 9) * 0.07), VILLAGE_TREES[index % 2])
   }
   const ground = villageGround(height)
   const count = Math.max(4, Math.round(width / 160))
@@ -182,89 +165,6 @@ export const paintPaperVillage = (context: CanvasRenderingContext2D, width: numb
   }
   cut(context, () => hill(context, width, height, height * 0.95, height * 0.01, 4), MOONLIT_SHADE, 4)
   grain(context, width, height)
-}
-
-export const fireplaceGeometry = (width: number, height: number) => {
-  const floor = height * 0.86
-  const centerX = width / 2
-  const outer = Math.min(width * 0.46, height * 0.95)
-  const opening = outer * 0.58
-  return { floor, centerX, outer, opening, top: floor - outer * 0.58 }
-}
-
-export const paintPaperFireplace = (context: CanvasRenderingContext2D, width: number, height: number): void => {
-  const { floor, centerX, outer, opening, top } = fireplaceGeometry(width, height)
-  context.fillStyle = '#3a1f2a'
-  context.fillRect(0, 0, width, height)
-  context.fillStyle = 'rgba(255, 230, 200, 0.05)'
-  for (let x = 0; x < width; x += 40) {
-    for (let y = (x / 40) % 2 ? 20 : 0; y < height; y += 40) {
-      context.beginPath()
-      context.arc(x, y, 6, 0, Math.PI * 2)
-      context.fill()
-    }
-  }
-  cut(context, () => context.rect(0, floor, width, height - floor), '#5a3a28', 3)
-  cut(context, () => context.rect(centerX - outer / 2, top, outer, floor - top), PAPER_SHADE, 8)
-  for (let row = 0; row < 6; row++) {
-    for (let column = 0; column < 8; column++) {
-      const bx = centerX - outer / 2 + column * (outer / 7) - (row % 2 ? outer / 14 : 0)
-      context.fillStyle = 'rgba(120, 100, 80, 0.18)'
-      context.fillRect(Math.max(centerX - outer / 2, bx), top + row * ((floor - top) / 6), Math.min(outer / 7 - 3, centerX + outer / 2 - bx), 2)
-    }
-  }
-  cut(context, () => context.rect(centerX - outer * 0.58, top - height * 0.05, outer * 1.16, height * 0.06), BROWN, 6)
-  cut(context, () => {
-    context.moveTo(centerX - opening / 2, floor)
-    context.lineTo(centerX - opening / 2, floor - opening * 0.55)
-    context.arc(centerX, floor - opening * 0.55, opening / 2, Math.PI, 0)
-    context.lineTo(centerX + opening / 2, floor)
-    context.closePath()
-  }, '#1e0e12', 2)
-  cut(context, () => context.roundRect(centerX - opening * 0.38, floor - opening * 0.1, opening * 0.76, opening * 0.1, opening * 0.05), BROWN, 2)
-  ;[-0.38, -0.13, 0.13, 0.38].forEach((share, index) => {
-    const x = centerX + share * outer
-    const y = top
-    cut(context, () => {
-      context.rect(x - 9, y, 18, 34)
-      context.roundRect(x - 9, y + 26, 28, 16, 8)
-    }, index % 2 ? GREEN : RED, 3)
-    cut(context, () => context.rect(x - 11, y - 2, 22, 9), PAPER, 2)
-  })
-  paperTree(context, width * 0.86, floor, height * 0.5, GREEN, true)
-  ;[0.8, 0.9].forEach((share, index) => cut(context, () => context.rect(width * share - 14, floor - 26 - index * 4, 28 + index * 6, 26 + index * 4), index ? GOLD : RED, 3))
-  grain(context, width, height)
-}
-
-export const drawPaperFire = (context: CanvasRenderingContext2D, width: number, height: number, time: number): void => {
-  const { floor, centerX, opening } = fireplaceGeometry(width, height)
-  const base = floor - opening * 0.08
-  const flicker = 0.88 + Math.sin(time * 8) * 0.06 + Math.sin(time * 19) * 0.05
-  glow(context, centerX, base - opening * 0.2, Math.max(width, height) * 0.55 * flicker, '255, 140, 60', 0.2)
-  glow(context, centerX, base - opening * 0.15, opening * 0.7, '255, 190, 110', 0.55 * flicker)
-  ;[
-    [RED, 1],
-    [GOLD, 0.68],
-    ['#fff1c9', 0.36],
-  ].forEach(([color, scale], layer) => {
-    const size = opening * 0.42 * Number(scale)
-    context.save()
-    context.shadowColor = 'rgba(6, 10, 22, 0.4)'
-    context.shadowBlur = 6
-    context.shadowOffsetY = 3
-    context.fillStyle = String(color)
-    context.beginPath()
-    context.moveTo(centerX - size * 0.7, base)
-    for (let tongue = 0; tongue <= 4; tongue++) {
-      const x = centerX - size * 0.7 + (tongue / 4) * size * 1.4
-      const sway = Math.sin(time * 3 + tongue * 1.7 + layer) * size * 0.08
-      context.quadraticCurveTo(x - size * 0.18, base - size * (0.6 + (tongue % 2) * 0.5), x + sway, base - size * (tongue % 2 ? 1.25 : 0.7) * flicker)
-    }
-    context.lineTo(centerX + size * 0.7, base)
-    context.closePath()
-    context.fill()
-    context.restore()
-  })
 }
 
 export const paintPaperAuroraBack = (context: CanvasRenderingContext2D, width: number, height: number): void => {
@@ -306,7 +206,7 @@ export const paintPaperAuroraFront = (context: CanvasRenderingContext2D, width: 
   const horizon = height * 0.68
   HILLS.forEach((color, index) => cut(context, () => hill(context, width, height, height * (0.52 + index * 0.06), height * 0.05, index * 3), color, 6))
   for (let index = 0; index < Math.round(width / 45); index++) {
-    paperTree(context, (index / Math.round(width / 45)) * width + hashUnit(index, 1) * 30, horizon + 4, height * (0.12 + hashUnit(index, 2) * 0.08), index % 2 ? GREEN : DARK_GREEN, false)
+    paperTree(context, (index / Math.round(width / 45)) * width + hashUnit(index, 1) * 30, horizon + 4, height * (0.12 + hashUnit(index, 2) * 0.08), index % 2 ? GREEN : DARK_GREEN)
   }
   cut(context, () => context.rect(0, horizon, width, height - horizon), '#22365c', 4)
   context.fillStyle = 'rgba(220, 235, 255, 0.14)'
