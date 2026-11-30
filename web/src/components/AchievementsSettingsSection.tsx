@@ -5,6 +5,7 @@ import { useAchievementStore } from '../store/achievementStore'
 import { AchievementFilters } from './AchievementFilters'
 import { AchievementRow } from './AchievementRow'
 import { AchievementStats } from './AchievementStats'
+import { EventAchievementsGroup } from './EventAchievementsGroup'
 import { AchievementSummary } from './AchievementSummary'
 import { TIER_DOT, TIER_PLURAL_LABELS } from './achievementStyles'
 import { SettingsGroupTitle } from './SettingsGroupTitle'
@@ -51,6 +52,7 @@ export function AchievementsSettingsSection({ title }: AchievementsSettingsSecti
           </ul>
         </section>
       ))}
+      <EventAchievementsGroup achievements={snapshot.eventAchievements} />
     </SettingsPanel>
   )
 }

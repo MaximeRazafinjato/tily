@@ -3,7 +3,7 @@ import { clearSeenCommandNotices } from './terminal/commandNotices'
 import { startAttentionNotifier } from './agents/attentionNotifier'
 import { startCompanions } from './companions/companionLoader'
 import { announceShinyCompanions } from './companions/shinyAnnouncement'
-import { announceAchievements, receiveAchievements } from './achievements/achievementActions'
+import { announceAchievements, announceEventAchievements, receiveAchievements } from './achievements/achievementActions'
 import { AMBIANCE_MEDIA_FIELD, AMBIANCE_MEDIA_PICK_FIELD, importAmbianceMedia, receiveAmbiance, startAmbiance } from './ambiance/ambianceActions'
 import { receiveAppearance, receiveAppearanceCatalog, receiveProjects, startAppearanceProjects } from './appearance/appearanceActions'
 import { bridge } from './bridge/bridge'
@@ -120,6 +120,7 @@ export default function App() {
       bridge.on('featureFlags.changed', (message) => receiveFeatureFlags(message.flags)),
       bridge.on('achievements.state', (message) => receiveAchievements(message.achievements)),
       bridge.on('achievements.unlocked', (message) => announceAchievements(message.achievements)),
+      bridge.on('events.unlocked', (message) => announceEventAchievements(message.achievements)),
       bridge.on('season.state', (message) => receiveSeason(message.season)),
       bridge.on('season.doorOpened', (message) => receiveDoorOpened(message.door)),
       bridge.on('season.sleigh', (message) => receiveSleigh(message.pass)),
