@@ -237,6 +237,7 @@ Mises à jour par les releases GitHub (spec, §13).
 
 ### Démarrage et fenêtres (`App`, `TilyWindow`, `app.manifest`, `Assets/`)
 
+- Icône : une fenêtre créée pendant la saison (`HostServices.SeasonActive`) prend `Assets/TilyNoel.ico`, variante coiffée d'un bonnet générée par `scripts/generate-icon.js` (`TilyNoel`, `TilyBetaNoel`).
 - `App` crée `HostServices` puis la fenêtre principale ; `HostServices.OpenDetached` ouvre une `TilyWindow` détachée, au curseur (60 % × 70 % de l'écran, curseur dans la barre de titre) ou, sans curseur, agrandie sur un autre écran s'il y en a un. `DisplayArea.FindAll()` se parcourt par index : son énumération par C#/WinRT lève « Classe non enregistrée ».
 - Fermer la fenêtre principale ferme d'abord les fenêtres détachées, puis libère `HostServices` (terminaux, agents, MCP, installeur en attente).
 

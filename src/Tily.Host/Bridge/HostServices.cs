@@ -3,6 +3,7 @@ using System.Text.Json;
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
 using Tily.Core.Native;
+using Tily.Core.Season;
 using Tily.Core.Settings;
 using Tily.Core.Shell;
 using Tily.Core.Stats;
@@ -249,6 +250,8 @@ public sealed class HostServices : IDisposable
         });
 
     private SeasonMode SeasonModeOf() => Settings.Appearance.Ambiance.Season.Mode;
+
+    public bool SeasonActive => SeasonCalendar.IsActive(SeasonModeOf(), DateTime.Now);
 
     private bool CompanionsShown() => Settings.Appearance.Ambiance is { Enabled: true, Companions.Enabled: true };
 
