@@ -1,9 +1,10 @@
 import type { AmbianceSettings } from '../bridge/appearanceMessages'
 import { shouldRender } from '../ambiance/renderPacing'
+import { useAchievementStore } from '../store/achievementStore'
 import { useAgentStore } from '../store/agentStore'
 import { useAppearanceStore } from '../store/appearanceStore'
-import { useFeatureFlagStore } from '../store/featureFlagStore'
 import { useSessionStore } from '../store/sessionStore'
+import { celebrateRequested } from './achievementCelebration'
 import { BlobMood, createWorld, resize, type World } from './blobModel'
 import { updateBlob, updateParticles } from './blobPhysics'
 import { drawBall, drawBasket, drawBlob, drawParticles, drawReticle, drawStains, drawTombs } from './blobRenderer'
@@ -166,6 +167,9 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     if (shinyDemoRequested() && !overlayOpen() && takeShinyDemo()) {
       spawnShinyDemo(world)
     }
+    if (!overlayOpen()) {
+      celebrateRequested(world)
+    }
     updateBasket(world)
     updateSocial(world, dt)
     ;[...world.blobs].forEach((blob) => updateBlob(world, blob, dt))
@@ -198,7 +202,7 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     useAgentStore.subscribe((state, previous) => state.agents !== previous.agents && markSyncPending()),
     useSessionStore.subscribe((state, previous) => state.session !== previous.session && markSyncPending()),
     useAppearanceStore.subscribe((state, previous) => (state.projects !== previous.projects || state.ambiance !== previous.ambiance) && markSyncPending()),
-    useFeatureFlagStore.subscribe((state, previous) => state.flags !== previous.flags && markSyncPending()),
+    useAchievementStore.subscribe((state, previous) => state.snapshot !== previous.snapshot && markSyncPending()),
   ]
   const stopPointer = startCompanionPointer(world)
   const stopWardrobe = linkWardrobe(world)

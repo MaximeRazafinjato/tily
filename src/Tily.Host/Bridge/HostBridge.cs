@@ -9,6 +9,7 @@ using Tily.Core.Session;
 using Tily.Core.Settings;
 using Tily.Core.Shell;
 using Tily.Core.Shortcuts;
+using Tily.Core.Stats;
 using Tily.Core.StatusLog;
 using Tily.Core.Updates;
 using Tily.Core.Worktrees;
@@ -28,7 +29,7 @@ public sealed class HostBridge : IDisposable
     private const string AttentionDone = "done";
     private const string MainWindowId = "main";
     private const string MainWindowOnly = "Les paramètres et les mises à jour se gèrent dans la fenêtre principale de Tily.";
-    private static readonly HashSet<string> MainWindowCommands = ["settings.save", "settings.export", "settings.import", "appearance.fontSize", "appearance.ambianceEnabled", "appearance.projectColor", "appearance.importMedia", "agents.installHooks", "agents.removeHooks", "mcp.install", "mcp.remove", "featureFlags.save"];
+    private static readonly HashSet<string> MainWindowCommands = ["settings.save", "settings.export", "settings.import", "appearance.fontSize", "appearance.ambianceEnabled", "appearance.projectColor", "appearance.importMedia", "agents.installHooks", "agents.removeHooks", "mcp.install", "mcp.remove", "featureFlags.save", "achievements.unlockAll", "achievements.reset"];
     private static readonly TimeSpan WriteDrainTimeout = TimeSpan.FromSeconds(10);
     internal static readonly JsonSerializerOptions JsonOptions = new(SessionRepository.JsonOptions) { WriteIndented = false };
 
@@ -79,12 +80,12 @@ public sealed class HostBridge : IDisposable
         _notifier.Register();
         _files = new FileExplorerFeed(windowHandle, () => Settings.Editor, Post, PostError);
         _preview = new FilePreviewFeed(() => Settings.Editor, Post, PostError);
-        _git = new GitFeed(Post, () => Settings.Git.AutoFetch, PostError);
-        _forge = new ForgeFeed(Post, () => Settings.Worktrees.DefaultBase, _git.RefreshSoon, PostError);
-        _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, PostError, dataDirectory);
+        _git = new GitFeed(Post, () => Settings.Git.AutoFetch, services.Stats.GitOperationSucceeded, PostError);
+        _forge = new ForgeFeed(Post, () => Settings.Worktrees.DefaultBase, _git.RefreshSoon, () => services.Stats.Add(StatKind.MergeRequests), PostError);
+        _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
         _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
-        _appearance = new AppearanceFeed(() => Settings, () => services.FeatureFlags, services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
+        _appearance = new AppearanceFeed(() => Settings, services.Stats.LockedReason, services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
         _browsers.UpdateShortcuts();
         _appearance.Refresh();
@@ -289,6 +290,9 @@ public sealed class HostBridge : IDisposable
                 break;
             case var type when type.StartsWith("appearance.", StringComparison.Ordinal):
                 _appearance.Handle(command);
+                break;
+            case var type when type.StartsWith("stats.", StringComparison.Ordinal) || type.StartsWith("achievements.", StringComparison.Ordinal):
+                _services.Stats.Handle(command);
                 break;
             case "attention.raise":
                 RaiseAttention(RequirePane(command), command);
@@ -648,6 +652,7 @@ public sealed class HostBridge : IDisposable
             theme = _appearance.Hello(),
             shortcuts = Settings.Shortcuts,
             featureFlags = _services.FeatureFlags,
+            achievements = _services.Stats.Snapshot(),
             statusLog = _statusLog.Entries(),
             recovery = recovery.Length > 0 ? recovery : null
         });
@@ -662,7 +667,13 @@ public sealed class HostBridge : IDisposable
             Persist(_sessions.FilePath, () =>
             {
                 var result = _sessions.Save(session);
-                return result.IsValid ? null : $"Session refusée : {result.Error}";
+                if (!result.IsValid)
+                {
+                    return $"Session refusée : {result.Error}";
+                }
+
+                _services.Stats.ObserveSession(session);
+                return null;
             });
         });
     }

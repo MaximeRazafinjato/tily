@@ -1,3 +1,5 @@
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { impulse, ParticleKind, randomBetween, type Blob, type World } from './blobModel'
 
 export const WALL_HURT_SPEED = 500
@@ -54,6 +56,7 @@ const decal = (world: World, kind: ParticleKind, x: number, y: number, size: num
 }
 
 const explode = (world: World, blob: Blob): void => {
+  recordStat(StatKind.GoreExplosions)
   const x = blob.x
   const y = blob.y - blob.radius
   spray(world, x, y, 60, -Math.PI / 2, Math.PI, 700)

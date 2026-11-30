@@ -7,9 +7,10 @@ export enum SettingsSection {
   Projects = 'projects',
   Notifications = 'notifications',
   Agents = 'agents',
+  Achievements = 'achievements',
+  Admin = 'admin',
   Updates = 'updates',
   ReleaseNotes = 'releaseNotes',
-  Admin = 'admin',
 }
 
 export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
@@ -23,6 +24,7 @@ export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   [SettingsSection.Agents]: 'Agents et MCP',
   [SettingsSection.Updates]: 'Mises à jour',
   [SettingsSection.ReleaseNotes]: 'Notes de version',
+  [SettingsSection.Achievements]: 'Stats et Succès',
   [SettingsSection.Admin]: 'Admin',
 }
 

@@ -8,24 +8,25 @@ public sealed class FeatureFlagsRepositoryTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "tily-tests-" + Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public void Load_WhenFileMissing_ThenWritesTemplateWithCosmeticsDisabled()
+    public void Load_WhenFileMissing_ThenWritesTemplate()
     {
         var repository = new FeatureFlagsRepository(_directory);
 
         var flags = repository.Load();
 
-        Assert.Equal((false, true), (flags.CompanionCosmetics, File.ReadAllText(repository.FilePath).Contains("\"companionCosmetics\": false")));
+        Assert.Equal((FeatureFlagsModel.Default, true), (flags, File.Exists(repository.FilePath)));
     }
 
     [Fact]
-    public void Save_ThenLoad_KeepsCompanionCosmetics()
+    public void Load_WhenFileHasRetiredFlag_ThenIgnoresIt()
     {
         var repository = new FeatureFlagsRepository(_directory);
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(repository.FilePath, "{ \"companionCosmetics\": false }");
 
-        repository.Save(new FeatureFlagsModel(CompanionCosmetics: true));
         var flags = repository.Load();
 
-        Assert.True(flags.CompanionCosmetics, "Le flag des cosmétiques doit être relu activé.");
+        Assert.Equal(FeatureFlagsModel.Default, flags);
     }
 
     [Fact]
