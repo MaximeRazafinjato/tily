@@ -56,6 +56,7 @@ import {
 } from './worktree/worktreeReceivers'
 import { terminalRegistry } from './terminal/terminalRegistry'
 import { receiveReleaseHistory, receiveUpdateRestart, receiveUpdateState } from './update/updateActions'
+import { receiveSeason } from './season/seasonActions'
 import { receiveStatusLogCleared, receiveStatusLogEntry, startStatusLog } from './statusLog/statusLogActions'
 import { useShortcutStore } from './store/shortcutStore'
 import { useActivityStore } from './store/activityStore'
@@ -94,6 +95,7 @@ export default function App() {
         useShortcutStore.getState().setShortcuts(message.shortcuts)
         receiveFeatureFlags(message.featureFlags)
         receiveAchievements(message.achievements)
+        receiveSeason(message.season)
         useStatusLogStore.getState().load(message.statusLog)
         terminalRegistry.configure(message.persistence.linesPerPane)
         terminalRegistry.setFontSize(message.appearance.fontSize)
@@ -118,6 +120,7 @@ export default function App() {
       bridge.on('featureFlags.changed', (message) => receiveFeatureFlags(message.flags)),
       bridge.on('achievements.state', (message) => receiveAchievements(message.achievements)),
       bridge.on('achievements.unlocked', (message) => announceAchievements(message.achievements)),
+      bridge.on('season.state', (message) => receiveSeason(message.season)),
       bridge.on('appearance.changed', (message) => {
         terminalRegistry.setFontSize(message.fontSize)
         setStatus(`Taille du texte des terminaux : ${message.fontSize} px`)

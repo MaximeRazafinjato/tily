@@ -1,3 +1,5 @@
+import type { AmbianceSeason } from './seasonMessages'
+
 export interface AccentPreset {
   name: string
   color: string
@@ -52,6 +54,9 @@ export enum AmbianceGradientType {
   Nebula = 'nebula',
   Sky = 'sky',
   Caustics = 'caustics',
+  Cheminee = 'cheminee',
+  Village = 'village',
+  AuroreSapins = 'aurore-sapins',
 }
 
 export enum AmbianceSource {
@@ -79,7 +84,17 @@ export enum AmbianceAlertEffect {
   Matrix = 'matrix',
   Warp = 'warp',
   Banner = 'banner',
+  PluieCadeaux = 'pluie-cadeaux',
+  Traineau = 'traineau',
+  PapierCadeau = 'papier-cadeau',
+  HoHoHo = 'ho-ho-ho',
+  Clochettes = 'clochettes',
+  RafaleFlocons = 'rafale-flocons',
 }
+
+export const DONE_ONLY_EFFECTS = [AmbianceAlertEffect.PluieCadeaux, AmbianceAlertEffect.Traineau, AmbianceAlertEffect.PapierCadeau, AmbianceAlertEffect.HoHoHo]
+
+export const WAITING_ONLY_EFFECTS = [AmbianceAlertEffect.Clochettes, AmbianceAlertEffect.RafaleFlocons]
 
 export interface AmbianceGradient {
   colors: string[]
@@ -147,6 +162,7 @@ export interface AmbianceSettings {
   waiting: AmbianceAlert
   performance: AmbiancePerformance
   companions: AmbianceCompanions
+  season: AmbianceSeason
   presets: AmbiancePreset[]
 }
 

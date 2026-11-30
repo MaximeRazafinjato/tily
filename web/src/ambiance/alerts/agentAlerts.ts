@@ -9,7 +9,7 @@ const LABELS: Record<AttentionKind, string> = {
   [AttentionKind.Waiting]: 'EN ATTENTE',
 }
 
-const PLAYERS: Record<AmbianceAlertEffect, (color: string, label: string) => void> = {
+const PLAYERS: Partial<Record<AmbianceAlertEffect, (color: string, label: string) => void>> = {
   [AmbianceAlertEffect.Pulse]: playPulse,
   [AmbianceAlertEffect.Wave]: playWave,
   [AmbianceAlertEffect.Confetti]: playConfetti,
@@ -25,7 +25,7 @@ const PLAYERS: Record<AmbianceAlertEffect, (color: string, label: string) => voi
   [AmbianceAlertEffect.Banner]: playBanner,
 }
 
-export const playAlert = (alert: AmbianceAlert, kind: AttentionKind): void => PLAYERS[alert.effect](alert.color, LABELS[kind])
+export const playAlert = (alert: AmbianceAlert, kind: AttentionKind): void => (PLAYERS[alert.effect] ?? playPulse)(alert.color, LABELS[kind])
 
 export const playAgentAlert = (kind: AttentionKind): void => {
   const ambiance = useAppearanceStore.getState().ambiance

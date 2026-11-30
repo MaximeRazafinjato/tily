@@ -4,6 +4,7 @@ import { bridge } from '../bridge/bridge'
 import { requestCelebration } from '../companions/achievementCelebration'
 import { WARDROBE, type CosmeticSlot } from '../companions/cosmetics/cosmeticCatalog'
 import { SettingsSection } from '../components/settingsSections'
+import { eventCosmeticLocked } from '../season/seasonActions'
 import { useAchievementStore } from '../store/achievementStore'
 import { useHostStore } from '../store/hostStore'
 import { useUiStore } from '../store/uiStore'
@@ -19,7 +20,7 @@ export const cosmeticNameOf = ({ slot, id }: CosmeticRef): string => WARDROBE.fi
 export const achievementRewarding = (slot: CosmeticSlot, id: string): Achievement | undefined =>
   useAchievementStore.getState().snapshot?.achievements.find((achievement) => achievement.reward.slot === slot && achievement.reward.id === id)
 
-export const cosmeticLocked = (slot: CosmeticSlot, id: string): boolean => achievementRewarding(slot, id)?.locked ?? false
+export const cosmeticLocked = (slot: CosmeticSlot, id: string): boolean => achievementRewarding(slot, id)?.locked ?? eventCosmeticLocked(slot, id)
 
 export const wearableOutfit = (outfit: CompanionOutfit): CompanionOutfit =>
   Object.fromEntries(WARDROBE.flatMap(({ slot }) => (outfit[slot] && !cosmeticLocked(slot, outfit[slot]) ? [[slot, outfit[slot]]] : [])))
