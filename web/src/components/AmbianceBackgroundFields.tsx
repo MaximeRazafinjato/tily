@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react'
 import { AmbianceFit, AmbianceGradientType, AmbianceSource, type AmbianceBackground, type AmbianceGradient, type AmbiancePreset, type AmbianceSettings } from '../bridge/appearanceMessages'
 import { isCssGradient } from '../ambiance/gradientStyle'
+import { isWinterScene } from '../ambiance/winterScenes'
 import { AmbianceGradientEditor } from './AmbianceGradientEditor'
 import { AmbiancePresetPicker } from './AmbiancePresetPicker'
 import { AmbianceSlider } from './AmbianceSlider'
@@ -35,6 +36,9 @@ const TYPE_LABELS: [AmbianceGradientType, string][] = [
   [AmbianceGradientType.Nebula, 'Nébuleuse'],
   [AmbianceGradientType.Sky, 'Ciel réel'],
   [AmbianceGradientType.Caustics, 'Fond marin'],
+  [AmbianceGradientType.Cheminee, 'Cheminée'],
+  [AmbianceGradientType.Village, 'Village sous la neige'],
+  [AmbianceGradientType.AuroreSapins, 'Aurore et sapins'],
 ]
 
 const BANDED_TYPES = new Set([AmbianceGradientType.Linear, AmbianceGradientType.Radial, AmbianceGradientType.Particles])
@@ -63,7 +67,8 @@ export function AmbianceBackgroundFields({ ambiance, onChange, onPickMedia }: Am
 
   const shown = background.enabled
   const animated = shown && background.source === AmbianceSource.Gradient
-  const shader = !isCssGradient(gradient.type) && gradient.type !== AmbianceGradientType.Particles
+  const scene = isWinterScene(gradient.type)
+  const shader = !isCssGradient(gradient.type) && gradient.type !== AmbianceGradientType.Particles && !scene
 
   return (
     <>
@@ -128,7 +133,7 @@ export function AmbianceBackgroundFields({ ambiance, onChange, onPickMedia }: Am
               </span>
             )}
           </SettingsField>
-          {(!shader || ambiance.performance.shaderTint) && (
+          {!scene && (!shader || ambiance.performance.shaderTint) && (
             <SettingsField label="Couleurs" tip={shader ? TINT_TIP : undefined}>
               <AmbianceGradientEditor colors={gradient.colors} onChange={handleColorsChange} />
             </SettingsField>

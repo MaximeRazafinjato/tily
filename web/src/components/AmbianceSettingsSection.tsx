@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import type { AmbianceSettings } from '../bridge/appearanceMessages'
 import { AmbianceAlertFields } from './AmbianceAlertFields'
 import { AmbianceCompanionFields } from './AmbianceCompanionFields'
+import { AmbianceSeasonFields } from './AmbianceSeasonFields'
 import { AmbianceBackgroundFields } from './AmbianceBackgroundFields'
 import { AmbianceInterfaceFields } from './AmbianceInterfaceFields'
 import { AmbiancePerformanceFields } from './AmbiancePerformanceFields'
@@ -49,6 +50,8 @@ export function AmbianceSettingsSection({ title, ambiance, shinyEncounters, onCh
           <AmbianceAlertFields ambiance={ambiance} onChange={onChange} />
           <SettingsGroupTitle title="Compagnons" />
           <AmbianceCompanionFields ambiance={ambiance} shinyEncounters={shinyEncounters} onChange={onChange} />
+          <SettingsGroupTitle title="Noël" />
+          <AmbianceSeasonFields ambiance={ambiance} onChange={onChange} />
           <SettingsGroupTitle title="Avancé" expanded={advancedOpen} onToggle={handleAdvancedToggle} />
           {advancedOpen && <AmbiancePerformanceFields ambiance={ambiance} onChange={onChange} />}
         </>

@@ -4,6 +4,7 @@ import { AMBIENT_GRADIENT_CLASS, gradientCss, isCssGradient } from '../ambiance/
 import { isVideo, mediaUrlOf } from '../ambiance/ambianceActions'
 import { startParticles } from '../ambiance/particleRenderer'
 import { startShader } from '../ambiance/shaderRenderer'
+import { isWinterScene, startWinterScene } from '../ambiance/winterScenes'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 
 interface AmbianceLayerProps {
@@ -15,6 +16,7 @@ interface AmbianceLayerProps {
 enum CanvasKind {
   Particles = 'particles',
   Shader = 'shader',
+  Winter = 'winter',
 }
 
 const reportError = (message: string) => useHostStore.getState().setStatus(message, StatusLevel.Warning)
@@ -22,6 +24,9 @@ const reportError = (message: string) => useHostStore.getState().setStatus(messa
 const canvasKindOf = (ambiance: AmbianceSettings): CanvasKind | null => {
   if (ambiance.background.source !== AmbianceSource.Gradient || isCssGradient(ambiance.gradient.type)) {
     return null
+  }
+  if (isWinterScene(ambiance.gradient.type)) {
+    return CanvasKind.Winter
   }
   return ambiance.gradient.type === AmbianceGradientType.Particles ? CanvasKind.Particles : CanvasKind.Shader
 }
@@ -41,6 +46,9 @@ export function AmbianceLayer({ ambiance, scope, className }: AmbianceLayerProps
       return undefined
     }
     const read = () => latest.current
+    if (kind === CanvasKind.Winter) {
+      return startWinterScene(canvas, read)
+    }
     return kind === CanvasKind.Particles ? startParticles(canvas, read) : startShader(canvas, read, reportError)
   }, [kind])
 
