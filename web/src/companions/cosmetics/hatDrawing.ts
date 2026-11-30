@@ -60,7 +60,7 @@ const HATS: Partial<Record<CompanionHat, (time: number) => ClayPart[]>> = {
 }
 
 export const drawHat = (context: CanvasRenderingContext2D, hat: string, time: number, radius: number, top: number): void => {
-  const parts = HATS[hat as CompanionHat]
+  const parts = HATS[hat as CompanionHat] ?? WINTER_HATS[hat as CompanionHat]
   if (!parts) {
     return
   }

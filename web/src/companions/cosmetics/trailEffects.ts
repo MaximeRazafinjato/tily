@@ -132,7 +132,7 @@ export const updateCosmetics = (world: World, dt: number): void => {
       updateAnimation(world, blob, outfit.animation, isFocused(world, blob.parent ?? blob))
     }
     updateTrace(world, blob, outfit)
-    const trail = TRAILS[outfit.trail as CompanionTrail]
+    const trail = TRAILS[outfit.trail as CompanionTrail] ?? WINTER_TRAILS[outfit.trail as CompanionTrail]
     if (trail && !blob.stored && blob.exploded === 0 && blob.grow >= 1) {
       spawnTrail(world, blob, trail, outfit.trail as CompanionTrail, dt)
     }
@@ -200,7 +200,7 @@ export const drawTrails = (context: CanvasRenderingContext2D, world: World): voi
   })
   world.trails.forEach((particle) => {
     const radius = particle.size * 5
-    TRAILS[particle.kind]?.draw(context, particle, Math.max(0, particle.life / particle.max), radius)
+    ;(TRAILS[particle.kind] ?? WINTER_TRAILS[particle.kind])?.draw(context, particle, Math.max(0, particle.life / particle.max), radius)
   })
   context.globalAlpha = 1
   context.strokeStyle = INK

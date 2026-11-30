@@ -19,7 +19,7 @@ const SKINS: Partial<Record<CompanionSkin, SkinStyle>> = {
   [CompanionSkin.Realistic]: REALISTIC_SKIN,
 }
 
-export const skinStyle = (skin: string | undefined): SkinStyle => SKINS[skin as CompanionSkin] ?? PLAIN
+export const skinStyle = (skin: string | undefined): SkinStyle => SKINS[skin as CompanionSkin] ?? WINTER_SKINS[skin as CompanionSkin] ?? PLAIN
 
 export const outlineCount = (skin: string | undefined, fallback: number): number => (skin === CompanionSkin.ArcadeGhost || skin === CompanionSkin.Ghost ? ARCADE_OUTLINE_POINTS : fallback)
 

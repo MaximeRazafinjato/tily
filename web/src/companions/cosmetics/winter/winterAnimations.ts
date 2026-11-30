@@ -1,10 +1,27 @@
-import { BlobMood, clamp, type Blob } from '../../blobModel'
+import { clamp, type Blob } from '../../blobModel'
 import { drawReindeerBlob } from '../../winter/blobSleigh'
 import { CompanionAnimation } from '../cosmeticCatalog'
 import { drawClayParts, puff, ring, roundedBox, TAU, type ClayPart } from '../clayShapes'
 import type { FigurePose } from '../cosmeticState'
 
-export const FIRESIDE_S = 7
+export enum MotionKind {
+  Move = 'move',
+  Stay = 'stay',
+}
+
+export interface MotionPeriod {
+  kind: MotionKind
+  duration: number
+  every: [number, number]
+}
+
+export interface WinterMotion {
+  period?: MotionPeriod
+  pose?: (blob: Blob, pose: FigurePose, radius: number, phase: number | null) => FigurePose
+  behind?: (context: CanvasRenderingContext2D, blob: Blob, pose: FigurePose, radius: number, phase: number | null) => void
+  front?: (context: CanvasRenderingContext2D, blob: Blob, pose: FigurePose, radius: number, phase: number | null) => void
+}
+
 const SLED = '#c8453b'
 const SLED_DARK = '#9a3029'
 const GOLD = '#e9b44c'
@@ -19,45 +36,25 @@ const SNOW = '#ffffff'
 const SNOW_SHADE = '#dbe6f4'
 const REIN = '#5a3a24'
 
-const sideOf = (blob: Blob): number => Math.sign(blob.vx) || blob.effect.side
+export const sideOf = (blob: Blob): number => Math.sign(blob.vx) || blob.effect.side
 
-export const firesidePhase = (blob: Blob): number | null => {
-  const phase = (blob.clock - blob.effect.startedAt) / FIRESIDE_S
-  return phase >= 0 && phase < 1 && blob.mood === BlobMood.Idle ? phase : null
+export const drawParts = (context: CanvasRenderingContext2D, x: number, y: number, size: number, flip: number, parts: ClayPart[], time: number): void => {
+  context.save()
+  context.translate(x, y)
+  context.scale(flip, 1)
+  drawClayParts(context, parts, time, size)
+  context.restore()
 }
 
-export const startFireside = (blob: Blob, random: (min: number, max: number) => number): void => {
-  if (blob.mood !== BlobMood.Idle || firesidePhase(blob) !== null) {
-    return
-  }
-  Object.assign(blob.effect, { startedAt: blob.clock, nextAt: blob.clock + random(16, 28) })
+export const warmGlow = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number): void => {
+  const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
+  gradient.addColorStop(0, `rgba(255, 170, 80, ${0.35 * strength})`)
+  gradient.addColorStop(1, 'rgba(255, 170, 80, 0)')
+  context.fillStyle = gradient
+  context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
 }
 
-export const winterPose = (blob: Blob, animation: string | undefined, pose: FigurePose, radius: number, whirl: number | null): FigurePose | null => {
-  switch (animation) {
-    case CompanionAnimation.Skating: {
-      const glide = Math.sin(blob.clock * 2.2)
-      return { ...pose, rotation: glide * 0.16 + clamp(blob.vx / 700, -0.25, 0.25), dx: glide * radius * 0.1, dy: -radius * 0.12 }
-    }
-    case CompanionAnimation.Sledding:
-      return { ...pose, dy: -radius * 0.26, rotation: clamp(blob.vx / 1100, -0.15, 0.15) }
-    case CompanionAnimation.Sleigh:
-      return { ...pose, dy: -radius * 0.3, rotation: Math.sin(blob.clock * 3) * 0.03 }
-    case CompanionAnimation.Fireside: {
-      const phase = firesidePhase(blob)
-      return phase === null ? pose : { ...pose, rotation: blob.effect.side * 0.12 * Math.min(1, phase * 6), sy: 1 - 0.05 * Math.sin(blob.clock * 3) }
-    }
-    case CompanionAnimation.SnowWhirl: {
-      if (whirl === null) {
-        return pose
-      }
-      const squeeze = Math.sin(whirl * Math.PI)
-      return { ...pose, rotation: whirl * TAU * 3, sx: 1 - 0.75 * squeeze, sy: 1 - 0.75 * squeeze, dy: -squeeze * radius * 0.9 }
-    }
-    default:
-      return null
-  }
-}
+export const frontParts = (parts: (blob: Blob) => ClayPart[]): WinterMotion['front'] => (context, blob, pose, radius) => drawParts(context, blob.x + pose.dx, blob.y - radius, radius, sideOf(blob), parts(blob), blob.clock)
 
 const sled = (): ClayPart[] => [
   { stroke: [[-1.0, 1.02], [0.95, 1.02], [1.15, 0.84]], color: GOLD, width: 0.08 },
@@ -81,7 +78,7 @@ const blades = (time: number): ClayPart[] =>
     ]
   })
 
-const campfire = (time: number): ClayPart[] => {
+export const campfire = (time: number): ClayPart[] => {
   const flicker = (offset: number) => 1 + Math.sin(time * 11 + offset) * 0.1 + Math.sin(time * 17 + offset) * 0.06
   const flame = (scale: number, fill: string, offset: number): ClayPart => {
     const height = 0.95 * scale * flicker(offset)
@@ -97,40 +94,24 @@ const campfire = (time: number): ClayPart[] => {
   ]
 }
 
-const warmGlow = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number): void => {
-  const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-  gradient.addColorStop(0, `rgba(255, 170, 80, ${0.35 * strength})`)
-  gradient.addColorStop(1, 'rgba(255, 170, 80, 0)')
-  context.fillStyle = gradient
-  context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-}
+export const growOf = (phase: number): number => Math.min(1, phase * 8, (1 - phase) * 8)
 
-const drawParts = (context: CanvasRenderingContext2D, x: number, y: number, size: number, flip: number, parts: ClayPart[], time: number): void => {
-  context.save()
-  context.translate(x, y)
-  context.scale(flip, 1)
-  drawClayParts(context, parts, time, size)
-  context.restore()
-}
-
-export const drawWinterBehind = (context: CanvasRenderingContext2D, blob: Blob, animation: string | undefined, _pose: FigurePose, radius: number, whirl: number | null): void => {
-  const side = sideOf(blob)
-  switch (animation) {
-    case CompanionAnimation.Skating: {
-      context.save()
-      context.strokeStyle = 'rgba(220, 235, 255, 0.55)'
-      context.lineWidth = Math.max(1, radius * 0.05)
-      context.lineCap = 'round'
-      ;[0, 1].forEach((line) => {
-        context.beginPath()
-        context.moveTo(blob.x - side * radius * 0.3, blob.y + 1 + line * 3)
-        context.quadraticCurveTo(blob.x - side * radius * 1.4, blob.y - 1 + line * 3, blob.x - side * radius * 2.4, blob.y + 2 + line * 3)
-        context.stroke()
-      })
-      context.restore()
-      return
-    }
-    case CompanionAnimation.Sleigh: {
+export const WINTER_MOTIONS: Record<string, WinterMotion> = {
+  [CompanionAnimation.Skating]: {
+    pose: (blob, pose, radius) => {
+      const glide = Math.sin(blob.clock * 2.2)
+      return { ...pose, rotation: glide * 0.16 + clamp(blob.vx / 700, -0.25, 0.25), dx: glide * radius * 0.1, dy: -radius * 0.12 }
+    },
+    front: frontParts((blob) => blades(blob.clock)),
+  },
+  [CompanionAnimation.Sledding]: {
+    pose: (blob, pose, radius) => ({ ...pose, dy: -radius * 0.26, rotation: clamp(blob.vx / 1100, -0.15, 0.15) }),
+    front: frontParts(sled),
+  },
+  [CompanionAnimation.Sleigh]: {
+    pose: (blob, pose, radius) => ({ ...pose, dy: -radius * 0.3, rotation: Math.sin(blob.clock * 3) * 0.03 }),
+    behind: (context, blob, _pose, radius) => {
+      const side = sideOf(blob)
       const deerX = blob.x + side * radius * 2.3
       context.save()
       context.strokeStyle = REIN
@@ -141,49 +122,58 @@ export const drawWinterBehind = (context: CanvasRenderingContext2D, blob: Blob, 
       context.stroke()
       context.restore()
       drawReindeerBlob(context, deerX, blob.y, radius * 0.62, blob.clock, side * 0.8)
-      return
-    }
-    case CompanionAnimation.Fireside: {
-      const phase = firesidePhase(blob)
+    },
+    front: frontParts(sleighBody),
+  },
+  [CompanionAnimation.Fireside]: {
+    period: { kind: MotionKind.Stay, duration: 7, every: [10, 18] },
+    pose: (blob, pose, _radius, phase) => (phase === null ? pose : { ...pose, rotation: blob.effect.side * 0.12 * Math.min(1, phase * 6), sy: 1 - 0.05 * Math.sin(blob.clock * 3) }),
+    behind: (context, blob, _pose, radius, phase) => {
       if (phase === null) {
         return
       }
-      const grow = Math.min(1, phase * 8, (1 - phase) * 8)
+      const grow = growOf(phase)
       const fireX = blob.x + blob.effect.side * radius * 1.8
       warmGlow(context, fireX, blob.y - radius * 0.4, radius * 2.6 * grow, grow)
       drawParts(context, fireX, blob.y - radius * 0.9 * grow, radius * 0.8 * grow, 1, campfire(blob.clock), blob.clock)
-      return
-    }
-    case CompanionAnimation.SnowWhirl: {
-      if (whirl === null) {
+    },
+  },
+  [CompanionAnimation.SnowWhirl]: {
+    period: { kind: MotionKind.Move, duration: 1.8, every: [4, 7] },
+    pose: (_blob, pose, radius, phase) => {
+      if (phase === null) {
+        return pose
+      }
+      const squeeze = Math.sin(phase * Math.PI)
+      return { ...pose, rotation: phase * TAU * 3, sx: 1 - 0.75 * squeeze, sy: 1 - 0.75 * squeeze, dy: -squeeze * radius * 0.9 }
+    },
+    behind: (context, blob, _pose, radius, phase) => {
+      if (phase === null) {
         return
       }
-      const strength = Math.sin(whirl * Math.PI)
+      const strength = Math.sin(phase * Math.PI)
       ;[
         [blob.effect.fromX, blob.effect.fromY],
         [blob.effect.toX, blob.effect.toY],
       ].forEach(([x, y]) => {
         const parts: ClayPart[] = []
-        for (let index = 0; index < 18; index++) {
-          const height = index / 18
-          const angle = blob.clock * 10 + index * 1.1
-          const spread = 0.25 + height * 1.1
-          const depth = Math.sin(angle)
-          parts.push({ points: puff(Math.cos(angle) * spread, -height * 3, 0.16 + height * 0.1, 0.12 + height * 0.06, 5, 0.15), fill: depth > 0 ? SNOW : SNOW_SHADE, lineScale: 0.5, alpha: strength })
+        for (let index = 0; index < 10; index++) {
+          const height = index / 10
+          const angle = blob.clock * 10 + index * 1.3
+          parts.push({ points: puff(Math.cos(angle) * (0.3 + height), -height * 2.6, 0.24 + height * 0.1, 0.18, 5, 0.15), fill: Math.sin(angle) > 0 ? SNOW : SNOW_SHADE, lineScale: 0.6, alpha: strength })
         }
         drawParts(context, x, y, radius, 1, parts, blob.clock)
       })
-      return
-    }
-    default:
-  }
+    },
+  },
 }
 
-export const drawWinterFront = (context: CanvasRenderingContext2D, blob: Blob, animation: string | undefined, pose: FigurePose, radius: number): void => {
-  const side = sideOf(blob)
-  const parts = animation === CompanionAnimation.Skating ? blades(blob.clock) : animation === CompanionAnimation.Sledding ? sled() : animation === CompanionAnimation.Sleigh ? sleighBody() : null
-  if (!parts) {
-    return
+export const winterMotion = (animation: string | undefined): WinterMotion | undefined => (animation ? WINTER_MOTIONS[animation] : undefined)
+
+export const periodPhase = (blob: Blob, period: MotionPeriod | undefined): number | null => {
+  if (!period) {
+    return null
   }
-  drawParts(context, blob.x + pose.dx, blob.y - radius, radius, side, parts, blob.clock)
+  const phase = (blob.clock - blob.effect.startedAt) / period.duration
+  return phase >= 0 && phase < 1 ? phase : null
 }
