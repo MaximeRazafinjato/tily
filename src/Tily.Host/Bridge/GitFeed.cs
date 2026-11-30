@@ -31,13 +31,13 @@ public sealed class GitFeed : IDisposable
     private long _repositoryReadAt;
     private int _pendingRefresh;
 
-    public GitFeed(Action<object> post, Func<bool> autoFetch, Action<Exception> onError)
+    public GitFeed(Action<object> post, Func<bool> autoFetch, Action<BridgeCommandModel> succeeded, Action<Exception> onError)
     {
         _post = post;
         _autoFetch = autoFetch;
         _reads = new BackgroundQueue(onError);
         _lookups = new BackgroundQueue(onError);
-        _operations = new GitOperationRunner(Open, post, ScheduleRefresh, onError);
+        _operations = new GitOperationRunner(Open, post, ScheduleRefresh, succeeded, onError);
     }
 
     public void Handle(BridgeCommandModel command)

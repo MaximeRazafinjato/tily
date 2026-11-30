@@ -3,7 +3,7 @@ using Tily.Core.Session;
 
 namespace Tily.Core.Settings;
 
-public sealed record FeatureFlagsModel(bool CompanionCosmetics = false)
+public sealed record FeatureFlagsModel
 {
     public static readonly FeatureFlagsModel Default = new();
 }

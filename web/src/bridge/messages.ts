@@ -1,4 +1,5 @@
 import type { Session } from '../model/session'
+import type { AchievementHostMessage, AchievementsSnapshot, AchievementWebMessage } from './achievementMessages'
 import type { ActivityHostMessage, ActivityWebMessage } from './activityMessages'
 import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
 import type { BrowserHostMessage, BrowserWebMessage } from './browserMessages'
@@ -212,14 +213,12 @@ export interface ShinyEncounter {
   subagent: string | null
 }
 
-export interface FeatureFlags {
-  companionCosmetics: boolean
-}
+export type FeatureFlags = Record<string, boolean>
 
 export type HostToWebMessage =
   | { type: 'appearance.changed'; fontSize: number }
   | { type: 'featureFlags.changed'; flags: FeatureFlags }
-  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; statusLog: StatusLogEntry[]; recovery?: string }
+  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; statusLog: StatusLogEntry[]; recovery?: string }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
   | { type: 'session.saveFailed'; message: string }
@@ -248,6 +247,7 @@ export type HostToWebMessage =
   | { type: 'files.searched'; path: string; root: string; files: string[]; changed: string[]; truncated: boolean; error?: string }
   | { type: 'error'; pane?: string; message: string }
   | AppearanceHostMessage
+  | AchievementHostMessage
   | GitHostMessage
   | ForgeHostMessage
   | PreviewHostMessage
@@ -303,6 +303,7 @@ export type WebToHostMessage =
   | { type: 'window.closeCancel' }
   | { type: 'window.title'; title: string }
   | AppearanceWebMessage
+  | AchievementWebMessage
   | GitWebMessage
   | ForgeWebMessage
   | PreviewWebMessage

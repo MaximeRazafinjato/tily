@@ -32,7 +32,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         var agent = _adapter.Detect(Probe(), Reported(reportedState));
 
         Assert.Equal(
-            new PaneAgentModel("pane-a", "claude", AgentState.Done, ClaudeCodeAdapter.InterruptedMessage) { Interrupted = true },
+            new PaneAgentModel("pane-a", "claude", AgentState.Done, ClaudeCodeAdapter.InterruptedMessage) { Interrupted = true, ReportedAtUtc = HookWrittenAt },
             agent);
     }
 
@@ -82,7 +82,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
     {
         var agent = _adapter.Detect(Probe(), Reported(AgentState.Working));
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Working, "En cours", "détail"), agent);
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Working, "En cours", "détail") { ReportedAtUtc = HookWrittenAt }, agent);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
 
         var agent = _adapter.Detect(Probe(), Reported(AgentState.Waiting));
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "En cours", "détail"), agent);
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "En cours", "détail") { ReportedAtUtc = HookWrittenAt }, agent);
     }
 
     [Fact]

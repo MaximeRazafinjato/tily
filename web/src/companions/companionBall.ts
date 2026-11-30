@@ -1,3 +1,5 @@
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { BlobMood, clamp, GRAVITY, impulse, jump, randomBetween, type Ball, type Blob, type Perch, type World } from './blobModel'
 
 const BALL_RADIUS = 9
@@ -143,6 +145,7 @@ const chase = (world: World, ball: Ball): void => {
       ball.carried = false
       ball.fetcher = null
       ball.returned = true
+      recordStat(StatKind.Fetches)
       ball.vx = Math.sign(distance || 1) * 60
       ball.vy = -260
       impulse(fetcher, 6)

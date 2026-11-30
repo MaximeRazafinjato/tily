@@ -1,3 +1,5 @@
+import { recordStat } from '../achievements/achievementActions'
+import { StatKind } from '../bridge/achievementMessages'
 import { BlobMood, impulse, jump, NIGHT_SLEEP_AFTER_S, ParticleKind, PETTED, randomBetween, SLEEP_AFTER_S, type Blob, type World } from './blobModel'
 
 const PET_FULL_RADII = 6
@@ -5,7 +7,11 @@ const HEART_EVERY_RADII = 3
 const HEART_HUE = 345
 
 export const petBlob = (world: World, blob: Blob, distance: number): void => {
+  const wasPetted = blob.pet > PETTED
   blob.pet = Math.min(1, blob.pet + distance / (blob.radius * PET_FULL_RADII))
+  if (!wasPetted && blob.pet > PETTED && blob.demo === 0) {
+    recordStat(StatKind.Pets)
+  }
   blob.idleTime = 0
   if (blob.pet > PETTED && Math.random() < distance / (blob.radius * HEART_EVERY_RADII)) {
     world.particles.push({
@@ -82,6 +88,7 @@ const highFive = (world: World, blobs: Blob[]): void => {
     if (!partner) {
       return
     }
+    recordStat(StatKind.HighFives)
     ;[blob, partner].forEach((member) => {
       const other = member === blob ? partner : blob
       member.highFiveWith = other

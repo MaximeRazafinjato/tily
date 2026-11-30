@@ -8,12 +8,14 @@ public sealed class ForgeFeed
     private readonly Action<object> _post;
     private readonly ForgeService _service;
     private readonly Action _gitChanged;
+    private readonly Action _created;
     private readonly BackgroundQueue _lists;
     private readonly BackgroundQueue _branches;
     private readonly BackgroundQueue _forms;
 
-    public ForgeFeed(Action<object> post, Func<string> baseBranch, Action gitChanged, Action<Exception> onError)
+    public ForgeFeed(Action<object> post, Func<string> baseBranch, Action gitChanged, Action created, Action<Exception> onError)
     {
+        _created = created;
         _post = post;
         _service = new ForgeService(baseBranch: baseBranch);
         _gitChanged = gitChanged;
@@ -139,6 +141,7 @@ public sealed class ForgeFeed
             {
                 var created = _service.Create(path, input, push);
                 _post(new { type = "forge.created", request, path, source = input?.SourceBranch, created });
+                _created();
             }
             catch (Exception exception)
             {

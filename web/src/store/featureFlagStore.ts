@@ -7,6 +7,6 @@ interface FeatureFlagState {
 }
 
 export const useFeatureFlagStore = create<FeatureFlagState>((set) => ({
-  flags: { companionCosmetics: false },
+  flags: {},
   setFlags: (flags) => set({ flags }),
 }))
