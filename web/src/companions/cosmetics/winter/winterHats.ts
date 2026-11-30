@@ -8,9 +8,7 @@ export const WINTER_GREEN = '#3fae5a'
 const VELVET = '#9a6a3a'
 const VELVET_LIGHT = '#c28a52'
 const HOLLY = '#2c8a45'
-const BERRY = '#e0303a'
-const ICE = 'rgba(190, 230, 255, 0.85)'
-const ICE_DEEP = '#8ccfff'
+const ICE = '#a8dcff'
 const MUFF = '#ff8aa8'
 const BAND = '#c9cdd8'
 
@@ -51,55 +49,38 @@ const earmuffs = (time: number): ClayPart[] => [
   ...[-1, 1].map((side): ClayPart => ({ points: puff(side * 0.9, -0.22, 0.27, 0.3, 8, 0.12 + sway(time, 4, 0.02)), fill: MUFF })),
 ]
 
-const hollyCrown = (time: number): ClayPart[] => {
-  const leaf = (cx: number, cy: number, angle: number, fill: string): ClayPart => {
-    const points: Point[] = [[-0.24, 0], [-0.16, -0.08], [-0.08, -0.03], [0, -0.1], [0.08, -0.03], [0.16, -0.08], [0.24, 0], [0.16, 0.08], [0.08, 0.03], [0, 0.1], [-0.08, 0.03], [-0.16, 0.08]]
-    return { points: points.map(([x, y]): Point => [cx + x * Math.cos(angle) - y * Math.sin(angle), cy + x * Math.sin(angle) + y * Math.cos(angle)]), fill, lineScale: 0.6, sharp: true }
-  }
-  const leaves = [-0.62, -0.38, -0.12, 0.14, 0.4, 0.64].map((x, index) => leaf(x, -0.86 + Math.abs(x) * 0.1, (index % 2 ? 0.5 : -0.5) + x * 0.3, index % 2 ? HOLLY : WINTER_GREEN))
-  const bob = Math.sin(time * 3) * 0.015
-  return [
-    { points: arc(0, -0.78, 0.72, 0.18, Math.PI * 1.05, Math.PI * 1.95, 14).concat(arc(0, -0.78, 0.6, 0.1, Math.PI * 1.95, Math.PI * 1.05, 14)), fill: HOLLY },
-    ...leaves,
-    ...[[-0.24, -0.92], [-0.16, -0.98], [-0.3, -1.0], [0.26, -0.9], [0.34, -0.98]].map(([x, y]): ClayPart => ({ points: ring(x, y + bob, 0.07, 0.07, 8), fill: BERRY, lineScale: 0.5 })),
-  ]
+const HAT_SCALE = 1.45
+
+const bigger = (parts: (time: number) => ClayPart[]) => (time: number): ClayPart[] => {
+  const grow = ([x, y]: Point): Point => [x * HAT_SCALE, -0.75 + (y + 0.75) * HAT_SCALE]
+  return parts(time).map((part) => ({ ...part, points: part.points?.map(grow), stroke: part.stroke?.map(grow), width: part.width ? part.width * HAT_SCALE : part.width }))
 }
+
+const hollyCrown = (time: number): ClayPart[] => [
+  { points: densify([[0, -0.86], [-0.3, -1.1], [-0.62, -1.02], [-0.48, -0.86], [-0.6, -0.72], [-0.28, -0.76]]), fill: WINTER_GREEN },
+  { points: densify([[0, -0.86], [0.3, -1.1], [0.62, -1.02], [0.48, -0.86], [0.6, -0.72], [0.28, -0.76]]), fill: HOLLY },
+  ...[[-0.1, -0.96], [0.1, -0.96], [0, -1.12]].map(([x, y]): ClayPart => ({ points: ring(x, y + Math.sin(time * 3) * 0.01, 0.12, 0.12, 10), fill: WINTER_RED })),
+]
 
 const treeStar = (time: number): ClayPart[] => {
-  const tilt = Math.sin(time * 1.6) * 0.08
-  const points = star(0, -1.4, 0.44, 0.5, 5).map(([x, y]): Point => [x * Math.cos(tilt) - (y + 1.4) * Math.sin(tilt), -1.4 + x * Math.sin(tilt) + (y + 1.4) * Math.cos(tilt)])
-  const glints: ClayPart[] = [0, 1, 2].map((index): ClayPart => {
-    const phase = (time * 0.8 + index / 3) % 1
-    const angle = index * 2.1 + 0.6
-    return { points: star(Math.cos(angle) * 0.62, -1.4 + Math.sin(angle) * 0.5, 0.1 * Math.sin(phase * Math.PI), 0.3), fill: '#fff8c8', noLine: true }
-  })
+  const bob = Math.sin(time * 5) * 0.08
   return [
-    { points: roundedBox(-0.1, -1.02, 0.1, -0.84, 0.04), fill: '#c99a20', lineScale: 0.6 },
-    { points, fill: WINTER_GOLD },
-    { points: star(-0.06, -1.44, 0.16, 0.5, 5), fill: '#fff2a8', noLine: true },
-    ...glints,
+    { stroke: [[0, -0.86], [-0.1, -1.0], [0.1, -1.12], [-0.1, -1.24], [0, -1.36 + bob]], color: BAND, width: 0.07 },
+    { points: star(0, -1.64 + bob, 0.38, 0.5, 5), fill: WINTER_GOLD },
   ]
 }
 
-const iceCrown = (time: number): ClayPart[] => {
-  const spikes = [[-0.56, 0.36], [-0.28, 0.6], [0, 0.78], [0.28, 0.58], [0.56, 0.38]]
-  const glint = (time * 0.5) % 1
-  return [
-    ...spikes.map(([x, length]): ClayPart => ({ points: densify([[x - 0.14, -0.82], [x - 0.02, -0.82 - length], [x + 0.02, -0.82 - length], [x + 0.14, -0.82]]), fill: ICE })),
-    ...spikes.map(([x, length]): ClayPart => ({ stroke: [[x - 0.05, -0.86], [x - 0.02, -0.82 - length * 0.7]], color: '#ffffff', width: 0.04, bare: true })),
-    { points: roundedBox(-0.74, -0.92, 0.74, -0.7, 0.1), fill: ICE_DEEP },
-    { points: puff(-0.4, -0.94, 0.2, 0.06, 4, 0.2), fill: '#ffffff', lineScale: 0.5 },
-    { points: puff(0.36, -0.94, 0.16, 0.05, 4, 0.2), fill: '#ffffff', lineScale: 0.5 },
-    { points: star(-0.56 + glint * 1.12, -1.1, 0.08 * Math.sin(glint * Math.PI), 0.3), fill: '#ffffff', noLine: true },
-  ]
-}
+const iceCrown = (time: number): ClayPart[] => [
+  { points: roundedBox(-0.46, -1.52 + Math.sin(time * 2) * 0.02, 0.46, -0.78, 0.14), fill: ICE },
+  { stroke: [[-0.3, -1.38], [-0.3, -1.0]], color: WINTER_FUR, width: 0.08, bare: true },
+]
 
 export const WINTER_HATS: Partial<Record<CompanionHat, (time: number) => ClayPart[]>> = {
   [CompanionHat.SantaHat]: santaHatParts,
   [CompanionHat.ElfHat]: elfHatParts,
   [CompanionHat.ReindeerAntlers]: antlers,
   [CompanionHat.Earmuffs]: earmuffs,
-  [CompanionHat.HollyCrown]: hollyCrown,
-  [CompanionHat.TreeStar]: treeStar,
-  [CompanionHat.IceCrown]: iceCrown,
+  [CompanionHat.HollyCrown]: bigger(hollyCrown),
+  [CompanionHat.TreeStar]: bigger(treeStar),
+  [CompanionHat.IceCrown]: bigger(iceCrown),
 }

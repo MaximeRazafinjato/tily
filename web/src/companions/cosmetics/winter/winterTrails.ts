@@ -1,6 +1,6 @@
 import { pick, randomBetween } from '../../blobModel'
 import { CompanionTrail } from '../cosmeticCatalog'
-import { clayLine, drawClayShape, star, TAU } from '../clayShapes'
+import { clayLine, drawClayShape, TAU } from '../clayShapes'
 import type { TrailKind } from '../trailEffects'
 
 const fade = (life: number, speed = 1.6): number => Math.min(1, life * speed)
@@ -28,6 +28,28 @@ const drawFlake = (context: CanvasRenderingContext2D, x: number, y: number, size
     context.lineTo(tipX * 0.55 + Math.cos(angle - 0.8) * size * 0.3, tipY * 0.55 + Math.sin(angle - 0.8) * size * 0.3)
   }
   context.stroke()
+  context.restore()
+}
+
+const CANE_LAYERS: [string, number, number][] = [['#1a1530', 0.34, 0], ['#ffffff', 0.34, 0], ['#e0404a', 0.34, 0.16]]
+
+const drawCandyCane = (context: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number, alpha: number, line: number): void => {
+  context.save()
+  context.globalAlpha = alpha
+  context.translate(x, y)
+  context.rotate(rotation)
+  CANE_LAYERS.forEach(([color, width, dash], index) => {
+    context.strokeStyle = color
+    context.lineWidth = size * width + (index === 0 ? line * 2 : 0)
+    context.lineCap = dash ? 'butt' : 'round'
+    context.setLineDash(dash ? [size * dash, size * dash] : [])
+    context.beginPath()
+    context.moveTo(0, size)
+    context.lineTo(0, -size * 0.3)
+    context.arc(size * 0.32, -size * 0.3, size * 0.32, Math.PI, 0)
+    context.lineTo(size * 0.64, -size * 0.1)
+    context.stroke()
+  })
   context.restore()
 }
 
@@ -82,28 +104,11 @@ export const WINTER_TRAILS: Partial<Record<CompanionTrail, TrailKind>> = {
       context.restore()
     },
   },
-[CompanionTrail.ShootingStars]: {
-    rate: 2.4,
-    spawn: (blob, back, center, direction) => ({ x: back, y: center - blob.radius * randomBetween(0.1, 0.7), vx: -direction * randomBetween(60, 100), vy: -randomBetween(50, 90), gravity: 140, life: 1.1, size: blob.radius * randomBetween(0.2, 0.28), spin: randomBetween(-3, 3), color: pick(['#ffd84a', '#fff3a0', '#ffb84a']) }),
-    draw: (context, particle, life, radius) => {
-      context.save()
-      context.globalAlpha = fade(life, 2)
-      context.lineCap = 'round'
-      for (let step = 1; step <= 8; step++) {
-        const back = step * 0.035
-        const x = particle.x - particle.vx * back
-        const y = particle.y - (particle.vy - particle.gravity * back * 0.5) * back
-        context.fillStyle = particle.color
-        context.globalAlpha = fade(life, 2) * (1 - step / 9) * 0.7
-        context.beginPath()
-        context.arc(x, y, particle.size * 0.32 * (1 - step / 10), 0, TAU)
-        context.fill()
-      }
-      context.restore()
-      drawClayShape(context, star(0, 0, 1, 0.48, 5), particle.x, particle.y, particle.size, particle.rotation, particle.color, fade(life, 2), clayLine(radius) * 0.55)
-    },
+  [CompanionTrail.CandyCanes]: {
+    rate: 3.5,
+    spawn: (blob, back, center, direction) => ({ x: back, y: center - blob.radius * 0.2, vx: -direction * randomBetween(20, 40), vy: -randomBetween(40, 80), gravity: 160, life: 1.2, size: blob.radius * 0.6, spin: randomBetween(-5, 5) }),
+    draw: (context, particle, life, radius) => drawCandyCane(context, particle.x, particle.y, particle.size, particle.rotation, fade(life, 2), clayLine(radius) * 0.5),
   },
-
   [CompanionTrail.GiftRibbons]: {
     rate: 4,
     spawn: (blob, back, center, direction) => ({ x: back, y: center + randomBetween(-0.3, 0.3) * blob.radius, vx: -direction * randomBetween(10, 25), vy: randomBetween(-30, -10), gravity: 25, life: randomBetween(1.3, 1.8), size: blob.radius * randomBetween(0.3, 0.45), spin: randomBetween(-2, 2), color: pick(RIBBONS) }),

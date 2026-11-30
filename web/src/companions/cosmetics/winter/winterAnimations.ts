@@ -25,16 +25,14 @@ export interface WinterMotion {
 const SLED = '#c8453b'
 const SLED_DARK = '#9a3029'
 const GOLD = '#e9b44c'
-const BLADE = '#e4ebf3'
+const BLADE = '#dfe7f2'
 const WOOD = '#9a6a3a'
-const WOOD_DARK = '#6a4424'
-const STONE = '#8a8494'
-const FLAME_OUTER = '#e0503a'
 const FLAME_MIDDLE = '#ff9a30'
 const FLAME_INNER = '#ffe28a'
 const SNOW = '#ffffff'
-const SNOW_SHADE = '#dbe6f4'
+const SNOW_SHADE = '#8cc8ff'
 const REIN = '#5a3a24'
+const LANTERN = '#3a3a4a'
 
 export const sideOf = (blob: Blob): number => Math.sign(blob.vx) || blob.effect.side
 
@@ -69,30 +67,22 @@ const sleighBody = (): ClayPart[] => [
   { points: roundedBox(-0.9, 0.7, 0.8, 0.78, 0.03), fill: SLED_DARK, noLine: true },
 ]
 
-const blades = (time: number): ClayPart[] =>
-  [-0.34, 0.34].flatMap((x, index): ClayPart[] => {
-    const lift = Math.max(0, Math.sin(time * 2.2 + index * Math.PI)) * 0.06
+const skates = (time: number): ClayPart[] =>
+  [-0.36, 0.36].flatMap((x, index): ClayPart[] => {
+    const lift = Math.max(0, Math.sin(time * 2.2 + index * Math.PI)) * 0.08
     return [
-      { stroke: [[x, 0.9 - lift], [x, 0.98 - lift]], color: BLADE, width: 0.05 },
-      { stroke: [[x - 0.3, 1.02 - lift], [x + 0.26, 1.02 - lift], [x + 0.34, 0.95 - lift]], color: BLADE, width: 0.06 },
+      { points: roundedBox(x - 0.26, 0.66 - lift, x + 0.26, 1.0 - lift, 0.12), fill: SNOW, lineScale: 0.6 },
+      { points: roundedBox(x - 0.38, 1.02 - lift, x + 0.34, 1.18 - lift, 0.06), fill: BLADE, lineScale: 0.5 },
+      { points: ring(x + 0.36, 1.02 - lift, 0.1, 0.1, 8), fill: BLADE, lineScale: 0.5 },
     ]
   })
 
-export const campfire = (time: number): ClayPart[] => {
-  const flicker = (offset: number) => 1 + Math.sin(time * 11 + offset) * 0.1 + Math.sin(time * 17 + offset) * 0.06
-  const flame = (scale: number, fill: string, offset: number): ClayPart => {
-    const height = 0.95 * scale * flicker(offset)
-    return { points: [[-0.42 * scale, 0.72], [-0.32 * scale, 0.72 - height * 0.55], [-0.12 * scale, 0.72 - height * 0.4], [0, 0.72 - height], [0.14 * scale, 0.72 - height * 0.45], [0.32 * scale, 0.72 - height * 0.6], [0.42 * scale, 0.72]], fill }
-  }
-  return [
-    ...[-0.62, -0.32, 0, 0.32, 0.62].map((x, index): ClayPart => ({ points: ring(x, 0.9, 0.17, 0.1, 10), fill: index % 2 ? STONE : '#9a94a4', lineScale: 0.7 })),
-    { points: roundedBox(-0.55, 0.62, 0.55, 0.78, 0.07), fill: WOOD },
-    { points: roundedBox(-0.45, 0.72, 0.45, 0.86, 0.07), fill: WOOD_DARK },
-    flame(1, FLAME_OUTER, 0),
-    flame(0.68, FLAME_MIDDLE, 1.3),
-    flame(0.38, FLAME_INNER, 2.6),
-  ]
-}
+const lantern = (time: number): ClayPart[] => [
+  { points: roundedBox(-0.3, 0.1, 0.3, 0.95, 0.08), fill: LANTERN },
+  { points: roundedBox(-0.22, 0.2, 0.22, 0.85, 0.05), fill: FLAME_INNER },
+  { points: ring(0, 0.55, 0.1, 0.16 + Math.sin(time * 10) * 0.02, 8), fill: FLAME_MIDDLE, noLine: true },
+  { stroke: [[-0.16, 0.1], [0, -0.12], [0.16, 0.1]], color: LANTERN, width: 0.07 },
+]
 
 export const growOf = (phase: number): number => Math.min(1, phase * 8, (1 - phase) * 8)
 
@@ -100,9 +90,9 @@ export const WINTER_MOTIONS: Record<string, WinterMotion> = {
   [CompanionAnimation.Skating]: {
     pose: (blob, pose, radius) => {
       const glide = Math.sin(blob.clock * 2.2)
-      return { ...pose, rotation: glide * 0.16 + clamp(blob.vx / 700, -0.25, 0.25), dx: glide * radius * 0.1, dy: -radius * 0.12 }
+      return { ...pose, rotation: glide * 0.16 + clamp(blob.vx / 700, -0.25, 0.25), dx: glide * radius * 0.1, dy: -radius * 0.36 }
     },
-    front: frontParts((blob) => blades(blob.clock)),
+    front: frontParts((blob) => skates(blob.clock)),
   },
   [CompanionAnimation.Sledding]: {
     pose: (blob, pose, radius) => ({ ...pose, dy: -radius * 0.26, rotation: clamp(blob.vx / 1100, -0.15, 0.15) }),
@@ -133,37 +123,30 @@ export const WINTER_MOTIONS: Record<string, WinterMotion> = {
         return
       }
       const grow = growOf(phase)
-      const fireX = blob.x + blob.effect.side * radius * 1.8
-      warmGlow(context, fireX, blob.y - radius * 0.4, radius * 2.6 * grow, grow)
-      drawParts(context, fireX, blob.y - radius * 0.9 * grow, radius * 0.8 * grow, 1, campfire(blob.clock), blob.clock)
+      const fireX = blob.x + blob.effect.side * radius * 1.35
+      warmGlow(context, fireX, blob.y - radius * 0.4, radius * 2.4 * grow, grow)
+      drawParts(context, fireX, blob.y - radius * 0.6 * grow, radius * 0.6 * grow, 1, lantern(blob.clock), blob.clock)
     },
   },
   [CompanionAnimation.SnowWhirl]: {
     period: { kind: MotionKind.Move, duration: 1.8, every: [4, 7] },
-    pose: (_blob, pose, radius, phase) => {
+    pose: (_blob, pose, _radius, phase) => {
       if (phase === null) {
         return pose
       }
-      const squeeze = Math.sin(phase * Math.PI)
-      return { ...pose, rotation: phase * TAU * 3, sx: 1 - 0.75 * squeeze, sy: 1 - 0.75 * squeeze, dy: -squeeze * radius * 0.9 }
+      const squeeze = 1 - 0.8 * Math.sin(phase * Math.PI)
+      return { ...pose, sx: squeeze, sy: squeeze }
     },
-    behind: (context, blob, _pose, radius, phase) => {
+    front: (context, blob, pose, radius, phase) => {
       if (phase === null) {
         return
       }
-      const strength = Math.sin(phase * Math.PI)
-      ;[
-        [blob.effect.fromX, blob.effect.fromY],
-        [blob.effect.toX, blob.effect.toY],
-      ].forEach(([x, y]) => {
-        const parts: ClayPart[] = []
-        for (let index = 0; index < 10; index++) {
-          const height = index / 10
-          const angle = blob.clock * 10 + index * 1.3
-          parts.push({ points: puff(Math.cos(angle) * (0.3 + height), -height * 2.6, 0.24 + height * 0.1, 0.18, 5, 0.15), fill: Math.sin(angle) > 0 ? SNOW : SNOW_SHADE, lineScale: 0.6, alpha: strength })
-        }
-        drawParts(context, x, y, radius, 1, parts, blob.clock)
-      })
+      const size = radius * 1.05 * Math.min(1, Math.sin(phase * Math.PI) * 2.5)
+      const roll = phase * TAU * 3
+      drawParts(context, blob.x + pose.dx, blob.y - size, size, 1, [
+        { points: puff(0, 0, 1, 0.98, 8, 0.06), fill: SNOW },
+        ...[0, 1, 2].map((index): ClayPart => ({ points: ring(Math.cos(roll + index * 2.1) * 0.55, Math.sin(roll + index * 2.1) * 0.55, 0.14, 0.1, 8), fill: SNOW_SHADE, noLine: true })),
+      ], blob.clock)
     },
   },
 }

@@ -75,7 +75,7 @@ export enum CompanionSkin {
   IceCrystal = 'iceCrystal',
   GiftWrap = 'giftWrap',
   ChristmasSpirit = 'christmasSpirit',
-  WindUpToy = 'windUpToy',
+  Penguin = 'penguin',
   BlownGlass = 'blownGlass',
   SnowGlobe = 'snowGlobe',
 }
@@ -91,7 +91,7 @@ export enum CompanionTrail {
   Glitter = 'glitter',
   Garland = 'garland',
   Aurora = 'aurora',
-  ShootingStars = 'shootingStars',
+  CandyCanes = 'candyCanes',
   GiftRibbons = 'giftRibbons',
 }
 

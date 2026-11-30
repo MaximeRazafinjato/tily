@@ -1,5 +1,5 @@
 import { CompanionSkin } from '../cosmeticCatalog'
-import { clayLine, densify, drawClayParts, drawClayShape, hashUnit, INK, puff, ring, roundedBox, star, TAU, type ClayPart } from '../clayShapes'
+import { clayLine, densify, drawClayParts, drawClayShape, hashUnit, INK, puff, ring, roundedBox, star, TAU, type ClayPart, type Point } from '../clayShapes'
 import { fillBody, insideBody, radialFill, strokeBody, type SkinStyle } from '../skinPaint'
 
 const SNOW = '#ffffff'
@@ -20,11 +20,20 @@ const GOLD_DARK = '#c99a20'
 const PAPER = '#5ab4ff'
 const PAPER_STRIPE = '#a8d8ff'
 const RIBBON = '#e0404a'
-const TIN_RED = '#e0504a'
-const TIN_BLUE = '#4a7ad8'
-const RIVET = '#e8e8f0'
-const KEY = '#c9cdd8'
+const PENGUIN = '#2a2f3e'
 const WOOD = '#9a6a3a'
+
+const BUTTON_STEPS = [0, 0.06, 0.12, 0.18, 0.24]
+const BUTTON_MARGIN = 0.2
+
+const insidePolygon = (points: Point[], x: number, y: number): boolean =>
+  points.reduce((inside, [x1, y1], index) => {
+    const [x2, y2] = points[(index + 1) % points.length]
+    return (y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !inside : inside
+  }, false)
+
+const buttonFits = (points: Point[], radius: number, y: number): boolean =>
+  [[BUTTON_MARGIN, 0], [-BUTTON_MARGIN, 0], [0, BUTTON_MARGIN], [0, -BUTTON_MARGIN]].every(([dx, dy]) => insidePolygon(points, dx * radius, (y + dy) * radius))
 
 const snowman: SkinStyle = {
   paint: (context, { points, radius, line }) => {
@@ -43,9 +52,13 @@ const snowman: SkinStyle = {
     })
     strokeBody(context, points, INK, line)
   },
-  front: (context, { radius, time }) => {
+  front: (context, { points, radius, time }) => {
+    const buttons = [0.38, 0.66].flatMap((y) => {
+      const fitted = BUTTON_STEPS.map((step) => y - step).find((top) => buttonFits(points, radius, top))
+      return fitted === undefined ? [] : [fitted]
+    })
     const parts: ClayPart[] = [
-      ...[0.38, 0.66].map((y): ClayPart => ({ points: ring(0, y, 0.08, 0.08, 8), fill: COAL, lineScale: 0.4 })),
+      ...[...new Set(buttons)].map((y): ClayPart => ({ points: ring(0, y, 0.08, 0.08, 8), fill: COAL, lineScale: 0.4 })),
       { points: densify([[-0.02, 0.04 + Math.sin(time * 2) * 0.01], [0.38, 0.13], [-0.02, 0.22]]), fill: CARROT, lineScale: 0.6 },
     ]
     drawClayParts(context, parts, time, radius)
@@ -221,69 +234,31 @@ const christmasSpirit: SkinStyle = {
   glow: true,
 }
 
-const windUpToy: SkinStyle = {
+const penguin: SkinStyle = {
   paint: (context, { points, radius, line }) => {
-    fillBody(context, points, TIN_RED)
+    fillBody(context, points, PENGUIN)
     insideBody(context, points, () => {
-      context.fillStyle = TIN_BLUE
-      context.fillRect(-radius * 2, radius * 0.25, radius * 4, radius * 2)
-      context.fillStyle = GOLD
-      context.fillRect(-radius * 2, radius * 0.18, radius * 4, radius * 0.14)
-      context.fillStyle = RIVET
-      for (let index = -4; index <= 4; index++) {
-        context.beginPath()
-        context.arc(index * radius * 0.22, radius * 0.25, radius * 0.035, 0, TAU)
-        context.fill()
-      }
-      context.fillStyle = '#ffe08a'
-      ;[-1, 1].forEach((side) => {
-        context.beginPath()
-        context.arc(side * radius * 0.55, radius * 0.62, radius * 0.1, 0, TAU)
-        context.fill()
-      })
+      context.fillStyle = SNOW
+      context.beginPath()
+      context.ellipse(0, radius * 0.45, radius * 0.5, radius * 0.55, 0, 0, TAU)
+      context.fill()
     })
     strokeBody(context, points, INK, line)
   },
-  back: (context, { radius, time }) => {
-    const turn = time * 3
-    const wing = (angle: number): ClayPart => {
-      const spread = Math.abs(Math.cos(angle))
-      return { points: densify([[1.18, -0.1], [1.18 + 0.12, -0.1 - 0.34 * spread], [1.18 + 0.36 * 0.5, -0.1 - 0.4 * spread], [1.18 + 0.3, -0.1], [1.18 + 0.36 * 0.5, -0.1 + 0.4 * spread], [1.18 + 0.12, -0.1 + 0.34 * spread]]), fill: KEY }
-    }
-    drawClayParts(context, [{ points: roundedBox(0.86, -0.17, 1.24, -0.03, 0.04), fill: KEY }, wing(turn), { points: ring(1.2, -0.1, 0.08, 0.08, 8), fill: GOLD, lineScale: 0.6 }], time, radius)
-  },
+  back: (context, { radius, time }) => drawClayParts(context, [-0.38, 0.38].map((x): ClayPart => ({ points: ring(x, 0.98, 0.26, 0.1, 10), fill: CARROT })), time, radius),
 }
 
 const blownGlass: SkinStyle = {
-  paint: (context, { points, radius, line, hue, time }) => {
-    fillBody(context, points, `hsla(${hue}, 70%, 70%, 0.55)`)
+  paint: (context, { points, radius, line, time }) => {
+    fillBody(context, points, ICING)
     insideBody(context, points, () => {
-      context.lineCap = 'round'
-      ;[['#ffffff', 0.13], [`hsl(${(hue + 40) % 360}, 85%, 62%)`, 0.09]].forEach(([color, width]) => {
-        context.strokeStyle = String(color)
-        context.lineWidth = radius * Number(width)
-        context.beginPath()
-        for (let step = 0; step <= 40; step++) {
-          const progress = step / 40
-          const angle = progress * TAU * 1.6 + time * 0.6
-          const reach = radius * (0.1 + progress * 0.85)
-          const x = Math.cos(angle) * reach
-          const y = Math.sin(angle) * reach * 0.9
-          if (step === 0) {
-            context.moveTo(x, y)
-          } else {
-            context.lineTo(x, y)
-          }
-        }
-        context.stroke()
-      })
-      context.fillStyle = 'rgba(255, 255, 255, 0.85)'
-      context.beginPath()
-      context.ellipse(-radius * 0.45, -radius * 0.5, radius * 0.2, radius * 0.09, -0.7, 0, TAU)
-      context.fill()
-      context.beginPath()
-      context.arc(-radius * 0.18, -radius * 0.68, radius * 0.045, 0, TAU)
-      context.fill()
+      context.rotate(-0.6)
+      context.fillStyle = RIBBON
+      const width = radius * 0.32
+      const offset = (time * radius * 0.4) % (width * 2)
+      for (let index = -6; index < 6; index++) {
+        context.fillRect(index * width * 2 + offset, -radius * 2, width, radius * 4)
+      }
     })
     strokeBody(context, points, INK, line)
   },
@@ -334,7 +309,7 @@ export const WINTER_SKINS: Partial<Record<CompanionSkin, SkinStyle>> = {
   [CompanionSkin.IceCrystal]: iceCrystal,
   [CompanionSkin.GiftWrap]: giftWrap,
   [CompanionSkin.ChristmasSpirit]: christmasSpirit,
-  [CompanionSkin.WindUpToy]: windUpToy,
+  [CompanionSkin.Penguin]: penguin,
   [CompanionSkin.BlownGlass]: blownGlass,
   [CompanionSkin.SnowGlobe]: snowGlobe,
 }

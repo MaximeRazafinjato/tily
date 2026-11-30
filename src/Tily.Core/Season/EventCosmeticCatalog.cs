@@ -19,7 +19,7 @@ public static class EventCosmeticCatalog
         new(CosmeticSlot.Trail, "snowflakes", "Flocons", "Flocons qui tourbillonnent et fondent au sol.", Common, 2),
         new(CosmeticSlot.Face, "whiteBeard", "Barbe blanche", "Grande barbe frisée qui rebondit.", Common, 3),
         new(CosmeticSlot.Skin, "snowman", "Bonhomme de neige", "Boules de neige, boutons de charbon et nez carotte.", Common, 4),
-        new(CosmeticSlot.Animation, "skating", "Patinage", "Glisse en arabesques sur sa surface.", Common, 5),
+        new(CosmeticSlot.Animation, "skating", "Patinage", "Glisse en patins blancs sur sa surface.", Common, 5),
         new(CosmeticSlot.Hat, "elfHat", "Bonnet de lutin", "Pointu, vert, un grelot au bout.", Common, 6),
         new(CosmeticSlot.Face, "scarf", "Écharpe", "Tricot rayé dont les pans flottent.", Common, 7),
         new(CosmeticSlot.Skin, "gingerbread", "Pain d’épices", "Biscuit doré au glaçage blanc.", Common, 8),
@@ -36,24 +36,24 @@ public static class EventCosmeticCatalog
         new(CosmeticSlot.Skin, "iceCrystal", "Cristal de glace", "Facettes translucides qui réfractent la lumière.", Rare, 19),
         new(CosmeticSlot.Face, "skiGoggles", "Lunettes de ski", "Écran miroir aux reflets arc-en-ciel.", Legendary, 20),
         new(CosmeticSlot.Trail, "aurora", "Aurore", "Voile d’aurore boréale qui ondule derrière lui.", Legendary, 21),
-        new(CosmeticSlot.Animation, "fireside", "Cheminée", "S’arrête parfois se réchauffer devant un petit feu.", Legendary, 22),
+        new(CosmeticSlot.Animation, "fireside", "Lanterne", "S’arrête parfois se réchauffer près d’une lanterne.", Legendary, 22),
         new(CosmeticSlot.Skin, "giftWrap", "Papier cadeau", "Emballé, un gros nœud sur la tête.", Legendary, 23),
-        new(CosmeticSlot.Hat, "hollyCrown", "Couronne de houx à bougies", "Houx, baies rouges et bougies allumées.", Legendary, 24)
+        new(CosmeticSlot.Hat, "hollyCrown", "Brin de houx", "Deux feuilles de houx et trois baies rouges.", Legendary, 24)
     ];
 
     public static readonly IReadOnlyList<EventCosmeticDefinitionModel> Sleigh =
     [
-        new(CosmeticSlot.Hat, "treeStar", "Étoile de sapin", "Étoile dorée qui rayonne au-dessus de lui.", Legendary, null),
-        new(CosmeticSlot.Hat, "iceCrown", "Couronne de glace", "Pointes de glace qui scintillent.", Rare, null),
+        new(CosmeticSlot.Hat, "treeStar", "Étoile de sapin", "Étoile dorée qui rebondit sur un ressort.", Legendary, null),
+        new(CosmeticSlot.Hat, "iceCrown", "Couronne de glace", "Un gros glaçon posé sur la tête.", Rare, null),
         new(CosmeticSlot.Face, "frostyMustache", "Moustache givrée", "Moustache blanche couverte de givre.", Rare, null),
         new(CosmeticSlot.Face, "snowflakeGlasses", "Lunettes flocon", "Deux flocons en guise de verres.", Rare, null),
         new(CosmeticSlot.Skin, "christmasSpirit", "Esprit de Noël", "Corps de lumière dorée, étincelles qui s’en échappent.", Legendary, null),
-        new(CosmeticSlot.Skin, "windUpToy", "Jouet à remontoir", "Fer-blanc peint, clé qui tourne dans son dos.", Rare, null),
-        new(CosmeticSlot.Skin, "blownGlass", "Verre soufflé", "Verre irisé, presque transparent.", Legendary, null),
+        new(CosmeticSlot.Skin, "penguin", "Pingouin", "Plumage noir, ventre blanc et pattes orange.", Rare, null),
+        new(CosmeticSlot.Skin, "blownGlass", "Verre soufflé", "Verre blanc torsadé de rouge, comme un sucre d’orge.", Legendary, null),
         new(CosmeticSlot.Skin, "snowGlobe", "Boule à neige", "Dans un globe de verre où la neige tourbillonne quand on le secoue.", Legendary, null),
-        new(CosmeticSlot.Trail, "shootingStars", "Étoiles filantes", "Étoiles qui filent en laissant un sillage.", Rare, null),
+        new(CosmeticSlot.Trail, "candyCanes", "Sucres d’orge", "Sucres d’orge qui virevoltent derrière lui.", Rare, null),
         new(CosmeticSlot.Trail, "giftRibbons", "Rubans de cadeau", "Rubans bouclés qui se déroulent derrière lui.", Rare, null),
-        new(CosmeticSlot.Animation, "snowWhirl", "Tourbillon de neige", "Un tourbillon de neige l’emporte et le dépose plus loin.", Legendary, null)
+        new(CosmeticSlot.Animation, "snowWhirl", "Tourbillon de neige", "Roulé en boule de neige, il file un peu plus loin.", Legendary, null)
     ];
 
     public static readonly IReadOnlyList<EventCosmeticDefinitionModel> All = [.. Advent, .. Sleigh];
