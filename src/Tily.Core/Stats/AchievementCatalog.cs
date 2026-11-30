@@ -1,8 +1,10 @@
+using Tily.Core.Season;
+
 namespace Tily.Core.Stats;
 
 public sealed record CosmeticRefModel(CosmeticSlot Slot, string Id);
 
-public sealed record AchievementDefinitionModel(string Id, string Name, string Description, AchievementTier Tier, StatKind Stat, long Goal, CosmeticRefModel Reward);
+public sealed record AchievementDefinitionModel(string Id, string Name, string Description, AchievementTier Tier, StatKind Stat, long Goal, CosmeticRefModel? Reward, string? Event = null, bool Secret = false);
 
 public static class AchievementCatalog
 {
@@ -55,10 +57,24 @@ public static class AchievementCatalog
         new("conductor", "Chef d’orchestre", "Avoir 5 agents au travail en même temps.", Legendary, StatKind.ParallelAgents, 5, Skin("hologram")),
         new("keyboardNinja", "Ninja du clavier", "Lancer 1 000 commandes depuis la palette.", Legendary, StatKind.PaletteCommands, 1_000, Animation("ninja")),
         new("multiverse", "Multivers", "Créer 50 worktrees depuis Tily.", Legendary, StatKind.WorktreesCreated, 50, Animation("teleport")),
-        new("fiesta", "Fiesta", "Voir deux agents se taper dans la main 50 fois.", Legendary, StatKind.HighFives, 50, Animation("disco"))
+        new("fiesta", "Fiesta", "Voir deux agents se taper dans la main 50 fois.", Legendary, StatKind.HighFives, 50, Animation("disco")),
+        Noel("adventComplete", "Calendrier complet", "Ouvrir les 24 cases du calendrier de l’Avent.", Rare, StatKind.AdventDoors, 24),
+        Noel("snowballFight", "Bataille rangée", "Lancer 100 boules de neige.", Rare, StatKind.Snowballs, 100),
+        Noel("goodAsGold", "Sage comme une image", "Passer une journée de décembre sans erreur d’agent, avec au moins 5 tours menés jusqu’au bout.", Common, StatKind.ErrorFreeDays, 1),
+        Noel("santasWorkshop", "Atelier du Père Noël", "Voir vos agents lancer 50 lutins le même jour.", Rare, StatKind.SubagentsInADay, 50),
+        Noel("sageBeard", "Barbe de sage", "Atteindre 500 000 tokens de contexte pendant la saison de Noël.", Legendary, StatKind.SeasonContextPeak, 500_000),
+        Noel("hoHoHotfix", "Ho ho hotfix", "Faire un commit le 24 décembre après 20 h.", Rare, StatKind.ChristmasEveCommits, 1),
+        Noel("confectionersTruce", "Trêve des confiseurs", "Ne faire aucun push du 24 au 26 décembre.", Rare, StatKind.Truces, 1, true),
+        Noel("helloSanta", "Bonjour Père Noël", "Saluer le traîneau du Père Noël d’un clic.", Common, StatKind.SleighGreetings, 1, true),
+        Noel("firesideNook", "Coin du feu", "Passer 2 heures devant le fond Cheminée avec un agent au travail.", Rare, StatKind.FiresideMinutes, 120),
+        Noel("cheers", "Trinquons", "Voir vos agents trinquer au chocolat chaud 20 fois.", Common, StatKind.HotChocolates, 20),
+        Noel("fullSack", "Hotte pleine", "Ouvrir les 10 cadeaux du traîneau.", Legendary, StatKind.SleighGifts, 10)
     ];
 
-    public static AchievementDefinitionModel? RewardingWith(CosmeticSlot slot, string id) => All.FirstOrDefault(achievement => achievement.Reward.Slot == slot && achievement.Reward.Id == id);
+    public static AchievementDefinitionModel? RewardingWith(CosmeticSlot slot, string id) => All.FirstOrDefault(achievement => achievement.Reward is { } reward && reward.Slot == slot && reward.Id == id);
+
+    private static AchievementDefinitionModel Noel(string id, string name, string description, AchievementTier tier, StatKind stat, long goal, bool secret = false) =>
+        new(id, name, description, tier, stat, goal, null, SeasonCalendar.EventId, secret);
 
     private static CosmeticRefModel Hat(string id) => new(CosmeticSlot.Hat, id);
 

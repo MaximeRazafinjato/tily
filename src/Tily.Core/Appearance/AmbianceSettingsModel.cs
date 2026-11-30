@@ -12,7 +12,10 @@ public enum AmbianceGradientType
     [JsonStringEnumMemberName("aurora")] Aurora,
     [JsonStringEnumMemberName("nebula")] Nebula,
     [JsonStringEnumMemberName("sky")] Sky,
-    [JsonStringEnumMemberName("caustics")] Caustics
+    [JsonStringEnumMemberName("caustics")] Caustics,
+    [JsonStringEnumMemberName("cheminee")] Cheminee,
+    [JsonStringEnumMemberName("village")] Village,
+    [JsonStringEnumMemberName("aurore-sapins")] AuroreSapins
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AmbianceSource>))]
@@ -45,7 +48,30 @@ public enum AmbianceAlertEffect
     [JsonStringEnumMemberName("rays")] Rays,
     [JsonStringEnumMemberName("matrix")] Matrix,
     [JsonStringEnumMemberName("warp")] Warp,
-    [JsonStringEnumMemberName("banner")] Banner
+    [JsonStringEnumMemberName("banner")] Banner,
+    [JsonStringEnumMemberName("pluie-cadeaux")] PluieCadeaux,
+    [JsonStringEnumMemberName("traineau")] Traineau,
+    [JsonStringEnumMemberName("papier-cadeau")] PapierCadeau,
+    [JsonStringEnumMemberName("ho-ho-ho")] HoHoHo,
+    [JsonStringEnumMemberName("clochettes")] Clochettes,
+    [JsonStringEnumMemberName("rafale-flocons")] RafaleFlocons
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<SeasonMode>))]
+public enum SeasonMode
+{
+    [JsonStringEnumMemberName("auto")] Auto,
+    [JsonStringEnumMemberName("always")] Always,
+    [JsonStringEnumMemberName("never")] Never
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<SnowIntensity>))]
+public enum SnowIntensity
+{
+    [JsonStringEnumMemberName("off")] Off,
+    [JsonStringEnumMemberName("flakes")] Flakes,
+    [JsonStringEnumMemberName("normal")] Normal,
+    [JsonStringEnumMemberName("storm")] Storm
 }
 
 public sealed record AmbianceGradientModel(
@@ -111,12 +137,17 @@ public sealed record AmbianceCompanionsModel(bool Enabled = false, int Size = 26
     public const int MaxSpeed = 200;
 }
 
+public sealed record AmbianceSeasonModel(SeasonMode Mode = SeasonMode.Auto, SnowIntensity Snow = SnowIntensity.Normal, bool JingleSound = false);
+
 public sealed record AmbianceSettingsModel
 {
     public const int MaxPercent = 100;
     public const int MaxPresets = 50;
     public const int MaxPresetNameLength = 40;
     public const int MaxFontFamilyLength = 100;
+
+    public static readonly IReadOnlySet<AmbianceAlertEffect> DoneOnlyEffects = new HashSet<AmbianceAlertEffect>([AmbianceAlertEffect.PluieCadeaux, AmbianceAlertEffect.Traineau, AmbianceAlertEffect.PapierCadeau, AmbianceAlertEffect.HoHoHo]);
+    public static readonly IReadOnlySet<AmbianceAlertEffect> WaitingOnlyEffects = new HashSet<AmbianceAlertEffect>([AmbianceAlertEffect.Clochettes, AmbianceAlertEffect.RafaleFlocons]);
 
     public static readonly AmbianceSettingsModel Default = new();
 
@@ -130,6 +161,7 @@ public sealed record AmbianceSettingsModel
     public AmbianceAlertModel Waiting { get; init; } = new(true, AmbianceAlertEffect.Pulse, "#ff8a00");
     public AmbiancePerformanceModel Performance { get; init; } = new();
     public AmbianceCompanionsModel Companions { get; init; } = new();
+    public AmbianceSeasonModel Season { get; init; } = new();
     public IReadOnlyList<AmbiancePresetModel> Presets { get; init; } = [];
 
     public AmbianceSettingsModel Normalized()
@@ -138,6 +170,7 @@ public sealed record AmbianceSettingsModel
         var terminal = Terminal ?? Default.Terminal;
         var performance = Performance ?? Default.Performance;
         var companions = Companions ?? Default.Companions;
+        var season = Season ?? Default.Season;
         return this with
         {
             Gradient = (Gradient ?? Default.Gradient).Normalized(Default.Gradient),
@@ -155,8 +188,8 @@ public sealed record AmbianceSettingsModel
                 Veil = Percent(terminal.Veil),
                 FontFamily = FontFamilyOf(terminal.FontFamily)
             },
-            Done = AlertOf(Done, Default.Done),
-            Waiting = AlertOf(Waiting, Default.Waiting),
+            Done = AlertOf(Done, Default.Done, WaitingOnlyEffects),
+            Waiting = AlertOf(Waiting, Default.Waiting, DoneOnlyEffects),
             Performance = performance with
             {
                 ShaderQuality = Math.Clamp(performance.ShaderQuality, AmbiancePerformanceModel.MinShaderQuality, MaxPercent),
@@ -166,6 +199,11 @@ public sealed record AmbianceSettingsModel
             {
                 Size = Math.Clamp(companions.Size, AmbianceCompanionsModel.MinSize, AmbianceCompanionsModel.MaxSize),
                 Speed = Math.Clamp(companions.Speed, AmbianceCompanionsModel.MinSpeed, AmbianceCompanionsModel.MaxSpeed)
+            },
+            Season = season with
+            {
+                Mode = Enum.IsDefined(season.Mode) ? season.Mode : Default.Season.Mode,
+                Snow = Enum.IsDefined(season.Snow) ? season.Snow : Default.Season.Snow
             },
             Presets = PresetsOf(Presets)
         };
@@ -183,6 +221,7 @@ public sealed record AmbianceSettingsModel
         && Waiting == other.Waiting
         && Performance == other.Performance
         && Companions == other.Companions
+        && Season == other.Season
         && Presets.SequenceEqual(other.Presets);
 
     public override int GetHashCode() => HashCode.Combine(Enabled, Gradient, Background, InterfaceVeil, AnimatedAccent, Terminal, Presets.Count);
@@ -197,12 +236,12 @@ public sealed record AmbianceSettingsModel
             : trimmed;
     }
 
-    private static AmbianceAlertModel AlertOf(AmbianceAlertModel? alert, AmbianceAlertModel fallback) =>
+    private static AmbianceAlertModel AlertOf(AmbianceAlertModel? alert, AmbianceAlertModel fallback, IReadOnlySet<AmbianceAlertEffect> refused) =>
         alert is null
             ? fallback
             : alert with
             {
-                Effect = Enum.IsDefined(alert.Effect) ? alert.Effect : fallback.Effect,
+                Effect = Enum.IsDefined(alert.Effect) && !refused.Contains(alert.Effect) ? alert.Effect : fallback.Effect,
                 Color = HexColor.Normalize(alert.Color) ?? fallback.Color
             };
 

@@ -12,6 +12,7 @@ public sealed class StatsFileModel
     public List<string> Unseen { get; set; } = [];
     public List<string> Sessions { get; set; } = [];
     public List<string> Subagents { get; set; } = [];
+    public WinterStatsFileModel Winter { get; set; } = new();
 }
 
 public sealed class StatsRepository
