@@ -17,9 +17,9 @@ const MODE_LABELS: [SeasonMode, string][] = [
 
 const SNOW_LABELS: [SnowIntensity, string][] = [
   [SnowIntensity.Off, 'Aucune'],
-  [SnowIntensity.Flakes, 'Flocons'],
+  [SnowIntensity.VeryLight, 'Très légère'],
+  [SnowIntensity.Flakes, 'Légère'],
   [SnowIntensity.Normal, 'Normale'],
-  [SnowIntensity.Storm, 'Tempête'],
 ]
 
 export function AmbianceSeasonFields({ ambiance, onChange }: AmbianceSeasonFieldsProps) {

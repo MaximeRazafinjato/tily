@@ -10,9 +10,9 @@ export enum SeasonMode {
 
 export enum SnowIntensity {
   Off = 'off',
+  VeryLight = 'very-light',
   Flakes = 'flakes',
   Normal = 'normal',
-  Storm = 'storm',
 }
 
 export interface AmbianceSeason {

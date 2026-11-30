@@ -69,9 +69,9 @@ public enum SeasonMode
 public enum SnowIntensity
 {
     [JsonStringEnumMemberName("off")] Off,
+    [JsonStringEnumMemberName("very-light")] VeryLight,
     [JsonStringEnumMemberName("flakes")] Flakes,
-    [JsonStringEnumMemberName("normal")] Normal,
-    [JsonStringEnumMemberName("storm")] Storm
+    [JsonStringEnumMemberName("normal")] Normal
 }
 
 public sealed record AmbianceGradientModel(
@@ -137,7 +137,7 @@ public sealed record AmbianceCompanionsModel(bool Enabled = false, int Size = 26
     public const int MaxSpeed = 200;
 }
 
-public sealed record AmbianceSeasonModel(SeasonMode Mode = SeasonMode.Auto, SnowIntensity Snow = SnowIntensity.Normal, bool JingleSound = false);
+public sealed record AmbianceSeasonModel(SeasonMode Mode = SeasonMode.Auto, SnowIntensity Snow = SnowIntensity.VeryLight, bool JingleSound = false);
 
 public sealed record AmbianceSettingsModel
 {

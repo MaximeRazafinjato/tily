@@ -134,7 +134,7 @@ public sealed class AmbianceSettingsModelTests
 
         var normalized = settings.Normalized();
 
-        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.Normal, false), normalized.Season);
+        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.VeryLight, false), normalized.Season);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class AmbianceSettingsModelTests
 
         var normalized = settings.Normalized();
 
-        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.Normal, true), normalized.Season);
+        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.VeryLight, true), normalized.Season);
     }
 
     [Fact]
