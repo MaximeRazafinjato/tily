@@ -24,6 +24,7 @@ interface FallingGift {
   y: number
   vy: number
   landed: boolean
+  landedAt: number
 }
 
 interface Sparkle {
@@ -34,6 +35,9 @@ interface Sparkle {
 }
 
 let landingX = 0.62
+const LANDING_S = 0.3
+
+const giftColor = (pass: SleighPass): string => GIFT_COLORS[pass.id.length % GIFT_COLORS.length]
 
 const groundY = (): number => innerHeight - STATUS_BAR_PX - GIFT_SIZE * 0.9
 
@@ -62,11 +66,11 @@ function RestingGift({ pass }: { pass: SleighPass }) {
       context.clearRect(0, 0, 48, 48)
       context.translate(24, 28)
       context.rotate(Math.sin(time * 9) * 0.08 * (Math.sin(time * 1.3) > 0.6 ? 1 : 0))
-      drawClayParts(context, giftParts(time, GIFT_COLORS[pass.id.length % GIFT_COLORS.length]), time, GIFT_SIZE)
+      drawClayParts(context, giftParts(time, giftColor(pass)), time, GIFT_SIZE)
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [pass.id])
+  }, [pass])
   const handleOpen = () => openSleighGift(pass.id, landingX * innerWidth, groundY())
   return (
     <button
@@ -120,7 +124,7 @@ function Flight({ pass }: { pass: SleighPass }) {
           hit.style.transform = `translate(${sleigh.x - SLEIGH_SIZE * 2}px, ${sleigh.y - SLEIGH_SIZE * 2.2}px)`
         }
         if (pass.gift && !gift && sleigh.x >= landingX * innerWidth) {
-          gift = { x: sleigh.x - SLEIGH_SIZE, y: sleigh.y, vy: -120, landed: false }
+          gift = { x: landingX * innerWidth, y: sleigh.y, vy: -120, landed: false, landedAt: 0 }
         }
       }
       sparkles.forEach((sparkle) => {
@@ -138,17 +142,22 @@ function Flight({ pass }: { pass: SleighPass }) {
           sparkles.splice(index, 1)
         }
       }
-      if (gift && !gift.landed) {
-        gift.vy += GRAVITY * dt
-        gift.y += gift.vy * dt
-        if (gift.y >= groundY()) {
-          gift.y = groundY()
-          gift.landed = true
+      if (gift) {
+        if (!gift.landed) {
+          gift.vy += GRAVITY * dt
+          gift.y += gift.vy * dt
+          if (gift.y >= groundY()) {
+            gift.y = groundY()
+            gift.landed = true
+            gift.landedAt = time
+          }
         }
+        const squash = gift.landed ? Math.max(0, 1 - (time - gift.landedAt) / LANDING_S) : 0
         context.save()
         context.translate(gift.x, gift.y)
-        context.rotate(time * 4)
-        drawClayParts(context, giftParts(time, GIFT_COLORS[0]), time, GIFT_SIZE)
+        context.rotate(gift.landed ? 0 : time * 4)
+        context.scale(1 + squash * 0.2, 1 - squash * 0.4)
+        drawClayParts(context, giftParts(time, giftColor(pass)), time, GIFT_SIZE)
         context.restore()
       }
       const flying = progress < 1 || sparkles.length > 0 || (gift !== null && !gift.landed)

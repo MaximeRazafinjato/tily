@@ -405,10 +405,8 @@ html[data-git-dragging] * {
   }
 }
 
-.tily-advent-leaf {
-  transform-origin: left center;
-  transition: transform 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), filter 0.3s;
-  backface-visibility: hidden;
+.tily-advent-cover {
+  transition: transform 0.6s cubic-bezier(0.3, 1.35, 0.5, 1), opacity 0.4s, filter 0.3s;
   filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.35));
 }
 
@@ -421,31 +419,33 @@ html[data-git-dragging] * {
   stroke-linejoin: round;
 }
 
-.tily-advent-door {
+.tily-advent-bauble {
   animation: tily-advent-pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
   animation-delay: calc(var(--tily-door-index) * 24ms + 120ms);
 }
 
 
-.tily-advent-door[data-state='locked'] .tily-advent-leaf {
-  filter: saturate(0.5) brightness(0.72);
+.tily-advent-bauble[data-state='locked'] .tily-advent-cover {
+  filter: saturate(0.8) brightness(0.88) drop-shadow(0 4px 0 rgb(0 0 0 / 0.35));
 }
 
-.tily-advent-door[data-state='ready']:hover .tily-advent-leaf {
-  transform: rotateY(-14deg);
+.tily-advent-bauble[data-state='ready']:hover .tily-advent-cover {
+  transform: translateY(-4px) scale(1.08);
 }
 
-.tily-advent-door[data-today] .tily-advent-leaf {
+.tily-advent-bauble[data-today] .tily-advent-cover {
   animation: tily-advent-wiggle 2.4s ease-in-out infinite;
 }
 
-.tily-advent-door[data-state='open'] .tily-advent-leaf {
-  transform: rotateY(-118deg);
+.tily-advent-bauble[data-state='open'] .tily-advent-cover {
+  transform: scale(1.6);
+  opacity: 0;
   pointer-events: none;
 }
 
 .tily-advent-prize {
-  box-shadow: inset 0 0 0 2px #1a1530, inset 0 6px 14px rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 0 0 3px #1a1530, inset 0 6px 14px rgb(0 0 0 / 0.6);
+  animation: tily-advent-pop 0.5s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
 .tily-advent-burst {
@@ -497,15 +497,12 @@ html[data-git-dragging] * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tily-advent-door,
+  .tily-advent-bauble,
   .tily-advent-burst,
-  .tily-advent-door[data-today] .tily-advent-leaf {
+  .tily-advent-prize,
+  .tily-advent-bauble[data-today] .tily-advent-cover {
     animation: none;
   }
-}
-
-.tily-gift-land {
-  animation: tily-gift-land 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
 .tily-gift-land:hover {
@@ -514,12 +511,6 @@ html[data-git-dragging] * {
 
 .tily-ho-ho {
   animation: tily-ho-ho 2.2s ease-out forwards;
-}
-
-@keyframes tily-gift-land {
-  from {
-    transform: scale(1.2, 0.6);
-  }
 }
 
 @keyframes tily-ho-ho {
@@ -538,15 +529,6 @@ html[data-git-dragging] * {
     opacity: 0;
     transform: translateY(-10px);
   }
-}
-
-.tily-advent-prize {
-  border-radius: 14px;
-}
-
-.tily-advent-door[data-big] {
-  transform: scale(1.18);
-  z-index: 1;
 }
 
 .tily-garland-bulb {
@@ -595,21 +577,6 @@ html[data-git-dragging] * {
 
 .tily-garland-agent:hover {
   transform: scale(1.3);
-}
-
-.tily-tree-ornament {
-  animation: tily-bulb-twinkle 2.4s ease-in-out infinite;
-}
-
-.tily-tree-star {
-  fill: #8a7a40;
-  transition: fill 0.6s;
-}
-
-.tily-season-tree[data-lit] .tily-tree-star {
-  fill: #ffd84a;
-  filter: drop-shadow(0 0 5px #ffd84a);
-  animation: tily-bulb-twinkle 1.8s ease-in-out infinite;
 }
 
 @keyframes tily-bulb-twinkle {
