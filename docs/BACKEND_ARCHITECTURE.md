@@ -144,6 +144,14 @@ Gestion native des worktrees, au comportement de `wtr` / `rmwt` (spec, §10) : `
 - Suppression : confirmation exigée, dépôt principal refusé. Le dossier est d'abord déplacé, instantanément, dans la corbeille cachée `.tily-corbeille` de son dossier parent, en quelques essais le temps que les panes fermés rendent leurs processus. S'il est verrouillé, rien n'est touché et l'erreur cite les processus trouvés par le Restart Manager. Suivent `worktree prune`, la base et `branch -D`.
 - La corbeille est purgée par `cmd.exe /d /c rd /s /q` : sur un poste protégé par un antivirus, une suppression faite par Tily lui-même plafonne à quelques dizaines de fichiers par seconde, contre des milliers pour `rd`. `rd` ne suit pas les jonctions ; `robocopy /MIR` les suit et efface leur cible, d'où son rejet. Un chemin contenant `%` et ce que `rd` laisse passent par `LockedFolder.DeleteAll`.
 
+### Review/
+
+Revue de branche (spec, §10, « Revue de branche ») : `ReviewService` (ouverture, diff d'un fichier, « vu »), `WorkingTreeSnapshot`, `ReviewBase`, `BranchReviewReader`, `ReviewStateRepository` (`reviews\<clé>.json`, une par dépôt et branche).
+
+- Chaque ouverture prend un instantané de la copie de travail sans toucher l'index ni les fichiers : l'index est copié dans un fichier temporaire, `GIT_INDEX_FILE` le désigne (`GitRunner.WithEnvironment`), puis `add -A` et `write-tree` donnent un arbre, fichiers non suivis compris, `.gitignore` respecté. La revue compare deux objets Git (`diff --raw --numstat -z -M`), toujours vérifiés comme identifiants hexadécimaux, jamais des chemins ou des options.
+- Base : base des worktrees sur `origin` puis en local (sauf la branche courante), branche visée par `origin/HEAD`, puis `main` et `master` ; le départ est leur `merge-base` avec HEAD. Sans base, le dernier commit.
+- « Vu » retient le blob du fichier vu (`D:<blob>` pour une suppression) : un contenu différent redevient non vu. Le dernier résumé de chaque dépôt reste en mémoire pour marquer un fichier sans reprendre d'instantané. Fichier illisible : état vide, jamais d'exception ; verrou statique, partagé par les fenêtres.
+
 ### Clone/
 
 Clonage d'un dépôt (spec, §9, « Cloner un dépôt ») : `CloneAddress`, `ClonePlanner`, `RepositoryCloner`, `CloneProgress`.
@@ -301,6 +309,10 @@ Mises à jour par les releases GitHub (spec, §13).
 - Les dossiers parents proposés (`roots`) sont le dossier des projets puis ses autres dossiers (`ProjectsRoots()`) ; le premier est le dossier par défaut.
 - L'hôte ne crée aucun workspace : `clone.done` donne le dossier, le nom et les commandes `claude` et `pnpm install` à lancer, que le web ouvre.
 
+### Revue (`ReviewFeed`)
+
+- Ouvertures et « vu » dans une file, diffs dans une autre, pour qu'un diff n'attende pas un instantané. Chaque réponse porte le numéro `request` de la demande ; toute exception devient `review.failed`, en français.
+
 ### Serveur MCP (`McpFeed`)
 
 - Le pipe n'est ouvert que si le serveur est déclaré ; au démarrage, la déclaration est recalée sur cette copie si l'exécutable déclaré a disparu.
@@ -359,7 +371,7 @@ Mises à jour par les releases GitHub (spec, §13).
 
 ## Contrat du pont
 
-Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, session, réglages, terminaux, agents, projets, explorateur), `achievementMessages.ts`, `seasonMessages.ts`, `windowMessages.ts`, `appearanceMessages.ts`, `gitMessages.ts`, `forgeMessages.ts`, `worktreeMessages.ts`, `cloneMessages.ts`, `previewMessages.ts`, `mcpMessages.ts`, `browserMessages.ts`, `updateMessages.ts`, `statusLogMessages.ts`. Les champs se lisent là et dans les modèles C#. Toute évolution se fait des deux côtés dans le même commit.
+Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, session, réglages, terminaux, agents, projets, explorateur), `achievementMessages.ts`, `seasonMessages.ts`, `windowMessages.ts`, `appearanceMessages.ts`, `gitMessages.ts`, `forgeMessages.ts`, `worktreeMessages.ts`, `cloneMessages.ts`, `previewMessages.ts`, `mcpMessages.ts`, `browserMessages.ts`, `reviewMessages.ts`, `updateMessages.ts`, `statusLogMessages.ts`. Les champs se lisent là et dans les modèles C#. Toute évolution se fait des deux côtés dans le même commit.
 
 ### Web → hôte
 
@@ -381,6 +393,7 @@ Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, s
 - MR/PR : `forge.list` (MR/PR du dépôt), `forge.branch` (pastille d'une branche), `forge.form` (formulaire de création ou de modification, cible facultative), `forge.compare` (couple source / cible), `forge.create` (création, push facultatif), `forge.update` (modification ou fermeture).
 - Worktrees : `worktrees.sources` (dépôts proposés), `worktrees.plan` (plan sans écriture), `worktrees.list` (worktrees du dépôt d'un dossier), `worktrees.create`, `worktrees.remove`.
 - Clonage : `clone.suggest` (texte du presse-papiers à reconnaître), `clone.plan` (plan sans écriture), `clone.start` (clonage).
+- Revue : `review.open` (dossier et portée), `review.diff` (fichier entre deux objets du résumé), `review.seen` (fichier vu ou non).
 - MCP : `mcp.response` (réponse à un `mcp.request`).
 - Mises à jour : `update.check` (vérification), `update.install` (téléchargement), `update.cancel` (annule le téléchargement), `update.apply` (installation et redémarrage), `update.history` (historique des notes de version).
 - Journal de la barre de statut : `statusLog.append` (ajoute un message), `statusLog.clear` (vide le journal).
@@ -402,6 +415,7 @@ Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, s
 - MR/PR : `forge.listed`, `forge.branchListed`, `forge.formLoaded`, `forge.compared`, `forge.created`, `forge.updated`, réponses aux messages `forge.*`.
 - Worktrees : `worktrees.sourcesFound`, `worktrees.planned`, `worktrees.listed` (réponses aux lectures), `worktrees.progress` (étape en cours), `worktrees.created` (dossier prêt, le web ouvre le workspace), `worktrees.done`, `worktrees.failed` (fin d'une opération), `worktrees.purging`, `worktrees.purged` (effacement en arrière-plan).
 - Clonage : `clone.suggested` (adresse reconnue, ou rien), `clone.planned` (plan et dossiers parents proposés), `clone.progress` (étape en cours), `clone.done` (dépôt cloné, le web l'ouvre), `clone.failed`.
+- Revue : `review.summary` (branche, base, portée, objets comparés, fichiers et progression), `review.diffLoaded` (diff d'un fichier), `review.failed`.
 - Mises à jour : `update.state` (état des mises à jour), `update.restart` (installeur prêt, le web ferme l'application), `update.history` (versions et leurs notes, ou erreur en français).
 - Journal de la barre de statut : `statusLog.added`, `statusLog.cleared` (journal modifié).
 - Fenêtres : `terminal.held`, `window.transferred` (réponses numérotées), `window.receive` (contenu reçu, point de dépôt ou cible explicite), `window.detached` (onglets des fenêtres détachées, pour la fenêtre principale), `window.mainWorkspaces` (workspaces de la fenêtre principale, pour « Rattacher » et les notes liées), `window.showNote` (note à afficher dans la fenêtre principale), `window.dragOver` (point survolé par un glisser venu d'une autre fenêtre), `window.dragLeave`. `app.hello` porte `window` (rôle, identifiant) et une session nulle pour une fenêtre détachée ; `app.closing` porte `detached`.

@@ -27,6 +27,8 @@ public sealed partial class GitRunner
 
     public GitRunner(IReadOnlyDictionary<string, string?>? environment = null) => _environment = environment ?? new Dictionary<string, string?>();
 
+    public GitRunner WithEnvironment(string name, string value) => new(new Dictionary<string, string?>(_environment) { [name] = value });
+
     public static bool IsInstalled => InstalledGit.Value is not null;
 
     public GitOutputModel Run(string directory, IEnumerable<string> arguments, GitRunOptionsModel? options = null)

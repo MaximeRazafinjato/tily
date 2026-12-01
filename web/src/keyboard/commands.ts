@@ -78,4 +78,5 @@ export enum Command {
   SearchPane = 'searchPane',
   SearchTerminals = 'searchTerminals',
   SendToClaude = 'sendToClaude',
+  ReviewBranch = 'reviewBranch',
 }

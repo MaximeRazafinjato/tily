@@ -1,0 +1,65 @@
+using System.Text.Json;
+using Tily.Core.Git;
+using Tily.Core.Review;
+using Tily.Core.Session;
+using Tily.Core.StatusLog;
+
+namespace Tily.Host.Bridge;
+
+public sealed class ReviewFeed
+{
+    private readonly Action<object> _post;
+    private readonly ReviewService _reviews;
+    private readonly BackgroundQueue _summaries;
+    private readonly BackgroundQueue _diffs;
+
+    public ReviewFeed(Action<object> post, Func<string> defaultBase, string dataDirectory, Action<Exception> onError)
+    {
+        _post = post;
+        _reviews = new ReviewService(new GitRunner(), new ReviewStateRepository(dataDirectory), defaultBase);
+        _summaries = new BackgroundQueue(onError);
+        _diffs = new BackgroundQueue(onError);
+    }
+
+    public void Handle(BridgeCommandModel command)
+    {
+        switch (command.Type)
+        {
+            case "review.open":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.Open(Required(command.Path), ScopeOf(command.Scope)) }));
+                break;
+            case "review.diff":
+                _diffs.Enqueue(() => Reply(command, "review.diffLoaded", () => new { diff = _reviews.Diff(Required(command.Path), Required(command.Commit), Required(command.Reference), Required(command.File), command.OldFile) }));
+                break;
+            case "review.seen":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.MarkSeen(Required(command.Path), Required(command.File), command.Enabled) }));
+                break;
+            default:
+                throw new InvalidOperationException($"Commande inconnue : {command.Type}");
+        }
+    }
+
+    private void Reply(BridgeCommandModel command, string type, Func<object> read)
+    {
+        try
+        {
+            var payload = JsonSerializer.SerializeToNode(read(), SessionRepository.JsonOptions)!.AsObject();
+            payload["type"] = type;
+            payload["request"] = command.Request;
+            _post(payload);
+        }
+        catch (Exception exception)
+        {
+            _post(new { type = "review.failed", request = command.Request, message = UserErrorMessage.Of(exception), output = (exception as GitCommandException)?.Output is { Length: > 0 } output ? output : null });
+        }
+    }
+
+    private static string Required(string? value) => string.IsNullOrWhiteSpace(value) ? throw new GitCommandException("Requête de revue incomplète.", string.Empty) : value;
+
+    private static ReviewScope ScopeOf(string? scope) => scope switch
+    {
+        "sinceReview" => ReviewScope.SinceReview,
+        "uncommitted" => ReviewScope.Uncommitted,
+        _ => ReviewScope.Branch
+    };
+}

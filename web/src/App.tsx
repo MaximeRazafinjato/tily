@@ -59,6 +59,7 @@ import { receiveReleaseHistory, receiveUpdateRestart, receiveUpdateState } from 
 import { receiveDoorOpened, receiveGift, receiveSeason, receiveSleigh } from './season/seasonActions'
 import { receiveStatusLogCleared, receiveStatusLogEntry, startStatusLog } from './statusLog/statusLogActions'
 import { useShortcutStore } from './store/shortcutStore'
+import { receiveReviewDiff, receiveReviewFailed, receiveReviewSummary } from './review/reviewActions'
 import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
@@ -259,6 +260,9 @@ export default function App() {
       bridge.on('clone.progress', (message) => receiveCloneProgress(message.message)),
       bridge.on('clone.done', (message) => receiveCloneDone(message.request, message.path, message.name, message.install, message.claude, message.message)),
       bridge.on('clone.failed', (message) => receiveCloneFailed(message.request, message.message, message.output)),
+      bridge.on('review.summary', (message) => receiveReviewSummary(message.request, message.summary)),
+      bridge.on('review.diffLoaded', (message) => receiveReviewDiff(message.request, message.diff)),
+      bridge.on('review.failed', (message) => receiveReviewFailed(message.request, message.message)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
       bridge.on('update.history', (message) => receiveReleaseHistory(message)),

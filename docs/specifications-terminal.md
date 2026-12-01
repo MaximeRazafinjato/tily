@@ -517,6 +517,15 @@ Tily modifie une MR/PR ouverte, sur GitHub et GitLab, par les mêmes CLI et dans
 
 « Enregistrer » reste désactivé tant que rien n’a changé (Ctrl + Entrée enregistre, Échap ferme) ; la fermeture demande un second clic sur « Confirmer la fermeture » et enregistre aussi les champs modifiés. Les autres assignés sont rappelés sous l’assigné. Les équipes demandées en revue sur GitHub ne sont ni affichées ni retirées. Sur GitLab, le brouillon passe par le préfixe « Draft: » du titre. Une branche source en avance sur `origin` propose « Pousser la branche avant d’enregistrer », décochée. Un refus de l’hébergeur sur les labels, l’assigné, les reviewers ou le brouillon après l’enregistrement du reste devient un avertissement de la barre de statut.
 
+### Revue de branche
+
+« Relire la branche du pane actif » (Leader puis R, Ctrl + Maj + R, palette) affiche, par-dessus les terminaux de l’onglet, la revue du dépôt du pane actif. La même commande, Échap ou sa croix la ferment et rendent le focus au pane.
+
+- Portée. « Toute la branche » compare la copie de travail, non commité et fichiers non suivis compris, au point de départ de la branche sur sa base. La base est la base des worktrees (Paramètres), cherchée sur `origin` puis en local, sinon la branche par défaut de `origin`, `main` ou `master` ; sans base, c’est le dernier commit. « Non commité » compare au dernier commit. « Depuis ma revue » compare à la copie de travail du dernier envoi de remarques, et vaut « Toute la branche » tant qu’aucune n’est partie.
+- L’en-tête donne la branche et sa base, la portée et la progression (« 4/9 fichiers vus · 212 lignes restantes »), et relit la copie de travail à la demande. La liste donne pour chaque fichier son statut (A, M, D, R), ses lignes ajoutées et retirées et une coche s’il est vu ; le diff du fichier choisi s’affiche à côté.
+- « Vu » (case au-dessus du diff, ou V) coche le fichier et passe au suivant non vu. Il est gardé par dépôt et par branche, au-delà d’un redémarrage, pour le contenu vu : un fichier modifié ensuite redevient non vu. J et K passent au fichier suivant ou précédent.
+- La lecture ne touche ni l’index ni la copie de travail.
+
 ## 11. Attention, agents et notifications
 
 Les workspaces restent les éléments principaux. L’activité de **Claude Code** (`claude`) s’y rattache pour aider à trouver où une intervention est nécessaire.

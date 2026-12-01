@@ -88,8 +88,11 @@ export const COMMAND_GROUPS: CommandGroup[] = [
     ],
   },
   {
-    title: 'Claude',
-    entries: [{ command: Command.SendToClaude, label: 'Envoyer à Claude…', hint: 'envoyer à Claude' }],
+    title: 'Atelier',
+    entries: [
+      { command: Command.SendToClaude, label: 'Envoyer à Claude…', hint: 'envoyer à Claude' },
+      { command: Command.ReviewBranch, label: 'Relire la branche du pane actif', hint: 'relire la branche' },
+    ],
   },
   {
     title: 'Terminal du pane actif',

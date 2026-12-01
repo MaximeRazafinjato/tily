@@ -1,5 +1,6 @@
 import { toggleAmbiance } from '../ambiance/ambianceActions'
 import { openSendToClaude } from '../claude/claudeSendActions'
+import { openReview } from '../review/reviewActions'
 import { bridge } from '../bridge/bridge'
 import { SettingsSection } from '../components/settingsSections'
 import { BrowserPlacement, openBrowser } from '../browser/browserActions'
@@ -320,6 +321,9 @@ export const runCommand = (command: Command): void => {
       break
     case Command.SendToClaude:
       openSendToClaude()
+      break
+    case Command.ReviewBranch:
+      openReview()
       break
     default:
       runContextCommand(command)

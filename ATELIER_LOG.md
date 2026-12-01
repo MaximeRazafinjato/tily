@@ -15,7 +15,8 @@ Montrer
 - [ ] Capture annotée (É8)
 
 Relire
-- [ ] Revue de branche (É9) : diff contre la base, fichiers vus, remarques en brouillon, envoi en un message
+- [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
+- [ ] Revue de branche (É9), remarques : brouillons sur une ligne, envoi en un message, « Depuis ma revue »
 - [ ] Depuis ma dernière revue (É10)
 - [ ] Tours de l’agent (É11) : instantané par prompt, diff du tour, Annuler / Rétablir
 - [ ] Relecteur Claude
@@ -45,4 +46,10 @@ Confier
 
 - Hôte : `PaneAgentModel.Reported` (état venu des hooks), exposé au web. Tests de l’adaptateur et du moniteur mis à jour, deux tests ajoutés.
 - Web : destinataire « Nouveau Claude à côté » (`claudeLaunch.ts`), « Envoyer à Claude… » dans le menu de l’arbre, bouton « Claude » dans la barre des lignes choisies du diff (`claudeGitActions.ts`).
-- Vérifié dans une instance isolée : pastille du fichier avec son chemin complet, pastille de 3 lignes de diff avec l’en-tête « Modifications non stagées de …\app.txt (lignes 2 à 4) », nouveau Claude proposé d’office. Avec un vrai Claude : dans un dossier non approuvé, rien n’est tapé dans l’écran de confiance pendant 15 s ; dans le dépôt approuvé, le texte arrive dans le prompt une fois la session signalée.
+- Vérifié dans une instance isolée (itération 2) : pastille du fichier avec son chemin complet, pastille de 3 lignes de diff avec l’en-tête « Modifications non stagées de …\app.txt (lignes 2 à 4) », nouveau Claude proposé d’office. Avec un vrai Claude : dans un dossier non approuvé, rien n’est tapé dans l’écran de confiance pendant 15 s ; dans le dépôt approuvé, le texte arrive dans le prompt une fois la session signalée.
+
+### 3 — Revue de branche, lecture
+
+- Hôte : `Tily.Core/Review` (instantané de la copie de travail par un index temporaire, base, fichiers et diffs entre deux objets, « vu » par blob gardé dans `reviews/`), `ReviewFeed`, `GitRunner.WithEnvironment`. 14 tests.
+- Web : `review/reviewActions.ts`, `reviewStore`, `ReviewView` (en-tête, portées, progression, liste des fichiers, diff par `GitDiffView`), commande `reviewBranch` (Ctrl + Maj + R, Leader puis R), palette.
+- Vérifié dans une instance isolée sur un dépôt de test : branche → develop, 3 fichiers (commit de branche, modification, non suivi), 0/3 vus · 5 lignes restantes, V coche et passe au suivant, J / K, portée « Non commité », Échap ferme et rend le focus au pane, « vu » perdu quand le fichier change.

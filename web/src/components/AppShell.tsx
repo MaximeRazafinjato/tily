@@ -46,6 +46,7 @@ import { MergeRequestContextMenu } from './MergeRequestContextMenu'
 import { MergeRequestDialog } from './MergeRequestDialog'
 import { PasteConfirmDialog } from './PasteConfirmDialog'
 import { ClaudeSendDialog } from './ClaudeSendDialog'
+import { ReviewView } from './ReviewView'
 import { ColorDialog } from './ColorDialog'
 import { CommandPalette } from './CommandPalette'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
@@ -377,6 +378,7 @@ export function AppShell({ session }: AppShellProps) {
           {gitShown && <GitConflictDrawer />}
           {filesShown && <LazyFilePreview />}
           {gitShown && <GitContextMenu />}
+          <ReviewView />
         </div>
       </>
     )

@@ -4,6 +4,7 @@ import type { ActivityHostMessage, ActivityWebMessage } from './activityMessages
 import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
 import type { BrowserHostMessage, BrowserWebMessage } from './browserMessages'
 import type { CloneHostMessage, CloneWebMessage } from './cloneMessages'
+import type { ReviewHostMessage, ReviewWebMessage } from './reviewMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
 import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages'
@@ -256,6 +257,7 @@ export type HostToWebMessage =
   | PreviewHostMessage
   | WorktreeHostMessage
   | CloneHostMessage
+  | ReviewHostMessage
   | UpdateHostMessage
   | StatusLogHostMessage
   | ActivityHostMessage
@@ -313,6 +315,7 @@ export type WebToHostMessage =
   | PreviewWebMessage
   | WorktreeWebMessage
   | CloneWebMessage
+  | ReviewWebMessage
   | UpdateWebMessage
   | StatusLogWebMessage
   | ActivityWebMessage

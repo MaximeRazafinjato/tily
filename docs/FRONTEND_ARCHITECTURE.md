@@ -43,7 +43,7 @@ Stores Zustand. Seule la session est persistée.
 - Reçu de l'hôte : `hostStore` (shells, projets, contextes Git par pane, réglages, statut, Leader, « Non enregistré »), `appearanceStore` (thème, préréglages, projet et couleur de projet par dossier, cible de la fenêtre « Couleur »), `shortcutStore`, `agentStore`, `statusLogStore`, `browserStore`, `updateStore`, `seasonStore` (état de la saison de Noël : `season.state` et `app.hello`).
 - Fenêtre : `windowStore` (fenêtre détachée ou non, workspaces de la fenêtre principale pour « Rattacher », onglets détachés pour la confirmation de fermeture).
 - Garde-robe des compagnons : `wardrobeStore` (compagnon ciblé, catégorie, cosmétique essayé), `achievementStore` (statistiques et succès reçus, notifications de déblocage).
-- Interface : `uiStore` (renommages et leur origine, dont celui d'un groupe, note de groupe à déplier, texte du filtre du panneau, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `claudeSendStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
+- Interface : `uiStore` (renommages et leur origine, dont celui d'un groupe, note de groupe à déplier, texte du filtre du panneau, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `claudeSendStore`, `reviewStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
 - Fonctions : `explorerStore`, `gitStore`, `forgeStore`, `mergeRequestFormStore`, `worktreeStore`, `cloneStore`, `previewStore`, `projectOpenStore`, `filePickerStore`, `commitPickerStore`, `tabMergePickerStore`, `mcpConsentStore`.
 
 Invariants :
@@ -219,6 +219,13 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 - `openCreatedWorktree`, comme `openOwnedWorktree` pour le serveur MCP, confie à `runAtStart` la commande `claude` reçue de l'hôte (avec le premier message) dans le pane du workspace créé, puis l'installation dans le même pane ou, avec Claude, dans un pane en dessous ; le pane de Claude reste actif.
 - Suppression : une seule case « Fermer ces onglets et panes » pour tous les panes concernés ; à la confirmation, `requestClose` porte sur ces panes, qui se ferment (onglet entier quand tous ses panes sont dans le worktree), puis `worktrees.remove` part. Un refus de l'hôte rouvre la confirmation avec « Réessayer ». L'annulation d'une suppression demandée par le serveur MCP, ici ou dans `closeGuard`, est signalée à `requestListeners`.
 - `worktreePaths.ts` compare les dossiers sans casse et rattache les panes à leur worktree d'après `worktreeRoot` des contextes Git.
+
+### `src/review/`
+
+Revue de branche (section 10 de la spec, « Revue de branche »). L'hôte lit la branche, prend l'instantané et garde les fichiers vus ; le web affiche et navigue.
+
+- `reviewActions.ts` : la commande ouvre ou ferme la revue du dossier du pane actif (`reviewStore`). Les résumés et les diffs ont chacun leur compteur de requêtes (les diffs à partir de 500 000, pour qu'un `review.failed` vise sans ambiguïté l'un ou l'autre) ; une réponse dépassée est ignorée. Un résumé qui change d'objets comparés recharge le diff affiché, un « vu » non.
+- `ReviewView`, monté dans la zone des terminaux comme le tiroir du diff Git, prend le focus à l'ouverture et traite J, K, V et Échap hors d'un champ. Le diff réutilise `GitDiffView` sans sélection de lignes.
 
 ### `src/clone/`
 

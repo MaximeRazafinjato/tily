@@ -99,6 +99,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('toggle-zoom', 'Agrandir / réduire le pane actif', Command.TogglePaneZoom),
     bound('join-waiting', 'Rejoindre l’agent en attente suivant', Command.JoinWaitingAgent),
     bound('send-to-claude', 'Envoyer à Claude…', Command.SendToClaude),
+    bound('review-branch', 'Relire la branche du pane actif', Command.ReviewBranch),
     bound('next-tab', 'Onglet suivant', Command.NextTab),
     bound('previous-tab', 'Onglet précédent', Command.PreviousTab),
     bound('new-workspace', 'Nouveau workspace', Command.NewWorkspace),

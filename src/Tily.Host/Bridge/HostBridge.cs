@@ -46,6 +46,7 @@ public sealed class HostBridge : IDisposable
     private readonly ForgeFeed _forge;
     private readonly WorktreeFeed _worktrees;
     private readonly CloneFeed _clones;
+    private readonly ReviewFeed _reviews;
     private readonly StatusLogFeed _statusLog;
     private readonly BrowserFeed _browsers;
     private readonly AppearanceFeed _appearance;
@@ -84,6 +85,7 @@ public sealed class HostBridge : IDisposable
         _forge = new ForgeFeed(Post, () => Settings.Worktrees.DefaultBase, _git.RefreshSoon, () => services.Stats.Add(StatKind.MergeRequests), PostError);
         _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
+        _reviews = new ReviewFeed(Post, () => Settings.Worktrees.DefaultBase, dataDirectory, PostError);
         _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
         _appearance = new AppearanceFeed(() => Settings, (stored, requested) => services.Stats.LockedReason(stored, requested) ?? services.Season.LockedReason(stored, requested), services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
@@ -410,6 +412,9 @@ public sealed class HostBridge : IDisposable
                 break;
             case var type when type.StartsWith("clone.", StringComparison.Ordinal):
                 _clones.Handle(command);
+                break;
+            case var type when type.StartsWith("review.", StringComparison.Ordinal):
+                _reviews.Handle(command);
                 break;
             case var type when type.StartsWith("update.", StringComparison.Ordinal):
                 _services.Updates.Handle(command);
