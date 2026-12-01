@@ -9,6 +9,7 @@ public sealed class AtelierFeed
     private readonly Action<object> _post;
     private readonly Func<SettingsModel> _settings;
     private readonly BackgroundQueue _queue;
+    private readonly ClaudeFolderTrust _trust = new();
 
     public AtelierFeed(Action<object> post, Func<SettingsModel> settings, Action<Exception> onError)
     {
@@ -39,7 +40,20 @@ public sealed class AtelierFeed
                 _queue.Enqueue(() => MissionFolders.AppendJournal(command.Path ?? string.Empty, DateTime.Now, command.Message ?? string.Empty));
                 break;
             case "atelier.root":
-                _post(new { type = "atelier.rooted", request = command.Request, root = _settings().AtelierRoot() });
+                _queue.Enqueue(() => Reply(command, () =>
+                {
+                    var root = _settings().AtelierRoot();
+                    return new { type = "atelier.rooted", request = command.Request, root, trusted = _trust.IsTrusted(root) };
+                }));
+                break;
+            case "atelier.trust":
+                _queue.Enqueue(() => Reply(command, () =>
+                {
+                    var root = _settings().AtelierRoot();
+                    Directory.CreateDirectory(root);
+                    _trust.Trust(root);
+                    return new { type = "atelier.trusted", request = command.Request, root };
+                }));
                 break;
             case "atelier.resume":
                 _queue.Enqueue(() => Reply(command, () =>

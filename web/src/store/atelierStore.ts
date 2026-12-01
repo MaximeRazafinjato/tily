@@ -6,6 +6,12 @@ export interface MissionDraft {
   objective: string
   kind: MissionKind
   autonomy: MissionAutonomy
+  trustRoot: boolean
+}
+
+export interface AtelierRoot {
+  path: string
+  trusted: boolean
 }
 
 interface AtelierState {
@@ -13,6 +19,7 @@ interface AtelierState {
   missionId: string | null
   returnWorkspace: string | null
   draft: MissionDraft | null
+  root: AtelierRoot | null
   error: string | null
   starting: boolean
   openScreen: (returnWorkspace: string | null) => void
@@ -23,15 +30,17 @@ interface AtelierState {
   closeDraft: () => void
   setError: (error: string | null) => void
   setStarting: (starting: boolean) => void
+  setRoot: (root: AtelierRoot | null) => void
 }
 
-export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All }
+export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All, trustRoot: true }
 
 export const useAtelierStore = create<AtelierState>()((set) => ({
   screenOpen: false,
   missionId: null,
   returnWorkspace: null,
   draft: null,
+  root: null,
   error: null,
   starting: false,
   openScreen: (returnWorkspace) => set({ screenOpen: true, returnWorkspace }),
@@ -42,6 +51,7 @@ export const useAtelierStore = create<AtelierState>()((set) => ({
   closeDraft: () => set({ draft: null, error: null, starting: false }),
   setError: (error) => set({ error, starting: false }),
   setStarting: (starting) => set({ starting }),
+  setRoot: (root) => set({ root }),
 }))
 
 export const newMissionOpen = (): boolean => useAtelierStore.getState().draft !== null

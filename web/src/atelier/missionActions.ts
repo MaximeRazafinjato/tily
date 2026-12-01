@@ -7,7 +7,7 @@ import { submitPrompt } from '../claude/claudeSendActions'
 import { missionContaining } from '../model/missions'
 import { markLaunching } from './missionLaunches'
 import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, type Workspace, type WorkspaceMission } from '../model/session'
-import { useAtelierStore } from '../store/atelierStore'
+import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
@@ -135,6 +135,18 @@ export const openNewMission = (): void => {
     openAtelierScreen()
   }
   useAtelierStore.getState().openDraft()
+  void askAtelier<HostMessageOf<'atelier.rooted'>>('atelier.rooted', (request) => bridge.send({ type: 'atelier.root', request }))
+    .then((rooted) => useAtelierStore.getState().setRoot({ path: rooted.root, trusted: rooted.trusted }))
+    .catch(() => useAtelierStore.getState().setRoot(null))
+}
+
+const trustRootIfAsked = async (draft: MissionDraft): Promise<void> => {
+  const { root, setRoot } = useAtelierStore.getState()
+  if (!root || root.trusted || !draft.trustRoot) {
+    return
+  }
+  const trusted = await askAtelier<HostMessageOf<'atelier.trusted'>>('atelier.trusted', (request) => bridge.send({ type: 'atelier.trust', request }))
+  setRoot({ path: trusted.root, trusted: true })
 }
 
 export const startMission = async (): Promise<void> => {
@@ -148,6 +160,7 @@ export const startMission = async (): Promise<void> => {
   }
   setStarting(true)
   try {
+    await trustRootIfAsked(draft)
     const created = await askAtelier<HostMessageOf<'atelier.created'>>('atelier.created', (request) =>
       bridge.send({ type: 'atelier.create', request, title: draft.title, body: draft.objective, kind: draft.kind, mode: draft.autonomy }),
     )

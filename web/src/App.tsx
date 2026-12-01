@@ -272,6 +272,7 @@ export default function App() {
       bridge.on('atelier.rooted', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
       bridge.on('update.history', (message) => receiveReleaseHistory(message)),

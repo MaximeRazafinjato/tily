@@ -150,6 +150,7 @@ Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolder
 
 - Nom de dossier : titre sans accents ni ponctuation, borné, suffixé `-2`, `-3` s'il existe. Titre, objectif, nom et consigne vides ou trop longs sont refusés en français (`MissionException`).
 - Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`) ; un agent est lancé, comme le chef, dans le dossier de la mission, déjà approuvé par Claude Code au lancement du chef, et travaille dans son dossier `agents\<nom>` que lui donne sa consigne.
+- `ClaudeFolderTrust` lit et écrit l'approbation des dossiers par Claude Code dans `~\.claude.json` (`projects[<chemin à barres obliques>].hasTrustDialogAccepted`) en gardant le reste du fichier ; un dossier est approuvé si lui ou un parent l'est, sauf le dossier personnel, dont Claude Code n'enregistre jamais l'approbation et que Tily refuse d'approuver. `atelier.root` rend le dossier de l'Atelier et son approbation ; `atelier.trust` n'approuve que le dossier de l'Atelier réglé, jamais un chemin venu de l'interface.
 
 ### Review/
 

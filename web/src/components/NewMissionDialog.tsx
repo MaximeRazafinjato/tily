@@ -28,6 +28,7 @@ const change = (patch: Partial<MissionDraft>) => useAtelierStore.getState().chan
 const closeDraft = () => useAtelierStore.getState().closeDraft()
 const handleTitle = (event: ChangeEvent<HTMLInputElement>) => change({ title: event.target.value })
 const handleObjective = (event: ChangeEvent<HTMLTextAreaElement>) => change({ objective: event.target.value })
+const handleTrustRoot = (event: ChangeEvent<HTMLInputElement>) => change({ trustRoot: event.target.checked })
 const handleStart = () => void startMission()
 
 const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -57,7 +58,7 @@ function Choice({ label, tip, on, onPick }: { label: string; tip: string; on: bo
 }
 
 function NewMissionContent({ draft }: { draft: MissionDraft }) {
-  const { error, starting } = useAtelierStore(useShallow((state) => ({ error: state.error, starting: state.starting })))
+  const { error, starting, root } = useAtelierStore(useShallow((state) => ({ error: state.error, starting: state.starting, root: state.root })))
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -106,6 +107,15 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
               ))}
             </div>
           </div>
+          {root && !root.trusted && (
+            <label data-atelier-trust="" className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
+              <input type="checkbox" className="mt-[2px] accent-tily-green" checked={draft.trustRoot} onChange={handleTrustRoot} />
+              <span>
+                Approuver le dossier de l’Atelier dans Claude Code : <span className="text-tily-ink">{root.path}</span>. Sinon, Claude Code demande à chaque nouvelle mission s’il peut faire confiance à son dossier, réponse « No, exit » proposée par défaut, et le chef
+                ne démarre qu’après votre « Yes ». Tily ne fait qu’écrire cette approbation dans ~/.claude.json, comme la documentation de Claude Code l’indique ; elle couvre les missions de ce dossier, rien d’autre.
+              </span>
+            </label>
+          )}
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
