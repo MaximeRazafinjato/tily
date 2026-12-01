@@ -19,7 +19,7 @@ public sealed partial class StatsTracker
     private const int TruceEvaluationDay = 27;
     private static readonly int[] TruceDays = [24, 25, 26];
 
-    private bool SeasonActive => SeasonCalendar.IsActive(_seasonMode(), _clock());
+    private bool SeasonActive => SeasonCalendar.IsActive(_seasonEnabled(), _clock());
 
     private WinterStatsFileModel Winter => _stats.Winter ??= new WinterStatsFileModel();
 

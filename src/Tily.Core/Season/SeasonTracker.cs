@@ -7,16 +7,16 @@ public sealed class SeasonTracker
 {
     private readonly object _sync = new();
     private readonly SeasonRepository _repository;
-    private readonly Func<SeasonMode> _mode;
+    private readonly Func<bool> _enabled;
     private readonly Func<DateTime> _clock;
     private readonly Random _random;
     private SeasonFileModel _season;
     private long _revision;
 
-    public SeasonTracker(SeasonRepository repository, Func<SeasonMode> mode, Func<DateTime>? clock = null, Random? random = null)
+    public SeasonTracker(SeasonRepository repository, Func<bool> enabled, Func<DateTime>? clock = null, Random? random = null)
     {
         _repository = repository;
-        _mode = mode;
+        _enabled = enabled;
         _clock = clock ?? (() => DateTime.Now);
         _random = random ?? Random.Shared;
         _season = repository.Load();
@@ -33,7 +33,7 @@ public sealed class SeasonTracker
         }
     }
 
-    public bool IsActive => SeasonCalendar.IsActive(_mode(), _clock());
+    public bool IsActive => SeasonCalendar.IsActive(_enabled(), _clock());
 
     public int DoorsOpened
     {
@@ -61,15 +61,16 @@ public sealed class SeasonTracker
     {
         lock (_sync)
         {
-            var mode = _mode();
-            var today = DateOnly.FromDateTime(_clock());
-            var active = SeasonCalendar.IsActive(mode, today);
+            var enabled = _enabled();
+            var now = _clock();
+            var today = DateOnly.FromDateTime(now);
+            var active = SeasonCalendar.IsActive(enabled, now);
             var eventYear = SeasonCalendar.EventYear(today);
             var year = _season.Years.GetValueOrDefault(eventYear);
             var opened = (year?.Opened ?? []).OrderBy(entry => entry.Key).Select(entry => new AdventDoorModel(entry.Key, entry.Value)).ToList();
             var pending = year?.Passes.LastOrDefault(pass => pass is { Status: SleighPassStatus.Shown, Cosmetic: not null });
             return new SeasonStateModel(
-                mode,
+                enabled,
                 active,
                 today,
                 new SeasonEventModel(SeasonCalendar.EventId, eventYear, SeasonCalendar.EventName(eventYear)),
@@ -87,7 +88,7 @@ public sealed class SeasonTracker
         {
             var now = _clock();
             var today = DateOnly.FromDateTime(now);
-            if (!SeasonCalendar.IsActive(_mode(), today))
+            if (!SeasonCalendar.IsActive(_enabled(), now))
             {
                 throw new InvalidOperationException("Le calendrier de l’Avent ne s’ouvre qu’en saison de Noël.");
             }
@@ -130,7 +131,7 @@ public sealed class SeasonTracker
         {
             var now = _clock();
             var today = DateOnly.FromDateTime(now);
-            if (!SeasonCalendar.IsActive(_mode(), today))
+            if (!SeasonCalendar.IsActive(_enabled(), now))
             {
                 return null;
             }
@@ -204,20 +205,6 @@ public sealed class SeasonTracker
             var now = _clock();
             EventCosmeticCatalog.All.ToList().ForEach(cosmetic => _season.Cosmetics.TryAdd(cosmetic.Id, now));
             Save();
-        }
-    }
-
-    public SleighPassModel SummonSleigh()
-    {
-        lock (_sync)
-        {
-            var now = _clock();
-            var year = YearOf(SeasonCalendar.EventYear(DateOnly.FromDateTime(now)));
-            var pass = new SleighPassFileModel { DueAt = now, ChristmasEve = true };
-            year.Passes.Add(pass);
-            var fired = Fire(year, pass) ?? PassOf(pass);
-            Save();
-            return fired;
         }
     }
 

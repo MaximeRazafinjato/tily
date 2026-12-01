@@ -15,12 +15,12 @@ public sealed class SeasonFeed : IDisposable
     private Timer? _checks;
     private string? _publishedKey;
 
-    public SeasonFeed(string dataDirectory, Func<SeasonMode> mode, StatsFeed stats, Action<object> broadcast, Action<object> announce)
+    public SeasonFeed(string dataDirectory, Func<bool> enabled, StatsFeed stats, Action<object> broadcast, Action<object> announce)
     {
         _stats = stats;
         _broadcast = broadcast;
         _announce = announce;
-        Tracker = new SeasonTracker(new SeasonRepository(dataDirectory), mode);
+        Tracker = new SeasonTracker(new SeasonRepository(dataDirectory), enabled);
     }
 
     public SeasonTracker Tracker { get; }
@@ -67,14 +67,6 @@ public sealed class SeasonFeed : IDisposable
                 _stats.RaiseTo(StatKind.SleighGifts, Tracker.ExclusivesObtained);
                 Publish(false);
                 break;
-            case "season.adminSleigh":
-                _announce(new { type = "season.sleigh", pass = Tracker.SummonSleigh() });
-                Publish(false);
-                break;
-            case "season.adminReset":
-                Tracker.Reset();
-                Publish(true);
-                break;
             case "season.sleighClicked":
                 _stats.Add(StatKind.SleighGreetings);
                 break;
@@ -103,7 +95,7 @@ public sealed class SeasonFeed : IDisposable
         lock (_publishLock)
         {
             var season = Tracker.Snapshot();
-            var key = $"{Tracker.Revision}|{season.Today}|{season.Mode}|{season.Active}";
+            var key = $"{Tracker.Revision}|{season.Today}|{season.Enabled}|{season.Active}";
             if (!force && key == _publishedKey)
             {
                 return;

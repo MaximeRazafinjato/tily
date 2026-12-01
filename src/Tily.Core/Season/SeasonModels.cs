@@ -47,7 +47,7 @@ public sealed record EventCosmeticStateModel(CosmeticSlot Slot, string Id, strin
 public sealed record SleighPassModel(string Id, EventCosmeticStateModel? Gift, bool ChristmasEve);
 
 public sealed record SeasonStateModel(
-    SeasonMode Mode,
+    bool Enabled,
     bool Active,
     DateOnly Today,
     SeasonEventModel Event,

@@ -36,8 +36,8 @@ public sealed class HostServices : IDisposable
         FeatureFlags = _featureFlagsRepository.Load();
         Terminals = new TerminalManager();
         Panes = new PaneRouter(Terminals);
-        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, SeasonModeOf, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
-        Season = new SeasonFeed(dataDirectory, SeasonModeOf, Stats, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, SeasonEnabled, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Season = new SeasonFeed(dataDirectory, SeasonEnabled, Stats, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
         Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
@@ -249,9 +249,9 @@ public sealed class HostServices : IDisposable
             RepostAgents();
         });
 
-    private SeasonMode SeasonModeOf() => Settings.Appearance.Ambiance.Season.Mode;
+    private bool SeasonEnabled() => Settings.Appearance.Ambiance.Season.Enabled;
 
-    public bool SeasonActive => SeasonCalendar.IsActive(SeasonModeOf(), DateTime.Now);
+    public bool SeasonActive => SeasonCalendar.IsActive(SeasonEnabled(), DateTime.Now);
 
     private bool CompanionsShown() => Settings.Appearance.Ambiance is { Enabled: true, Companions.Enabled: true };
 

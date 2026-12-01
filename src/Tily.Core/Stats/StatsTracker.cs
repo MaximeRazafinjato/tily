@@ -23,7 +23,7 @@ public sealed partial class StatsTracker
     private readonly StatsRepository _repository;
     private readonly Func<long> _shinyEncounters;
     private readonly Func<DateTime> _clock;
-    private readonly Func<SeasonMode> _seasonMode;
+    private readonly Func<bool> _seasonEnabled;
     private readonly AgentStatsObserver _agents = new();
     private readonly HashSet<string> _knownLayout = new(StringComparer.Ordinal);
     private StatsFileModel _stats;
@@ -31,12 +31,12 @@ public sealed partial class StatsTracker
     private bool _dirty;
     private long _revision;
 
-    public StatsTracker(StatsRepository repository, Func<long> shinyEncounters, Func<DateTime>? clock = null, Func<SeasonMode>? seasonMode = null)
+    public StatsTracker(StatsRepository repository, Func<long> shinyEncounters, Func<DateTime>? clock = null, Func<bool>? seasonEnabled = null)
     {
         _repository = repository;
         _shinyEncounters = shinyEncounters;
         _clock = clock ?? (() => DateTime.Now);
-        _seasonMode = seasonMode ?? (() => SeasonMode.Never);
+        _seasonEnabled = seasonEnabled ?? (() => false);
         _stats = repository.Load();
     }
 

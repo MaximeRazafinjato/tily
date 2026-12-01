@@ -20,11 +20,11 @@ public sealed class StatsFeed : IDisposable
     private long _publishedRevision = -1;
     private int _publishArmed;
 
-    public StatsFeed(string dataDirectory, Func<long> shinyEncounters, Func<SeasonMode> seasonMode, Action<object> broadcast, Action<object> announce)
+    public StatsFeed(string dataDirectory, Func<long> shinyEncounters, Func<bool> seasonEnabled, Action<object> broadcast, Action<object> announce)
     {
         _broadcast = broadcast;
         _announce = announce;
-        Tracker = new StatsTracker(new StatsRepository(dataDirectory), shinyEncounters, seasonMode: seasonMode);
+        Tracker = new StatsTracker(new StatsRepository(dataDirectory), shinyEncounters, seasonEnabled: seasonEnabled);
         _publish = new Timer(_ => PublishArmed());
     }
 

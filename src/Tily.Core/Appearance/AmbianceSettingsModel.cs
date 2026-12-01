@@ -57,14 +57,6 @@ public enum AmbianceAlertEffect
     [JsonStringEnumMemberName("rafale-flocons")] RafaleFlocons
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<SeasonMode>))]
-public enum SeasonMode
-{
-    [JsonStringEnumMemberName("auto")] Auto,
-    [JsonStringEnumMemberName("always")] Always,
-    [JsonStringEnumMemberName("never")] Never
-}
-
 [JsonConverter(typeof(JsonStringEnumConverter<SnowIntensity>))]
 public enum SnowIntensity
 {
@@ -137,7 +129,7 @@ public sealed record AmbianceCompanionsModel(bool Enabled = false, int Size = 26
     public const int MaxSpeed = 200;
 }
 
-public sealed record AmbianceSeasonModel(SeasonMode Mode = SeasonMode.Auto, SnowIntensity Snow = SnowIntensity.VeryLight, bool JingleSound = false);
+public sealed record AmbianceSeasonModel(bool Enabled = true, SnowIntensity Snow = SnowIntensity.VeryLight, bool JingleSound = false);
 
 public sealed record AmbianceSettingsModel
 {
@@ -202,7 +194,6 @@ public sealed record AmbianceSettingsModel
             },
             Season = season with
             {
-                Mode = Enum.IsDefined(season.Mode) ? season.Mode : Default.Season.Mode,
                 Snow = Enum.IsDefined(season.Snow) ? season.Snow : Default.Season.Snow
             },
             Presets = PresetsOf(Presets)

@@ -1,26 +1,20 @@
-using Tily.Core.Appearance;
-
 namespace Tily.Core.Season;
 
 public static class SeasonCalendar
 {
     public const string EventId = "noel";
     public const int AdventDoors = 24;
+    public const int November = 11;
     public const int December = 12;
     public const int ChristmasEveDay = 24;
     private const int ChristmasDay = 25;
-    private const int LastJanuaryDay = 6;
+    private const int FirstDay = 30;
+    private static readonly TimeSpan NewYearGrace = TimeSpan.FromMinutes(10);
 
-    public static bool InAutoWindow(DateOnly day) => day.Month == December || (day.Month == 1 && day.Day <= LastJanuaryDay);
+    public static bool InWindow(DateTime now) =>
+        (now.Month == November && now.Day >= FirstDay) || now.Month == December || (now.Month == 1 && now.Day == 1 && now.TimeOfDay < NewYearGrace);
 
-    public static bool IsActive(SeasonMode mode, DateOnly day) => mode switch
-    {
-        SeasonMode.Always => true,
-        SeasonMode.Never => false,
-        _ => InAutoWindow(day)
-    };
-
-    public static bool IsActive(SeasonMode mode, DateTime now) => IsActive(mode, DateOnly.FromDateTime(now));
+    public static bool IsActive(bool enabled, DateTime now) => enabled && InWindow(now);
 
     public static int EventYear(DateOnly day) => day.Month == 1 ? day.Year - 1 : day.Year;
 
@@ -34,7 +28,12 @@ public static class SeasonCalendar
         return remaining >= 0 ? remaining : null;
     }
 
-    public static int AdventDay(DateOnly day) => day.Month == 1 ? AdventDoors : Math.Min(day.Day, AdventDoors);
+    public static int AdventDay(DateOnly day) => day.Month switch
+    {
+        1 => AdventDoors,
+        December => Math.Min(day.Day, AdventDoors),
+        _ => 0
+    };
 
     public static DateOnly ChristmasEve(int year) => new(year, December, ChristmasEveDay);
 }
