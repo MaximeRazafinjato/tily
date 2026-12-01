@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tily 3.0 — L’Atelier des missions</title>
+<style>
+:root{--paper:#17191b;--panel:#1e2123;--line:#363b38;--ink:#d8dbd7;--soft:#b0b6b2;--muted:#99a09c;--g:#7a9f8b;--gd:#a9c4b4;--gs:#303934;--term:#121416;--warn:#c9a65f;--err:#c98078;--work:#3fd37c;--wait:#f5b83d;--done:#7ee2b8;--unk:#9aa3a0;--doc:#0f1112}
+*{box-sizing:border-box}
+body{margin:0;background:var(--doc);color:var(--ink);font:14px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;padding-bottom:90px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+nav{position:sticky;top:0;z-index:20;background:rgba(15,17,18,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+nav .wrap{display:flex;gap:18px;align-items:center;height:44px;font-size:13px}
+nav b{color:var(--gd)} nav a{color:var(--soft);text-decoration:none} nav a:hover{color:var(--ink)}
+h1{font-size:30px;margin:38px 0 6px} h1 span{color:var(--g)}
+h2{font-size:20px;margin:46px 0 10px;scroll-margin-top:60px} h2 .n{color:var(--g);font-size:13px;margin-right:10px;font-weight:600}
+h3{font-size:15px;margin:22px 0 8px}
+p.lead{color:var(--soft);margin:0 0 14px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card b{display:block;color:var(--gd);margin-bottom:4px} .card p{margin:0;color:var(--soft);font-size:13px}
+.card.hl{border-color:var(--g)}
+ul.dec{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.dec li{display:grid;grid-template-columns:170px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+ul.dec b{color:var(--gd)} ul.dec span{color:var(--soft)}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;background:var(--gs);padding:1px 5px;border-radius:4px;color:var(--gd)}
+/* maquette */
+.mock{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px;margin:10px 0 6px}
+.m-hd{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.m-hd .logo{color:var(--ink);font-weight:600} .m-hd .sp{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden} .seg span{padding:2px 10px;color:var(--soft)} .seg .on{background:var(--gs);color:var(--gd)}
+.m-body{display:grid;grid-template-columns:230px 1fr 270px;min-height:560px}
+.col{border-right:1px solid var(--line);padding:10px} .col:last-child{border-right:0}
+.lh{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600;margin:6px 0 6px}
+.mi{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:6px;color:var(--soft)} .mi.on{background:var(--gs);color:var(--ink)}
+.mi .k{margin-left:auto;font-size:10px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.dot.w{background:var(--work)} .dot.a{background:var(--wait)} .dot.d{background:var(--done)} .dot.u{background:var(--unk)} .dot.e{background:var(--err)}
+.btn{white-space:nowrap;display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 9px;color:var(--ink);font-size:11px}
+.btn.p{border-color:var(--g);color:var(--gd)}
+.mh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.mh .t{font-size:15px;font-weight:600}
+.chip{white-space:nowrap;font-size:10px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--soft)}
+.chief{background:var(--panel);border:1px solid var(--g);border-radius:8px;padding:9px 11px;margin-bottom:10px}
+.chief .top{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+.steps{margin:4px 0 0;padding-left:18px;color:var(--soft)} .steps li.ok{color:var(--muted);text-decoration:line-through}
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ag{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.ag .n{display:flex;gap:6px;align-items:center;font-weight:600;color:var(--ink)}
+.ag .c{color:var(--muted);font-size:11px;margin:3px 0} .ag .s{color:var(--soft);font-size:11px}
+.ag .m{display:flex;gap:10px;color:var(--muted);font-size:10px;margin-top:4px}
+.ask{margin-top:10px;display:flex;gap:6px} .ask .in{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--muted);background:var(--term)}
+.res{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;color:var(--soft)} .res:hover{background:var(--gs)}
+.prev{margin-top:8px;background:var(--term);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-family:Consolas,monospace;font-size:11px;color:var(--soft);white-space:pre}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;font-size:13px;color:var(--soft);margin:8px 0 0}
+.legend div b{color:var(--gd)}
+/* parcours */
+.tl{display:grid;grid-template-columns:28px 1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.tl div{padding:8px 10px;border-bottom:1px solid var(--line)} .tl .h{background:var(--panel);color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:600}
+.tl .num{color:var(--g);font-weight:600}
+.box{display:inline-block;border-radius:6px;padding:5px 8px} .you{background:#24302b} .tily{background:#272b33} .claude{background:#30291f}
+/* archi */
+.arch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+pre.flow{background:var(--term);border:1px solid var(--line);border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;color:var(--soft);overflow-x:auto;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:13px} th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top} th{color:var(--muted);font-size:11px;text-transform:uppercase}
+td b{color:var(--gd)}
+/* questions */
+.qx{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.qx h4{margin:0 0 8px;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px} .opt{display:flex;gap:7px;align-items:center;color:var(--soft);font-size:13px;cursor:pointer}
+.opt em{color:var(--g);font-style:normal;font-size:11px}
+textarea.free{margin-top:8px;width:100%;min-height:34px;background:var(--term);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 8px;font:13px inherit}
+.cbar{position:fixed;left:0;right:0;bottom:0;background:rgba(14,16,17,.96);border-top:1px solid var(--line)}
+.cbar .in{max-width:1180px;margin:0 auto;padding:11px 28px;display:flex;align-items:center;gap:14px}
+.cbar .msg{flex:1;color:var(--muted);font-size:13px} .cbar .ok{color:var(--g);font-size:13px;opacity:0;transition:opacity .2s} .cbar .ok.on{opacity:1}
+.cbar button{background:var(--gs);border:1px solid var(--g);color:var(--gd);border-radius:6px;padding:6px 14px;cursor:pointer;font:13px inherit}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Tily 3.0</b><a href="#cap">Le cap</a><a href="#concepts">Concepts</a><a href="#ecran">L’écran</a><a href="#parcours">Parcours</a><a href="#marche">Comment ça marche</a><a href="#existant">L’existant</a><a href="#etapes">Étapes</a><a href="#questions">Questions</a></div></nav>
+<div class="wrap">
+
+<h1>L’Atelier des <span>missions</span></h1>
+<p class="lead">L’Atelier devient un endroit à part pour confier n’importe quel travail à une équipe d’agents : une recherche dans le monde entier, un outil à construire, du code sur un dépôt, une veille relancée chaque matin. Un Claude chef d’orchestre découpe la mission, lance ses agents, suit leur travail et assemble le résultat ; vous voyez tout et pouvez intervenir à tout moment.</p>
+
+<section id="cap">
+<h2><span class="n">01</span>Le cap, tel que vous l’avez fixé</h2>
+<ul class="dec">
+<li><b>Missions de tout type</b><span>Recherche et collecte (web, rapports, CSV), construction d’un outil, code sur vos dépôts, et missions récurrentes. Plus besoin de dépôt Git pour lancer des agents.</span></li>
+<li><b>Claude chef d’orchestre</b><span>Un Claude reçoit l’objectif, découpe, lance lui-même les autres agents par les outils de Tily, suit leur avancement et assemble les résultats.</span></li>
+<li><b>Dossier de mission</b><span>Tily crée un dossier par mission, avec un sous-dossier par agent et un dossier commun <code>résultats</code>.</span></li>
+<li><b>Écran dédié</b><span>Un écran à part entière, à côté des terminaux : missions à gauche, agents en cartes au centre, résultats à droite ; le terminal d’un agent s’ouvre à la demande.</span></li>
+<li><b>Ce qui ne change pas</b><span>Rien ne tourne quand Tily est fermé (une mission interrompue se reprend) ; rien de destructif ni de coûteux sans votre accord ; le focus ne change jamais tout seul.</span></li>
+</ul>
+</section>
+
+<section id="concepts">
+<h2><span class="n">02</span>Concepts</h2>
+<div class="cards">
+<div class="card hl"><b>Mission</b><p>Un objectif confié à une équipe d’agents : titre, objectif, type, dossier, autonomie, budget, et éventuellement une récurrence.</p></div>
+<div class="card hl"><b>Chef d’orchestre</b><p>Le Claude de la mission, dans un vrai terminal : il planifie, lance et relance les agents, répond à vos messages et rend le résultat final.</p></div>
+<div class="card"><b>Agent</b><p>Un Claude lancé par le chef pour une partie du travail (« Offres en Europe »), qui travaille en arrière-plan dans son sous-dossier et rend un résultat.</p></div>
+<div class="card"><b>Dossier de mission</b><p><code>Atelier\offres-emploi-monde\</code> : <code>MISSION.md</code> (objectif), <code>plan.md</code> (le chef), <code>agents\&lt;nom&gt;\</code>, <code>résultats\</code>, <code>journal.md</code>.</p></div>
+<div class="card"><b>Autonomie</b><p>Ce que les agents ont le droit de faire sans vous demander : lire et chercher sur le web, écrire dans le dossier de mission, lancer des commandes.</p></div>
+<div class="card"><b>Budget</b><p>Plafonds de la mission : agents en même temps, coût en dollars par agent et pour la mission, durée. Tily les fait respecter, pas le chef.</p></div>
+<div class="card"><b>Relance</b><p>Une mission récurrente se relance à l’heure dite, tant que Tily est ouvert (rattrapée au lancement suivant), et ne met en avant que les nouveautés.</p></div>
+<div class="card"><b>Type « Code »</b><p>Les tâches actuelles : agents dans un worktree, revue de branche, MR, nettoyage. Elles deviennent un type de mission.</p></div>
+</div>
+</section>
+
+<section id="ecran">
+<h2><span class="n">03</span>L’écran Atelier</h2>
+<p class="lead">On y passe depuis l’en-tête (« Terminaux | Atelier »), par Leader puis Q ou Ctrl + Maj + Q. Les terminaux continuent de tourner derrière.</p>
+<div class="mock">
+<div class="m-hd"><span>☰</span><span class="logo">Tily</span><span class="seg"><span>Terminaux</span><span class="on">Atelier</span></span><span class="sp"></span><span class="muted">3 missions · 1 vous attend</span><span>⚙</span></div>
+<div class="m-body">
+<div class="col">
+<div class="lh">Vous attendent</div>
+<div class="mi"><span class="dot a"></span>Outil CV<span class="k">question</span></div>
+<div class="lh">En cours</div>
+<div class="mi on"><span class="dot w"></span>Offres d’emploi · monde<span class="k">5 agents</span></div>
+<div class="mi"><span class="dot w"></span>Pagination dossiers<span class="k">code</span></div>
+<div class="lh">Programmées</div>
+<div class="mi"><span class="dot u"></span>Veille offres Rust<span class="k">demain 8 h</span></div>
+<div class="lh">Terminées</div>
+<div class="mi"><span class="dot d"></span>Comparatif ORM<span class="k">hier</span></div>
+<div style="margin-top:14px"><span class="btn p">+ Nouvelle mission</span></div>
+</div>
+<div class="col">
+<div class="mh"><span class="t">Offres d’emploi · monde</span><span class="chip">recherche</span><span class="chip">autonomie : web + écriture</span><span class="chip">2,40 $ / 10 $</span><span style="flex:1"></span><span class="btn">⏸ Pause</span><span class="btn">■ Arrêter</span></div>
+<div class="chief">
+<div class="top"><span class="dot w"></span><b>Chef d’orchestre</b><span class="muted small">· assemble les résultats · 14 min</span><span style="flex:1"></span><span class="btn">Terminal</span></div>
+<div class="small" style="color:var(--soft)">« 5 régions lancées, 3 terminées. Je dédoublonne les offres et prépare le rapport. »</div>
+<ol class="steps small"><li class="ok">Définir les critères (poste, niveau, télétravail)</li><li class="ok">Lancer un agent par région</li><li>Fusionner et dédoublonner</li><li>Rédiger le rapport et le CSV</li></ol>
+</div>
+<div class="agents">
+<div class="ag"><div class="n"><span class="dot d"></span>Europe</div><div class="c">Offres « dev .NET senior », UE + Suisse</div><div class="s">Terminé · 142 offres</div><div class="m"><span>38 recherches</span><span>0,52 $</span><span>9 min</span></div></div>
+<div class="ag"><div class="n"><span class="dot d"></span>Amérique du Nord</div><div class="c">US + Canada, visa possible</div><div class="s">Terminé · 98 offres</div><div class="m"><span>31 recherches</span><span>0,47 $</span><span>8 min</span></div></div>
+<div class="ag"><div class="n"><span class="dot w"></span>Asie-Pacifique</div><div class="c">Japon, Singapour, Australie</div><div class="s">WebFetch · careers.example.jp</div><div class="m"><span>22 recherches</span><span>0,38 $</span><span>11 min</span></div></div>
+<div class="ag"><div class="n"><span class="dot d"></span>Amérique latine</div><div class="c">Remote-first, fuseaux compatibles</div><div class="s">Terminé · 41 offres</div><div class="m"><span>19 recherches</span><span>0,29 $</span><span>6 min</span></div></div>
+<div class="ag"><div class="n"><span class="dot a"></span>Afrique &amp; Moyen-Orient</div><div class="c">Maroc, Émirats, Afrique du Sud</div><div class="s">Demande : « Inclure les offres en arabe ? »</div><div class="m"><span>12 recherches</span><span>0,21 $</span><span>7 min</span></div></div>
+<div class="ag" style="border-style:dashed;color:var(--muted);display:flex;align-items:center;justify-content:center">+ agent proposé par le chef</div>
+</div>
+<div class="ask"><span class="in">Message au chef… (« ajoute la Corée », « priorise le télétravail »)</span><span class="btn p">Envoyer</span></div>
+</div>
+<div class="col">
+<div class="lh">Résultats</div>
+<div class="res">▤ offres.csv <span class="muted small" style="margin-left:auto">281 lignes</span></div>
+<div class="res">✎ rapport.md <span class="muted small" style="margin-left:auto">brouillon</span></div>
+<div class="res">▤ sources.md</div>
+<div class="prev"># Offres .NET senior — 1er déc.
+281 offres, 74 en télétravail
+Top pays : Allemagne 38, Canada 31
+…</div>
+<div class="lh" style="margin-top:14px">Journal</div>
+<div class="small muted">14:02 Chef : plan validé<br>14:03 5 agents lancés<br>14:12 Europe terminé (142)<br>14:15 Afrique attend une réponse</div>
+<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="btn">Ouvrir le dossier</span><span class="btn">Envoyer à Claude</span></div>
+</div>
+</div>
+</div>
+<div class="legend">
+<div><b>Missions</b> : rangées selon ce qu’elles attendent de vous, comme l’Atelier actuel ; les programmées montrent leur prochaine relance.</div>
+<div><b>Chef</b> : son état, son dernier message et son plan, coché au fil de l’eau ; « Terminal » ouvre son vrai terminal Claude Code.</div>
+<div><b>Agents</b> : une carte par agent, avec sa consigne, ce qu’il fait (outil en cours), ses compteurs et son coût. Un clic ouvre son fil ; une question qu’il pose arrive en « vous attend ».</div>
+<div><b>Résultats</b> : le dossier <code>résultats</code> en direct, avec l’aperçu de Tily ; « Envoyer à Claude » montre un fichier au chef.</div>
+<div><b>Message au chef</b> : réutilise « Envoyer à Claude » ; il arrive dans le prompt du chef, même pendant qu’il travaille.</div>
+<div><b>Pause / Arrêter</b> : pause = plus aucun nouvel agent, ceux en cours finissent ; arrêter = tout s’arrête, après confirmation, la mission se reprend plus tard.</div>
+</div>
+</section>
+
+<section id="parcours">
+<h2><span class="n">04</span>Parcours : les offres d’emploi dans le monde</h2>
+<div class="tl">
+<div class="h">#</div><div class="h">Vous</div><div class="h">Tily</div><div class="h">Chef · agents</div>
+<div class="num">1</div><div><span class="box you">Nouvelle mission : « Trouve les offres .NET senior dans le monde, télétravail apprécié ; CSV + rapport. » Type recherche, autonomie « web + écriture », budget 10 $.</span></div><div></div><div></div>
+<div class="num">2</div><div></div><div><span class="box tily">Crée <code>Atelier\offres-emploi-monde\</code>, écrit <code>MISSION.md</code>, lance le chef dans son terminal avec l’objectif et les outils de l’Atelier.</span></div><div></div>
+<div class="num">3</div><div></div><div></div><div><span class="box claude">Le chef écrit <code>plan.md</code> : 5 régions, colonnes du CSV, critères de dédoublonnage.</span></div>
+<div class="num">4</div><div><span class="box you">Selon l’autonomie : valider le plan d’un clic, ou le laisser filer.</span></div><div></div><div></div>
+<div class="num">5</div><div></div><div><span class="box tily">Lance les 5 agents en arrière-plan, au plus N à la fois, chacun avec son plafond de coût.</span></div><div><span class="box claude">Le chef appelle <code>tily_agent_start</code> pour chaque région.</span></div>
+<div class="num">6</div><div></div><div><span class="box tily">Cartes en direct : outil en cours, recherches, coût. Une question d’agent → « vous attend ».</span></div><div><span class="box claude">Chaque agent cherche, visite les pages, écrit <code>agents\europe\offres.json</code>.</span></div>
+<div class="num">7</div><div><span class="box you">« Ajoute la Corée et Taïwan. »</span></div><div></div><div><span class="box claude">Le chef lance un 6e agent.</span></div>
+<div class="num">8</div><div></div><div></div><div><span class="box claude">Le chef fusionne, dédoublonne, écrit <code>résultats\offres.csv</code> et <code>rapport.md</code>, puis rend la mission.</span></div>
+<div class="num">9</div><div><span class="box you">Relit le rapport, envoie une remarque, ou la rend récurrente : « tous les matins à 8 h, seulement les nouvelles offres ».</span></div><div><span class="box tily">Mission « Terminée » ; programmée si récurrente.</span></div><div></div>
+</div>
+</section>
+
+<section id="marche">
+<h2><span class="n">05</span>Comment ça marche</h2>
+<div class="arch">
+<div class="card"><b>Le chef : Claude Code interactif</b><p>Un vrai terminal Claude Code dans le dossier de la mission, comme aujourd’hui : vous pouvez lui parler, il voit vos messages même en plein travail. Son premier message vient de <code>MISSION.md</code> et d’une consigne d’orchestration ajoutée par Tily (<code>--append-system-prompt</code>).</p></div>
+<div class="card"><b>Les agents : Claude Code en arrière-plan</b><p><code>claude -p</code> avec <code>--output-format stream-json</code> : Tily lit en direct chaque outil utilisé, chaque message et le coût final, pour les cartes. <code>--input-format stream-json</code> garde l’agent ouvert pour lui transmettre une réponse ou une consigne. <code>--resume</code> rouvre son fil dans un terminal à la demande.</p></div>
+<div class="card"><b>Les garde-fous : imposés par Tily</b><p>Dossier de travail limité à la mission, outils autorisés selon l’autonomie (<code>--allowedTools</code>, <code>--permission-mode</code>), coût plafonné par agent (<code>--max-budget-usd</code>) et pour la mission, nombre d’agents simultanés, arrêt de tout l’arbre de processus à l’arrêt de la mission.</p></div>
+</div>
+<h3>Les outils de l’Atelier pour le chef (serveur MCP de Tily)</h3>
+<table>
+<tr><th>Outil</th><th>Rôle</th></tr>
+<tr><td><code>tily_mission</code></td><td>Objectif, autonomie, budget restant, dossiers de la mission.</td></tr>
+<tr><td><code>tily_agent_start</code></td><td>Lance un agent : nom, consigne, outils (dans la limite de l’autonomie), plafond de coût. Refusé au-delà des limites, avec la raison.</td></tr>
+<tr><td><code>tily_agents</code></td><td>Agents de la mission : état, outil en cours, coût, résultat résumé, question en attente.</td></tr>
+<tr><td><code>tily_agent_wait</code></td><td>Attend qu’un ou plusieurs agents finissent ou posent une question, sans boucler.</td></tr>
+<tr><td><code>tily_agent_message</code></td><td>Envoie une consigne ou une réponse à un agent en cours.</td></tr>
+<tr><td><code>tily_agent_stop</code></td><td>Arrête un agent.</td></tr>
+<tr><td><code>tily_mission_done</code></td><td>Rend la mission : résumé et fichiers de résultat ; la mission passe « Terminée » (ou attend la prochaine relance).</td></tr>
+</table>
+<h3>Le dossier d’une mission</h3>
+<pre class="flow">Documents\Atelier\offres-emploi-monde\
+  MISSION.md          objectif, type, autonomie, budget (écrit par Tily)
+  plan.md             plan du chef, coché au fil de l’eau
+  journal.md          lancements, fins, questions, coûts (écrit par Tily)
+  agents\europe\      dossier de travail de l’agent « Europe »
+  agents\asie\
+  résultats\          ce que la mission rend (CSV, rapports, code…)
+  .atelier\           état de la mission pour Tily (sessions, coûts)</pre>
+</section>
+
+<section id="existant">
+<h2><span class="n">06</span>Ce que devient le travail déjà fait</h2>
+<table>
+<tr><th>Déjà livré</th><th>Dans l’Atelier des missions</th></tr>
+<tr><td><b>Envoyer à Claude</b></td><td>Tel quel ; il sert aussi de « Message au chef » et à montrer un résultat ou un fichier.</td></tr>
+<tr><td><b>Tâches et Nouvelle tâche</b></td><td>Deviennent les missions de type « Code » : un worktree, un chef (le Claude de la tâche), et bientôt des agents dans le même worktree ou des worktrees voisins.</td></tr>
+<tr><td><b>Atelier (vue par-dessus les terminaux)</b></td><td>Remplacé par l’écran dédié ; sa liste « Vous attendent / Au travail / En MR / À nettoyer » devient la colonne des missions.</td></tr>
+<tr><td><b>Vue « Tâche »</b></td><td>Reste dans le panneau de droite pour les missions de code ouvertes dans les terminaux.</td></tr>
+<tr><td><b>Revue de branche, remarques</b></td><td>Outil de relecture des missions de code ; pour les autres, la relecture porte sur les fichiers de <code>résultats</code>.</td></tr>
+<tr><td><b>MR, Nettoyer</b></td><td>Fin de parcours des missions de code.</td></tr>
+</table>
+</section>
+
+<section id="etapes">
+<h2><span class="n">07</span>Étapes proposées</h2>
+<ul class="dec">
+<li><b>1 · L’écran et la mission</b><span>Écran Atelier dédié, « Nouvelle mission », dossier de mission, chef dans son terminal, résultats en direct, missions de code reprises dans la liste.</span></li>
+<li><b>2 · Les agents</b><span>Agents en arrière-plan (stream-json), cartes en direct, outils MCP du chef, questions d’agent qui remontent, fil d’un agent et reprise en terminal.</span></li>
+<li><b>3 · Les garde-fous</b><span>Autonomie, plafonds de coût et d’agents imposés par Tily, pause, arrêt, reprise d’une mission interrompue.</span></li>
+<li><b>4 · La récurrence</b><span>Relance programmée, rattrapage au lancement, « seulement les nouveautés », notification à la fin.</span></li>
+<li><b>5 · Finitions</b><span>Modèles de missions (veille, recherche, outil), succès et compagnons de chantier, spécification et README.</span></li>
+</ul>
+<p class="muted small">À vérifier tôt : un agent en <code>stream-json</code> qui pose une question (AskUserQuestion) et attend une réponse par l’entrée standard ; le coût rendu par agent ; les recherches web sans permission interactive selon l’autonomie choisie.</p>
+</section>
+
+<section id="questions">
+<h2><span class="n">08</span>Questions</h2>
+<p class="lead">Cochez, précisez au besoin, puis « Copier les réponses » et collez-les dans la conversation.</p>
+<div class="qx" data-q="Dossier de l’Atelier"><h4>Où ranger les dossiers de mission par défaut ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="Documents\Atelier"><span>Documents\Atelier <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Dossier des projets\Atelier"><span>Dossier des projets\Atelier</span></label>
+<label class="opt"><input type="checkbox" data-label="Réglable dans les Paramètres"><span>Réglable dans les Paramètres</span></label>
+</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
+<div class="qx" data-q="Autonomie par défaut"><h4>Autonomie par défaut d’une mission ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="Web + écriture dans le dossier"><span>Web et écriture dans le dossier de mission <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Tout, commandes comprises"><span>Tout, commandes comprises</span></label>
+<label class="opt"><input type="checkbox" data-label="Le chef demande avant de lancer"><span>Le chef me demande avant chaque lancement d’agents</span></label>
+</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
+<div class="qx" data-q="Budget par défaut"><h4>Budget par défaut ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="5 agents, 10 $ par mission"><span>5 agents à la fois, 10 $ par mission <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Sans plafond de coût"><span>Sans plafond de coût (abonnement)</span></label>
+<label class="opt"><input type="checkbox" data-label="Je le fixe à chaque mission"><span>Je le fixe à chaque mission</span></label>
+</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
+<div class="qx" data-q="Agents visibles"><h4>Les agents doivent-ils avoir chacun leur terminal visible ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="Arrière-plan, terminal à la demande"><span>En arrière-plan, terminal à la demande <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Un terminal par agent, toujours"><span>Un terminal par agent, toujours</span></label>
+</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
+<div class="qx" data-q="Écran Atelier"><h4>L’écran Atelier remplace-t-il la vue Atelier actuelle (par-dessus les terminaux) ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="Oui, un seul Atelier"><span>Oui, un seul Atelier <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Garder les deux"><span>Garder les deux</span></label>
+</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
+<div class="qx" data-q="Par où commencer"><h4>Par où reprendre l’implémentation ?</h4><div class="opts">
+<label class="opt"><input type="checkbox" data-label="Étapes 1 et 2"><span>Étapes 1 et 2 : écran, mission, agents <em>proposé</em></span></label>
+<label class="opt"><input type="checkbox" data-label="Finir d’abord la beta.1 de code"><span>Finir d’abord ce qui reste sur le code (tours, blocs…)</span></label>
+</div><textarea class="free" placeholder="Autre chose ?"></textarea></div>
+</section>
+
+</div>
+<div class="cbar"><div class="in"><span class="msg" id="msg"></span><span class="ok" id="ok">Copié dans le presse-papiers</span><button id="copy" type="button">Copier les réponses</button></div></div>
+<script>
+const questions=[...document.querySelectorAll('[data-q]')];
+const msg=document.getElementById('msg');
+function refresh(){const n=questions.filter(q=>q.querySelector('input:checked')||q.querySelector('textarea').value.trim()).length;msg.textContent=n+' question'+(n>1?'s':'')+' sur '+questions.length+' renseignée'+(n>1?'s':'')}
+function collect(){const lines=['Atelier des missions — mes réponses',''];questions.forEach(q=>{const picked=[...q.querySelectorAll('input:checked')].map(i=>i.dataset.label);const note=q.querySelector('textarea').value.trim();lines.push(q.dataset.q+' : '+(picked.length?picked.join(' ; '):'—'));if(note)lines.push('  Précision : '+note.replace(/\s*\n\s*/g,' / '))});return lines.join('\n')}
+async function copy(){const text=collect();try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}const ok=document.getElementById('ok');ok.classList.add('on');setTimeout(()=>ok.classList.remove('on'),1800)}
+document.addEventListener('change',refresh);document.addEventListener('input',refresh);document.getElementById('copy').addEventListener('click',copy);refresh();
+</script>
+</body>
+</html>
