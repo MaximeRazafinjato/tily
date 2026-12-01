@@ -83,3 +83,29 @@ Confier
 - Hôte : `ForgeService.ForBranch(…, withMerged)` (GitHub `--state all`, GitLab `state=all`, fermées écartées, cache à part), `forge.branch` avec `merged` ; 3 tests.
 - Web : statuts « En MR » et « Fusionnée », groupes « En MR » et « À nettoyer » de l’Atelier, « Ouvrir la MR » et « Nettoyer… » (Atelier et vue Tâche), `taskBranchKey`.
 - Vérifié dans une instance isolée sur un dépôt de test dont `origin` pointe sur le dépôt GitHub de Tily, branche `feat/workspace-filter` (PR #264 fusionnée, lue par le vrai `gh`, sans rien écrire) : vue Tâche « Fusionnée » avec « Nettoyer… » et « Ouvrir #264 », Atelier « À nettoyer », dialogue de suppression du worktree, worktree et branche supprimés. Le statut « En MR » n’a pas pu être vérifié : aucune PR ouverte sur le dépôt.
+
+## Atelier des missions (cap fixé le 1/12/2026)
+
+Conception : `.claude/plans/tily-3.0-atelier-missions.html`. L’Atelier devient aussi un écran à part pour lancer une équipe d’agents sur n’importe quelle mission (recherche, outil, code, récurrente), avec un Claude chef d’orchestre.
+
+Réponses de l’utilisateur :
+- dossier des missions : `Documents\Atelier` par défaut, réglable dans les Paramètres ;
+- autonomie par défaut : tout, commandes comprises (`--permission-mode bypassPermissions`) ;
+- aucun plafond de coût par défaut ;
+- un terminal par agent, toujours visible : chaque agent, chef compris, est un Claude Code interactif dans son terminal (pas de `claude -p` en arrière-plan) ;
+- garder les deux : la vue Atelier par-dessus les terminaux (tâches) reste, l’écran Atelier s’ajoute ;
+- commencer par les étapes 1 (écran, mission, chef) et 2 (agents).
+
+Architecture retenue :
+- Une mission est un workspace de la session marqué `mission` (titre, objectif, type, dossier, autonomie, date), masqué du panneau des workspaces et affiché dans l’écran Atelier. Son onglet porte les panes des agents (chef d’abord) en grille ; chaque pane d’agent porte son nom (`pane.label`).
+- Les terminaux d’une mission démarrent sans être affichés (`terminalRegistry.startDetached` : xterm créé hors du DOM avec une taille par défaut, `terminal.create` aussitôt, `open` au premier affichage) : le chef peut lancer des agents dans une mission qu’on ne regarde pas.
+- Dossier `<Atelier>\<slug>\` : `MISSION.md` et `journal.md` écrits par l’hôte, `agents\<nom>\` (dossier de travail de chaque agent, `--add-dir` vers la mission), `résultats\`. Réglage `atelierFolder` dans `projects.json`.
+- Le chef et les agents sont lancés par `claude --permission-mode <autonomie>` ; leur consigne (objectif et règles d’orchestration pour le chef, consigne pour un agent) est collée et envoyée quand leur session est signalée (`awaitReadyClaude`), donc après l’écran de confiance ou d’acceptation éventuel.
+- Outils MCP de l’Atelier pour le chef, calculés côté interface (`mcp/mcpAtelier.ts`) : `tily_mission`, `tily_agent_start`, `tily_agents`, `tily_agent_message`, `tily_agent_wait`, `tily_agent_stop`, `tily_mission_done`.
+- Écran Atelier : bascule « Terminaux | Atelier » dans l’en-tête ; missions à gauche (rangées comme l’Atelier), mission au centre (en-tête, grille des terminaux d’agents), résultats à droite (arbre du dossier `résultats` avec l’aperçu de Tily).
+
+Backlog des missions :
+- [ ] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, résultats
+- [ ] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
+- [ ] 11 — Pause, arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
+- [ ] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
