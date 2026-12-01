@@ -4,7 +4,7 @@ import { missionChief, missionPanes } from '../model/missions'
 import type { Pane } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
-import { useSessionStore } from '../store/sessionStore'
+import { commandTracking } from '../terminal/commandOutput'
 import { closeWorkspaceKeepingText } from '../terminal/tabLifecycle'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { askAtelier, deliverPrompt, missionWorkspace } from './missionActions'
@@ -18,49 +18,18 @@ const AGENT_KIND = 'agent'
 const INTERRUPT = String.fromCharCode(3)
 const ENTER = String.fromCharCode(13)
 
-export const trackMissionSessions = (): (() => void) =>
-  useAgentStore.subscribe((state, previous) => {
-    if (state.agents === previous.agents) {
-      return
-    }
-    const missions = useSessionStore.getState().session?.workspaces.filter((workspace) => workspace.mission) ?? []
-    const changes = missions.flatMap((mission) =>
-      missionPanes(mission).flatMap((pane) => {
-        const sessionId = state.agents[pane.id]?.sessionId
-        return sessionId && sessionId !== pane.claudeSession ? [{ paneId: pane.id, sessionId }] : []
-      }),
-    )
-    if (changes.length === 0) {
-      return
-    }
-    useSessionStore.getState().change((session) => {
-      for (const { paneId, sessionId } of changes) {
-        for (const tab of session.workspaces.filter((workspace) => workspace.mission).flatMap((workspace) => workspace.tabs)) {
-          const stack = [tab.tree]
-          while (stack.length > 0) {
-            const node = stack.pop()!
-            if ('pane' in node) {
-              if (node.pane.id === paneId) {
-                node.pane.claudeSession = sessionId
-              }
-            } else {
-              stack.push(node.a, node.b)
-            }
-          }
-        }
-      }
-    })
-  })
-
 const typeRaw = (paneId: string, data: string): void => {
   terminalRegistry.get(paneId)?.terminal.input(data, false)
 }
 
 export const launchInPane = (pane: Pane, command: string): void => {
   markLaunching(pane.id)
-  if (terminalRegistry.get(pane.id)?.started) {
+  const handle = terminalRegistry.get(pane.id)
+  if (handle?.started && commandTracking(handle.terminal).running) {
     typeRaw(pane.id, INTERRUPT)
     window.setTimeout(() => typeRaw(pane.id, command + ENTER), CLEAR_LINE_MS)
+  } else if (handle?.started) {
+    typeRaw(pane.id, command + ENTER)
   } else {
     terminalRegistry.runAtStart(pane.id, command)
     terminalRegistry.startDetached(pane)

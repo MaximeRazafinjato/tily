@@ -17,7 +17,7 @@ public sealed class ClaudeFolderTrust
     public ClaudeFolderTrust(string? configFile = null, string? home = null)
     {
         _home = Key(home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-        _configFile = configFile ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
+        _configFile = configFile ?? ClaudeHome.ConfigFile();
     }
 
     public bool IsTrusted(string folder)

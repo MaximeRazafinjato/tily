@@ -64,7 +64,7 @@ import { receiveReviewChanged, receiveReviewComposed } from './review/reviewComm
 import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
-import { trackMissionSessions } from './atelier/missionLifecycle'
+import { trackClaudeSessions } from './claude/claudeSessions'
 import { runMissionAgain } from './atelier/missionRuns'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -275,6 +275,7 @@ export default function App() {
       bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.reran', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.claudeResumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.due', (message) => void runMissionAgain(message.mission, true)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
@@ -321,7 +322,7 @@ export default function App() {
     }
   }, [])
 
-  useEffect(() => trackMissionSessions(), [])
+  useEffect(() => trackClaudeSessions(), [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined

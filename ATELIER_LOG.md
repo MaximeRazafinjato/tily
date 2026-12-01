@@ -26,7 +26,7 @@ Confier
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b), premier pas : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… » ; CI et description pré-remplie à venir
-- [ ] Reprise des sessions après redémarrage
+- [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
 - [ ] Intégration Claude tenue à jour après chaque mise à jour
 
 ## Constats hors périmètre
@@ -99,7 +99,7 @@ Réponses de l’utilisateur :
 Architecture retenue :
 - Une mission est un workspace de la session marqué `mission` (titre, objectif, type, dossier, autonomie, date), masqué du panneau des workspaces et affiché dans l’écran Atelier. Son onglet porte les panes des agents (chef d’abord) en grille ; chaque pane d’agent porte son nom (`pane.label`).
 - Les terminaux d’une mission démarrent sans être affichés (`terminalRegistry.startDetached` : xterm créé hors du DOM avec une taille par défaut, `terminal.create` aussitôt, `open` au premier affichage) : le chef peut lancer des agents dans une mission qu’on ne regarde pas.
-- Dossier `<Atelier>\<slug>\` : `MISSION.md` et `journal.md` écrits par l’hôte, `agents\<nom>\` (dossier de travail de chaque agent, `--add-dir` vers la mission), `résultats\`. Réglage `atelierFolder` dans `projects.json`.
+- Dossier `<Atelier>\<slug>\` : `MISSION.md` et `journal.md` écrits par l’hôte, `agents\<nom>\` (dossier de travail de chaque agent, dont le terminal s’ouvre dans le dossier de la mission ; voir l’itération 10), `résultats\`. Réglage `atelierFolder` dans `projects.json`.
 - Le chef et les agents sont lancés par `claude --permission-mode <autonomie>` ; leur consigne (objectif et règles d’orchestration pour le chef, consigne pour un agent) est collée et envoyée quand leur session est signalée (`awaitReadyClaude`), donc après l’écran de confiance ou d’acceptation éventuel.
 - Outils MCP de l’Atelier pour le chef, calculés côté interface (`mcp/mcpAtelier.ts`) : `tily_mission`, `tily_agent_start`, `tily_agents`, `tily_agent_message`, `tily_agent_wait`, `tily_agent_stop`, `tily_mission_done`.
 - Écran Atelier : bascule « Terminaux | Atelier » dans l’en-tête ; missions à gauche (rangées comme l’Atelier), mission au centre (en-tête, grille des terminaux d’agents), résultats à droite (arbre du dossier `résultats` avec l’aperçu de Tily).
@@ -107,7 +107,9 @@ Architecture retenue :
 Backlog des missions :
 - [x] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, dossier affiché
 - [x] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
-- [ ] 11 — Pause, arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
+- [x] 11 — Arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
+- [x] 13 — Avertissement quand le serveur MCP est désactivé
+- [x] 14 — Livrable attendu selon le type de mission
 - [x] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
 
 ### 9 — Écran Atelier et missions
@@ -160,3 +162,10 @@ Backlog des missions :
 
 - « Livrable attendu » dans la consigne du chef : rapport sourcé et données réutilisables pour une recherche ; outil qui marche, avec README et vérification, pour un outil. Le type suit aussi la reprise sans conversation et la nouvelle exécution (`Scope`). 2 tests.
 - Vérifié dans une instance isolée (faux `claude`, case d’approbation décochée) : mission « Convertisseur » de type outil, consigne avec le livrable et `README.md`, en-tête « outil », `~/.claude.json` inchangé.
+
+### 15 — « Reprendre Claude » dans tout pane après un redémarrage
+
+- Point « Reprise des sessions après redémarrage » de la beta.1, étendu à tous les panes : la conversation de Claude est retenue par pane (`claude/claudeSessions.ts`), oubliée quand Claude se ferme pendant que Tily tourne (sauf mission) ; après un redémarrage, l’en-tête du pane propose « Reprendre Claude » (`claude --resume`, vérifié par l’hôte : `atelier.claudeResume`) ou « × ».
+- `ClaudeHome` : Tily lit les fichiers de Claude Code dans `CLAUDE_CONFIG_DIR` s’il est défini ; les tests s’en servent pour ne plus écrire dans le vrai `~/.claude.json` (le test de l’itération 11, lancé deux fois sans isolation, y avait ajouté l’approbation de `atelier-it11`).
+- Corrigé en route : un Ctrl + C envoyé avant la commande pendant que PowerShell chargeait son profil le fermait (code 0xC000013A) ; `launchInPane` ne l’envoie plus que si une commande tourne encore.
+- Vérifié dans une instance isolée (faux `claude`, `CLAUDE_CONFIG_DIR` jetable, 6 contrôles) : conversation retenue, pas de bouton pendant que Claude tourne, bouton après redémarrage, relance par `claude --resume <id>`, bouton masqué ensuite, conversation oubliée quand Claude se ferme normalement. Tests des itérations 11 et 12 rejoués : 12 et 9 contrôles verts, aucune entrée ajoutée à `~/.claude.json`.

@@ -3,6 +3,7 @@ import { OpenTarget, type ShellProfile } from '../bridge/messages'
 import { DEFAULT_SHELL, RightPanelView, SplitAxis, type Pane } from '../model/session'
 import { openPanelView } from '../panel/rightPanel'
 import { useAgentStore } from '../store/agentStore'
+import { ResumeClaudeButton } from './ResumeClaudeButton'
 import { useHostStore } from '../store/hostStore'
 import { usePaneStore } from '../store/paneStore'
 import { useTerminalSearchStore } from '../store/terminalSearchStore'
@@ -209,6 +210,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
             {lastFolder(pane.path)}
           </span>
         </span>
+        <ResumeClaudeButton pane={pane} />
         {branchLabel && (
           <button
             type="button"

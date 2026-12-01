@@ -2,7 +2,7 @@
 
 Projet : `tests/Tily.Core.Tests`. Lancer avec `dotnet test Tily.slnx`.
 
-L'interface web n'a pas de tests automatisés : elle se vérifie dans l'application, sur une instance isolée pilotée par le protocole DevTools (voir `CLAUDE.md`). La batterie de `tests/e2e` rejoue ces vérifications de bout en bout sur une version publiée, pour comparer deux builds (voir son `README.md`).
+L'interface web n'a pas de tests automatisés : elle se vérifie dans l'application, sur une instance isolée pilotée par le protocole DevTools (voir `CLAUDE.md`). `TILY_DATA_DIR` n'isole pas les fichiers de Claude Code : pour toute vérification qui touche l'Atelier ou la reprise de Claude, définir aussi `CLAUDE_CONFIG_DIR` vers un dossier jetable, sans quoi une mission lancée approuve son dossier dans le vrai `~/.claude.json`. La batterie de `tests/e2e` rejoue ces vérifications de bout en bout sur une version publiée, pour comparer deux builds (voir son `README.md`).
 
 ## Organisation
 

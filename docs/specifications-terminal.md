@@ -562,6 +562,8 @@ Les états, cartes d’attention, notifications et entrées « Rejoindre » d’
 
 Claude Code est suivi par ses hooks, que Tily installe depuis les Paramètres (section « Agents et MCP »). Tant que l’état d’un agent ne peut pas être établi, afficher « État inconnu » plutôt que d’inférer une activité depuis le seul processus.
 
+Reprise après redémarrage : Tily retient la conversation de Claude Code qui tourne dans un pane (identifiant tiré de son transcript ou du registre des sessions de Claude Code) et l’oublie quand Claude se ferme pendant que Tily tourne. Si Claude tournait encore à la fermeture de Tily, l’en-tête du pane rouvert propose « Reprendre Claude », qui tape `claude --resume <conversation>` dans son shell, et « × », qui oublie la conversation. Une conversation que Claude Code n’a plus est signalée en français et oubliée. Les panes d’une mission se reprennent depuis l’écran Atelier. Tily lit les fichiers de Claude Code dans `CLAUDE_CONFIG_DIR` quand cette variable est définie, sinon dans le dossier personnel.
+
 ### Envoyer à Claude
 
 « Envoyer à Claude… » (Leader puis S, Ctrl + Maj + S, palette, menu contextuel du terminal) ouvre un dialogue qui fait arriver dans le prompt d’un Claude Code ce que l’on voit, sans passer par le presse-papiers.

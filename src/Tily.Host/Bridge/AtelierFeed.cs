@@ -68,6 +68,11 @@ public sealed class AtelierFeed
                     return new { type = "atelier.reran", request = command.Request, command = MissionFolders.CommandFor(AutonomyOf(command.Mode)), prompt = MissionFolders.RunPrompt(title, command.Body ?? string.Empty, folder, KindOf(command.Scope), now) };
                 }));
                 break;
+            case "atelier.claudeResume":
+                _queue.Enqueue(() => Reply(command, () => _conversations.Exists(command.Id)
+                    ? new { type = "atelier.claudeResumed", request = command.Request, command = ClaudeConversations.ResumeCommand(command.Id!) }
+                    : throw new MissionException("Cette conversation de Claude Code n’existe plus : relancez claude.")));
+                break;
             case "atelier.resume":
                 _queue.Enqueue(() => Reply(command, () =>
                 {

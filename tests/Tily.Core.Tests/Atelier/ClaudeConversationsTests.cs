@@ -33,6 +33,20 @@ public sealed class ClaudeConversationsTests : IDisposable
         Assert.True(prompt.Contains("Trouver les offres .NET.") && prompt.Contains("déjà commencé") && prompt.Contains("tily_agent_start"));
     }
 
+    [Fact]
+    public void ResumeCommand_WhenGuid_ThenResumesIt()
+    {
+        Assert.Equal($"claude --resume {Saved}", ClaudeConversations.ResumeCommand(Saved));
+    }
+
+    [Fact]
+    public void ResumeCommand_WhenNotGuid_ThenRefusedInFrench()
+    {
+        var exception = Assert.Throws<MissionException>(() => ClaudeConversations.ResumeCommand("x; calc"));
+
+        Assert.Contains("invalide", exception.Message);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_projects))

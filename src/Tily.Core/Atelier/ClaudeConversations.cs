@@ -6,8 +6,11 @@ public sealed class ClaudeConversations
 
     public ClaudeConversations(string? projects = null)
     {
-        _projects = projects ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
+        _projects = projects ?? Path.Combine(ClaudeHome.Directory(), "projects");
     }
+
+    public static string ResumeCommand(string sessionId) =>
+        Guid.TryParseExact(sessionId, "D", out _) ? $"claude --resume {sessionId}" : throw new MissionException("Identifiant de conversation Claude invalide.");
 
     public bool Exists(string? sessionId)
     {
