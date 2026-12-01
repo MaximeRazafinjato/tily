@@ -146,7 +146,7 @@ Gestion native des worktrees, au comportement de `wtr` / `rmwt` (spec, §10) : `
 
 ### Atelier/
 
-Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolders` crée le dossier d'une mission dans le dossier de l'Atelier (`SettingsModel.AtelierRoot()` : réglage `atelierFolder` de `projects.json`, sinon `Documents\Atelier`), son `MISSION.md`, `agents\`, `résultats\`, tient `journal.md`, crée le dossier d'un agent avec son `AGENT.md`, et rédige la consigne du chef et celle d'un agent.
+Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolders` crée le dossier d'une mission dans le dossier de l'Atelier (`SettingsModel.AtelierRoot()` : réglage `atelierFolder` de `projects.json`, sinon `Documents\Atelier`), son `MISSION.md`, `agents\`, `résultats\`, tient `journal.md`, crée le dossier d'un agent avec son `AGENT.md`, et rédige la consigne du chef (livrable attendu selon le type de mission ; reprise et nouvelle exécution reçoivent le type dans `Scope`) et celle d'un agent.
 
 - Nom de dossier : titre sans accents ni ponctuation, borné, suffixé `-2`, `-3` s'il existe. Titre, objectif, nom et consigne vides ou trop longs sont refusés en français (`MissionException`).
 - Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`) ; un agent est lancé, comme le chef, dans le dossier de la mission, déjà approuvé par Claude Code au lancement du chef, et travaille dans son dossier `agents\<nom>` que lui donne sa consigne.

@@ -23,6 +23,12 @@ public static class MissionFolders
         [MissionKind.Tool] = "construction d’un outil"
     };
 
+    private static readonly IReadOnlyDictionary<MissionKind, string> Deliverables = new Dictionary<MissionKind, string>
+    {
+        [MissionKind.Research] = "un rapport lisible (rapport.md dans " + "{0}" + ") qui cite ses sources par leurs liens, et les données collectées dans un format réutilisable (CSV ou JSON), dédoublonnées et datées",
+        [MissionKind.Tool] = "un outil qui marche, dans un dossier à son nom sous " + "{0}" + ", avec un README.md qui dit à quoi il sert, comment l’installer et comment le lancer ; vérifie qu’il se lance et fait ce qui est demandé avant de terminer, tests compris s’il y a lieu"
+    };
+
     private static readonly IReadOnlyDictionary<MissionAutonomy, string> AutonomyLabels = new Dictionary<MissionAutonomy, string>
     {
         [MissionAutonomy.All] = "tout, commandes comprises",
@@ -47,10 +53,10 @@ public static class MissionFolders
         Directory.CreateDirectory(Path.Combine(folder, Results));
         AtomicFile.Write(Path.Combine(folder, Brief), $"# {name}\n\n{goal}\n\n- Type : {KindLabels[kind]}\n- Autonomie : {AutonomyLabels[autonomy]}\n- Créée le {now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}\n");
         AppendJournal(folder, now, $"Mission créée : {name}");
-        return new MissionFolderModel(folder, Path.GetFileName(folder), CommandFor(autonomy), ChiefPrompt(name, goal, folder));
+        return new MissionFolderModel(folder, Path.GetFileName(folder), CommandFor(autonomy), ChiefPrompt(name, goal, folder, kind));
     }
 
-    public static string ChiefPrompt(string title, string objective, string folder) =>
+    public static string ChiefPrompt(string title, string objective, string folder, MissionKind kind) =>
         $"""
         Tu es le chef d’orchestre de la mission « {title} », lancée depuis l’Atelier de Tily.
 
@@ -60,6 +66,7 @@ public static class MissionFolders
         Dossier de la mission : {folder}
         - {Brief} décrit la mission ; {Journal} est tenu par Tily.
         - Dépose ce que la mission rend dans {Path.Combine(folder, Results)}.
+        - Livrable attendu : {string.Format(CultureInfo.InvariantCulture, Deliverables[kind], Results)}.
 
         Comment travailler :
         1. Écris ton plan dans plan.md, en étapes à cocher au fil de l’eau.
@@ -114,12 +121,12 @@ public static class MissionFolders
         $"La mission « {title} » a été interrompue puis reprise depuis l’Atelier de Tily. Relis plan.md et {Journal}, fais le point sur tes agents avec tily_agents "
         + "(un agent relancé sans sa conversation attend que tu lui redonnes sa consigne avec tily_agent_message), puis reprends là où tu t’étais arrêté.";
 
-    public static string RestartPrompt(string title, string objective, string folder) =>
-        ChiefPrompt(title, objective, folder)
+    public static string RestartPrompt(string title, string objective, string folder, MissionKind kind) =>
+        ChiefPrompt(title, objective, folder, kind)
         + $"\n\nLa mission a déjà commencé avant une interruption, mais ta conversation n’a pas pu être reprise : relis plan.md et {Journal}, fais le point sur les agents avec tily_agents (un agent relancé sans sa conversation attend que tu lui redonnes sa consigne avec tily_agent_message), et ne refais pas ce qui est déjà fait.";
 
-    public static string RunPrompt(string title, string objective, string folder, DateTime when) =>
-        ChiefPrompt(title, objective, folder)
+    public static string RunPrompt(string title, string objective, string folder, MissionKind kind, DateTime when) =>
+        ChiefPrompt(title, objective, folder, kind)
         + $"\n\nC’est une nouvelle exécution de la mission, le {MissionSchedule.Describe(when)}. Les exécutions précédentes ont laissé leurs livrables dans {Results}, leurs agents dans {Agents} et leur trace dans {Journal} : pars de là, mets à jour ce qui a changé plutôt que de tout refaire, et dis ce qui est nouveau dans le résumé de tily_mission_done.";
 
     public static string Slug(string text)

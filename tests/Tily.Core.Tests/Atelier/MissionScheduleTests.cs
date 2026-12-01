@@ -60,7 +60,7 @@ public sealed class MissionScheduleTests
     [Fact]
     public void RunPrompt_WhenScheduled_ThenObjectiveAndPreviousResults()
     {
-        var prompt = MissionFolders.RunPrompt("Veille", "Trouver les offres .NET.", @"C:\Atelier\veille", new DateTime(2026, 12, 2, 8, 0, 0));
+        var prompt = MissionFolders.RunPrompt("Veille", "Trouver les offres .NET.", @"C:\Atelier\veille", MissionKind.Research, new DateTime(2026, 12, 2, 8, 0, 0));
 
         Assert.True(prompt.Contains("Trouver les offres .NET.") && prompt.Contains("nouvelle exécution") && prompt.Contains("02/12 08:00"));
     }

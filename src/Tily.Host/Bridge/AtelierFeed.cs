@@ -65,7 +65,7 @@ public sealed class AtelierFeed
                     var folder = command.Path ?? string.Empty;
                     MissionFolders.AppendJournal(folder, now, command.Kind == "scheduled" ? "Exécution planifiée lancée." : "Nouvelle exécution lancée.");
                     var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(folder) : command.Title.Trim();
-                    return new { type = "atelier.reran", request = command.Request, command = MissionFolders.CommandFor(AutonomyOf(command.Mode)), prompt = MissionFolders.RunPrompt(title, command.Body ?? string.Empty, folder, now) };
+                    return new { type = "atelier.reran", request = command.Request, command = MissionFolders.CommandFor(AutonomyOf(command.Mode)), prompt = MissionFolders.RunPrompt(title, command.Body ?? string.Empty, folder, KindOf(command.Scope), now) };
                 }));
                 break;
             case "atelier.resume":
@@ -79,7 +79,7 @@ public sealed class AtelierFeed
 
                     var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(command.Path ?? string.Empty) : command.Title.Trim();
                     var session = _conversations.Exists(command.Id) ? command.Id : null;
-                    var prompt = !chief ? null : session is null ? MissionFolders.RestartPrompt(title, command.Body ?? string.Empty, command.Path ?? string.Empty) : MissionFolders.ResumePrompt(title);
+                    var prompt = !chief ? null : session is null ? MissionFolders.RestartPrompt(title, command.Body ?? string.Empty, command.Path ?? string.Empty, KindOf(command.Scope)) : MissionFolders.ResumePrompt(title);
                     return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), session), prompt };
                 }));
                 break;

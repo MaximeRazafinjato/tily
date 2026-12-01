@@ -101,7 +101,7 @@ export const resumeMission = async (missionId: string): Promise<void> => {
     for (const pane of missionPanes(mission).filter((candidate) => !agents[candidate.id])) {
       const isChief = pane.id === chief?.id
       const resumed = await askAtelier<HostMessageOf<'atelier.resumed'>>('atelier.resumed', (request) =>
-        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
+        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, scope: info.kind, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
       )
       launchInPane(pane, resumed.command)
       if (resumed.prompt) {

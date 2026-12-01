@@ -155,3 +155,8 @@ Backlog des missions :
 
 - Sans le serveur MCP de Tily, le chef n’a pas les outils de l’Atelier et travaille seul : « Nouvelle mission » le dit, avec « Activer » quand c’est possible ; le dialogue redemande les réglages à son ouverture.
 - Vérifié dans une instance isolée : pas d’avertissement avec le serveur activé ; message `settings.result` capturé puis rejoué avec `installed: false` par `chrome.webview.dispatchEvent` : avertissement et « Activer » affichés, sans toucher à `~/.claude.json`.
+
+### 14 — Consigne du chef selon le type de mission
+
+- « Livrable attendu » dans la consigne du chef : rapport sourcé et données réutilisables pour une recherche ; outil qui marche, avec README et vérification, pour un outil. Le type suit aussi la reprise sans conversation et la nouvelle exécution (`Scope`). 2 tests.
+- Vérifié dans une instance isolée (faux `claude`, case d’approbation décochée) : mission « Convertisseur » de type outil, consigne avec le livrable et `README.md`, en-tête « outil », `~/.claude.json` inchangé.

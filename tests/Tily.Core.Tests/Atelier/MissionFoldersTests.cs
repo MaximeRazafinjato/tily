@@ -78,6 +78,16 @@ public sealed class MissionFoldersTests : IDisposable
         Assert.True(mission.Prompt.Contains("Trouver les offres .NET.") && mission.Prompt.Contains(Path.Combine(mission.Folder, MissionFolders.Results)) && mission.Prompt.Contains("tily_agent_start"));
     }
 
+    [Theory]
+    [InlineData(MissionKind.Research, "cite ses sources")]
+    [InlineData(MissionKind.Tool, "README.md")]
+    public void ChiefPrompt_WhenKindGiven_ThenAsksForItsDeliverable(MissionKind kind, string expected)
+    {
+        var prompt = MissionFolders.ChiefPrompt("Veille", "Objectif.", @"C:\Atelier\veille", kind);
+
+        Assert.True(prompt.Contains("Livrable attendu") && prompt.Contains(expected));
+    }
+
     [Fact]
     public void CreateAgent_WhenCreated_ThenPromptNamesAgentMissionAndBrief()
     {

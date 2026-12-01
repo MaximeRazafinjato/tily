@@ -50,7 +50,7 @@ export const runMissionAgain = async (missionId: string, scheduled: boolean): Pr
   }
   try {
     const reran = await askAtelier<HostMessageOf<'atelier.reran'>>('atelier.reran', (request) =>
-      bridge.send({ type: 'atelier.rerun', request, path: info.folder, title: info.title, body: info.objective, mode: info.autonomy, kind: scheduled ? SCHEDULED_KIND : MANUAL_KIND }),
+      bridge.send({ type: 'atelier.rerun', request, path: info.folder, title: info.title, body: info.objective, scope: info.kind, mode: info.autonomy, kind: scheduled ? SCHEDULED_KIND : MANUAL_KIND }),
     )
     for (const pane of missionPanes(mission).filter((candidate) => candidate.id !== chief.id)) {
       closePaneWithoutAsking(pane.id)

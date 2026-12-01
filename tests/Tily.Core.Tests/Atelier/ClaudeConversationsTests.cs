@@ -28,7 +28,7 @@ public sealed class ClaudeConversationsTests : IDisposable
     [Fact]
     public void RestartPrompt_WhenConversationLost_ThenCarriesObjectiveAndSaysMissionStarted()
     {
-        var prompt = MissionFolders.RestartPrompt("Veille", "Trouver les offres .NET.", @"C:\Atelier\veille");
+        var prompt = MissionFolders.RestartPrompt("Veille", "Trouver les offres .NET.", @"C:\Atelier\veille", MissionKind.Research);
 
         Assert.True(prompt.Contains("Trouver les offres .NET.") && prompt.Contains("déjà commencé") && prompt.Contains("tily_agent_start"));
     }
