@@ -27,6 +27,13 @@ export enum McpTool {
   BrowserPress = 'browserPress',
   BrowserScroll = 'browserScroll',
   BrowserEvaluate = 'browserEvaluate',
+  AtelierMission = 'atelierMission',
+  AtelierAgentStart = 'atelierAgentStart',
+  AtelierAgents = 'atelierAgents',
+  AtelierAgentMessage = 'atelierAgentMessage',
+  AtelierAgentWait = 'atelierAgentWait',
+  AtelierAgentStop = 'atelierAgentStop',
+  AtelierMissionDone = 'atelierMissionDone',
 }
 
 export interface McpServerInfo {

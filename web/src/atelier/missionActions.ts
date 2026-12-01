@@ -1,8 +1,10 @@
+import type { Terminal } from '@xterm/xterm'
 import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { submitPrompt } from '../claude/claudeSendActions'
+import { missionContaining } from '../model/missions'
 import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, type Workspace, type WorkspaceMission } from '../model/session'
 import { useAtelierStore } from '../store/atelierStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -14,6 +16,11 @@ const PROMPT_TIMEOUT_MS = 15 * 60 * 1000
 const CHIEF_LABEL = 'Chef d’orchestre'
 const MISSING_FIELDS = 'Donnez un titre et un objectif à la mission.'
 const PROMPT_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : sa consigne est copiée dans le presse-papiers.'
+const ESCAPE = String.fromCharCode(27)
+const PASTE_START = `${ESCAPE}[200~`
+const PASTE_END = `${ESCAPE}[201~`
+const CARRIAGE_RETURN = String.fromCharCode(13)
+const LINE_BREAKS = /\r?\n/g
 
 export const askAtelier = <T>(expected: string, send: (request: number) => void): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -42,17 +49,43 @@ export const missionsOf = (workspaces: Workspace[]): Workspace[] => workspaces.f
 export const missionWorkspace = (missionId: string | null): Workspace | undefined =>
   missionId ? useSessionStore.getState().session?.workspaces.find((workspace) => workspace.id === missionId && workspace.mission) : undefined
 
-export const deliverPrompt = async (paneId: string, prompt: string, label: string): Promise<boolean> => {
-  const ready = await awaitReadyClaude(paneId, PROMPT_TIMEOUT_MS)
+const pasteInto = (terminal: Terminal, text: string): void => {
+  if (terminal.element) {
+    terminal.paste(text)
+    return
+  }
+  const normalized = text.replace(LINE_BREAKS, CARRIAGE_RETURN)
+  terminal.input(terminal.modes.bracketedPasteMode ? `${PASTE_START}${normalized}${PASTE_END}` : normalized, false)
+}
+
+export const typeToClaude = (paneId: string, text: string): boolean => {
   const terminal = terminalRegistry.get(paneId)?.terminal
-  if (ready && terminal) {
-    terminal.paste(prompt)
-    submitPrompt(terminal, document.activeElement?.closest('[data-pane-id]')?.getAttribute('data-pane-id') !== paneId)
+  if (!terminal) {
+    return false
+  }
+  pasteInto(terminal, text)
+  submitPrompt(terminal, document.activeElement?.closest('[data-pane-id]')?.getAttribute('data-pane-id') !== paneId)
+  return true
+}
+
+const typedSafely = (paneId: string, text: string): boolean => {
+  try {
+    return typeToClaude(paneId, text)
+  } catch {
+    return false
+  }
+}
+
+export const deliverPrompt = async (paneId: string, prompt: string, label: string, copyOnFailure = true): Promise<boolean> => {
+  const ready = await awaitReadyClaude(paneId, PROMPT_TIMEOUT_MS)
+  if (ready && typedSafely(paneId, prompt)) {
     useHostStore.getState().setStatus(`Consigne remise à « ${label} ».`)
     return true
   }
-  void navigator.clipboard.writeText(prompt).catch(() => undefined)
-  useHostStore.getState().setStatus(PROMPT_NOT_DELIVERED, StatusLevel.Error)
+  if (copyOnFailure) {
+    void navigator.clipboard.writeText(prompt).catch(() => undefined)
+  }
+  useHostStore.getState().setStatus(copyOnFailure ? PROMPT_NOT_DELIVERED : `« ${label} » n’a pas signalé qu’il était prêt : sa consigne est dans son AGENT.md.`, StatusLevel.Error)
   return false
 }
 
@@ -71,9 +104,25 @@ export const closeAtelierScreen = (): void => {
   const { session, selectWorkspace } = useSessionStore.getState()
   closeScreen()
   const current = session ? activeWorkspace(session) : undefined
-  if (current?.mission && returnWorkspace && session?.workspaces.some((workspace) => workspace.id === returnWorkspace)) {
-    selectWorkspace(returnWorkspace)
+  if (!current?.mission) {
+    return
   }
+  const fallback = session?.workspaces.find((workspace) => workspace.id === returnWorkspace && !workspace.mission) ?? session?.workspaces.find((workspace) => !workspace.mission)
+  if (fallback) {
+    selectWorkspace(fallback.id)
+  }
+}
+
+export const joinMissionPane = (paneId: string): boolean => {
+  const mission = missionContaining(useSessionStore.getState().session?.workspaces ?? [], paneId)
+  if (!mission) {
+    return false
+  }
+  if (!useAtelierStore.getState().screenOpen) {
+    openAtelierScreen()
+  }
+  useAtelierStore.getState().selectMission(mission.id)
+  return true
 }
 
 export const toggleAtelierScreen = (): void => (useAtelierStore.getState().screenOpen ? closeAtelierScreen() : openAtelierScreen())

@@ -61,13 +61,13 @@ public sealed class MissionFoldersTests : IDisposable
     }
 
     [Fact]
-    public void CreateAgent_WhenMissionFolderHasSpaces_ThenCommandAddsQuotedMissionFolder()
+    public void CreateAgent_WhenCreated_ThenCommandFollowsAutonomyWithoutExtraFolder()
     {
         var mission = MissionFolders.Create(_root, "Veille", "Objectif.", MissionKind.Research, MissionAutonomy.Edits, Now);
 
         var agent = MissionFolders.CreateAgent(mission.Folder, "Veille", "Europe", "Consigne.", MissionAutonomy.Edits, Now);
 
-        Assert.Equal($"claude --permission-mode acceptEdits --add-dir '{mission.Folder}'", agent.Command);
+        Assert.Equal("claude --permission-mode acceptEdits", agent.Command);
     }
 
     [Fact]

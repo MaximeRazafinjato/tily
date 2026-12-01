@@ -2,7 +2,9 @@ import type { Terminal } from '@xterm/xterm'
 import { longestWaitingFirst, waitingPanes } from '../agents/agentSummary'
 import { focusBrowser, isBrowserStarted } from '../browser/browserLayer'
 import { activeTab, activeWorkspace, RightPanelView } from '../model/session'
+import { closeAtelierScreen, joinMissionPane } from '../atelier/missionActions'
 import { useAgentStore } from '../store/agentStore'
+import { useAtelierStore } from '../store/atelierStore'
 import { useGitStore } from '../store/gitStore'
 import { usePaneStore } from '../store/paneStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -211,7 +213,11 @@ const activeTabShowsGit = (): boolean => {
 
 export const joinPane = (paneId: string): void => {
   useAgentStore.getState().acknowledge(paneId)
+  const inMission = joinMissionPane(paneId)
   useSessionStore.getState().selectPane(paneId)
+  if (!inMission && useAtelierStore.getState().screenOpen) {
+    closeAtelierScreen()
+  }
   if (activeTabShowsGit()) {
     useGitStore.getState().setGraphOpen(false)
   }

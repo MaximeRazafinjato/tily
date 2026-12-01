@@ -87,6 +87,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               </span>
               <span className={CHIP}>{KIND_LABELS[info.kind]}</span>
               <span className={CHIP}>{AUTONOMY_LABELS[info.autonomy]}</span>
+              {info.doneAtUtc && <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep">terminée</span>}
               <span className="flex-1" />
               <button type="button" className={ACTION} data-tip={info.folder} onClick={handleReveal}>
                 Ouvrir le dossier
@@ -95,6 +96,11 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
                 Message au chef…
               </button>
             </header>
+            {info.summary && (
+              <p data-mission-summary="" className="max-h-[96px] shrink-0 overflow-y-auto border-b border-tily-line bg-tily-green-soft/40 px-3 py-2 text-[12px] whitespace-pre-wrap text-tily-ink">
+                {info.summary}
+              </p>
+            )}
             <div data-surface="panel" className="relative min-h-0 flex-1 bg-tily-panel p-1">
               {renderPanes(current)}
             </div>

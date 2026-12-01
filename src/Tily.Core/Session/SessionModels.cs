@@ -71,6 +71,8 @@ public sealed class MissionModel
     public string Autonomy { get; set; } = string.Empty;
     public string Folder { get; set; } = string.Empty;
     public DateTime CreatedAtUtc { get; set; }
+    public DateTime? DoneAtUtc { get; set; }
+    public string? Summary { get; set; }
 }
 
 public sealed class TaskModel

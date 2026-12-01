@@ -95,6 +95,8 @@ export interface WorkspaceMission {
   autonomy: MissionAutonomy
   folder: string
   createdAtUtc: string
+  doneAtUtc?: string
+  summary?: string
 }
 
 export interface WorkspaceTask {

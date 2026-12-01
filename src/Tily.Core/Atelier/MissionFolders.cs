@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using Tily.Core.Session;
-using Tily.Core.Shell;
 
 namespace Tily.Core.Atelier;
 
@@ -17,7 +16,6 @@ public static class MissionFolders
 
     private const int SlugLength = 48;
     private const string DefaultSlug = "mission";
-    private const string PowerShell = "powershell";
 
     private static readonly IReadOnlyDictionary<MissionKind, string> KindLabels = new Dictionary<MissionKind, string>
     {
@@ -49,7 +47,7 @@ public static class MissionFolders
         Directory.CreateDirectory(Path.Combine(folder, Results));
         AtomicFile.Write(Path.Combine(folder, Brief), $"# {name}\n\n{goal}\n\n- Type : {KindLabels[kind]}\n- Autonomie : {AutonomyLabels[autonomy]}\n- Créée le {now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}\n");
         AppendJournal(folder, now, $"Mission créée : {name}");
-        return new MissionFolderModel(folder, Path.GetFileName(folder), CommandFor(autonomy, null), ChiefPrompt(name, goal, folder));
+        return new MissionFolderModel(folder, Path.GetFileName(folder), CommandFor(autonomy), ChiefPrompt(name, goal, folder));
     }
 
     public static string ChiefPrompt(string title, string objective, string folder) =>
@@ -65,8 +63,8 @@ public static class MissionFolders
 
         Comment travailler :
         1. Écris ton plan dans plan.md, en étapes à cocher au fil de l’eau.
-        2. Découpe le travail en parties indépendantes et confie chacune à un agent avec l’outil tily_agent_start (un nom court et une consigne complète). Chaque agent a son propre terminal et son dossier dans {Agents}.
-        3. Suis-les avec tily_agents et tily_agent_wait, réponds à leurs questions avec tily_agent_message.
+        2. Découpe le travail en parties indépendantes et confie chacune à un agent avec l’outil tily_agent_start (un nom court et une consigne complète). Chaque agent a son propre terminal, ouvert dans le dossier de la mission, et son dossier à lui dans {Agents}.
+        3. Suis-les avec tily_agent_wait (qui rend la main dès qu’un agent a fini ou pose une question) et tily_agents ; réponds-leur ou relance-les avec tily_agent_message, arrête un agent devenu inutile avec tily_agent_stop.
         4. Assemble leurs résultats dans {Results}, puis termine par tily_mission_done avec un résumé.
         Si ces outils ne sont pas disponibles, fais le travail toi-même.
         """;
@@ -78,7 +76,7 @@ public static class MissionFolders
         Ta consigne :
         {brief}
 
-        Ton dossier de travail : {agentFolder} (ta consigne est dans {AgentBrief}). Le dossier de la mission, {missionFolder}, t’est aussi ouvert : dépose tes livrables dans ton dossier ou dans {Path.Combine(missionFolder, Results)}.
+        Ton terminal est ouvert dans le dossier de la mission, {missionFolder}, que tu partages avec les autres agents. Ton dossier à toi est {agentFolder} (ta consigne est dans {AgentBrief}) : travaille dedans, et dépose tes livrables dans ton dossier ou dans {Path.Combine(missionFolder, Results)}.
         Quand tu as fini, termine par un court résumé de ce que tu as produit et où : c’est ce que lira ton chef.
         """;
 
@@ -96,7 +94,7 @@ public static class MissionFolders
         AtomicFile.Write(Path.Combine(folder, AgentBrief), $"# {agentName}\n\n{text}\n");
         AppendJournal(missionFolder, now, $"Agent lancé : {agentName}");
         var title = string.IsNullOrWhiteSpace(missionTitle) ? Path.GetFileName(missionFolder) : missionTitle.Trim();
-        return new MissionAgentFolderModel(folder, agentName, CommandFor(autonomy, missionFolder), AgentPrompt(agentName, title, text, folder, missionFolder));
+        return new MissionAgentFolderModel(folder, agentName, CommandFor(autonomy), AgentPrompt(agentName, title, text, folder, missionFolder));
     }
 
     public static void AppendJournal(string missionFolder, DateTime now, string line)
@@ -107,8 +105,7 @@ public static class MissionFolders
         }
     }
 
-    public static string CommandFor(MissionAutonomy autonomy, string? missionFolder) =>
-        $"claude --permission-mode {PermissionModes[autonomy]}{(missionFolder is null ? string.Empty : $" --add-dir {DroppedPaths.Quote(missionFolder, PowerShell)}")}";
+    public static string CommandFor(MissionAutonomy autonomy) => $"claude --permission-mode {PermissionModes[autonomy]}";
 
     public static string Slug(string text)
     {

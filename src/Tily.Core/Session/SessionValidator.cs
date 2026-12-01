@@ -178,7 +178,7 @@ public static class SessionValidator
             return ValidationResultModel.Fail("Tâche du workspace invalide.");
         }
 
-        if (workspace.Mission is { } mission && (string.IsNullOrEmpty(mission.Id) || string.IsNullOrWhiteSpace(mission.Title) || mission.Title.Length > SessionLimits.MaxTaskTitleChars || mission.Objective is null || mission.Objective.Length > SessionLimits.MaxMissionObjectiveChars || string.IsNullOrWhiteSpace(mission.Folder)))
+        if (workspace.Mission is { } mission && (string.IsNullOrEmpty(mission.Id) || string.IsNullOrWhiteSpace(mission.Title) || mission.Title.Length > SessionLimits.MaxTaskTitleChars || mission.Objective is null || mission.Objective.Length > SessionLimits.MaxMissionObjectiveChars || mission.Summary?.Length > SessionLimits.MaxMissionObjectiveChars || string.IsNullOrWhiteSpace(mission.Folder)))
         {
             return ValidationResultModel.Fail("Mission du workspace invalide.");
         }

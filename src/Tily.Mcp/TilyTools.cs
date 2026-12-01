@@ -24,7 +24,9 @@ internal static class TilyTools
         + "(tily_browser_console, tily_browser_network, tily_browser_screenshot) plutôt que de demander à l’utilisateur ; "
         + "pour y faire un parcours, lisez la page avec tily_browser_snapshot puis cliquez, saisissez, pressez des touches et faites défiler "
         + "(tily_browser_click, tily_browser_type, tily_browser_press, tily_browser_scroll) avec les références qu’il rend. "
-        + "Quand l’utilisateur vous envoie des remarques de revue, répondez à chacune une fois traitée par tily_review_reply (tily_review_remarks les relit).";
+        + "Quand l’utilisateur vous envoie des remarques de revue, répondez à chacune une fois traitée par tily_review_reply (tily_review_remarks les relit). "
+        + "Dans une mission de l’Atelier, le chef d’orchestre lance ses agents avec tily_agent_start, les suit avec tily_agent_wait et tily_agents, leur écrit avec tily_agent_message "
+        + "et termine par tily_mission_done ; tily_mission rappelle l’objectif et les dossiers.";
 
     private const string LayoutDescription =
         "Disposition complète de Tily : workspaces, onglets et panes, avec pour chaque pane son identifiant, son dossier, sa branche Git, son shell, "
@@ -62,6 +64,7 @@ internal static class TilyTools
         .. TilyActions.Tools(),
         .. TilyWorktreeTools.Tools(),
         .. TilyReviewTools.Tools(),
+        .. TilyAtelierTools.Tools(),
         .. TilyBrowserTools.Tools(),
         .. TilyBrowserInputTools.Tools()
     ];

@@ -149,7 +149,7 @@ Gestion native des worktrees, au comportement de `wtr` / `rmwt` (spec, §10) : `
 Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolders` crée le dossier d'une mission dans le dossier de l'Atelier (`SettingsModel.AtelierRoot()` : réglage `atelierFolder` de `projects.json`, sinon `Documents\Atelier`), son `MISSION.md`, `agents\`, `résultats\`, tient `journal.md`, crée le dossier d'un agent avec son `AGENT.md`, et rédige la consigne du chef et celle d'un agent.
 
 - Nom de dossier : titre sans accents ni ponctuation, borné, suffixé `-2`, `-3` s'il existe. Titre, objectif, nom et consigne vides ou trop longs sont refusés en français (`MissionException`).
-- Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`), et pour un agent `--add-dir` vers le dossier de la mission, protégé pour PowerShell (`DroppedPaths.Quote`).
+- Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`) ; un agent est lancé, comme le chef, dans le dossier de la mission, déjà approuvé par Claude Code au lancement du chef, et travaille dans son dossier `agents\<nom>` que lui donne sa consigne.
 
 ### Review/
 
@@ -333,6 +333,7 @@ Mises à jour par les releases GitHub (spec, §13).
 - Chaque appel devient `mcp.request`, envoyé à la fenêtre du pane appelant et terminé par `mcp.response` ; avant `app.ready`, il échoue (« Tily démarre encore »). Le pane appelant vient de `TILY_PANE_ID`, hérité par Claude Code puis par `tily-mcp.exe`. L'attente se fait sur le pool de threads.
 - Délais de réponse : 10 s par défaut ; délai demandé plus 5 s pour l'attente d'un motif ; 125 s pour `run`, `interrupt` et `close`, qui peuvent attendre l'accord de l'utilisateur ; 10 min pour créer ou supprimer un worktree ; 60 s pour les outils navigateur qui attendent une navigation, une capture ou une action dans la page.
 - La réponse de `layout` reçoit la branche de chaque pane.
+- Les outils de l'Atelier (`McpAtelier`) sont relayés à l'interface ; `tily_agent_wait` attend jusqu'à 30 minutes (10 par défaut) et l'hôte lui accorde ce délai plus une marge, `tily_agent_start` 30 secondes.
 - Les outils de revue (`McpReview` : `reviewRemarks`, `reviewReply`) sont traités dans l'hôte (`McpReviewTools`), avant tout relais à l'interface : la logique est dans `Tily.Core/Review`. Une réponse diffuse `review.changed` (dépôt) à toutes les fenêtres, qui relisent une revue ouverte sur ce dépôt.
 
 ### Panes navigateur (`BrowserFeed`, `BrowserView`, `BrowserDevTools`, `BrowserNavigations`, `BrowserDriver`, `BrowserInput`)

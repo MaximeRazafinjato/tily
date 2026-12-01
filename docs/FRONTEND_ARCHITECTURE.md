@@ -226,7 +226,8 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 
 - `missionActions.ts` : l'écran (`atelierStore`) retient le workspace à rendre en revenant aux terminaux ; « Nouvelle mission » demande à l'hôte le dossier, la commande `claude` et la consigne (`atelier.create`, réponse par `requestListeners`), ajoute le workspace de la mission sans l'activer, lance le chef par `runAtStart` puis `terminalRegistry.startDetached`, et lui remet sa consigne par `awaitReadyClaude` (`deliverPrompt`).
 - `terminalRegistry.startDetached` crée l'instance xterm.js hors du DOM, à 120 × 32, et envoie `terminal.create` aussitôt ; `attach` l'ouvre au premier affichage, et le redimensionnement suit.
-- `AtelierScreen` remplace, pendant l'écran, le panneau des workspaces, la zone des terminaux et le panneau de droite (démontés comme à un changement d'onglet, les terminaux restant dans `terminalRegistry`) ; `AppShell` lui passe le rendu des panes d'une mission (`SplitView`, mêmes gestionnaires). `model/missions.ts` (pur) tire l'état d'une mission de ses agents.
+- `AtelierScreen` remplace, pendant l'écran, le panneau des workspaces, la zone des terminaux et le panneau de droite (démontés comme à un changement d'onglet, les terminaux restant dans `terminalRegistry`) ; `AppShell` lui passe le rendu des panes d'une mission (`SplitView`, mêmes gestionnaires). `model/missions.ts` (pur) tire l'état d'une mission de ses agents et range ses panes en grille.
+- `joinPane` (rejoindre un agent en attente, toasts, palette) ouvre l'écran Atelier sur la mission quand le pane en fait partie, et revient aux terminaux sinon.
 
 ### `src/task/`
 
@@ -354,6 +355,8 @@ Outils du serveur MCP calculés côté interface (section 11 de la spec), un mod
 - Une suppression de worktree est refusée pour le dépôt principal, pour le worktree du pane appelant et tant qu'une autre confirmation de suppression est affichée ; sinon la confirmation de l'interface s'ouvre préremplie avec l'agent demandeur.
 - Toute date rendue passe par `localIsoTime` (`mcpTime.ts`), y compris le `at` des journaux navigateur horodatés par l’hôte : ISO 8601 à l’heure locale avec décalage, à la milliseconde.
 - Outils navigateur : sans pane indiqué, le dernier navigateur ouvert ou désigné par l'agent, sinon son dernier navigateur, sinon le seul de son onglet ou de Tily ; un navigateur jamais affiché est refusé. Les actions dans la page (`mcpBrowserInput.ts`) relaient l'élément visé et leurs options à l'hôte, qui les exécute.
+
+- Outils de l'Atelier (`mcpAtelier.ts`) : réservés aux panes d'une mission (`missionContaining`), sans demande d'accord. Lancer un agent demande son dossier à l'hôte (`atelier.agent`), ajoute un pane nommé (`label`) appartenant au chef, recalcule la grille (`missionTree` : chef à gauche, agents en grille à droite), démarre le terminal même si la mission n'est pas affichée et remet la consigne par `deliverPrompt` (sans presse-papiers). Un terminal jamais ouvert dans le DOM reçoit le texte collé par `terminal.input` entre les marqueurs du collage entre crochets, car `terminal.paste` vide le `textarea` qu'il n'a pas encore. L'attente lit `useAgentStore` toutes les 500 ms ; un agent dont la consigne ou un message vient de partir compte au travail jusqu'à ce que ses hooks le disent, 20 s au plus.
 
 ### `src/activity/`
 

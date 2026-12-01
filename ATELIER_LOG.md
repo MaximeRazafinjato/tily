@@ -106,7 +106,7 @@ Architecture retenue :
 
 Backlog des missions :
 - [x] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, dossier affiché
-- [ ] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
+- [x] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
 - [ ] 11 — Pause, arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
 - [ ] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
 
@@ -116,3 +116,11 @@ Backlog des missions :
 - Web : `atelier/missionActions.ts`, `atelierStore`, `AtelierScreen`, `AtelierSwitch` (en-tête), `NewMissionDialog`, `model/missions.ts`, `terminalRegistry.startDetached`, nom d’agent dans l’en-tête du pane, commandes `atelierScreen` (Leader puis I) et `newMission` (Leader puis Y).
 - Vérifié dans une instance isolée avec le faux `claude.cmd` : écran vide, mission créée (dossier `offres-d-emploi-monde` avec MISSION.md, journal, agents, résultats), en-tête, pane « Chef d’orchestre », chef lancé avec `--permission-mode bypassPermissions` dans le dossier, consigne remise, dossier affiché à droite, mission absente du panneau des workspaces, retrouvée en revenant.
 - Vérifié avec un vrai Claude Code : `bypassPermissions` affiche un avertissement à accepter tant qu’il ne l’a pas été ; aucun état de hook n’est écrit pendant ce temps, donc rien n’est collé dedans.
+
+### 10 — Agents et outils MCP du chef d’orchestre
+
+- Outils `tily_mission`, `tily_agent_start`, `tily_agents`, `tily_agent_message`, `tily_agent_wait`, `tily_agent_stop`, `tily_mission_done` (`Tily.Mcp/TilyAtelierTools.cs`, `McpAtelier`, `web/src/mcp/mcpAtelier.ts`), grille des agents (`missionTree`), fin de mission dans la session (`doneAtUtc`, `summary`), rejoindre un agent de mission ouvre l’écran Atelier.
+- Agents lancés dans le dossier de la mission : la confiance de Claude Code accordée au chef les couvre, pas de question par agent.
+- Corrigé en route : `terminal.paste` sur un terminal jamais ouvert envoie le texte puis lève une exception (`textarea` absent) ; l’Entrée ne partait pas et l’agent restait « starting ». Collage par `terminal.input` entre marqueurs, remise protégée.
+- Corrigé en route : Leader puis Maj+Q se confondait avec Leader puis Q (règles des raccourcis) ; écran Atelier = Leader puis I, nouvelle mission = Leader puis Y. 24 tests en échec poussés par erreur dans 9d82333, corrigés dans 7ddfaba.
+- Vérifié dans une instance isolée (faux `claude.cmd`, client stdio sur le `tily-mcp.exe` de dev, 20 contrôles) : outils déclarés, mission lue, deux agents lancés (écran affiché puis masqué), nom en double refusé, consignes remises, lancement dans le dossier de la mission, grille nommée, attente (agents juste lancés au travail, retour dès qu’Europe a fini avec son résumé), message, question lue, rejoindre ouvre l’écran Atelier, arrêt et journal, le chef ne s’arrête pas, fin affichée et journalisée, refus hors mission, `~/.claude.json` intact.

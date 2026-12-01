@@ -6,6 +6,7 @@ import { terminalRegistry } from '../terminal/terminalRegistry'
 import { useBrowserStore } from '../store/browserStore'
 import { isBrowserStarted } from '../browser/browserLayer'
 import { argumentsOf } from './mcpArguments'
+import { finishMission, messageAgent, missionAgents, missionInfo, startAgent, stopAgent, waitAgents } from './mcpAtelier'
 import { browserConsole, browserNetwork, browserScreenshot, navigateBrowserPane, openBrowserPane, reloadBrowserPane, resizeBrowserPane } from './mcpBrowser'
 import { browserClick, browserEvaluate, browserPress, browserScroll, browserSnapshot, browserType } from './mcpBrowserInput'
 import { closeElement } from './mcpClose'
@@ -78,6 +79,20 @@ const answer = async (request: McpRequest): Promise<unknown> => {
       return browserScroll(argumentsOf(request.arguments), request.pane)
     case McpTool.BrowserEvaluate:
       return browserEvaluate(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierMission:
+      return missionInfo(request.pane)
+    case McpTool.AtelierAgentStart:
+      return startAgent(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierAgents:
+      return missionAgents(request.pane)
+    case McpTool.AtelierAgentMessage:
+      return messageAgent(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierAgentWait:
+      return waitAgents(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierAgentStop:
+      return stopAgent(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierMissionDone:
+      return finishMission(argumentsOf(request.arguments), request.pane)
     default:
       throw new Error(`Outil Tily inconnu : ${request.tool}. Mettez Tily à jour.`)
   }
