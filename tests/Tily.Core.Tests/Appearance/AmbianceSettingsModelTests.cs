@@ -130,23 +130,23 @@ public sealed class AmbianceSettingsModelTests
     }
 
     [Fact]
-    public void Normalized_WhenSeasonMissing_ThenAutoWithNormalSnowAndNoJingle()
+    public void Normalized_WhenSeasonMissing_ThenEnabledWithVeryLightSnowAndNoJingle()
     {
         var settings = AmbianceSettingsModel.Default with { Season = null! };
 
         var normalized = settings.Normalized();
 
-        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.VeryLight, false), normalized.Season);
+        Assert.Equal(new AmbianceSeasonModel(true, SnowIntensity.VeryLight, false), normalized.Season);
     }
 
     [Fact]
     public void Normalized_WhenSeasonValuesUnknown_ThenDefaults()
     {
-        var settings = AmbianceSettingsModel.Default with { Season = new AmbianceSeasonModel((SeasonMode)42, (SnowIntensity)42, true) };
+        var settings = AmbianceSettingsModel.Default with { Season = new AmbianceSeasonModel(false, (SnowIntensity)42, true) };
 
         var normalized = settings.Normalized();
 
-        Assert.Equal(new AmbianceSeasonModel(SeasonMode.Auto, SnowIntensity.VeryLight, true), normalized.Season);
+        Assert.Equal(new AmbianceSeasonModel(false, SnowIntensity.VeryLight, true), normalized.Season);
     }
 
     [Fact]

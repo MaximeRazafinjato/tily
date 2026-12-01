@@ -2,12 +2,6 @@ import type { CosmeticSlot, CosmeticTier } from '../companions/cosmetics/cosmeti
 
 export const NOEL_EVENT = 'noel'
 
-export enum SeasonMode {
-  Auto = 'auto',
-  Always = 'always',
-  Never = 'never',
-}
-
 export enum SnowIntensity {
   Off = 'off',
   VeryLight = 'very-light',
@@ -16,7 +10,7 @@ export enum SnowIntensity {
 }
 
 export interface AmbianceSeason {
-  mode: SeasonMode
+  enabled: boolean
   snow: SnowIntensity
   jingleSound: boolean
 }
@@ -59,7 +53,7 @@ export interface SleighPass {
 }
 
 export interface SeasonState {
-  mode: SeasonMode
+  enabled: boolean
   active: boolean
   today: string
   event: SeasonEvent
@@ -83,4 +77,4 @@ export type SeasonHostMessage =
   | { type: 'season.sleigh'; pass: SleighPass }
   | { type: 'season.giftReceived'; pass: string; cosmetic: EventCosmetic }
 
-export type SeasonWebMessage = { type: 'season.openDoor'; day: number } | { type: 'season.giftOpened'; pass: string } | { type: 'season.sleighClicked' } | { type: 'season.adminSleigh' } | { type: 'season.adminReset' }
+export type SeasonWebMessage = { type: 'season.openDoor'; day: number } | { type: 'season.giftOpened'; pass: string } | { type: 'season.sleighClicked' }

@@ -9,7 +9,7 @@ public sealed class StatsTrackerWinterTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "tily-tests-" + Guid.NewGuid().ToString("N"));
     private DateTime _now = new(2026, 12, 10, 14, 0, 0, DateTimeKind.Local);
-    private SeasonMode _mode = SeasonMode.Auto;
+    private bool _enabled = true;
 
     public StatsTrackerWinterTests()
     {
@@ -19,7 +19,7 @@ public sealed class StatsTrackerWinterTests : IDisposable
     [Fact]
     public void Add_WhenSeasonalStatOutsideSeason_ThenIgnored()
     {
-        _now = new DateTime(2026, 11, 30, 14, 0, 0);
+        _now = new DateTime(2026, 11, 29, 14, 0, 0);
         var tracker = Tracker();
 
         tracker.Add(StatKind.Snowballs);
@@ -159,7 +159,7 @@ public sealed class StatsTrackerWinterTests : IDisposable
         }
     }
 
-    private StatsTracker Tracker() => new(new StatsRepository(_directory), () => 0, () => _now, () => _mode);
+    private StatsTracker Tracker() => new(new StatsRepository(_directory), () => 0, () => _now, () => _enabled);
 
     private static EventAchievementStateModel Event(StatsTracker tracker, string id) => tracker.Snapshot(true).EventAchievements.Single(achievement => achievement.Id == id);
 

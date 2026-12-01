@@ -8,7 +8,7 @@ public sealed class SeasonTrackerTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "tily-tests-" + Guid.NewGuid().ToString("N"));
     private DateTime _now = new(2026, 12, 10, 14, 0, 0, DateTimeKind.Local);
-    private SeasonMode _mode = SeasonMode.Auto;
+    private bool _enabled = true;
 
     public SeasonTrackerTests()
     {
@@ -50,7 +50,7 @@ public sealed class SeasonTrackerTests : IDisposable
     [Fact]
     public void OpenDoor_WhenSeasonInactive_ThenRefused()
     {
-        _mode = SeasonMode.Never;
+        _enabled = false;
         var tracker = Tracker();
 
         var error = Assert.Throws<InvalidOperationException>(() => tracker.OpenDoor(1));
@@ -78,16 +78,6 @@ public sealed class SeasonTrackerTests : IDisposable
         var result = tracker.OpenDoor(24);
 
         Assert.True(result.Sleigh is { ChristmasEve: true, Gift.Exclusive: true });
-    }
-
-    [Fact]
-    public void SummonSleigh_WhenCalled_ThenPassesAtOnceWithAnExclusiveGift()
-    {
-        var tracker = Tracker();
-
-        var pass = tracker.SummonSleigh();
-
-        Assert.True(pass.Gift is { Exclusive: true });
     }
 
     [Fact]
@@ -182,7 +172,7 @@ public sealed class SeasonTrackerTests : IDisposable
     [Fact]
     public void DuePass_WhenSeasonDisabled_ThenNoPass()
     {
-        _mode = SeasonMode.Never;
+        _enabled = false;
         var tracker = Tracker();
 
         var pass = tracker.DuePass();
@@ -219,7 +209,7 @@ public sealed class SeasonTrackerTests : IDisposable
         }
     }
 
-    private SeasonTracker Tracker() => new(new SeasonRepository(_directory), () => _mode, () => _now, new Random(11));
+    private SeasonTracker Tracker() => new(new SeasonRepository(_directory), () => _enabled, () => _now, new Random(11));
 
     private SleighPassModel FirstPass(SeasonTracker tracker)
     {

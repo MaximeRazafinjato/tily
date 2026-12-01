@@ -1,4 +1,3 @@
-using Tily.Core.Appearance;
 using Tily.Core.Season;
 using Xunit;
 
@@ -7,30 +6,27 @@ namespace Tily.Core.Tests.Season;
 public sealed class SeasonCalendarTests
 {
     [Theory]
-    [InlineData(2026, 11, 30, false)]
-    [InlineData(2026, 12, 1, true)]
-    [InlineData(2026, 12, 31, true)]
-    [InlineData(2027, 1, 6, true)]
-    [InlineData(2027, 1, 7, false)]
-    public void IsActive_WhenAuto_ThenFollowsDecemberFirstToJanuarySixth(int year, int month, int day, bool expected)
+    [InlineData(2026, 11, 29, 12, false)]
+    [InlineData(2026, 11, 30, 0, true)]
+    [InlineData(2026, 12, 31, 23, true)]
+    [InlineData(2027, 1, 1, 0, true)]
+    [InlineData(2027, 1, 1, 1, false)]
+    [InlineData(2027, 7, 14, 12, false)]
+    public void IsActive_WhenEnabled_ThenFollowsNovemberThirtiethToNewYear(int year, int month, int day, int hour, bool expected)
     {
-        var date = new DateOnly(year, month, day);
+        var now = new DateTime(year, month, day, hour, 5, 0);
 
-        var active = SeasonCalendar.IsActive(SeasonMode.Auto, date);
+        var active = SeasonCalendar.IsActive(true, now);
 
         Assert.Equal(expected, active);
     }
 
-    [Theory]
-    [InlineData(SeasonMode.Always, 7, true)]
-    [InlineData(SeasonMode.Never, 12, false)]
-    public void IsActive_WhenForced_ThenIgnoresDate(SeasonMode mode, int month, bool expected)
+    [Fact]
+    public void IsActive_WhenDisabled_ThenInactiveInDecember()
     {
-        var date = new DateOnly(2026, month, 15);
+        var active = SeasonCalendar.IsActive(false, new DateTime(2026, 12, 15, 12, 0, 0));
 
-        var active = SeasonCalendar.IsActive(mode, date);
-
-        Assert.Equal(expected, active);
+        Assert.False(active);
     }
 
     [Theory]
@@ -59,6 +55,7 @@ public sealed class SeasonCalendarTests
     }
 
     [Theory]
+    [InlineData(2026, 11, 30, 0)]
     [InlineData(2026, 12, 3, 3)]
     [InlineData(2026, 12, 28, 24)]
     [InlineData(2027, 1, 2, 24)]

@@ -92,7 +92,7 @@ export function StatusBar() {
             {`J-${season.daysUntilChristmas}`}
           </span>
         )}
-        {season && season.advent.openableUntil > 0 && (
+        {season?.active && (
           <button type="button" className="relative flex h-full shrink-0 cursor-pointer items-center px-[9px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink" aria-label="Calendrier de l’Avent" data-tip="Calendrier de l’Avent" onClick={toggleCalendar}>
             <Icon name={IconName.Calendar} size={12} />
             {!doorOpenedToday(season) && <span className="absolute top-[4px] right-[6px] size-[6px] rounded-full bg-tily-tier-legendary" />}
