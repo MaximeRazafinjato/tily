@@ -113,6 +113,12 @@ const SHAPES: Record<IconName, ReactNode> = {
       <path d="M6 5.5v2.9M6 3.7v.1" />
     </>
   ),
+  [IconName.Calendar]: (
+    <>
+      <rect x="1.8" y="2.6" width="8.4" height="7.8" rx="1" />
+      <path d="M1.8 5h8.4M4 1.6v2M8 1.6v2M4.4 7.2h.01M6 7.2h.01M7.6 7.2h.01" />
+    </>
+  ),
   [IconName.Lock]: (
     <>
       <rect x="2.4" y="5.2" width="7.2" height="5.3" rx="0.9" />

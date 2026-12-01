@@ -14,6 +14,7 @@ interface CompanionWardrobeTileProps {
   seed: string
   worn: boolean
   achievement: Achievement | undefined
+  lockTip?: string
   onWear: (id: string) => void
   onTry: (id: string) => void
 }
@@ -29,7 +30,7 @@ const TIER_DOT: Record<string, string> = {
   legendary: 'bg-tily-tier-legendary shadow-[0_0_6px_var(--color-tily-tier-legendary)]',
 }
 
-export const CompanionWardrobeTile = memo(function CompanionWardrobeTile({ slot, item, index, entering, hue, seed, worn, achievement, onWear, onTry }: CompanionWardrobeTileProps) {
+export const CompanionWardrobeTile = memo(function CompanionWardrobeTile({ slot, item, index, entering, hue, seed, worn, achievement, lockTip, onWear, onTry }: CompanionWardrobeTileProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const previewRef = useRef<CosmeticPreview | null>(null)
 
@@ -55,9 +56,9 @@ export const CompanionWardrobeTile = memo(function CompanionWardrobeTile({ slot,
   }
   const handleRest = () => previewRef.current?.setActive(false)
   const style = { '--tily-wardrobe-index': index } as CSSProperties
-  const locked = achievement?.locked ?? false
+  const locked = achievement?.locked ?? lockTip !== undefined
   const unseen = !locked && (achievement?.unseen ?? false)
-  const tip = `${item.name} · ${TIER_LABELS[item.tier]} — ${locked && achievement ? lockTipOf(achievement) : item.description}`
+  const tip = `${item.name} · ${TIER_LABELS[item.tier]} — ${locked && achievement ? lockTipOf(achievement) : (lockTip ?? item.description)}`
 
   return (
     <button

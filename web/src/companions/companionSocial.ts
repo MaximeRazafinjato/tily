@@ -41,6 +41,7 @@ const YAWNS_PER_S = 0.04
 const EVENING_HOUR = 21
 const MORNING_HOUR = 7
 const CLAP_HUE = 48
+const CHEERS_S = 1.8
 
 const active = (world: World, blob: Blob): boolean => !blob.stored && !blob.leaving && blob.exploded === 0 && blob !== world.dragged && blob.grow >= 1
 
@@ -48,7 +49,7 @@ const NIGHT_CHECK_MS = 60_000
 let nightCheckedAt = -Infinity
 let night = false
 
-const isNight = (): boolean => {
+export const isNight = (): boolean => {
   const now = Date.now()
   if (now - nightCheckedAt >= NIGHT_CHECK_MS) {
     nightCheckedAt = now
@@ -89,6 +90,9 @@ const highFive = (world: World, blobs: Blob[]): void => {
       return
     }
     recordStat(StatKind.HighFives)
+    if (world.winter) {
+      recordStat(StatKind.HotChocolates)
+    }
     ;[blob, partner].forEach((member) => {
       const other = member === blob ? partner : blob
       member.highFiveWith = other
@@ -113,6 +117,10 @@ const clap = (world: World, blob: Blob, dt: number): void => {
   if (other.highFiveWith === blob) {
     other.highFiveWith = null
     other.poke = 1
+    if (world.winter) {
+      blob.cheers = CHEERS_S
+      other.cheers = CHEERS_S
+    }
     const x = (blob.x + other.x) / 2
     const y = Math.min(blob.y - blob.radius * 2, other.y - other.radius * 2)
     for (let index = 0; index < 16; index++) {

@@ -33,6 +33,7 @@
   <ItemGroup>
     <None Include="hooks\tily-agent-state.ps1" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Assets\$(IconName).ico" Link="Assets\Tily.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\$(IconName)Noel.ico" Link="Assets\TilyNoel.ico" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Assets\$(IconName).png" Link="Assets\Tily.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

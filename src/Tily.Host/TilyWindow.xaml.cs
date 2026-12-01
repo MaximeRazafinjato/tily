@@ -35,7 +35,7 @@ public sealed partial class TilyWindow : Window
             Place(placement);
         }
 
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Tily.ico"));
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", services.SeasonActive ? "TilyNoel.ico" : "Tily.ico"));
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Bridge = new HostBridge(services, role, DispatcherQueue, handle, ForceClose, ActivateWindow, SetTitle, BrowserLayer, FocusInterface, ApplyWindowColors);
         View.AllowDrop = true;

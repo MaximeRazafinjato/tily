@@ -161,7 +161,11 @@ export const startCompanionPointer = (world: World): (() => void) => {
       if (world.basket.hover) {
         world.ball = null
       } else {
-        releaseBall(world.ball, vx, vy)
+        const thrown = world.winter && Math.hypot(vx, vy) >= THROWN_SPEED
+        releaseBall(world.ball, vx, vy, thrown)
+        if (thrown) {
+          recordStat(StatKind.Snowballs)
+        }
       }
       return
     }

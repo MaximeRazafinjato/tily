@@ -36,10 +36,22 @@ public static class StatCatalog
         new(StatKind.Commits, StatGroup.Git, "Commits"),
         new(StatKind.Pushes, StatGroup.Git, "Push"),
         new(StatKind.ConflictsResolved, StatGroup.Git, "Conflits résolus"),
-        new(StatKind.MergeRequests, StatGroup.Git, "MR/PR créées")
+        new(StatKind.MergeRequests, StatGroup.Git, "MR/PR créées"),
+        new(StatKind.AdventDoors, StatGroup.Noel, "Cases du calendrier de l’Avent ouvertes"),
+        new(StatKind.Snowballs, StatGroup.Noel, "Boules de neige lancées", true),
+        new(StatKind.ErrorFreeDays, StatGroup.Noel, "Journées de décembre sans erreur d’agent"),
+        new(StatKind.SubagentsInADay, StatGroup.Noel, "Lutins lancés en une journée"),
+        new(StatKind.SeasonContextPeak, StatGroup.Noel, "Plus gros contexte en saison (tokens)"),
+        new(StatKind.ChristmasEveCommits, StatGroup.Noel, "Commits le 24 décembre après 20 h"),
+        new(StatKind.Truces, StatGroup.Noel, "Trêves des confiseurs"),
+        new(StatKind.SleighGreetings, StatGroup.Noel, "Traîneaux salués"),
+        new(StatKind.HotChocolates, StatGroup.Noel, "Chocolats chauds partagés", true),
+        new(StatKind.SleighGifts, StatGroup.Noel, "Cadeaux du traîneau ouverts")
     ];
 
-    public static readonly IReadOnlySet<StatKind> Peaks = new HashSet<StatKind>([StatKind.ContextPeak, StatKind.ParallelAgents, StatKind.BestStreak]);
+    public static readonly IReadOnlySet<StatKind> Peaks = new HashSet<StatKind>([StatKind.ContextPeak, StatKind.ParallelAgents, StatKind.BestStreak, StatKind.AdventDoors, StatKind.SubagentsInADay, StatKind.SeasonContextPeak, StatKind.SleighGifts]);
 
     public static bool ReportedByInterface(StatKind stat) => All.Any(definition => definition.Stat == stat && definition.ReportedByInterface);
+
+    public static bool IsSeasonal(StatKind stat) => All.Any(definition => definition.Stat == stat && definition.Group == StatGroup.Noel);
 }

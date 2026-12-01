@@ -65,6 +65,8 @@ public sealed class BridgeCommandModel
     public FeatureFlagsModel? Flags { get; init; }
     public StatKind? Stat { get; init; }
     public string? Achievement { get; init; }
+    public string? Pass { get; init; }
+    public int Day { get; init; }
     public int Cols { get; init; }
     public int Rows { get; init; }
     public int Line { get; init; }

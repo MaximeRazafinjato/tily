@@ -9,6 +9,7 @@ const GROUP_LABELS: Record<StatGroup, string> = {
   [StatGroup.Companions]: 'Compagnons',
   [StatGroup.Usage]: 'Utilisation',
   [StatGroup.Git]: 'Git',
+  [StatGroup.Noel]: 'Noël',
 }
 
 const GROUPS = Object.values(StatGroup)

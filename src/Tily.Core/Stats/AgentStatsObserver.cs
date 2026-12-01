@@ -2,7 +2,7 @@ using Tily.Core.Agents;
 
 namespace Tily.Core.Stats;
 
-public sealed record AgentObservationModel(IReadOnlyList<StatKind> Increments, IReadOnlyList<string> Sessions, IReadOnlyList<string> Subagents, long ContextPeak, int Working);
+public sealed record AgentObservationModel(IReadOnlyList<StatKind> Increments, IReadOnlyList<string> Sessions, IReadOnlyList<string> Subagents, long ContextPeak, int Working, int Errors = 0);
 
 public sealed class AgentStatsObserver
 {
@@ -27,9 +27,15 @@ public sealed class AgentStatsObserver
     {
         var increments = new List<StatKind>();
         var current = new Dictionary<string, PaneSnapshot>(StringComparer.Ordinal);
+        var errors = 0;
         foreach (var agent in agents)
         {
             var previous = _previous.GetValueOrDefault(agent.PaneId);
+            if (previous is not null && previous.State != AgentState.Error && agent.State == AgentState.Error)
+            {
+                errors++;
+            }
+
             increments.AddRange(TransitionsOf(previous, agent));
             if (agent.State == AgentState.Working && agent.Tool is { } tool && (previous is null || previous.ReportedAtUtc != agent.ReportedAtUtc || previous.Tool != tool))
             {
@@ -55,7 +61,8 @@ public sealed class AgentStatsObserver
             agents.Select(agent => agent.SessionId).OfType<string>().ToList(),
             agents.SelectMany(agent => agent.Subagents ?? []).Select(subagent => subagent.Id).ToList(),
             agents.Select(agent => (long)(agent.ContextTokens ?? 0)).DefaultIfEmpty(0).Max(),
-            agents.Count(agent => agent.State == AgentState.Working));
+            agents.Count(agent => agent.State == AgentState.Working),
+            errors);
     }
 
     private static IEnumerable<StatKind> TransitionsOf(PaneSnapshot? previous, PaneAgentModel agent)
