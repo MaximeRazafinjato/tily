@@ -100,7 +100,7 @@ const beard = (length: number, faceX: number): ClayPart[] => {
   ]
 }
 
-const santaBelt = (): ClayPart[] => [
+const SANTA_BELT: ClayPart[] = [
   { points: roundedBox(-1.2, 0.5, 1.2, 0.72, 0.02), fill: BELT, noLine: true },
   { points: roundedBox(-0.2, 0.44, 0.2, 0.78, 0.05), fill: GOLD, lineScale: 0.6 },
   { points: roundedBox(-0.09, 0.53, 0.09, 0.69, 0.02), fill: BELT, noLine: true },
@@ -172,7 +172,7 @@ export const drawWinterBody = (context: CanvasRenderingContext2D, world: World, 
     return
   }
   if (isSanta(blob)) {
-    clipped(context, outline, () => drawClayParts(context, santaBelt(), time, radius))
+    clipped(context, outline, () => drawClayParts(context, SANTA_BELT, time, radius))
   }
   if (blob.snow > SNOWMAN_SNOW) {
     clipped(context, outline, () => {
