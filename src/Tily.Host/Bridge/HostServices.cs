@@ -41,7 +41,7 @@ public sealed class HostServices : IDisposable
         Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
-        Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception));
+        Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception), new McpReviewTools(dataDirectory, message => Dispatcher.TryEnqueue(() => Broadcast(message))).Handle);
         Activity = new ActivityFeed(Terminals);
         ApplySharedSettings(Settings);
     }

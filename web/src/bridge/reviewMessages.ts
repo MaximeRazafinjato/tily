@@ -23,6 +23,13 @@ export enum ReviewCommentStatus {
   Resolved = 'resolved',
 }
 
+export enum ReviewCommentFate {
+  None = 'none',
+  Answered = 'answered',
+  Untouched = 'untouched',
+  Changed = 'changed',
+}
+
 export interface ReviewComment {
   id: string
   path: string
@@ -33,6 +40,9 @@ export interface ReviewComment {
   createdAtUtc: string
   anchor: string[]
   sentAtUtc?: string
+  reply?: string
+  repliedAtUtc?: string
+  fate: ReviewCommentFate
 }
 
 export interface ReviewSummary {
@@ -60,6 +70,7 @@ export type ReviewHostMessage =
   | { type: 'review.summary'; request: number; summary?: ReviewSummary }
   | { type: 'review.diffLoaded'; request: number; diff: GitDiff }
   | { type: 'review.composed'; request: number; message: ReviewMessage }
+  | { type: 'review.changed'; root: string }
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
@@ -68,5 +79,7 @@ export type ReviewWebMessage =
   | { type: 'review.seen'; request: number; path: string; file: string; enabled: boolean }
   | { type: 'review.comment'; request: number; path: string; file: string; line: number; endLine: number; body: string; id?: string }
   | { type: 'review.uncomment'; request: number; path: string; id: string }
+  | { type: 'review.resolve'; request: number; path: string; id: string; enabled: boolean }
+  | { type: 'review.resend'; request: number; path: string; id: string }
   | { type: 'review.compose'; request: number; path: string }
   | { type: 'review.sent'; request: number; path: string; ids: string[]; reference: string }

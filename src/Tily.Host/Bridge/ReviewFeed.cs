@@ -45,6 +45,12 @@ public sealed class ReviewFeed
             case "review.uncomment":
                 _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.DeleteComment(Required(command.Path), Required(command.Id)) }));
                 break;
+            case "review.resolve":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.ResolveComment(Required(command.Path), Required(command.Id), command.Enabled) }));
+                break;
+            case "review.resend":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.ResendComment(Required(command.Path), Required(command.Id)) }));
+                break;
             case "review.compose":
                 _summaries.Enqueue(() => Reply(command, "review.composed", () => new { message = _reviews.Compose(Required(command.Path)) }));
                 break;

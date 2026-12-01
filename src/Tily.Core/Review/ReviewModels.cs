@@ -18,6 +18,15 @@ public enum ReviewCommentStatus
     [JsonStringEnumMemberName("resolved")] Resolved
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReviewCommentFate>))]
+public enum ReviewCommentFate
+{
+    [JsonStringEnumMemberName("none")] None,
+    [JsonStringEnumMemberName("answered")] Answered,
+    [JsonStringEnumMemberName("untouched")] Untouched,
+    [JsonStringEnumMemberName("changed")] Changed
+}
+
 public sealed record ReviewFileModel(string Path, string? OldPath, string Status, int Added, int Removed, bool Binary, string Blob, bool Seen);
 
 public sealed record ReviewCommentModel(string Id, string Path, int Line, int EndLine, string Text, ReviewCommentStatus Status, DateTime CreatedAtUtc)
@@ -25,6 +34,12 @@ public sealed record ReviewCommentModel(string Id, string Path, int Line, int En
     public IReadOnlyList<string> Anchor { get; init; } = [];
 
     public DateTime? SentAtUtc { get; init; }
+
+    public string? Reply { get; init; }
+
+    public DateTime? RepliedAtUtc { get; init; }
+
+    public ReviewCommentFate Fate { get; init; }
 }
 
 public sealed record ReviewSummaryModel(string Root, string? Branch, string BaseLabel, ReviewScope Scope, string From, string To, IReadOnlyList<ReviewFileModel> Files, DateTime? LastSentAtUtc)

@@ -152,6 +152,8 @@ Revue de branche (spec, §10, « Revue de branche ») : `ReviewService` (ouvertu
 - Base : base des worktrees sur `origin` puis en local (sauf la branche courante), branche visée par `origin/HEAD`, puis `main` et `master` ; le départ est leur `merge-base` avec HEAD. Sans base, le dernier commit.
 - « Vu » retient le blob du fichier vu (`D:<blob>` pour une suppression) : un contenu différent redevient non vu. Le dernier résumé de chaque dépôt reste en mémoire pour marquer un fichier sans reprendre d'instantané. Fichier illisible : état vide, jamais d'exception ; verrou statique, partagé par les fenêtres.
 - Remarques (`ReviewComments`) : texte non vide de 4 000 caractères au plus, plage de lignes de la nouvelle version, ancre des lignes visées lue dans la copie de travail (six au plus) ; refus en français (`ReviewException`). `Compose` rédige le message des brouillons, triés par fichier puis par ligne, sans rien changer ; `MarkSent` ne passe « envoyée » que les remarques réellement remises et retient l'arbre de l'instantané comme départ de « Depuis ma revue ».
+- Suivi (`ReviewComments.Follow`, à chaque ouverture et changement) : les lignes citées sont cherchées dans la copie de travail, au plus près de leur place ; trouvées, la remarque y est déplacée (et enregistrée) et une remarque envoyée est « intacte », sinon « modifiée » ; une réponse de Claude la dit « traitée ». Le sort est calculé, jamais retenu.
+- Claude Code lit et répond par `ReviewAgentRemarks` (dépôt et branche du dossier de l'agent, sans le résumé en mémoire) : seules les remarques envoyées et non résolues acceptent une réponse.
 
 ### Clone/
 
@@ -320,6 +322,7 @@ Mises à jour par les releases GitHub (spec, §13).
 - Chaque appel devient `mcp.request`, envoyé à la fenêtre du pane appelant et terminé par `mcp.response` ; avant `app.ready`, il échoue (« Tily démarre encore »). Le pane appelant vient de `TILY_PANE_ID`, hérité par Claude Code puis par `tily-mcp.exe`. L'attente se fait sur le pool de threads.
 - Délais de réponse : 10 s par défaut ; délai demandé plus 5 s pour l'attente d'un motif ; 125 s pour `run`, `interrupt` et `close`, qui peuvent attendre l'accord de l'utilisateur ; 10 min pour créer ou supprimer un worktree ; 60 s pour les outils navigateur qui attendent une navigation, une capture ou une action dans la page.
 - La réponse de `layout` reçoit la branche de chaque pane.
+- Les outils de revue (`McpReview` : `reviewRemarks`, `reviewReply`) sont traités dans l'hôte (`McpReviewTools`), avant tout relais à l'interface : la logique est dans `Tily.Core/Review`. Une réponse diffuse `review.changed` (dépôt) à toutes les fenêtres, qui relisent une revue ouverte sur ce dépôt.
 
 ### Panes navigateur (`BrowserFeed`, `BrowserView`, `BrowserDevTools`, `BrowserNavigations`, `BrowserDriver`, `BrowserInput`)
 
@@ -394,7 +397,7 @@ Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, s
 - MR/PR : `forge.list` (MR/PR du dépôt), `forge.branch` (pastille d'une branche), `forge.form` (formulaire de création ou de modification, cible facultative), `forge.compare` (couple source / cible), `forge.create` (création, push facultatif), `forge.update` (modification ou fermeture).
 - Worktrees : `worktrees.sources` (dépôts proposés), `worktrees.plan` (plan sans écriture), `worktrees.list` (worktrees du dépôt d'un dossier), `worktrees.create`, `worktrees.remove`.
 - Clonage : `clone.suggest` (texte du presse-papiers à reconnaître), `clone.plan` (plan sans écriture), `clone.start` (clonage).
-- Revue : `review.open` (dossier et portée), `review.diff` (fichier entre deux objets du résumé), `review.seen` (fichier vu ou non), `review.comment` (remarque ajoutée, ou modifiée avec `id`), `review.uncomment`, `review.compose` (message des brouillons), `review.sent` (remarques remises à Claude et arbre envoyé).
+- Revue : `review.open` (dossier et portée), `review.diff` (fichier entre deux objets du résumé), `review.seen` (fichier vu ou non), `review.comment` (remarque ajoutée, ou modifiée avec `id`), `review.uncomment`, `review.resolve` (résolue ou rouverte), `review.resend` (repasse en brouillon), `review.compose` (message des brouillons), `review.sent` (remarques remises à Claude et arbre envoyé).
 - MCP : `mcp.response` (réponse à un `mcp.request`).
 - Mises à jour : `update.check` (vérification), `update.install` (téléchargement), `update.cancel` (annule le téléchargement), `update.apply` (installation et redémarrage), `update.history` (historique des notes de version).
 - Journal de la barre de statut : `statusLog.append` (ajoute un message), `statusLog.clear` (vide le journal).
@@ -416,7 +419,7 @@ Les types TypeScript sont dans `web/src/bridge/` : `messages.ts` (application, s
 - MR/PR : `forge.listed`, `forge.branchListed`, `forge.formLoaded`, `forge.compared`, `forge.created`, `forge.updated`, réponses aux messages `forge.*`.
 - Worktrees : `worktrees.sourcesFound`, `worktrees.planned`, `worktrees.listed` (réponses aux lectures), `worktrees.progress` (étape en cours), `worktrees.created` (dossier prêt, le web ouvre le workspace), `worktrees.done`, `worktrees.failed` (fin d'une opération), `worktrees.purging`, `worktrees.purged` (effacement en arrière-plan).
 - Clonage : `clone.suggested` (adresse reconnue, ou rien), `clone.planned` (plan et dossiers parents proposés), `clone.progress` (étape en cours), `clone.done` (dépôt cloné, le web l'ouvre), `clone.failed`.
-- Revue : `review.summary` (branche, base, portée, objets comparés, fichiers, remarques et progression), `review.diffLoaded` (diff d'un fichier), `review.composed` (texte, remarques et arbre à confirmer par `review.sent`), `review.failed`.
+- Revue : `review.summary` (branche, base, portée, objets comparés, fichiers, remarques et progression), `review.diffLoaded` (diff d'un fichier), `review.composed` (texte, remarques et arbre à confirmer par `review.sent`), `review.changed` (Claude a répondu à une remarque de ce dépôt), `review.failed`.
 - Mises à jour : `update.state` (état des mises à jour), `update.restart` (installeur prêt, le web ferme l'application), `update.history` (versions et leurs notes, ou erreur en français).
 - Journal de la barre de statut : `statusLog.added`, `statusLog.cleared` (journal modifié).
 - Fenêtres : `terminal.held`, `window.transferred` (réponses numérotées), `window.receive` (contenu reçu, point de dépôt ou cible explicite), `window.detached` (onglets des fenêtres détachées, pour la fenêtre principale), `window.mainWorkspaces` (workspaces de la fenêtre principale, pour « Rattacher » et les notes liées), `window.showNote` (note à afficher dans la fenêtre principale), `window.dragOver` (point survolé par un glisser venu d'une autre fenêtre), `window.dragLeave`. `app.hello` porte `window` (rôle, identifiant) et une session nulle pour une fenêtre détachée ; `app.closing` porte `detached`.

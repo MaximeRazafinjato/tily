@@ -27,7 +27,13 @@ public sealed class ReviewService
         var state = _states.Load(repository.Root, branch);
         var to = WorkingTreeSnapshot.Take(_runner, repository);
         var (from, label, effective) = RangeStart(repository, branch, state, scope);
-        var summary = new ReviewSummaryModel(repository.Root, branch, label, effective, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc) { Comments = state.Comments };
+        var followed = state.Comments.Select(comment => ReviewComments.Follow(comment, repository.Root)).ToList();
+        if (followed.Zip(state.Comments).Any(pair => pair.First.Line != pair.Second.Line))
+        {
+            _states.Save(state with { Comments = followed.Select(comment => comment with { Fate = ReviewCommentFate.None }).ToList() });
+        }
+
+        var summary = new ReviewSummaryModel(repository.Root, branch, label, effective, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc) { Comments = followed };
         lock (_sync)
         {
             _summaries[repository.Root] = summary;
@@ -55,6 +61,18 @@ public sealed class ReviewService
 
     public ReviewSummaryModel? DeleteComment(string root, string id) =>
         Change(root, (_, state) => state with { Comments = state.Comments.Where(comment => comment.Id != id).ToList() });
+
+    public ReviewSummaryModel? ResolveComment(string root, string id, bool resolved) =>
+        Change(root, (_, state) => state with
+        {
+            Comments = state.Comments.Select(comment => comment.Id == id && comment.Status != ReviewCommentStatus.Draft ? comment with { Status = resolved ? ReviewCommentStatus.Resolved : ReviewCommentStatus.Sent } : comment).ToList()
+        });
+
+    public ReviewSummaryModel? ResendComment(string root, string id) =>
+        Change(root, (_, state) => state with
+        {
+            Comments = state.Comments.Select(comment => comment.Id == id ? comment with { Status = ReviewCommentStatus.Draft, Reply = null, RepliedAtUtc = null } : comment).ToList()
+        });
 
     public ReviewMessageModel Compose(string root)
     {
@@ -87,7 +105,7 @@ public sealed class ReviewService
 
             var updated = change(summary, _states.Load(summary.Root, summary.Branch));
             _states.Save(updated);
-            var result = summary with { Comments = updated.Comments, LastSentAtUtc = updated.LastSentAtUtc };
+            var result = summary with { Comments = updated.Comments.Select(comment => ReviewComments.Follow(comment, summary.Root)).ToList(), LastSentAtUtc = updated.LastSentAtUtc };
             _summaries[summary.Root] = result;
             return result;
         }

@@ -50,12 +50,12 @@ public sealed class ReviewCommentsTests : IDisposable
     [Fact]
     public void Compose_WhenDrafts_ThenMessageListsThemByFileAndLine()
     {
-        _service.AddComment(_summary.Root, "b.txt", 1, 0, "Deuxième fichier.");
-        _service.AddComment(_summary.Root, "a.txt", 2, 4, "Plage de lignes.");
+        var second = _service.AddComment(_summary.Root, "b.txt", 1, 0, "Deuxième fichier.")!.Comments.Single().Id;
+        var first = _service.AddComment(_summary.Root, "a.txt", 2, 4, "Plage de lignes.")!.Comments.Single(comment => comment.Id != second).Id;
 
         var text = _service.Compose(_summary.Root).Text;
 
-        Assert.Contains("1. a.txt, lignes 2 à 4 :\n   > deux modifié\n   > trois\n   > quatre\n   Plage de lignes.\n\n2. b.txt, ligne 1 :", text);
+        Assert.Contains($"1. a.txt, lignes 2 à 4 (remarque {first}) :\n   > deux modifié\n   > trois\n   > quatre\n   Plage de lignes.\n\n2. b.txt, ligne 1 (remarque {second}) :", text);
     }
 
     [Fact]

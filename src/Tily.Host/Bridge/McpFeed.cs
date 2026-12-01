@@ -13,6 +13,7 @@ public sealed class McpFeed : IDisposable
     private readonly string _pipeName;
     private readonly Action<string?, object> _postToPane;
     private readonly Action<Exception> _fail;
+    private readonly Func<McpPipeRequestModel, McpPipeResponseModel?> _hostTools;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<McpPipeResponseModel>> _pending = new();
     private readonly object _serverLock = new();
     private McpPipeServer? _server;
@@ -20,11 +21,12 @@ public sealed class McpFeed : IDisposable
     private string? _error;
     private volatile bool _ready;
 
-    public McpFeed(string dataDirectory, Action<string?, object> postToPane, Action<Exception> fail)
+    public McpFeed(string dataDirectory, Action<string?, object> postToPane, Action<Exception> fail, Func<McpPipeRequestModel, McpPipeResponseModel?> hostTools)
     {
         _pipeName = McpEndpoint.PipeName(dataDirectory);
         _postToPane = postToPane;
         _fail = fail;
+        _hostTools = hostTools;
         Installer = new ClaudeMcpInstaller(Path.Combine(AppContext.BaseDirectory, ClaudeMcpInstaller.ExecutableName));
     }
 
@@ -107,6 +109,11 @@ public sealed class McpFeed : IDisposable
         if (!_ready)
         {
             return McpPipeResponseModel.Failure(Starting);
+        }
+
+        if (_hostTools(request) is { } handled)
+        {
+            return handled;
         }
 
         var id = Guid.NewGuid().ToString("N");

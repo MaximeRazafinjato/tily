@@ -3,7 +3,7 @@ import type { ReviewMessage } from '../bridge/reviewMessages'
 import { sendReviewToClaude } from '../claude/claudeSendActions'
 import { useHostStore } from '../store/hostStore'
 import { linesRange, useReviewStore } from '../store/reviewStore'
-import { selectReviewFile } from './reviewActions'
+import { requestReview, selectReviewFile } from './reviewActions'
 
 const NO_LINE = 'Choisissez d’abord une ligne du diff (clic, Maj + clic pour une plage), puis C.'
 const EMPTY_COMMENT = 'Remarque vide : écrivez ce que Claude doit changer.'
@@ -61,6 +61,27 @@ export const deleteReviewComment = (id: string): void => {
   const { summary, request } = useReviewStore.getState()
   if (summary) {
     bridge.send({ type: 'review.uncomment', request, path: summary.root, id })
+  }
+}
+
+export const resolveReviewComment = (id: string, resolved: boolean): void => {
+  const { summary, request } = useReviewStore.getState()
+  if (summary) {
+    bridge.send({ type: 'review.resolve', request, path: summary.root, id, enabled: resolved })
+  }
+}
+
+export const resendReviewComment = (id: string): void => {
+  const { summary, request } = useReviewStore.getState()
+  if (summary) {
+    bridge.send({ type: 'review.resend', request, path: summary.root, id })
+  }
+}
+
+export const receiveReviewChanged = (root: string): void => {
+  const { open, summary, scope } = useReviewStore.getState()
+  if (open && summary && summary.root.toLowerCase() === root.toLowerCase()) {
+    requestReview(scope)
   }
 }
 

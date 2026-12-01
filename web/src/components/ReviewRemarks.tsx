@@ -1,9 +1,8 @@
 import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
 import { ReviewCommentStatus, type ReviewComment } from '../bridge/reviewMessages'
-import { deleteReviewComment, editReviewComment, saveReviewComment, sendReviewRemarks, showReviewComment, startReviewComment } from '../review/reviewCommentActions'
+import { saveReviewComment, sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
 import { linesRange, useReviewStore, type ReviewComposer, type ReviewLines } from '../store/reviewStore'
-import { Icon } from './Icon'
-import { IconName } from './iconName'
+import { ReviewRemarkCard } from './ReviewRemarkCard'
 
 interface ReviewRemarksProps {
   comments: ReviewComment[]
@@ -15,13 +14,6 @@ interface ReviewRemarksProps {
 const BUTTON = 'cursor-pointer rounded border px-[8px] py-[3px] text-[12px] disabled:cursor-default disabled:opacity-50'
 const PRIMARY = `${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft`
 const SECONDARY = `${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-hover`
-const ICON_BUTTON = 'cursor-pointer rounded p-[2px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink'
-
-const STATUS_LABELS: Record<ReviewCommentStatus, string> = {
-  [ReviewCommentStatus.Draft]: 'Brouillon',
-  [ReviewCommentStatus.Sent]: 'Envoyée',
-  [ReviewCommentStatus.Resolved]: 'Résolue',
-}
 
 const rangeLabel = (line: number, endLine: number): string => (endLine > line ? `lignes ${line} à ${endLine}` : `ligne ${line}`)
 
@@ -86,34 +78,6 @@ function ComposerCard({ composer }: { composer: ReviewComposer }) {
   )
 }
 
-function RemarkCard({ comment }: { comment: ReviewComment }) {
-  const handleShow = () => showReviewComment(comment.id)
-  const handleEdit = () => editReviewComment(comment.id)
-  const handleDelete = () => deleteReviewComment(comment.id)
-  const draft = comment.status === ReviewCommentStatus.Draft
-  return (
-    <div className={`mx-[8px] mb-[6px] rounded-md border border-tily-line px-[8px] py-[6px] ${comment.status === ReviewCommentStatus.Resolved ? 'opacity-60' : ''}`} data-review-comment={comment.id}>
-      <div className="flex items-center gap-[6px] text-[11px] text-tily-muted">
-        <button type="button" className="min-w-0 flex-1 cursor-pointer truncate text-left hover:text-tily-ink" data-tip={comment.path} onClick={handleShow}>
-          {fileName(comment.path)}:{comment.endLine > comment.line ? `${comment.line}-${comment.endLine}` : comment.line}
-        </button>
-        <span className={draft ? 'text-tily-status-waiting' : ''}>{STATUS_LABELS[comment.status]}</span>
-        {draft && (
-          <>
-            <button type="button" className={ICON_BUTTON} aria-label="Modifier la remarque" data-tip="Modifier" onClick={handleEdit}>
-              <Icon name={IconName.Pencil} />
-            </button>
-            <button type="button" className={ICON_BUTTON} aria-label="Supprimer la remarque" data-tip="Supprimer" onClick={handleDelete}>
-              <Icon name={IconName.Close} />
-            </button>
-          </>
-        )}
-      </div>
-      <p className="mt-[4px] text-[12px] whitespace-pre-wrap text-tily-ink">{comment.text}</p>
-    </div>
-  )
-}
-
 export function ReviewRemarks({ comments, composer, lines, selected }: ReviewRemarksProps) {
   const drafts = comments.filter((comment) => comment.status === ReviewCommentStatus.Draft).length
   const selection = lines ? linesRange(lines) : null
@@ -138,7 +102,7 @@ export function ReviewRemarks({ comments, composer, lines, selected }: ReviewRem
         )}
         {comments.length === 0 && !composer && !selection && <p className="px-[10px] py-[8px] text-[12px] text-tily-muted">Cliquez une ligne du diff (Maj + clic pour une plage), puis C pour la commenter.</p>}
         {ordered(comments).map((comment) => (
-          <RemarkCard key={comment.id} comment={comment} />
+          <ReviewRemarkCard key={comment.id} comment={comment} />
         ))}
       </div>
     </aside>

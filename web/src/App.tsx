@@ -60,7 +60,7 @@ import { receiveDoorOpened, receiveGift, receiveSeason, receiveSleigh } from './
 import { receiveStatusLogCleared, receiveStatusLogEntry, startStatusLog } from './statusLog/statusLogActions'
 import { useShortcutStore } from './store/shortcutStore'
 import { receiveReviewDiff, receiveReviewFailed, receiveReviewSummary } from './review/reviewActions'
-import { receiveReviewComposed } from './review/reviewCommentActions'
+import { receiveReviewChanged, receiveReviewComposed } from './review/reviewCommentActions'
 import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
@@ -265,6 +265,7 @@ export default function App() {
       bridge.on('review.diffLoaded', (message) => receiveReviewDiff(message.request, message.diff)),
       bridge.on('review.failed', (message) => receiveReviewFailed(message.request, message.message)),
       bridge.on('review.composed', (message) => receiveReviewComposed(message.request, message.message)),
+      bridge.on('review.changed', (message) => receiveReviewChanged(message.root)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
       bridge.on('update.history', (message) => receiveReleaseHistory(message)),

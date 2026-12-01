@@ -11,6 +11,8 @@ public static class ReviewComments
     private const string TooLong = "Remarque trop longue : 4 000 caractères au plus.";
     private const string InvalidRange = "Lignes de la remarque invalides.";
     private const string NothingToSend = "Aucune remarque en brouillon à envoyer.";
+    private const string EmptyReply = "Réponse vide : dites ce que vous avez fait pour cette remarque.";
+    public const string ReplyTool = "tily_review_reply";
 
     public static string RequireText(string? text)
     {
@@ -24,17 +26,51 @@ public static class ReviewComments
         return line < 1 || last < line ? throw new ReviewException(InvalidRange) : (line, last);
     }
 
-    public static IReadOnlyList<string> AnchorOf(string root, string path, int line, int endLine)
+    public static string RequireReply(string? reply)
+    {
+        var body = reply?.Trim() ?? string.Empty;
+        return body.Length == 0 ? throw new ReviewException(EmptyReply) : body.Length > MaxLength ? throw new ReviewException(TooLong) : body;
+    }
+
+    public static IReadOnlyList<string> AnchorOf(string root, string path, int line, int endLine) =>
+        LinesOf(root, path) is { } lines ? lines.Skip(line - 1).Take(Math.Min(endLine - line + 1, MaxAnchorLines)).ToList() : [];
+
+    public static ReviewCommentModel Follow(ReviewCommentModel comment, string root)
+    {
+        var relocated = comment.Anchor.Count > 0 && LinesOf(root, comment.Path) is { } lines ? Relocated(comment, lines) : null;
+        var fate = comment.Status switch
+        {
+            ReviewCommentStatus.Sent when comment.Reply is not null => ReviewCommentFate.Answered,
+            ReviewCommentStatus.Sent => relocated is null ? ReviewCommentFate.Changed : ReviewCommentFate.Untouched,
+            _ => ReviewCommentFate.None
+        };
+        return (relocated ?? comment) with { Fate = fate };
+    }
+
+    private static string[]? LinesOf(string root, string path)
     {
         var file = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(file))
+        return File.Exists(file) ? File.ReadAllLines(file) : null;
+    }
+
+    private static ReviewCommentModel? Relocated(ReviewCommentModel comment, string[] lines)
+    {
+        var origin = comment.Line - 1;
+        var best = -1;
+        for (var start = 0; start + comment.Anchor.Count <= lines.Length; start++)
         {
-            return [];
+            if (Matches(lines, start, comment.Anchor) && (best < 0 || Math.Abs(start - origin) < Math.Abs(best - origin)))
+            {
+                best = start;
+            }
         }
 
-        var lines = File.ReadAllLines(file);
-        return lines.Skip(line - 1).Take(Math.Min(endLine - line + 1, MaxAnchorLines)).ToList();
+        var shift = best - origin;
+        return best < 0 ? null : comment with { Line = comment.Line + shift, EndLine = comment.EndLine + shift };
     }
+
+    private static bool Matches(string[] lines, int start, IReadOnlyList<string> anchor) =>
+        anchor.Select((line, offset) => string.Equals(lines[start + offset].TrimEnd(), line.TrimEnd(), StringComparison.Ordinal)).All(same => same);
 
     public static ReviewMessageModel Compose(ReviewSummaryModel summary)
     {
@@ -49,7 +85,7 @@ public static class ReviewComments
         foreach (var (comment, index) in drafts.Select((comment, index) => (comment, index + 1)))
         {
             var lines = comment.EndLine > comment.Line ? $"lignes {comment.Line} à {comment.EndLine}" : $"ligne {comment.Line}";
-            builder.Append('\n').Append(index).Append(". ").Append(comment.Path).Append(", ").Append(lines).Append(" :\n");
+            builder.Append('\n').Append(index).Append(". ").Append(comment.Path).Append(", ").Append(lines).Append(" (remarque ").Append(comment.Id).Append(") :\n");
             foreach (var anchor in comment.Anchor)
             {
                 builder.Append("   > ").Append(anchor.TrimEnd()).Append('\n');
@@ -61,7 +97,7 @@ public static class ReviewComments
             }
         }
 
-        builder.Append("\nTraite chaque remarque, puis dis pour chacune ce que tu as fait.");
+        builder.Append($"\nTraite chaque remarque. Pour chacune, dis ce que tu as fait par l’outil {ReplyTool} avec son identifiant, ou ici s’il n’est pas disponible.");
         return new ReviewMessageModel(builder.ToString(), drafts.Select(comment => comment.Id).ToList(), summary.To);
     }
 }

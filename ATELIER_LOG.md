@@ -17,7 +17,7 @@ Montrer
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
 - [x] Revue de branche (É9), remarques : brouillons sur une ligne ou une plage, envoi en un message, « Depuis ma revue »
-- [ ] Depuis ma dernière revue (É10)
+- [x] Depuis ma dernière revue (É10) : sort des remarques, réponse de Claude par MCP, Résoudre / Rouvrir / Renvoyer
 - [ ] Tours de l’agent (É11) : instantané par prompt, diff du tour, Annuler / Rétablir
 - [ ] Relecteur Claude
 
@@ -59,3 +59,9 @@ Confier
 - Hôte : remarques dans l’état de revue (`ReviewComments` : validation, ancre, message), `review.comment`, `review.uncomment`, `review.compose`, `review.sent` ; 9 tests.
 - Web : `ReviewDiffView` (gouttière des remarques, choix d’une ligne ou d’une plage), `ReviewRemarks` (brouillon, liste, envoi), `reviewCommentActions.ts` ; la pastille `Revue · N remarques` passe par « Envoyer à Claude » et confirme `review.sent` une fois remise.
 - Vérifié dans une instance isolée avec un faux Claude dans un split : remarque sur une ligne puis sur une plage, marque dans la gouttière, modification (curseur en fin de texte), suppression, remarque sur un fichier ajouté, envoi d’un message de 2 remarques numérotées avec les lignes citées, revue gardée et focalisée, remarques « Envoyée », « Depuis ma revue » limité au fichier modifié ensuite, remarques retrouvées à la réouverture.
+
+### 5 — Suivi des remarques et réponses de Claude
+
+- Hôte : sort calculé (traitée, intacte, ligne modifiée) et remarques qui suivent leurs lignes (`ReviewComments.Follow`), Résoudre / Rouvrir / Renvoyer, outils MCP `tily_review_remarks` et `tily_review_reply` traités dans l’hôte (`McpReviewTools`, avant le relais à l’interface), `review.changed` diffusé. 9 tests (`ReviewFollowUpTests`).
+- Web : `ReviewRemarkCard` (statut, réponse de Claude, actions), relecture à `review.changed`.
+- Vérifié dans une instance isolée, par le vrai `tily-mcp.exe` du build : outils déclarés, trois remarques envoyées « Intacte », lues par l’agent avec leurs lignes, réponse affichée aussitôt « Traitée par Claude » sans relire, après une ligne ajoutée au-dessus et une ligne modifiée : remarques déplacées (2→3, 5→6) et « Ligne modifiée, sans réponse », Résoudre / Rouvrir / Renvoyer, identifiant inconnu refusé en français.
