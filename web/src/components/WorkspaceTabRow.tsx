@@ -14,7 +14,7 @@ import { InlineNameEditor } from './InlineNameEditor'
 import { TabLayoutGlyph } from './TabLayoutGlyph'
 import { beginTabDrag } from './tabDrag'
 import { TruncatedName } from './TruncatedName'
-import { COLLAPSE_KEY, focusOwnWorkspaceRow, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_HOVER_BUTTON, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
+import { COLLAPSE_KEY, focusOwnWorkspaceRow, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_HOVER_BUTTON, panelFiltered, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
 
 interface WorkspaceTabRowProps {
   workspaceId: string
@@ -73,7 +73,11 @@ export function WorkspaceTabRow({ workspaceId, tab, siblings, active, renaming, 
       actions.closeTab(tab.id)
     }
   }
-  const handlePointerDown = (event: PointerEvent<HTMLElement>) => beginTabDrag(event, tab.id, actions.moveTab)
+  const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (!panelFiltered()) {
+      beginTabDrag(event, tab.id, actions.moveTab)
+    }
+  }
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'F2') {
       event.preventDefault()

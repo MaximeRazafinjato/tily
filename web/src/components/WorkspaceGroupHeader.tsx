@@ -12,7 +12,7 @@ import { IconName } from './iconName'
 import { InlineNameEditor } from './InlineNameEditor'
 import { beginGroupDrag, groupRowId } from './workspaceDrag'
 import { WorkspaceStatus } from './WorkspaceStatus'
-import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_DROP_LINE, PANEL_DROP_LINE_AFTER, PANEL_HOVER_BUTTON, PANEL_NOTE_BUTTON, type PanelMenuRequest } from './workspacePanel'
+import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_DROP_LINE, PANEL_DROP_LINE_AFTER, PANEL_HOVER_BUTTON, PANEL_NOTE_BUTTON, panelFiltered, type PanelMenuRequest } from './workspacePanel'
 
 interface WorkspaceGroupHeaderProps {
   group: WorkspaceGroup
@@ -25,9 +25,10 @@ interface WorkspaceGroupHeaderProps {
   dropAfter: boolean
   joinPane: (paneId: string) => void
   onOpenMenu: (request: PanelMenuRequest) => void
+  filterContext: boolean
 }
 
-export const WorkspaceGroupHeader = memo(function WorkspaceGroupHeader({ group, members, activeWorkspaceId, renaming, agents, draggingSelf, dropBefore, dropAfter, joinPane, onOpenMenu }: WorkspaceGroupHeaderProps) {
+export const WorkspaceGroupHeader = memo(function WorkspaceGroupHeader({ group, members, activeWorkspaceId, renaming, agents, draggingSelf, dropBefore, dropAfter, joinPane, onOpenMenu, filterContext }: WorkspaceGroupHeaderProps) {
   const { id, name, collapsed, color } = group
   const firstMemberId = members[0]?.id ?? ''
   const here = collapsed && members.some((workspace) => workspace.id === activeWorkspaceId)
@@ -75,7 +76,11 @@ export const WorkspaceGroupHeader = memo(function WorkspaceGroupHeader({ group, 
     }
   }
   const stopPropagation = (event: MouseEvent) => event.stopPropagation()
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => beginGroupDrag(event, id, moveGroupBefore)
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!panelFiltered()) {
+      beginGroupDrag(event, id, moveGroupBefore)
+    }
+  }
 
   return (
     <div className={`relative mb-[6px] ${draggingSelf ? 'opacity-50' : ''}`} data-drop-row={groupRowId(id)}>
@@ -104,7 +109,7 @@ export const WorkspaceGroupHeader = memo(function WorkspaceGroupHeader({ group, 
             onDoubleClick={handleRename}
             onKeyDown={handleKeyDown}
           >
-            <span className={`pl-[5px] ${groupTitleClass(color)}`} style={groupTitleStyle(color)}>
+            <span className={`pl-[5px] ${groupTitleClass(color)} ${filterContext ? 'opacity-60' : ''}`} style={groupTitleStyle(color)}>
               {name}
             </span>
           </button>

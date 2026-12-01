@@ -1,7 +1,9 @@
 import type { KeyboardEvent } from 'react'
 import { focusActivePane } from '../explorer/fileExplorerActions'
-import { NO_TYPED_TEXT, typeAheadIndex, typeAheadText } from '../keyboard/typeAhead'
+import { focusWorkspaceFilter, openWorkspaceFilter, typeInWorkspaceFilter } from '../groups/workspaceFilterActions'
+import { isFilterActive } from '../model/workspaceFilter'
 import type { Session } from '../model/session'
+import { useUiStore } from '../store/uiStore'
 import type { MoveTabHandler } from './tabDrag'
 
 export interface WorkspacePanelActions {
@@ -67,35 +69,56 @@ const PANEL_ROW_SELECTOR = '[data-panel-row]'
 const ACTIVE_ROW_SELECTOR = `${PANEL_ROW_SELECTOR}[aria-current="true"]`
 const WORKSPACE_LIST_SELECTOR = '[data-workspace-list]'
 const SPACE_KEY = ' '
+const FILTER_KEY = 'f'
 const WORKSPACE_SLOT_SELECTOR = '[data-workspace-slot]'
 const GROUP_SLOT_SELECTOR = '[data-group-slot]'
-let panelTyped = NO_TYPED_TEXT
+
+export const panelFiltered = (): boolean => isFilterActive(useUiStore.getState().workspaceFilter)
+
+const isFilterShortcut = (event: KeyboardEvent): boolean => event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === FILTER_KEY
+
+const typedCharacter = (event: KeyboardEvent): string | null => {
+  const altGraph = event.getModifierState('AltGraph')
+  if (event.key.length !== 1 || event.key === SPACE_KEY || (!altGraph && (event.ctrlKey || event.altKey)) || event.metaKey || event.nativeEvent.isComposing) {
+    return null
+  }
+  return event.key
+}
 
 export const handlePanelRowKeys = (event: KeyboardEvent<HTMLElement>): void => {
   const target = event.target
-  if (event.altKey || event.ctrlKey || event.metaKey || !(target instanceof HTMLElement) || !target.matches(PANEL_ROW_SELECTOR)) {
+  if (!(target instanceof HTMLElement) || !target.matches(PANEL_ROW_SELECTOR)) {
+    return
+  }
+  const character = typedCharacter(event)
+  if (isFilterShortcut(event) || character) {
+    event.preventDefault()
+    if (character) {
+      typeInWorkspaceFilter(character)
+    } else {
+      openWorkspaceFilter()
+    }
+    return
+  }
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
     return
   }
   const rows = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(PANEL_ROW_SELECTOR))
   const index = rows.indexOf(target)
-  const typed = typeAheadText(panelTyped, event)
   const destinations: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: rows.length - 1 }
-  if (!event.shiftKey && event.key in destinations) {
+  if (event.key === 'ArrowUp' && index === 0 && useUiStore.getState().workspaceFilter !== null) {
+    event.preventDefault()
+    focusWorkspaceFilter()
+  } else if (event.key in destinations) {
     event.preventDefault()
     rows[destinations[event.key]]?.focus()
-  } else if (!event.shiftKey && event.key === 'Escape') {
+  } else if (event.key === 'Escape') {
     event.preventDefault()
     focusActivePane()
-  } else if (typed) {
-    const found = typeAheadIndex(rows.map((row) => row.dataset.rowName ?? ''), index, typed.text)
-    if (found < 0 && event.key === SPACE_KEY) {
-      return
-    }
-    event.preventDefault()
-    panelTyped = typed
-    rows[found]?.focus()
   }
 }
+
+export const focusFirstPanelRow = (): void => document.querySelector<HTMLElement>(`${WORKSPACE_LIST_SELECTOR} ${PANEL_ROW_SELECTOR}`)?.focus()
 
 export const focusWorkspacePanel = (activeWorkspaceId: string | undefined): void => {
   const list = document.querySelector<HTMLElement>(WORKSPACE_LIST_SELECTOR)
