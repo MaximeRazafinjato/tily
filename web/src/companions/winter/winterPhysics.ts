@@ -1,6 +1,9 @@
 import { BlobMood, clamp, GRAVITY, impulse, jump, ParticleKind, randomBetween, type Blob, type World } from '../blobModel'
 
-const SNOW_FULL_S = 40
+const FREEZE_START_S = 120
+const FREEZE_FULL_S = 22 * 60
+const CRASH_SPEED = 600
+export const FROZEN_SNOW = 0.3
 const SNOW_SHED_MIN = 0.06
 const SLIDE_FRICTION = 1.4
 const SLIDE_MIN_SPEED = 12
@@ -17,8 +20,6 @@ const SNOWBALL_LIFE_S = 3
 const HIT_STRENGTH = 160
 const STEAM_EVERY_S = 0.25
 
-const sleeping = (world: World, blob: Blob): boolean => blob.mood === BlobMood.Idle && blob.perch !== null && blob.idleTime > world.sleepAfter && blob !== world.dragged
-
 export const splashSnow = (world: World, x: number, y: number, count: number, size: number): void => {
   for (let index = 0; index < count; index++) {
     const angle = randomBetween(-Math.PI, 0)
@@ -33,6 +34,15 @@ const shedSnow = (world: World, blob: Blob): void => {
   }
   blob.snow = 0
 }
+
+export const crashSnow = (world: World, blob: Blob, speed: number): void => {
+  if (world.winter && blob.snow > 0 && speed >= CRASH_SPEED) {
+    blob.chill = 0
+    shedSnow(world, blob)
+  }
+}
+
+export const isFrozen = (blob: Blob): boolean => blob.snow >= FROZEN_SNOW
 
 export const landOnIce = (world: World, blob: Blob, speed: number): number => {
   if (!world.winter) {
@@ -69,15 +79,21 @@ export const updateWinterBlob = (world: World, blob: Blob, dt: number): void => 
     blob.snow = 0
     return
   }
-  if (sleeping(world, blob)) {
-    blob.snow = Math.min(1, blob.snow + dt / SNOW_FULL_S)
-  } else if (blob.snow > 0) {
-    shedSnow(world, blob)
+  if (blob.mood !== BlobMood.Idle || blob.parent) {
+    blob.chill = 0
+    if (blob.snow > 0) {
+      shedSnow(world, blob)
+    }
+    return
+  }
+  if (blob.perch && blob !== world.dragged) {
+    blob.chill += dt
+    blob.snow = Math.max(blob.snow, Math.min(1, (blob.chill - FREEZE_START_S) / (FREEZE_FULL_S - FREEZE_START_S)))
   }
 }
 
 const canThrow = (world: World, blob: Blob): boolean =>
-  blob.mood === BlobMood.Idle && blob.perch !== null && !blob.stored && !blob.leaving && blob.exploded === 0 && blob.grow >= 1 && blob !== world.dragged && blob.idleTime < world.sleepAfter
+  !isFrozen(blob) && blob.mood === BlobMood.Idle && blob.perch !== null && !blob.stored && !blob.leaving && blob.exploded === 0 && blob.grow >= 1 && blob !== world.dragged && blob.idleTime < world.sleepAfter
 
 const canFight = (world: World, blob: Blob): boolean =>
   blob.perch !== null && !blob.stored && !blob.leaving && blob.exploded === 0 && blob.grow >= 1 && blob !== world.dragged
@@ -104,9 +120,11 @@ const hitBlob = (world: World, x: number, y: number, except: Blob | null): Blob 
 
 export const strikeBlob = (world: World, blob: Blob, vx: number): void => {
   splashSnow(world, blob.x, blob.y - blob.radius * 1.2, 14, Math.max(2, blob.radius * 0.14))
+  if (isFrozen(blob)) {
+    return
+  }
   blob.poke = 0.7
   blob.idleTime = 0
-  blob.snow = 0
   impulse(blob, 9)
   blob.vx = Math.sign(vx || 1) * HIT_STRENGTH * 0.5
   jump(world, blob, 200)
