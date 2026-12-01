@@ -84,4 +84,5 @@ export enum Command {
   ToggleTask = 'toggleTask',
   AtelierScreen = 'atelierScreen',
   NewMission = 'newMission',
+  CapturePane = 'capturePane',
 }

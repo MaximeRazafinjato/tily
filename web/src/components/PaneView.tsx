@@ -4,6 +4,7 @@ import { DEFAULT_SHELL, RightPanelView, SplitAxis, type Pane } from '../model/se
 import { openPanelView } from '../panel/rightPanel'
 import { useAgentStore } from '../store/agentStore'
 import { ResumeClaudeButton } from './ResumeClaudeButton'
+import { CaptureButton } from './CaptureButton'
 import { useHostStore } from '../store/hostStore'
 import { usePaneStore } from '../store/paneStore'
 import { useTerminalSearchStore } from '../store/terminalSearchStore'
@@ -226,6 +227,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
         {context?.branch && <MergeRequestPill path={pane.path} branch={context.branch} className="@max-[520px]:hidden" />}
         {context?.branch && <BranchEditMergeRequestButton path={pane.path} branch={context.branch} className="@max-[520px]:hidden" />}
         {context?.branch && <CreateMergeRequestButton path={pane.path} branch={context.branch} className="@max-[520px]:hidden" />}
+        <CaptureButton paneId={pane.id} className={`${SECONDARY_BUTTON} ${revealed}`} />
         <button type="button" className={`${SECONDARY_BUTTON} ${revealed}`} data-tip={`Copier le chemin ${pane.path}`} aria-label="Copier le chemin" onClick={handleCopyPath}>
           <CopyIcon />
         </button>

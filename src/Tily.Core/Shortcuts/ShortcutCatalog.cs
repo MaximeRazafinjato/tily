@@ -36,6 +36,7 @@ public static class ShortcutCatalog
         new("toggleTask", Leader: "K"),
         new("atelierScreen", Leader: "I"),
         new("newMission", Leader: "Y"),
+        new("capturePane"),
         new("newTask", "Ctrl+Shift+N", "D"),
         new("settings", Leader: ","),
         new("focusPaneLeft", "Alt+ArrowLeft", "ArrowLeft"),

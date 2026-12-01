@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { BrowserErrorsPanel } from './BrowserErrorsPanel'
+import { CaptureButton } from './CaptureButton'
 import { togglePointing, usePointerStore } from '../browser/browserPointer'
 import { beginPaneDrag } from './paneDrag'
 import { goBack, navigateBrowser, openDevTools, reloadBrowser, setBrowserViewport } from '../browser/browserActions'
@@ -192,6 +193,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
         <button type="button" className={`${SECONDARY_BUTTON} ${mobile ? 'text-tily-green' : revealed}`} data-tip={viewportLabel} aria-label={viewportLabel} aria-pressed={mobile} onClick={handleToggleViewport}>
           {mobile ? <DesktopIcon /> : <MobileIcon />}
         </button>
+        <CaptureButton paneId={pane.id} className={`${SECONDARY_BUTTON} ${revealed}`} />
         <button type="button" className={`${SECONDARY_BUTTON} ${pointing ? 'text-tily-green' : revealed}`} data-tip={pointing ? 'Annuler le pointage' : 'Pointer un élément de la page pour l’envoyer à Claude'} aria-label="Pointer un élément" aria-pressed={pointing} onClick={handleTogglePointing}>
           <PointIcon />
         </button>

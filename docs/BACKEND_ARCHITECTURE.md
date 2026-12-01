@@ -322,6 +322,10 @@ Mises à jour par les releases GitHub (spec, §13).
 - Les dossiers parents proposés (`roots`) sont le dossier des projets puis ses autres dossiers (`ProjectsRoots()`) ; le premier est le dossier par défaut.
 - L'hôte ne crée aucun workspace : `clone.done` donne le dossier, le nom et les commandes `claude` et `pnpm install` à lancer, que le web ouvre.
 
+### Captures (`CaptureFeed`)
+
+- `capture.window` rend l'image PNG de la WebView2 de l'interface (`CapturePreviewAsync`, sur le fil de l'interface), que la page recadre ; `capture.save` écrit une image annotée (base64, 20 Mo au plus) dans `<données>\captures\capture-<date>.png` et rend son chemin. Réponses `capture.taken`, `capture.saved` ou `capture.failed` en français.
+
 ### Atelier (`AtelierFeed`)
 
 - `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission. `atelier.resume` rend la commande de reprise d'un pane (`--resume` seulement pour un identifiant au format GUID dont `ClaudeConversations` trouve le transcript, `~\.claude\projects\*\<id>.jsonl`) et, pour le chef, sa consigne de reprise, ou sa consigne complète si la conversation n'a pas été enregistrée ; la reprise est notée au journal. `atelier.rerun` note une exécution planifiée ou manuelle au journal et rend la commande d'un chef neuf et sa consigne d'exécution (`RunPrompt`).

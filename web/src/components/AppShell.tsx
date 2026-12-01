@@ -50,6 +50,8 @@ import { ClaudeSendDialog } from './ClaudeSendDialog'
 import { ReviewView } from './ReviewView'
 import { AtelierScreen } from './AtelierScreen'
 import { NewMissionDialog } from './NewMissionDialog'
+import { CaptureEditor } from './CaptureEditor'
+import { captureOpen } from '../capture/captureActions'
 import { newMissionOpen, useAtelierStore } from '../store/atelierStore'
 import { AtelierView } from './AtelierView'
 import { NewTaskDialog } from './NewTaskDialog'
@@ -212,7 +214,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || newMissionOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || newMissionOpen() || captureOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -463,6 +465,7 @@ export function AppShell({ session }: AppShellProps) {
       <ClaudeSendDialog />
       <NewTaskDialog />
       <NewMissionDialog />
+      <CaptureEditor />
       <ColorDialog />
       <LazyCompanionWardrobe />
       <SeasonLayers />

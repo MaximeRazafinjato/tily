@@ -9,6 +9,7 @@ export enum PieceKind {
   BrowserErrors = 'browserErrors',
   TerminalLine = 'terminalLine',
   Element = 'element',
+  Capture = 'capture',
 }
 
 export interface ReviewDelivery {

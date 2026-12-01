@@ -221,6 +221,10 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 - Suppression : une seule case « Fermer ces onglets et panes » pour tous les panes concernés ; à la confirmation, `requestClose` porte sur ces panes, qui se ferment (onglet entier quand tous ses panes sont dans le worktree), puis `worktrees.remove` part. Un refus de l'hôte rouvre la confirmation avec « Réessayer ». L'annulation d'une suppression demandée par le serveur MCP, ici ou dans `closeGuard`, est signalée à `requestListeners`.
 - `worktreePaths.ts` compare les dossiers sans casse et rattache les panes à leur worktree d'après `worktreeRoot` des contextes Git.
 
+### `src/capture/`
+
+Capture annotée (spec, « Envoyer à Claude »). `captureActions.ts` capture un pane (navigateur : `browser.screenshot` de sa page ; terminal : `capture.window` puis recadrage sur le rectangle du pane, à l'échelle de l'image), ouvre `CaptureEditor` (`useCaptureStore`), compose l'image et ses formes sur un canvas pour « Copier l'image » (`ClipboardItem`) ou pour l'enregistrer (`capture.save`) avant d'ouvrir « Envoyer à Claude » avec la pastille `Capture`. `captureShapes.ts` (pur) décrit repères, cadres et masques, leur dessin sur canvas et les notes numérotées ; `CaptureSurface` les trace en SVG au-dessus de l'image (coordonnées de l'image, quelle que soit sa taille affichée).
+
 ### `src/atelier/`
 
 Écran Atelier et missions (section 11 de la spec, « Écran Atelier : missions d'agents »). Une mission est un workspace de la session marqué `mission` ; `workspaceBlocks` l'écarte du panneau des workspaces, de la bande de l'en-tête et du filtre. Son onglet porte les panes des agents, le chef d'abord, chacun nommé par `pane.label`.

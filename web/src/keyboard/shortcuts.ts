@@ -3,6 +3,7 @@ import { openSendToClaude } from '../claude/claudeSendActions'
 import { openReview } from '../review/reviewActions'
 import { toggleAtelier } from '../task/atelierActions'
 import { openNewMission, toggleAtelierScreen } from '../atelier/missionActions'
+import { captureActivePane } from '../capture/captureActions'
 import { openNewTask } from '../task/taskActions'
 import { bridge } from '../bridge/bridge'
 import { SettingsSection } from '../components/settingsSections'
@@ -339,6 +340,9 @@ export const runCommand = (command: Command): void => {
       break
     case Command.NewMission:
       openNewMission()
+      break
+    case Command.CapturePane:
+      captureActivePane()
       break
     case Command.ToggleTask:
       togglePanelView(RightPanelView.Task, true)

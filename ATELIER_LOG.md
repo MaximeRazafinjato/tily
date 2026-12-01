@@ -12,7 +12,7 @@ Montrer
 - [x] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude » (itération 20 ; en-tête collant et état « en cours » à venir)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [x] Pointer un élément de la page (É7, itération 22)
-- [ ] Capture annotée (É8)
+- [x] Capture annotée (É8, itération 23 ; flèches, texte et couleur à venir)
 
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
@@ -211,3 +211,9 @@ Backlog des missions :
 - Bouton « Pointer un élément » des panes navigateur : script injecté (`BrowserPointer`) qui surligne l’élément survolé, avale le clic et rend sa description par `chrome.webview.postMessage`, acceptée par l’hôte seulement pendant un pointage lancé par lui ; « Envoyer à Claude » s’ouvre avec l’élément (pastille `Element`). Échap annule.
 - Écarté en route : `Overlay.setInspectMode` du protocole DevTools démarrait sans erreur, mais ni un clic synthétique d’une autre session ni celui de `tily_browser_click` ne le déclenchaient (il attend un vrai survol) ; simuler la souris au niveau système est exclu.
 - Vérifié dans une instance isolée (page locale, clic synthétique dans la page par le protocole DevTools, 5 contrôles) : pointage actif, élément `button#suivant` 120×40 avec texte et HTML, « Envoyer à Claude » ouvert avec l’adresse, pointage terminé.
+
+### 23 — Capture annotée (É8, premier pas)
+
+- Bouton « Capturer et annoter » des panes terminal et navigateur, commande de palette : éditeur « Capture annotée » avec repères numérotés et leurs notes, cadres, masques, annulation ; « Copier l’image » ; « Envoyer à Claude… » enregistre le PNG (`CaptureFeed`, `<données>\captures`) et ouvre « Envoyer à Claude » avec la pastille `Capture` (chemin de l’image, notes numérotées).
+- Reste de l’É8 : flèches, texte, couleur, capture d’une zone de Tily ou de l’aperçu, captures gardées avec la tâche.
+- Vérifié dans une instance isolée (6 contrôles et capture) : capture du terminal à la taille du pane, repère 1 et sa note, masque tracé à la souris, PNG enregistré, pastille « Capture · 1 repère » avec le chemin, capture d’un pane navigateur.

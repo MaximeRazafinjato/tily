@@ -96,6 +96,7 @@ export const COMMAND_GROUPS: CommandGroup[] = [
       { command: Command.NewTask, label: 'Nouvelle tâche…', hint: 'nouvelle tâche' },
       { command: Command.ToggleTask, label: 'Afficher / masquer la vue Tâche', hint: 'vue Tâche' },
       { command: Command.SendToClaude, label: 'Envoyer à Claude…', hint: 'envoyer à Claude' },
+      { command: Command.CapturePane, label: 'Capturer et annoter le pane actif…', hint: 'capture annotée' },
       { command: Command.ReviewBranch, label: 'Relire la branche du pane actif', hint: 'relire la branche' },
     ],
   },
