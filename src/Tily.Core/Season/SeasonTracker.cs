@@ -35,6 +35,16 @@ public sealed class SeasonTracker
 
     public bool IsActive => SeasonCalendar.IsActive(_enabled(), _clock());
 
+    public string StateKey
+    {
+        get
+        {
+            var now = _clock();
+            var enabled = _enabled();
+            return $"{Revision}|{DateOnly.FromDateTime(now)}|{enabled}|{SeasonCalendar.IsActive(enabled, now)}";
+        }
+    }
+
     public int DoorsOpened
     {
         get
