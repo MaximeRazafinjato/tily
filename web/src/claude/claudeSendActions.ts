@@ -11,7 +11,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { commandTracking, finishedCommandOutput } from '../terminal/commandOutput'
 import { focusPane, joinPane } from '../terminal/terminalActions'
 import { terminalRegistry } from '../terminal/terminalRegistry'
-import { commandOutputPiece, composeForClaude, filePiece, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
+import { commandOutputPiece, commitPiece, composeForClaude, fileExtractPiece, filePiece, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
 import { claudeRecipients, type ClaudeRecipient } from './claudeRecipients'
 import { openClaudeBeside } from './claudeLaunch'
 
@@ -87,6 +87,15 @@ export const openSendToClaude = (paneId: string | null = activePaneId()): void =
 export const sendPathToClaude = (path: string): void => openWithPieces(activePaneId(), [filePiece(nextPieceId(), path, folderName(path))])
 
 export const sendExtractToClaude = (piece: Omit<ContextPiece, 'id'>): void => openWithPieces(activePaneId(), [{ ...piece, id: nextPieceId() }])
+
+export const sendCommitToClaude = (sha: string, subject: string, author: string, root: string): void =>
+  openWithPieces(activePaneId(), [commitPiece(nextPieceId(), sha, subject, author, root)])
+
+export const sendPreviewToClaude = (path: string, name: string, container: HTMLElement | null): void => {
+  const selection = window.getSelection()
+  const text = selection && container && !selection.isCollapsed && container.contains(selection.anchorNode) ? selection.toString().trim() : ''
+  openWithPieces(activePaneId(), [text ? fileExtractPiece(nextPieceId(), path, name, text) : filePiece(nextPieceId(), path, name)])
+}
 
 export const canAddLastOutput = (originPaneId: string | null, pieces: ContextPiece[]): boolean =>
   originPaneId !== null && !pieces.some((piece) => piece.kind === PieceKind.CommandOutput) && lastFinishedCommand(originPaneId) !== null

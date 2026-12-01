@@ -8,7 +8,7 @@ Montrer
 - [x] Envoyer à Claude : dialogue, sélection ou sortie en échec, destinataires, Insérer / Envoyer
 - [x] « Nouveau Claude à côté » : destinataire proposé d’office quand aucun Claude ne tourne
 - [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
-- [ ] Autres sources : sélection de l’aperçu, résultat de la recherche dans les terminaux, commit du graphe
+- [ ] Autres sources : résultat de la recherche dans les terminaux (sélection de l’aperçu et commit du graphe faits, itération 17)
 - [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
 - [ ] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse
 - [ ] Pointer un élément de la page (É7)
@@ -176,3 +176,9 @@ Backlog des missions :
 - `ClaudeHooksInstaller.RefreshIfOutdated` au démarrage (après `RepointIfMissing`) : hooks Tily présents mais périmés complétés avec le script qu’ils utilisent déjà (une copie de développement ne détourne pas les hooks de la version installée) ; fichier suivant `CLAUDE_CONFIG_DIR`. 3 tests.
 - Vérifié dans une instance isolée (`CLAUDE_CONFIG_DIR` jetable, `settings.json` à 4 événements pointant un script « installé ») : 11 événements après démarrage, même script, autres réglages gardés, vrai `~/.claude/settings.json` intact.
 - Conséquence : lancer la build de développement sans `CLAUDE_CONFIG_DIR` complète les hooks réels de l’utilisateur, avec son script installé.
+
+### 17 — Envoyer à Claude depuis l’aperçu et le graphe
+
+- Nouvelles pastilles `FileExtract` (sélection de l’aperçu d’un fichier, sinon le fichier) et `Commit` (menu d’un commit du graphe : SHA, auteur, message, dépôt, `git show` suggéré). Reste de ce point du backlog : un résultat de la recherche dans les terminaux.
+- Vérifié dans une instance isolée (dépôt jetable, 4 contrôles) : sélection d’une ligne de l’aperçu envoyée comme « Extrait de notes.txt · 1 ligne » avec le chemin complet en en-tête, aperçu sans sélection envoyé comme fichier, commit « Ajouter les notes » envoyé avec son SHA complet, son auteur et son dépôt.
+- Constat du test : un clic sur « Graphe » juste après Ctrl + Maj + G n’a pas ouvert le graphe (trois essais), la palette si ; non élucidé, peut-être un effet du test (clic avant la fin du chargement).

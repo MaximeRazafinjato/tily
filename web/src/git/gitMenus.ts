@@ -7,6 +7,7 @@ import { openWorktree, openWorktreeDialog, requestWorktreeRemoval } from '../wor
 import type { GitGraphLayout } from '../model/session'
 import type { GitRefHandle } from '../store/gitStore'
 import { currentName, shortSha } from './gitLabels'
+import { sendCommitToClaude } from '../claude/claudeSendActions'
 import {
   applyStash,
   checkoutCommit,
@@ -145,6 +146,7 @@ export const commitMenu = (commit: GitCommit, state: GitState): ActionMenuItem[]
     { id: 'reset-hard', label: `Reset hard de « ${current} » ici…`, disabled: isHead || blocked, run: () => resetCurrentTo(commit, GitResetMode.Hard) },
     { id: 'copy-sha', label: 'Copier le SHA', run: () => copyToClipboard(commit.sha, `SHA copié : ${short}`) },
     { id: 'copy-subject', label: 'Copier le message', run: () => copyToClipboard(commit.subject, 'Message copié.') },
+    { id: 'claude', label: 'Envoyer à Claude…', run: () => sendCommitToClaude(commit.sha, commit.subject, commit.author, state.root) },
   ]
 }
 

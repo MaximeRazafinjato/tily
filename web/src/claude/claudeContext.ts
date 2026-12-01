@@ -4,6 +4,8 @@ export enum PieceKind {
   File = 'file',
   DiffLines = 'diffLines',
   Review = 'review',
+  Commit = 'commit',
+  FileExtract = 'fileExtract',
 }
 
 export interface ReviewDelivery {
@@ -110,6 +112,22 @@ export const commandOutputPiece = (id: string, command: string, output: string, 
     body: boundedExtract(output, KeptLines.Last),
   }
 }
+
+export const fileExtractPiece = (id: string, path: string, name: string, text: string): ContextPiece => ({
+  id,
+  kind: PieceKind.FileExtract,
+  label: `Extrait de ${name} · ${linesLabel(lineCount(text))}`,
+  heading: `Extrait de ${path} :`,
+  body: boundedExtract(text, KeptLines.First),
+})
+
+export const commitPiece = (id: string, sha: string, subject: string, author: string, root: string): ContextPiece => ({
+  id,
+  kind: PieceKind.Commit,
+  label: `Commit ${sha.slice(0, 8)} · ${subject}`,
+  heading: `Commit ${sha} de ${author} dans le dépôt ${root} : « ${subject} » (git show ${sha.slice(0, 12)} pour ses modifications)`,
+  body: '',
+})
 
 export const filePiece = (id: string, path: string, name: string): ContextPiece => ({
   id,

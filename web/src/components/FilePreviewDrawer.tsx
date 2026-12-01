@@ -8,6 +8,7 @@ import { overwritePreview, reloadPreviewFromDisk, savePreview, startPreviewEdit,
 import { anchorTarget, highlightText, renderMarkdown } from '../preview/renderPreview'
 import { editable, editDirty, usePreviewStore } from '../store/previewStore'
 import { GitToolButton } from './GitToolButton'
+import { sendPreviewToClaude } from '../claude/claudeSendActions'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
@@ -108,6 +109,7 @@ export function FilePreviewDrawer() {
     return null
   }
   const name = preview?.name ?? folderName(path)
+  const handleSendToClaude = () => sendPreviewToClaude(path, name, bodyRef.current)
   const dirty = editDirty(edit)
   const conflict = edit !== null && edit.version !== preview?.version
   const editorLanguage = preview?.kind === PreviewKind.Markdown ? MARKDOWN_LANGUAGE : preview?.language
@@ -132,6 +134,7 @@ export function FilePreviewDrawer() {
           <GitToolButton icon={IconName.File} tip={showSource ? `Revenir au rendu ${KIND_LABELS[preview.kind]}` : `Afficher le texte source du ${KIND_LABELS[preview.kind]}`} pressed={showSource} onClick={handleToggleSource} />
         )}
         {preview?.kind === PreviewKind.Html && !preview.error && <GitToolButton icon={IconName.Browser} tip="Ouvrir dans le navigateur" onClick={openPreviewInBrowser} />}
+        <GitToolButton icon={IconName.Agent} tip="Envoyer à Claude : la sélection de l’aperçu, sinon le fichier" onClick={handleSendToClaude} />
         <GitToolButton icon={IconName.Editor} tip="Ouvrir dans l’éditeur" onClick={openPreviewInEditor} />
         <button type="button" className={PANEL_HEADER_BUTTON} aria-label="Fermer" data-tip="Fermer (Échap)" onClick={handleClose}>
           <Icon name={IconName.Close} />
