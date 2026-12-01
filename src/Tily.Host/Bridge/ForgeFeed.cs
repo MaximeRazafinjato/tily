@@ -73,19 +73,20 @@ public sealed class ForgeFeed
         var path = command.Path ?? throw new InvalidOperationException("Chemin manquant.");
         var branch = command.Branch ?? throw new InvalidOperationException("Branche manquante.");
         var force = command.Force;
+        var merged = command.Merged;
         _branches.Enqueue(() =>
         {
             BranchMergeRequestsModel result;
             try
             {
-                result = _service.ForBranch(path, branch, force);
+                result = _service.ForBranch(path, branch, force, merged);
             }
             catch (Exception exception)
             {
                 result = new BranchMergeRequestsModel(null, [], UserErrorMessage.Of(exception));
             }
 
-            _post(new { type = "forge.branchListed", path, branch, result });
+            _post(new { type = "forge.branchListed", path, branch, merged, result });
         });
     }
 

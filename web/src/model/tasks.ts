@@ -1,3 +1,4 @@
+import { MergeRequestState, type BranchMergeRequests, type MergeRequest } from '../bridge/forgeMessages'
 import { AgentState, type PaneAgent } from '../bridge/messages'
 import { panesOf, type Session, type Workspace } from './session'
 
@@ -12,12 +13,16 @@ export enum TaskStatus {
   Waiting = 'waiting',
   ToReview = 'toReview',
   Failed = 'failed',
+  InMergeRequest = 'inMergeRequest',
+  Merged = 'merged',
   Idle = 'idle',
 }
 
 export enum TaskGroup {
   ForYou = 'forYou',
   AtWork = 'atWork',
+  InMergeRequest = 'inMergeRequest',
+  ToClean = 'toClean',
   Paused = 'paused',
 }
 
@@ -26,11 +31,14 @@ export interface TaskEntry {
   status: TaskStatus
   agentPane?: string
   agent?: PaneAgent
+  mergeRequest?: MergeRequest
 }
 
 export const TASK_GROUPS: { group: TaskGroup; title: string; empty: string }[] = [
   { group: TaskGroup.ForYou, title: 'Vous attendent', empty: 'Rien ne vous attend.' },
   { group: TaskGroup.AtWork, title: 'Au travail', empty: 'Aucun agent au travail.' },
+  { group: TaskGroup.InMergeRequest, title: 'En MR', empty: '' },
+  { group: TaskGroup.ToClean, title: 'À nettoyer', empty: '' },
   { group: TaskGroup.Paused, title: 'Sans agent', empty: '' },
 ]
 
@@ -40,6 +48,8 @@ const GROUP_OF: Record<TaskStatus, TaskGroup> = {
   [TaskStatus.Failed]: TaskGroup.ForYou,
   [TaskStatus.Working]: TaskGroup.AtWork,
   [TaskStatus.Preparing]: TaskGroup.AtWork,
+  [TaskStatus.InMergeRequest]: TaskGroup.InMergeRequest,
+  [TaskStatus.Merged]: TaskGroup.ToClean,
   [TaskStatus.Idle]: TaskGroup.Paused,
 }
 
@@ -59,6 +69,8 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   [TaskStatus.Waiting]: 'En attente',
   [TaskStatus.ToReview]: 'À relire',
   [TaskStatus.Failed]: 'En erreur',
+  [TaskStatus.InMergeRequest]: 'En MR',
+  [TaskStatus.Merged]: 'Fusionnée',
   [TaskStatus.Idle]: 'Sans agent',
 }
 
@@ -68,6 +80,8 @@ export const TASK_STATUS_ICONS: Record<TaskStatus, AgentState> = {
   [TaskStatus.Waiting]: AgentState.Waiting,
   [TaskStatus.ToReview]: AgentState.Done,
   [TaskStatus.Failed]: AgentState.Error,
+  [TaskStatus.InMergeRequest]: AgentState.Done,
+  [TaskStatus.Merged]: AgentState.Done,
   [TaskStatus.Idle]: AgentState.Unknown,
 }
 
@@ -80,17 +94,30 @@ const claudeOf = (workspace: Workspace, agents: Record<string, PaneAgent>): Pane
     .filter((agent): agent is PaneAgent => agent?.agent === CLAUDE_AGENT)
     .sort((a, b) => AGENT_PRIORITY.indexOf(a.state) - AGENT_PRIORITY.indexOf(b.state))[0]
 
-export const taskEntry = (workspace: Workspace, agents: Record<string, PaneAgent>, now: number): TaskEntry => {
+const mergeRequestOf = (forge: BranchMergeRequests | undefined): MergeRequest | undefined =>
+  forge?.items.find((item) => item.state === MergeRequestState.Open) ?? forge?.items.find((item) => item.state === MergeRequestState.Merged)
+
+const BUSY = new Set([TaskStatus.Waiting, TaskStatus.Failed, TaskStatus.Working])
+
+export const taskEntry = (workspace: Workspace, agents: Record<string, PaneAgent>, now: number, forge?: BranchMergeRequests): TaskEntry => {
   const agent = claudeOf(workspace, agents)
-  if (agent) {
-    return { workspace, status: STATUS_OF_AGENT[agent.state], agentPane: agent.paneId, agent }
-  }
+  const mergeRequest = mergeRequestOf(forge)
   const age = now - Date.parse(workspace.task?.createdAtUtc ?? '')
-  return { workspace, status: age >= 0 && age < PREPARATION_MS ? TaskStatus.Preparing : TaskStatus.Idle }
+  const fromAgent = agent ? STATUS_OF_AGENT[agent.state] : age >= 0 && age < PREPARATION_MS ? TaskStatus.Preparing : TaskStatus.Idle
+  const status =
+    mergeRequest?.state === MergeRequestState.Merged && fromAgent !== TaskStatus.Waiting
+      ? TaskStatus.Merged
+      : mergeRequest?.state === MergeRequestState.Open && !BUSY.has(fromAgent)
+        ? TaskStatus.InMergeRequest
+        : fromAgent
+  return { workspace, status, agentPane: agent?.paneId, agent, mergeRequest }
 }
 
-export const taskEntries = (session: Session, agents: Record<string, PaneAgent>, now: number): TaskEntry[] =>
-  session.workspaces.filter((workspace) => workspace.task).map((workspace) => taskEntry(workspace, agents, now))
+export const taskForgeKey = (workspace: Workspace): { path: string; branch: string } | undefined =>
+  workspace.task?.worktree ? { path: workspace.task.worktree, branch: workspace.task.branch } : undefined
+
+export const taskEntries = (session: Session, agents: Record<string, PaneAgent>, now: number, forgeOf: (workspace: Workspace) => BranchMergeRequests | undefined): TaskEntry[] =>
+  session.workspaces.filter((workspace) => workspace.task).map((workspace) => taskEntry(workspace, agents, now, forgeOf(workspace)))
 
 export const branchOfTitle = (title: string): string => {
   const slug = title

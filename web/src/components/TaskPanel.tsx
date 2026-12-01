@@ -4,11 +4,11 @@ import { requestBranchMergeRequests } from '../forge/mergeRequestActions'
 import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
 import { kindNoun } from '../forge/mergeRequestLabels'
 import { activePane, activeTab, activeWorkspace, type Workspace } from '../model/session'
-import { TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntry } from '../model/tasks'
+import { TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntry, TaskStatus } from '../model/tasks'
 import { useAgentStore } from '../store/agentStore'
-import { branchKey, useForgeStore } from '../store/forgeStore'
+import { taskBranchKey, useForgeStore } from '../store/forgeStore'
 import { useSessionStore } from '../store/sessionStore'
-import { joinTask, reviewTask, toggleAtelier } from '../task/atelierActions'
+import { cleanTask, joinTask, openTaskMergeRequest, reviewTask, toggleAtelier } from '../task/atelierActions'
 import { adoptWorkspaceAsTask } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
@@ -39,9 +39,9 @@ export function TaskPanel() {
   const workspace = session ? activeWorkspace(session) : undefined
   const task = workspace?.task
   const path = task?.worktree ?? (workspace ? activePane(activeTab(workspace)).path : '')
-  const forge = useForgeStore((state) => (task ? state.branches[branchKey(path, task.branch)] : undefined))
+  const forge = useForgeStore((state) => (task ? state.branches[taskBranchKey(path, task.branch)] : undefined))
   const [now, setNow] = useState(() => Date.now())
-  const entry = useMemo(() => (workspace ? taskEntry(workspace, agents, now) : null), [workspace, agents, now])
+  const entry = useMemo(() => (workspace ? taskEntry(workspace, agents, now, forge) : null), [workspace, agents, now, forge])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), CLOCK_MS)
@@ -50,7 +50,7 @@ export function TaskPanel() {
 
   useEffect(() => {
     if (task && path) {
-      requestBranchMergeRequests(path, task.branch)
+      requestBranchMergeRequests(path, task.branch, false, true)
     }
   }, [path, task])
 
@@ -65,6 +65,8 @@ export function TaskPanel() {
   const handleReview = () => reviewTask(workspace.id, entry.agentPane)
   const handleMessage = () => openSendToClaude(entry.agentPane ?? activeTab(workspace).active)
   const handleMergeRequest = () => openMergeRequestForm(path, task.branch)
+  const handleOpenMergeRequest = () => entry.mergeRequest && openTaskMergeRequest(entry.mergeRequest.url)
+  const handleClean = () => cleanTask(workspace.id)
   const summary = [entry.agent?.message, entry.agent?.detail].filter(Boolean).join(' — ')
   const noun = kindNoun(forge?.forge?.kind)
 
@@ -100,6 +102,16 @@ export function TaskPanel() {
         <button type="button" className={ACTION} onClick={handleMessage}>
           Message à Claude…
         </button>
+        {entry.status === TaskStatus.Merged && (
+          <button type="button" className={PRIMARY} data-tip="Supprime le worktree, la branche et la base, et ferme ses panes, après confirmation" onClick={handleClean}>
+            Nettoyer…
+          </button>
+        )}
+        {entry.mergeRequest && (
+          <button type="button" className={ACTION} onClick={handleOpenMergeRequest}>
+            Ouvrir {entry.mergeRequest.reference}
+          </button>
+        )}
         {forge?.creatable && (
           <button type="button" className={ACTION} onClick={handleMergeRequest}>
             Créer la {noun}

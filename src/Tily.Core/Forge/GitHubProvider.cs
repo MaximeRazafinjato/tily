@@ -9,7 +9,7 @@ public sealed class GitHubProvider(IForgeCommandRunner runner) : IForgeProvider
 
     public IReadOnlyList<MergeRequestModel> List(ForgeRemoteModel remote, string directory, MergeRequestQueryModel query)
     {
-        List<string> arguments = ["pr", "list", "--repo", $"{remote.Host}/{remote.Project}", "--state", "open", "--limit", query.Limit.ToString(CultureInfo.InvariantCulture), "--json", Fields];
+        List<string> arguments = ["pr", "list", "--repo", $"{remote.Host}/{remote.Project}", "--state", query.WithMerged ? "all" : "open", "--limit", query.Limit.ToString(CultureInfo.InvariantCulture), "--json", Fields];
         if (query.SourceBranch is { } branch)
         {
             arguments.AddRange(["--head", branch]);

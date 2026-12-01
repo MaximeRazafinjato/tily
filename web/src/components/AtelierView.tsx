@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { TASK_GROUPS, TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntries, taskGroup, TaskStatus, type TaskEntry } from '../model/tasks'
+import type { Workspace } from '../model/session'
+import { TASK_GROUPS, TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntries, taskForgeKey, taskGroup, TaskStatus, type TaskEntry } from '../model/tasks'
+import { taskBranchKey, useForgeStore } from '../store/forgeStore'
 import { Command } from '../keyboard/commands'
 import { shortcutText } from '../keyboard/shortcutLabels'
 import { useAgentStore } from '../store/agentStore'
 import { useSessionStore } from '../store/sessionStore'
 import { useTaskStore } from '../store/taskStore'
-import { closeAtelier, joinTask, reviewTask } from '../task/atelierActions'
+import { cleanTask, closeAtelier, joinTask, openTaskMergeRequest, requestTaskMergeRequests, reviewTask } from '../task/atelierActions'
 import { openNewTask } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
 import { Icon } from './Icon'
@@ -17,12 +19,27 @@ const CLOCK_MS = 30_000
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const PRIMARY = 'cursor-pointer rounded border border-tily-green px-[10px] py-[3px] text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
 
-const runPrimary = (entry: TaskEntry) => (entry.status === TaskStatus.ToReview ? reviewTask(entry.workspace.id, entry.agentPane) : joinTask(entry.workspace.id, entry.agentPane))
+const runPrimary = (entry: TaskEntry): void => {
+  if (entry.status === TaskStatus.ToReview) {
+    reviewTask(entry.workspace.id, entry.agentPane)
+  } else if (entry.status === TaskStatus.InMergeRequest && entry.mergeRequest) {
+    openTaskMergeRequest(entry.mergeRequest.url)
+  } else if (entry.status === TaskStatus.Merged) {
+    cleanTask(entry.workspace.id)
+  } else {
+    joinTask(entry.workspace.id, entry.agentPane)
+  }
+}
+
+const PRIMARY_LABELS: Partial<Record<TaskStatus, string>> = {
+  [TaskStatus.ToReview]: 'Relire',
+  [TaskStatus.InMergeRequest]: 'Ouvrir la MR',
+  [TaskStatus.Merged]: 'Nettoyer…',
+}
 
 function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
   const task = entry.workspace.task
-  const handleJoin = () => joinTask(entry.workspace.id, entry.agentPane)
-  const handleReview = () => reviewTask(entry.workspace.id, entry.agentPane)
+  const handlePrimary = () => runPrimary(entry)
   const summary = [entry.agent?.message, entry.agent?.detail].filter(Boolean).join(' — ')
   return (
     <div role="option" aria-selected={selected} data-task-row={entry.workspace.id} className={`flex h-[34px] items-center gap-[10px] px-[14px] text-[12px] ${selected ? 'bg-tily-green-soft' : 'hover:bg-tily-green-hover'}`}>
@@ -34,16 +51,13 @@ function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
       <span className="min-w-0 max-w-[30%] truncate text-tily-muted" data-tip={summary || undefined}>
         {summary}
       </span>
-      <span className="max-w-[22%] shrink-0 truncate font-mono text-[11px] text-tily-ink-soft">{task?.branch}</span>
-      {entry.status === TaskStatus.ToReview ? (
-        <button type="button" className={ACTION} data-tip="R" onClick={handleReview}>
-          Relire
-        </button>
-      ) : (
-        <button type="button" className={ACTION} data-tip="Entrée" onClick={handleJoin}>
-          Rejoindre
-        </button>
-      )}
+      <span className="max-w-[22%] shrink-0 truncate font-mono text-[11px] text-tily-ink-soft">
+        {task?.branch}
+        {entry.mergeRequest ? ` · ${entry.mergeRequest.reference}` : ''}
+      </span>
+      <button type="button" className={ACTION} data-tip={entry.status === TaskStatus.Merged ? 'Supprime le worktree, la branche et ferme ses panes, après confirmation' : 'Entrée'} onClick={handlePrimary}>
+        {PRIMARY_LABELS[entry.status] ?? 'Rejoindre'}
+      </button>
     </div>
   )
 }
@@ -54,7 +68,14 @@ export function AtelierView() {
   const agents = useAgentStore((state) => state.agents)
   const [now, setNow] = useState(() => Date.now())
   const rootRef = useRef<HTMLElement>(null)
-  const entries = useMemo(() => (session ? taskEntries(session, agents, now) : []), [session, agents, now])
+  const branches = useForgeStore((state) => state.branches)
+  const entries = useMemo(() => {
+    const forgeOf = (workspace: Workspace) => {
+      const key = taskForgeKey(workspace)
+      return key ? branches[taskBranchKey(key.path, key.branch)] : undefined
+    }
+    return session ? taskEntries(session, agents, now, forgeOf) : []
+  }, [session, agents, now, branches])
   const ordered = useMemo(() => TASK_GROUPS.flatMap(({ group }) => entries.filter((entry) => taskGroup(entry.status) === group)), [entries])
 
   useEffect(() => {
@@ -62,6 +83,7 @@ export function AtelierView() {
       return
     }
     rootRef.current?.focus()
+    requestTaskMergeRequests()
     const timer = window.setInterval(() => setNow(Date.now()), CLOCK_MS)
     return () => window.clearInterval(timer)
   }, [open])

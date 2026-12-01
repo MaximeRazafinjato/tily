@@ -47,7 +47,7 @@ public sealed record MergeRequestModel(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 
-public sealed record MergeRequestQueryModel(int Limit, string? SourceBranch = null);
+public sealed record MergeRequestQueryModel(int Limit, string? SourceBranch = null, bool WithMerged = false);
 
 public sealed record MergeRequestListModel(ForgeRemoteModel Forge, IReadOnlyList<MergeRequestModel> Items, bool Truncated, string? CurrentUser);
 

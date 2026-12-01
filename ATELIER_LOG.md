@@ -25,7 +25,7 @@ Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre ; issues GitLab et GitHub à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
-- [ ] Livrer (É3b) : MR pré-remplie, CI, nettoyage
+- [x] Livrer (É3b), premier pas : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… » ; CI et description pré-remplie à venir
 - [ ] Reprise des sessions après redémarrage
 - [ ] Intégration Claude tenue à jour après chaque mise à jour
 
@@ -77,3 +77,9 @@ Confier
 - Hôte : vue `task` acceptée par la session, commande `toggleTask` (Leader puis K).
 - Web : `TaskPanel` dans le panneau de droite (icône ✓), libellés de statut partagés avec l’Atelier, `adoptWorkspaceAsTask`.
 - Vérifié dans une instance isolée avec le faux `claude.cmd` : titre, « En cours », « plan d’abord », branche, brief ; « Message à Claude… » choisit le Claude de la tâche ; « Relire la branche » ouvre la revue contre develop ; un autre workspace affiche « n’est pas une tâche » puis devient une tâche sur `main`.
+
+### 8 — Livrer : MR et nettoyage
+
+- Hôte : `ForgeService.ForBranch(…, withMerged)` (GitHub `--state all`, GitLab `state=all`, fermées écartées, cache à part), `forge.branch` avec `merged` ; 3 tests.
+- Web : statuts « En MR » et « Fusionnée », groupes « En MR » et « À nettoyer » de l’Atelier, « Ouvrir la MR » et « Nettoyer… » (Atelier et vue Tâche), `taskBranchKey`.
+- Vérifié dans une instance isolée sur un dépôt de test dont `origin` pointe sur le dépôt GitHub de Tily, branche `feat/workspace-filter` (PR #264 fusionnée, lue par le vrai `gh`, sans rien écrire) : vue Tâche « Fusionnée » avec « Nettoyer… » et « Ouvrir #264 », Atelier « À nettoyer », dialogue de suppression du worktree, worktree et branche supprimés. Le statut « En MR » n’a pas pu être vérifié : aucune PR ouverte sur le dépôt.

@@ -11,7 +11,7 @@ public sealed partial class GitLabProvider(IForgeCommandRunner runner) : IForgeP
 
     public IReadOnlyList<MergeRequestModel> List(ForgeRemoteModel remote, string directory, MergeRequestQueryModel query)
     {
-        var path = $"projects/{Uri.EscapeDataString(remote.Project)}/merge_requests?state=opened&per_page={query.Limit.ToString(CultureInfo.InvariantCulture)}&order_by=updated_at&sort=desc";
+        var path = $"projects/{Uri.EscapeDataString(remote.Project)}/merge_requests?state={(query.WithMerged ? "all" : "opened")}&per_page={query.Limit.ToString(CultureInfo.InvariantCulture)}&order_by=updated_at&sort=desc";
         if (query.SourceBranch is { } branch)
         {
             path += $"&source_branch={Uri.EscapeDataString(branch)}";

@@ -84,6 +84,7 @@ public sealed class BridgeCommandModel
     public int Request { get; init; }
     public int Number { get; init; }
     public bool Amend { get; init; }
+    public bool Merged { get; init; }
     public bool Push { get; init; }
     public bool Close { get; init; }
     public bool Force { get; init; }

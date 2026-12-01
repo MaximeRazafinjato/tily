@@ -75,6 +75,39 @@ public sealed class ForgeServiceTests
     }
 
     [Fact]
+    public void ForBranch_WhenMergedAsked_ThenGitHubListsAllStates()
+    {
+        var runner = GitHubAnswering(ForgeProviderTests.GitHubJson);
+        var service = ServiceWith(runner);
+
+        service.ForBranch(_folder, "fix/ancien", false, true);
+
+        Assert.Contains("all", runner.Calls.Single().Arguments);
+    }
+
+    [Fact]
+    public void ForBranch_WhenMergedAsked_ThenKeepsMergedRequest()
+    {
+        var service = ServiceWith(GitHubAnswering(ForgeProviderTests.GitHubJson));
+
+        var result = service.ForBranch(_folder, "fix/ancien", false, true);
+
+        Assert.Equal([MergeRequestState.Merged], result.Items.Select(item => item.State));
+    }
+
+    [Fact]
+    public void ForBranch_WhenMergedAskedAfterOpenOnly_ThenAsksAgain()
+    {
+        var runner = GitHubAnswering(ForgeProviderTests.GitHubJson);
+        var service = ServiceWith(runner);
+
+        service.ForBranch(_folder, "feat/liste", false);
+        service.ForBranch(_folder, "feat/liste", false, true);
+
+        Assert.Equal(2, runner.Calls.Count);
+    }
+
+    [Fact]
     public void ForBranch_WhenHostUnsupported_ThenReturnsErrorAndCachesItLonger()
     {
         var runner = GitHubAnswering("[]");

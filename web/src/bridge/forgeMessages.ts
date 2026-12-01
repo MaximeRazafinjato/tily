@@ -133,7 +133,7 @@ export interface MergeRequestFormData {
 
 export type ForgeHostMessage =
   | { type: 'forge.listed'; request: number; path: string; list?: MergeRequestList; error?: string }
-  | { type: 'forge.branchListed'; path: string; branch: string; result: BranchMergeRequests }
+  | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
   | { type: 'forge.compared'; request: number; path: string; branch?: MergeRequestBranchInfo; error?: string }
   | { type: 'forge.created'; request: number; path: string; source?: string; created?: MergeRequestCreated; error?: string }
@@ -141,7 +141,7 @@ export type ForgeHostMessage =
 
 export type ForgeWebMessage =
   | { type: 'forge.list'; request: number; path: string }
-  | { type: 'forge.branch'; path: string; branch: string; force: boolean }
+  | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }
   | { type: 'forge.form'; request: number; path: string; branch?: string; target?: string; number?: number }
   | { type: 'forge.compare'; request: number; path: string; branch: string; target: string; number?: number }
   | { type: 'forge.create'; request: number; path: string; push: boolean; mergeRequest: MergeRequestInput }

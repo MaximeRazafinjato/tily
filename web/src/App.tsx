@@ -225,7 +225,7 @@ export default function App() {
       bridge.on('preview.saved', receivePreviewSaved),
       bridge.on('preview.saveFailed', receivePreviewSaveFailed),
       bridge.on('forge.listed', (message) => receiveMergeRequestList(message.request, message.list, message.error)),
-      bridge.on('forge.branchListed', (message) => receiveBranchMergeRequests(message.path, message.branch, message.result)),
+      bridge.on('forge.branchListed', (message) => receiveBranchMergeRequests(message.path, message.branch, message.result, message.merged === true)),
       bridge.on('forge.formLoaded', (message) => receiveMergeRequestForm(message.request, message.form, message.error)),
       bridge.on('forge.compared', (message) => receiveMergeRequestComparison(message.request, message.branch, message.error)),
       bridge.on('forge.created', (message) => receiveMergeRequestCreated(message.request, message.path, message.source, message.created, message.error)),

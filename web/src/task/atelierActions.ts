@@ -4,6 +4,9 @@ import { useTaskStore } from '../store/taskStore'
 import { openReview } from '../review/reviewActions'
 import { joinPane } from '../terminal/terminalActions'
 import { activeTab } from '../model/session'
+import { taskForgeKey } from '../model/tasks'
+import { openMergeRequest, requestBranchMergeRequests } from '../forge/mergeRequestActions'
+import { requestWorktreeRemoval } from '../worktree/worktreeActions'
 
 const workspaceOf = (workspaceId: string) => useSessionStore.getState().session?.workspaces.find((workspace) => workspace.id === workspaceId)
 
@@ -25,6 +28,22 @@ export const joinTask = (workspaceId: string, agentPane?: string): void => {
   closeAtelier()
   joinPane(agentPane ?? activeTab(workspace).active)
 }
+
+export const cleanTask = (workspaceId: string): void => {
+  const task = workspaceOf(workspaceId)?.task
+  if (task?.worktree) {
+    closeAtelier()
+    requestWorktreeRemoval(task.worktree, task.branch)
+  }
+}
+
+export const openTaskMergeRequest = (url: string): void => openMergeRequest(url, false)
+
+export const requestTaskMergeRequests = (): void =>
+  useSessionStore
+    .getState()
+    .session?.workspaces.map(taskForgeKey)
+    .forEach((key) => key && requestBranchMergeRequests(key.path, key.branch, false, true))
 
 export const reviewTask = (workspaceId: string, agentPane?: string): void => {
   const workspace = workspaceOf(workspaceId)

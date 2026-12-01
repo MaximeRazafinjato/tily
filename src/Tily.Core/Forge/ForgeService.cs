@@ -56,16 +56,16 @@ public sealed class ForgeService
         return new MergeRequestListModel(remote, items, items.Count >= ListLimit, CurrentUser(provider, remote, path));
     }
 
-    public BranchMergeRequestsModel ForBranch(string path, string branch, bool force)
+    public BranchMergeRequestsModel ForBranch(string path, string branch, bool force, bool withMerged = false)
     {
-        var key = $"{Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)).ToLowerInvariant()}\n{branch}";
+        var key = $"{Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)).ToLowerInvariant()}\n{branch}\n{withMerged}";
         var now = _now();
         if (!force && _branches.TryGetValue(key, out var cached) && cached.Expires > now)
         {
             return cached.Result;
         }
 
-        var result = ReadBranch(path, branch);
+        var result = ReadBranch(path, branch, withMerged);
         _branches[key] = (result, now + (result.Error is null ? BranchCacheDuration : FailureCacheDuration));
         return result;
     }
@@ -250,7 +250,7 @@ public sealed class ForgeService
         }
     }
 
-    private BranchMergeRequestsModel ReadBranch(string path, string branch)
+    private BranchMergeRequestsModel ReadBranch(string path, string branch, bool withMerged)
     {
         ForgeRemoteModel remote;
         try
@@ -264,8 +264,8 @@ public sealed class ForgeService
 
         try
         {
-            var items = ProviderFor(remote).List(remote, path, new MergeRequestQueryModel(BranchLimit, branch))
-                .Where(item => item.SourceBranch == branch)
+            var items = ProviderFor(remote).List(remote, path, new MergeRequestQueryModel(BranchLimit, branch, withMerged))
+                .Where(item => item.SourceBranch == branch && item.State != MergeRequestState.Closed)
                 .ToList();
             return new BranchMergeRequestsModel(remote, items, null, items.Count == 0 && !IsBaseBranch(path, branch));
         }

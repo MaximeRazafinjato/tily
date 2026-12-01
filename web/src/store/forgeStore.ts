@@ -41,6 +41,8 @@ const DEFAULT_FILTER: MergeRequestFilter = { labels: [], assignees: [], text: ''
 
 export const branchKey = (path: string, branch: string): string => `${path.toLowerCase()}\n${branch}`
 
+export const taskBranchKey = (path: string, branch: string): string => `${branchKey(path, branch)}\nmerged`
+
 export const useForgeStore = create<ForgeState>()((set) => ({
   expanded: false,
   listing: null,

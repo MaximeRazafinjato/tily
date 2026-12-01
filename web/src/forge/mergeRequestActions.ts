@@ -1,7 +1,7 @@
 import { bridge } from '../bridge/bridge'
 import type { BranchMergeRequests, MergeRequestList } from '../bridge/forgeMessages'
 import { BrowserPlacement, openBrowser } from '../browser/browserActions'
-import { branchKey, useForgeStore } from '../store/forgeStore'
+import { branchKey, taskBranchKey, useForgeStore } from '../store/forgeStore'
 import { useGitStore } from '../store/gitStore'
 
 let lastRequest = 0
@@ -15,11 +15,11 @@ export const listMergeRequests = (path: string): void => {
 export const receiveMergeRequestList = (request: number, list: MergeRequestList | undefined, error: string | undefined): void =>
   useForgeStore.getState().finishListing(request, list ?? null, error ?? null)
 
-export const requestBranchMergeRequests = (path: string, branch: string, force = false): void =>
-  bridge.send({ type: 'forge.branch', path, branch, force })
+export const requestBranchMergeRequests = (path: string, branch: string, force = false, merged = false): void =>
+  bridge.send({ type: 'forge.branch', path, branch, force, merged })
 
-export const receiveBranchMergeRequests = (path: string, branch: string, result: BranchMergeRequests): void =>
-  useForgeStore.getState().setBranch(branchKey(path, branch), result)
+export const receiveBranchMergeRequests = (path: string, branch: string, result: BranchMergeRequests, merged = false): void =>
+  useForgeStore.getState().setBranch(merged ? taskBranchKey(path, branch) : branchKey(path, branch), result)
 
 export const refreshMergeRequests = (path: string, branch: string | null): void => {
   listMergeRequests(path)
