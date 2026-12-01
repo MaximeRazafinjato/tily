@@ -1,5 +1,6 @@
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
+using Tily.Core.Season;
 using Tily.Core.Session;
 using Tily.Core.Stats;
 
@@ -19,11 +20,11 @@ public sealed class StatsFeed : IDisposable
     private long _publishedRevision = -1;
     private int _publishArmed;
 
-    public StatsFeed(string dataDirectory, Func<long> shinyEncounters, Action<object> broadcast, Action<object> announce)
+    public StatsFeed(string dataDirectory, Func<long> shinyEncounters, Func<bool> seasonEnabled, Action<object> broadcast, Action<object> announce)
     {
         _broadcast = broadcast;
         _announce = announce;
-        Tracker = new StatsTracker(new StatsRepository(dataDirectory), shinyEncounters);
+        Tracker = new StatsTracker(new StatsRepository(dataDirectory), shinyEncounters, seasonEnabled: seasonEnabled);
         _publish = new Timer(_ => PublishArmed());
     }
 
@@ -40,6 +41,8 @@ public sealed class StatsFeed : IDisposable
     public string? LockedReason(CompanionOutfitModel? stored, CompanionOutfitModel? requested) => Tracker.LockedReason(stored, requested);
 
     public void Add(StatKind stat, long amount = 1) => Apply(Tracker.Add(stat, amount));
+
+    public void RaiseTo(StatKind stat, long value) => Apply(Tracker.RaiseTo(stat, value));
 
     public void ObserveAgents(IReadOnlyList<PaneAgentModel> agents) => Apply(Tracker.ObserveAgents(agents));
 
@@ -112,9 +115,17 @@ public sealed class StatsFeed : IDisposable
 
     private void Apply(IReadOnlyList<AchievementDefinitionModel> unlocked, bool flush = false)
     {
-        if (unlocked.Count > 0)
+        var regular = unlocked.Where(achievement => achievement.Event is null).ToList();
+        if (regular.Count > 0)
         {
-            _announce(new { type = "achievements.unlocked", achievements = unlocked.Select(achievement => new { id = achievement.Id, name = achievement.Name, description = achievement.Description, tier = achievement.Tier, reward = achievement.Reward }).ToList() });
+            _announce(new { type = "achievements.unlocked", achievements = regular.Select(achievement => new { id = achievement.Id, name = achievement.Name, description = achievement.Description, tier = achievement.Tier, reward = achievement.Reward }).ToList() });
+        }
+
+        var seasonal = unlocked.Where(achievement => achievement.Event is not null).ToList();
+        if (seasonal.Count > 0)
+        {
+            var eventYear = SeasonCalendar.EventYear(DateTime.Now);
+            _announce(new { type = "events.unlocked", achievements = seasonal.Select(achievement => new { id = achievement.Id, name = achievement.Name, description = achievement.Description, tier = achievement.Tier, @event = achievement.Event, eventYear, secret = achievement.Secret }).ToList() });
         }
 
         if (flush)

@@ -1,9 +1,12 @@
 import { create } from 'zustand'
-import type { AchievementsSnapshot, UnlockedAchievement } from '../bridge/achievementMessages'
+import type { AchievementsSnapshot } from '../bridge/achievementMessages'
+import type { CosmeticTier } from '../companions/cosmetics/cosmeticCatalog'
 
 export interface AchievementToast {
   key: number
-  achievement: UnlockedAchievement
+  name: string
+  tier: CosmeticTier
+  detail: string
 }
 
 interface AchievementState {

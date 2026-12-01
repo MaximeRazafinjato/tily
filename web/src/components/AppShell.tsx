@@ -36,6 +36,8 @@ import { focusPane, joinPane } from '../terminal/terminalActions'
 import { togglePaneZoom, useEndZoomWhenPaneChanges, zoomedPaneOf } from '../terminal/paneZoom'
 import { AmbientBackground } from './AmbientBackground'
 import { AchievementToasts } from './AchievementToasts'
+import { SeasonLayers } from './SeasonLayers'
+import { useSeasonStore } from '../store/seasonStore'
 import { AttentionToasts } from './AttentionToasts'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { McpConsentDialog } from './McpConsentDialog'
@@ -201,7 +203,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null
+  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -437,6 +439,7 @@ export function AppShell({ session }: AppShellProps) {
       <PasteConfirmDialog />
       <ColorDialog />
       <LazyCompanionWardrobe />
+      <SeasonLayers />
       {unsavedPreview && <UnsavedPreviewDialog />}
       <McpConsentDialog />
       <PaneDropIndicator />

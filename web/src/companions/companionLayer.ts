@@ -3,6 +3,7 @@ import { shouldRender } from '../ambiance/renderPacing'
 import { useAchievementStore } from '../store/achievementStore'
 import { useAgentStore } from '../store/agentStore'
 import { useAppearanceStore } from '../store/appearanceStore'
+import { useSeasonStore } from '../store/seasonStore'
 import { useSessionStore } from '../store/sessionStore'
 import { celebrateRequested } from './achievementCelebration'
 import { BlobMood, createWorld, resize, type World } from './blobModel'
@@ -18,6 +19,8 @@ import { isFocused, updateFocus } from './wardrobeFocus'
 import { keepWardrobeLinked, linkWardrobe } from './wardrobeLink'
 import { shinyDemoRequested, takeShinyDemo } from './shinyDemo'
 import { spawnShinyDemo } from './shinyEffects'
+import { updateWinterWorld } from './winter/winterPhysics'
+import { drawSnowballs } from './winter/winterRender'
 
 const LAYER_ID = 'tily-companions'
 const LAYER_Z_INDEX = '15'
@@ -37,6 +40,7 @@ const isCalm = (world: World): boolean =>
   world.particles.length === 0 &&
   !cosmeticsActive(world) &&
   !world.ball &&
+  world.snowballs.length === 0 &&
   !world.dragged &&
   !world.sniper &&
   world.blobs.every((blob) => blob.stored || (blob.perch !== null && blob.mood === BlobMood.Idle && blob.grow >= 1 && !blob.leaving && blob.exploded === 0 && blob.yawn === 0 && !blob.highFiveWith && Math.abs(blob.squash) < 0.01 && Math.abs(blob.vx) < 1))
@@ -92,6 +96,7 @@ const draw = (context: CanvasRenderingContext2D, world: World): void => {
     .sort((a, b) => Number(a === world.dragged) - Number(b === world.dragged) || Number(isFocused(world, a)) - Number(isFocused(world, b)) || b.radius - a.radius)
     .forEach((blob) => drawBlob(context, world, blob))
   drawBall(context, world)
+  drawSnowballs(context, world)
   drawParticles(context, world)
   drawReticle(context, world)
 }
@@ -170,10 +175,12 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     if (!overlayOpen()) {
       celebrateRequested(world)
     }
+    world.winter = useSeasonStore.getState().season?.active ?? false
     updateBasket(world)
     updateSocial(world, dt)
     ;[...world.blobs].forEach((blob) => updateBlob(world, blob, dt))
     updateBall(world, dt)
+    updateWinterWorld(world, dt)
     updateParticles(world, dt)
     updateFocus(world, dt)
     keepWardrobeLinked(world)
@@ -203,6 +210,7 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     useSessionStore.subscribe((state, previous) => state.session !== previous.session && markSyncPending()),
     useAppearanceStore.subscribe((state, previous) => (state.projects !== previous.projects || state.ambiance !== previous.ambiance) && markSyncPending()),
     useAchievementStore.subscribe((state, previous) => state.snapshot !== previous.snapshot && markSyncPending()),
+    useSeasonStore.subscribe((state, previous) => state.season?.active !== previous.season?.active && markSyncPending()),
   ]
   const stopPointer = startCompanionPointer(world)
   const stopWardrobe = linkWardrobe(world)

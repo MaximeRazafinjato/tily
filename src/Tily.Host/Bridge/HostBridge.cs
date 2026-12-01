@@ -85,7 +85,7 @@ public sealed class HostBridge : IDisposable
         _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
         _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
-        _appearance = new AppearanceFeed(() => Settings, services.Stats.LockedReason, services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
+        _appearance = new AppearanceFeed(() => Settings, (stored, requested) => services.Stats.LockedReason(stored, requested) ?? services.Season.LockedReason(stored, requested), services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
         _browsers.UpdateShortcuts();
         _appearance.Refresh();
@@ -293,6 +293,10 @@ public sealed class HostBridge : IDisposable
                 break;
             case var type when type.StartsWith("stats.", StringComparison.Ordinal) || type.StartsWith("achievements.", StringComparison.Ordinal):
                 _services.Stats.Handle(command);
+                _services.Season.Administer(command.Type);
+                break;
+            case var type when type.StartsWith("season.", StringComparison.Ordinal):
+                _services.Season.Handle(command, Post);
                 break;
             case "attention.raise":
                 RaiseAttention(RequirePane(command), command);
@@ -447,6 +451,7 @@ public sealed class HostBridge : IDisposable
         if (Role == WindowRole.Main)
         {
             _services.Mcp.MarkReady();
+            _services.Season.Check();
             _services.Updates.PostState();
         }
 
@@ -653,6 +658,7 @@ public sealed class HostBridge : IDisposable
             shortcuts = Settings.Shortcuts,
             featureFlags = _services.FeatureFlags,
             achievements = _services.Stats.Snapshot(),
+            season = _services.Season.Snapshot(),
             statusLog = _statusLog.Entries(),
             recovery = recovery.Length > 0 ? recovery : null
         });

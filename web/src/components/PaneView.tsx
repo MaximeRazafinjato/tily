@@ -184,6 +184,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
       onFocus={handleFocusWithin}
     >
       <header
+        data-snow=""
         className="group @container flex items-center gap-1 bg-tily-panel px-2 text-[11px] text-tily-muted select-none"
         onMouseDown={handleHeaderMouseDown}
         onPointerDown={handleHeaderPointerDown}

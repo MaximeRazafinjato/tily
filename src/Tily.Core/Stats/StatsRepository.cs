@@ -12,6 +12,7 @@ public sealed class StatsFileModel
     public List<string> Unseen { get; set; } = [];
     public List<string> Sessions { get; set; } = [];
     public List<string> Subagents { get; set; } = [];
+    public WinterStatsFileModel Winter { get; set; } = new();
 }
 
 public sealed class StatsRepository
@@ -36,7 +37,9 @@ public sealed class StatsRepository
 
         try
         {
-            return JsonSerializer.Deserialize<StatsFileModel>(File.ReadAllText(FilePath), SessionRepository.JsonOptions) ?? new StatsFileModel();
+            var stats = JsonSerializer.Deserialize<StatsFileModel>(File.ReadAllText(FilePath), SessionRepository.JsonOptions) ?? new StatsFileModel();
+            stats.Counters.Remove(LenientStringEnumConverter<StatKind>.Unknown);
+            return stats;
         }
         catch (JsonException)
         {

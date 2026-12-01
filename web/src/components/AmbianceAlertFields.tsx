@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react'
-import { AmbianceAlertEffect, type AmbianceAlert, type AmbianceSettings } from '../bridge/appearanceMessages'
+import { AmbianceAlertEffect, DONE_ONLY_EFFECTS, WAITING_ONLY_EFFECTS, type AmbianceAlert, type AmbianceSettings } from '../bridge/appearanceMessages'
 import { AttentionKind } from '../bridge/messages'
 import { playAlert } from '../ambiance/alerts/agentAlerts'
 import { ColorInput } from './ColorInput'
@@ -27,7 +27,18 @@ const EFFECT_LABELS: [AmbianceAlertEffect, string][] = [
   [AmbianceAlertEffect.Matrix, 'Pluie de code'],
   [AmbianceAlertEffect.Warp, 'Hyperespace'],
   [AmbianceAlertEffect.Banner, 'Bannière'],
+  [AmbianceAlertEffect.PluieCadeaux, 'Pluie de cadeaux'],
+  [AmbianceAlertEffect.Traineau, 'Traîneau'],
+  [AmbianceAlertEffect.PapierCadeau, 'Papier cadeau'],
+  [AmbianceAlertEffect.HoHoHo, 'Ho ho ho'],
+  [AmbianceAlertEffect.Clochettes, 'Clochettes'],
+  [AmbianceAlertEffect.RafaleFlocons, 'Rafale de flocons'],
 ]
+
+const effectsFor = (kind: AttentionKind): [AmbianceAlertEffect, string][] => {
+  const excluded = kind === AttentionKind.Done ? WAITING_ONLY_EFFECTS : DONE_ONLY_EFFECTS
+  return EFFECT_LABELS.filter(([effect]) => !excluded.includes(effect))
+}
 
 const ALERTS: { kind: AttentionKind; field: 'done' | 'waiting'; label: string; tip: string }[] = [
   { kind: AttentionKind.Done, field: 'done', label: 'Fin d’un agent', tip: 'Effet plein écran quand un agent termine, sauf s’il a été interrompu.' },
@@ -54,7 +65,7 @@ export function AmbianceAlertFields({ ambiance, onChange }: AmbianceAlertFieldsP
             {alert.enabled && (
               <span className="flex items-center gap-1.5">
                 <select className={SETTINGS_INPUT} aria-label={`Effet : ${label}`} value={alert.effect} onChange={handleEffectChange}>
-                  {EFFECT_LABELS.map(([effect, effectLabel]) => (
+                  {effectsFor(kind).map(([effect, effectLabel]) => (
                     <option key={effect} value={effect}>
                       {effectLabel}
                     </option>
