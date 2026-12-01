@@ -1,5 +1,5 @@
 import { AgentState, type PaneAgent } from '../bridge/messages'
-import { panesOf, SplitAxis, type Pane, type SplitNode, type Workspace } from './session'
+import { panesOf, RecurrenceEvery, SplitAxis, type MissionRecurrence, type Pane, type SplitNode, type Workspace } from './session'
 
 const ORDER: AgentState[] = [AgentState.Waiting, AgentState.Error, AgentState.Working, AgentState.Unknown, AgentState.Done]
 const CHIEF_SHARE = 0.4
@@ -45,3 +45,43 @@ export const missionTree = (panes: Pane[]): SplitNode => {
   const [chief, ...agents] = panes
   return agents.length === 0 ? { pane: chief } : { axis: SplitAxis.Horizontal, ratio: CHIEF_SHARE, a: { pane: chief }, b: grid(agents) }
 }
+
+export const ONCE = 'once'
+
+export interface RecurrenceDraft {
+  every: RecurrenceEvery | typeof ONCE
+  at: string
+  day: number
+}
+
+const DAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+const DEFAULT_TIME = '08:00'
+const DEFAULT_DAY = 1
+
+export const recurrenceLabel = (recurrence: MissionRecurrence | undefined): string | null => {
+  if (!recurrence) {
+    return null
+  }
+  if (recurrence.every === RecurrenceEvery.Hour) {
+    return 'chaque heure'
+  }
+  return recurrence.every === RecurrenceEvery.Week ? `chaque ${DAY_NAMES[recurrence.day ?? DEFAULT_DAY]} à ${recurrence.at}` : `chaque jour à ${recurrence.at}`
+}
+
+export const recurrenceDraftOf = (recurrence: MissionRecurrence | undefined): RecurrenceDraft => ({
+  every: recurrence?.every ?? ONCE,
+  at: recurrence?.at ?? DEFAULT_TIME,
+  day: recurrence?.day ?? DEFAULT_DAY,
+})
+
+export const recurrenceOf = (draft: RecurrenceDraft): MissionRecurrence | undefined => {
+  if (draft.every === ONCE) {
+    return undefined
+  }
+  if (draft.every === RecurrenceEvery.Hour) {
+    return { every: RecurrenceEvery.Hour }
+  }
+  return draft.every === RecurrenceEvery.Week ? { every: RecurrenceEvery.Week, at: draft.at, day: draft.day } : { every: RecurrenceEvery.Day, at: draft.at }
+}
+
+export const dayNames = (): string[] => DAY_NAMES

@@ -4,6 +4,8 @@ import { startMission } from '../atelier/missionActions'
 import { MissionAutonomy, MissionKind } from '../model/session'
 import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { keepTabInside } from './focusTrap'
+import { MissionRecurrenceFields } from './MissionRecurrenceFields'
+import type { RecurrenceDraft } from '../model/missions'
 
 const TITLE = 'Nouvelle mission'
 const BUTTON = 'cursor-pointer rounded border px-3 py-1.5 text-[12px] disabled:cursor-default disabled:opacity-50'
@@ -28,6 +30,12 @@ const change = (patch: Partial<MissionDraft>) => useAtelierStore.getState().chan
 const closeDraft = () => useAtelierStore.getState().closeDraft()
 const handleTitle = (event: ChangeEvent<HTMLInputElement>) => change({ title: event.target.value })
 const handleObjective = (event: ChangeEvent<HTMLTextAreaElement>) => change({ objective: event.target.value })
+const handleRecurrence = (patch: Partial<RecurrenceDraft>) => {
+  const draft = useAtelierStore.getState().draft
+  if (draft) {
+    change({ recurrence: { ...draft.recurrence, ...patch } })
+  }
+}
 const handleTrustRoot = (event: ChangeEvent<HTMLInputElement>) => change({ trustRoot: event.target.checked })
 const handleStart = () => void startMission()
 
@@ -106,6 +114,10 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
                 <Choice key={entry.autonomy} label={entry.label} tip={entry.tip} on={draft.autonomy === entry.autonomy} onPick={() => change({ autonomy: entry.autonomy })} />
               ))}
             </div>
+          </div>
+          <div>
+            <span className={LABEL}>Relancer la mission</span>
+            <MissionRecurrenceFields value={draft.recurrence} onChange={handleRecurrence} />
           </div>
           {root && !root.trusted && (
             <label data-atelier-trust="" className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">

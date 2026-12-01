@@ -1,4 +1,5 @@
 using Tily.Core.Atelier;
+using Tily.Core.Session;
 using Tily.Core.Settings;
 using Tily.Core.StatusLog;
 
@@ -11,6 +12,7 @@ public sealed class AtelierFeed
     private readonly BackgroundQueue _queue;
     private readonly ClaudeFolderTrust _trust = new();
     private readonly ClaudeConversations _conversations = new();
+    private readonly Dictionary<string, DateTime?> _fired = new();
 
     public AtelierFeed(Action<object> post, Func<SettingsModel> settings, Action<Exception> onError)
     {
@@ -56,6 +58,16 @@ public sealed class AtelierFeed
                     return new { type = "atelier.trusted", request = command.Request, root };
                 }));
                 break;
+            case "atelier.rerun":
+                _queue.Enqueue(() => Reply(command, () =>
+                {
+                    var now = DateTime.Now;
+                    var folder = command.Path ?? string.Empty;
+                    MissionFolders.AppendJournal(folder, now, command.Kind == "scheduled" ? "Exécution planifiée lancée." : "Nouvelle exécution lancée.");
+                    var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(folder) : command.Title.Trim();
+                    return new { type = "atelier.reran", request = command.Request, command = MissionFolders.CommandFor(AutonomyOf(command.Mode)), prompt = MissionFolders.RunPrompt(title, command.Body ?? string.Empty, folder, now) };
+                }));
+                break;
             case "atelier.resume":
                 _queue.Enqueue(() => Reply(command, () =>
                 {
@@ -73,6 +85,26 @@ public sealed class AtelierFeed
                 break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
+        }
+    }
+
+    public void CheckSchedules(SessionModel? session, DateTime nowUtc)
+    {
+        if (session is null)
+        {
+            return;
+        }
+
+        foreach (var missionId in MissionSchedule.Due(session, nowUtc))
+        {
+            var lastRun = session.Workspaces.First(workspace => workspace.Mission?.Id == missionId).Mission!.LastRunUtc;
+            if (_fired.TryGetValue(missionId, out var fired) && fired == lastRun)
+            {
+                continue;
+            }
+
+            _fired[missionId] = lastRun;
+            _post(new { type = "atelier.due", mission = missionId });
         }
     }
 

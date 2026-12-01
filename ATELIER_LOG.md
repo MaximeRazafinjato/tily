@@ -108,7 +108,7 @@ Backlog des missions :
 - [x] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, dossier affiché
 - [x] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
 - [ ] 11 — Pause, arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
-- [ ] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
+- [x] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
 
 ### 9 — Écran Atelier et missions
 
@@ -144,3 +144,9 @@ Backlog des missions :
 - `--resume` sur une conversation jamais enregistrée (arrêt avant la première réponse) répond « No conversation found » et rend la main : l’hôte ne met `--resume` que si le transcript existe (`ClaudeConversations`) et donne sinon au chef sa consigne complète (`RestartPrompt`).
 - Un `claude.cmd` laisse « Terminate batch job (Y/N)? » après Ctrl + C : la reprise envoie d’abord un Ctrl + C qui le referme (ou vide la ligne de PowerShell).
 - Vérifié : chef arrêté en 4 s, relancé avec `claude --resume <session>`, son échange d’avant affiché au-dessus de la consigne de reprise (Ctx 50,6 k), puis il a déposé `résultats/reponse.md` et terminé la mission.
+
+### 12 — Missions récurrentes
+
+- Hôte : `MissionSchedule` (chaque heure, chaque jour à HH:MM, chaque semaine tel jour à HH:MM ; 10 tests), `MissionModel.Recurrence` et `LastRunUtc` (récurrence mal formée retirée à la validation), `RunPrompt`, `atelier.rerun`, échéancier d’une minute dans la fenêtre principale sur la dernière session enregistrée (`atelier.due`, une fois par échéance).
+- Web : `missionRuns.ts` (`runMissionAgain`, `changeRecurrence`), `launchInPane` partagé avec la reprise, champs `MissionRecurrenceFields` dans « Nouvelle mission » et dans l’éditeur `MissionScheduleEditor` (puce de récurrence de l’en-tête), « Nouvelle exécution » à l’arrêt.
+- Vérifié dans une instance isolée (faux `claude`, 9 contrôles) : « Une fois » par défaut, puce « chaque jour à 08:00 », exécution manquée pendant que Tily était fermé rattrapée au redémarrage (chef neuf sans `--resume`, consigne d’exécution remise, agent précédent fermé, `lastRunUtc` enregistré, journal), planification changée en « chaque mercredi à 00:00 », nouvelle exécution à la main après « Arrêter ».

@@ -73,6 +73,15 @@ public sealed class MissionModel
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? DoneAtUtc { get; set; }
     public string? Summary { get; set; }
+    public MissionRecurrenceModel? Recurrence { get; set; }
+    public DateTime? LastRunUtc { get; set; }
+}
+
+public sealed class MissionRecurrenceModel
+{
+    public string Every { get; set; } = string.Empty;
+    public string? At { get; set; }
+    public int? Day { get; set; }
 }
 
 public sealed class TaskModel

@@ -151,6 +151,7 @@ Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolder
 - Nom de dossier : titre sans accents ni ponctuation, borné, suffixé `-2`, `-3` s'il existe. Titre, objectif, nom et consigne vides ou trop longs sont refusés en français (`MissionException`).
 - Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`) ; un agent est lancé, comme le chef, dans le dossier de la mission, déjà approuvé par Claude Code au lancement du chef, et travaille dans son dossier `agents\<nom>` que lui donne sa consigne.
 - `ClaudeFolderTrust` lit et écrit l'approbation des dossiers par Claude Code dans `~\.claude.json` (`projects[<chemin à barres obliques>].hasTrustDialogAccepted`) en gardant le reste du fichier ; un dossier est approuvé si lui ou un parent l'est, sauf le dossier personnel, dont Claude Code n'enregistre jamais l'approbation et que Tily refuse d'approuver. `atelier.root` rend le dossier de l'Atelier et son approbation ; `atelier.trust` n'approuve que le dossier de l'Atelier réglé, jamais un chemin venu de l'interface.
+- `MissionSchedule` : récurrence d'une mission (`MissionRecurrenceModel` : `hour`, `day` à `HH:mm`, `week` un jour de 0, dimanche, à 6 et à `HH:mm`), prochaine échéance après la dernière exécution (`LastRunUtc`, sinon la création), missions dues d'une session. Une récurrence mal formée est retirée à la validation de la session.
 
 ### Review/
 
@@ -322,7 +323,8 @@ Mises à jour par les releases GitHub (spec, §13).
 
 ### Atelier (`AtelierFeed`)
 
-- `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission. `atelier.resume` rend la commande de reprise d'un pane (`--resume` seulement pour un identifiant au format GUID dont `ClaudeConversations` trouve le transcript, `~\.claude\projects\*\<id>.jsonl`) et, pour le chef, sa consigne de reprise, ou sa consigne complète si la conversation n'a pas été enregistrée ; la reprise est notée au journal.
+- `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission. `atelier.resume` rend la commande de reprise d'un pane (`--resume` seulement pour un identifiant au format GUID dont `ClaudeConversations` trouve le transcript, `~\.claude\projects\*\<id>.jsonl`) et, pour le chef, sa consigne de reprise, ou sa consigne complète si la conversation n'a pas été enregistrée ; la reprise est notée au journal. `atelier.rerun` note une exécution planifiée ou manuelle au journal et rend la commande d'un chef neuf et sa consigne d'exécution (`RunPrompt`).
+- Échéancier : la fenêtre principale garde la dernière session enregistrée (ou chargée) et vérifie chaque minute `MissionSchedule.Due` ; elle envoie `atelier.due` une seule fois par mission tant que sa dernière exécution n'a pas changé.
 - L'identifiant de session Claude d'un agent (`PaneAgentModel.SessionId` : nom du transcript donné par le hook, sinon `sessionId` du registre des sessions de Claude Code) part avec son état ; la session ne garde `PaneModel.ClaudeSession` que s'il a la forme d'un GUID, car il entre dans une ligne de commande.
 
 ### Revue (`ReviewFeed`)

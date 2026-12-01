@@ -4,10 +4,12 @@ import { missionRunning } from '../atelier/missionLaunches'
 import { closeMission, resumeMission, stopMission } from '../atelier/missionLifecycle'
 import { openPreview } from '../preview/previewActions'
 import { LazyFilePreview } from './LazyFilePreview'
+import { MissionScheduleEditor } from './MissionScheduleEditor'
+import { runMissionAgain } from '../atelier/missionRuns'
 import { bridge } from '../bridge/bridge'
 import { AgentState } from '../bridge/messages'
 import { openSendToClaude } from '../claude/claudeSendActions'
-import { missionAgentCount, missionChief, missionState } from '../model/missions'
+import { missionAgentCount, missionChief, missionState, recurrenceLabel } from '../model/missions'
 import { MissionAutonomy, MissionKind, type Workspace } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { useAtelierStore } from '../store/atelierStore'
@@ -75,6 +77,11 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
   const handleStop = () => current && stopMission(current.id)
   const handleResume = () => current && void resumeMission(current.id)
   const handleClose = () => current && closeMission(current.id)
+  const [scheduling, setScheduling] = useState(false)
+  const recurrence = recurrenceLabel(info?.recurrence)
+  const handleRunAgain = () => current && void runMissionAgain(current.id, false)
+  const handleSchedule = () => setScheduling((open) => !open)
+  const handleScheduleClosed = () => setScheduling(false)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), CLOCK_MS)
@@ -106,6 +113,9 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               </span>
               <span className={CHIP}>{KIND_LABELS[info.kind]}</span>
               <span className={CHIP}>{AUTONOMY_LABELS[info.autonomy]}</span>
+              <button type="button" data-mission-recurrence="" className={`${CHIP} cursor-pointer hover:bg-tily-green-hover`} data-tip="Planifier les exécutions de la mission" onClick={handleSchedule}>
+                {recurrence ?? 'une fois'}
+              </button>
               {info.doneAtUtc && <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep">terminée</span>}
               <span className="flex-1" />
               {running ? (
@@ -113,9 +123,14 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
                   Arrêter
                 </button>
               ) : (
-                <button type="button" className={PRIMARY} data-tip="Relancer le chef et les agents avec leur conversation" onClick={handleResume}>
-                  Reprendre
-                </button>
+                <>
+                  <button type="button" className={PRIMARY} data-tip="Relancer le chef et les agents avec leur conversation" onClick={handleResume}>
+                    Reprendre
+                  </button>
+                  <button type="button" className={ACTION} data-tip="Repartir d’un chef neuf, avec les résultats précédents ; les agents d’avant sont fermés, leurs dossiers restent" onClick={handleRunAgain}>
+                    Nouvelle exécution
+                  </button>
+                </>
               )}
               <button type="button" className={ACTION} data-tip="journal.md, tenu par Tily" onClick={handleJournal}>
                 Journal
@@ -130,6 +145,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
                 Fermer…
               </button>
             </header>
+            {scheduling && <MissionScheduleEditor key={current.id} missionId={current.id} mission={info} onClose={handleScheduleClosed} />}
             {info.summary && (
               <p data-mission-summary="" className="max-h-[96px] shrink-0 overflow-y-auto border-b border-tily-line bg-tily-green-soft/40 px-3 py-2 text-[12px] whitespace-pre-wrap text-tily-ink">
                 {info.summary}

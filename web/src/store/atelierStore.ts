@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { recurrenceDraftOf, type RecurrenceDraft } from '../model/missions'
 import { MissionAutonomy, MissionKind } from '../model/session'
 
 export interface MissionDraft {
@@ -7,6 +8,7 @@ export interface MissionDraft {
   kind: MissionKind
   autonomy: MissionAutonomy
   trustRoot: boolean
+  recurrence: RecurrenceDraft
 }
 
 export interface AtelierRoot {
@@ -33,7 +35,7 @@ interface AtelierState {
   setRoot: (root: AtelierRoot | null) => void
 }
 
-export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All, trustRoot: true }
+export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All, trustRoot: true, recurrence: recurrenceDraftOf(undefined) }
 
 export const useAtelierStore = create<AtelierState>()((set) => ({
   screenOpen: false,

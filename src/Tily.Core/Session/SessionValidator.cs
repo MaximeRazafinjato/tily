@@ -1,4 +1,5 @@
 using Tily.Core.Appearance;
+using Tily.Core.Atelier;
 using Tily.Core.Browser;
 
 namespace Tily.Core.Session;
@@ -181,6 +182,11 @@ public static class SessionValidator
         if (workspace.Mission is { } mission && (string.IsNullOrEmpty(mission.Id) || string.IsNullOrWhiteSpace(mission.Title) || mission.Title.Length > SessionLimits.MaxTaskTitleChars || mission.Objective is null || mission.Objective.Length > SessionLimits.MaxMissionObjectiveChars || mission.Summary?.Length > SessionLimits.MaxMissionObjectiveChars || string.IsNullOrWhiteSpace(mission.Folder)))
         {
             return ValidationResultModel.Fail("Mission du workspace invalide.");
+        }
+
+        if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))
+        {
+            workspace.Mission.Recurrence = null;
         }
 
         workspace.Color = HexColor.Normalize(workspace.Color);

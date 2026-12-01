@@ -4,7 +4,7 @@ import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { submitPrompt } from '../claude/claudeSendActions'
-import { missionContaining } from '../model/missions'
+import { missionContaining, recurrenceOf } from '../model/missions'
 import { markLaunching } from './missionLaunches'
 import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, type Workspace, type WorkspaceMission } from '../model/session'
 import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
@@ -165,7 +165,8 @@ export const startMission = async (): Promise<void> => {
       bridge.send({ type: 'atelier.create', request, title: draft.title, body: draft.objective, kind: draft.kind, mode: draft.autonomy }),
     )
     const workspace = createWorkspace(draft.title.trim(), created.folder, DEFAULT_SHELL)
-    const mission: WorkspaceMission = { id: workspace.id, title: draft.title.trim(), objective: draft.objective.trim(), kind: draft.kind, autonomy: draft.autonomy, folder: created.folder, createdAtUtc: new Date().toISOString() }
+    const createdAtUtc = new Date().toISOString()
+    const mission: WorkspaceMission = { id: workspace.id, title: draft.title.trim(), objective: draft.objective.trim(), kind: draft.kind, autonomy: draft.autonomy, folder: created.folder, createdAtUtc, recurrence: recurrenceOf(draft.recurrence), lastRunUtc: createdAtUtc }
     const chief = { ...activePane(activeTab(workspace)), label: CHIEF_LABEL }
     const tab = { ...activeTab(workspace), name: CHIEF_LABEL, tree: { pane: chief } }
     useSessionStore.getState().change((session) => {

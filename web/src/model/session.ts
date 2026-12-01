@@ -88,6 +88,18 @@ export enum MissionAutonomy {
   Ask = 'ask',
 }
 
+export enum RecurrenceEvery {
+  Hour = 'hour',
+  Day = 'day',
+  Week = 'week',
+}
+
+export interface MissionRecurrence {
+  every: RecurrenceEvery
+  at?: string
+  day?: number
+}
+
 export interface WorkspaceMission {
   id: string
   title: string
@@ -98,6 +110,8 @@ export interface WorkspaceMission {
   createdAtUtc: string
   doneAtUtc?: string
   summary?: string
+  recurrence?: MissionRecurrence
+  lastRunUtc?: string
 }
 
 export interface WorkspaceTask {

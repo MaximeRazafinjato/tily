@@ -118,6 +118,10 @@ public static class MissionFolders
         ChiefPrompt(title, objective, folder)
         + $"\n\nLa mission a déjà commencé avant une interruption, mais ta conversation n’a pas pu être reprise : relis plan.md et {Journal}, fais le point sur les agents avec tily_agents (un agent relancé sans sa conversation attend que tu lui redonnes sa consigne avec tily_agent_message), et ne refais pas ce qui est déjà fait.";
 
+    public static string RunPrompt(string title, string objective, string folder, DateTime when) =>
+        ChiefPrompt(title, objective, folder)
+        + $"\n\nC’est une nouvelle exécution de la mission, le {MissionSchedule.Describe(when)}. Les exécutions précédentes ont laissé leurs livrables dans {Results}, leurs agents dans {Agents} et leur trace dans {Journal} : pars de là, mets à jour ce qui a changé plutôt que de tout refaire, et dis ce qui est nouveau dans le résumé de tily_mission_done.";
+
     public static string Slug(string text)
     {
         var builder = new StringBuilder();

@@ -65,6 +65,7 @@ import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
 import { trackMissionSessions } from './atelier/missionLifecycle'
+import { runMissionAgain } from './atelier/missionRuns'
 
 const SAVE_DEBOUNCE_MS = 500
 const DETACHED_STATUS = 'Fenêtre détachée : rien n’y est enregistré, les Paramètres restent dans la fenêtre principale.'
@@ -273,6 +274,8 @@ export default function App() {
       bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.reran', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.due', (message) => void runMissionAgain(message.mission, true)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
       bridge.on('update.history', (message) => receiveReleaseHistory(message)),

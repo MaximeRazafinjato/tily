@@ -22,6 +22,7 @@ namespace Tily.Host.Bridge;
 public sealed class HostBridge : IDisposable
 {
     private const int MaxCharsPerMessage = 512 * 1024;
+    private static readonly TimeSpan MissionScheduleInterval = TimeSpan.FromMinutes(1);
     private const string TextSavePrefix = """{"type":"text.save",""";
     private const string DropPrefix = """{"type":"terminal.drop",""";
     private const string TerminalCommandPrefix = "terminal.";
@@ -61,6 +62,8 @@ public sealed class HostBridge : IDisposable
     private bool _ready;
     private bool _closing;
     private DispatcherQueueTimer? _closeTimer;
+    private DispatcherQueueTimer? _scheduleTimer;
+    private volatile SessionModel? _latestSession;
 
     public HostBridge(HostServices services, WindowRole role, DispatcherQueue dispatcher, nint windowHandle, Action closeWindow, Action activateWindow, Action<string> setTitle, Canvas browserLayer, Action focusInterface, Action<WindowColorsModel> applyWindowColors)
     {
@@ -461,6 +464,7 @@ public sealed class HostBridge : IDisposable
         if (Role == WindowRole.Main)
         {
             _services.Mcp.MarkReady();
+            StartMissionSchedule();
             _services.Season.Check();
             _services.Updates.PostState();
         }
@@ -639,6 +643,20 @@ public sealed class HostBridge : IDisposable
         PostSettings(true);
     }
 
+    private void StartMissionSchedule()
+    {
+        if (_scheduleTimer is not null)
+        {
+            return;
+        }
+
+        _scheduleTimer = _dispatcher.CreateTimer();
+        _scheduleTimer.Interval = MissionScheduleInterval;
+        _scheduleTimer.IsRepeating = true;
+        _scheduleTimer.Tick += (_, _) => _atelier.CheckSchedules(_latestSession, DateTime.UtcNow);
+        _scheduleTimer.Start();
+    }
+
     private void SendHello()
     {
         var main = Role == WindowRole.Main;
@@ -647,6 +665,7 @@ public sealed class HostBridge : IDisposable
         if (session is not null)
         {
             _texts.MoveClosedTabText(session);
+            _latestSession = session;
         }
 
         var text = main ? _texts.Load() : null;
@@ -687,6 +706,8 @@ public sealed class HostBridge : IDisposable
                 {
                     return $"Session refusée : {result.Error}";
                 }
+
+                _latestSession = session;
 
                 _services.Stats.ObserveSession(session);
                 return null;
@@ -928,6 +949,7 @@ public sealed class HostBridge : IDisposable
 
     public void Dispose()
     {
+        _scheduleTimer?.Stop();
         _writes.Drain(WriteDrainTimeout);
         if (Role == WindowRole.Detached)
         {

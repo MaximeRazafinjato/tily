@@ -6,6 +6,8 @@ export type AtelierHostMessage =
   | { type: 'atelier.rooted'; request: number; root: string; trusted: boolean }
   | { type: 'atelier.trusted'; request: number; root: string }
   | { type: 'atelier.failed'; request: number; message: string }
+  | { type: 'atelier.due'; mission: string }
+  | { type: 'atelier.reran'; request: number; command: string; prompt: string }
   | { type: 'atelier.resumed'; request: number; command: string; prompt: string | null }
 
 export type AtelierWebMessage =
@@ -14,4 +16,5 @@ export type AtelierWebMessage =
   | { type: 'atelier.journal'; path: string; message: string }
   | { type: 'atelier.root'; request: number }
   | { type: 'atelier.trust'; request: number }
+  | { type: 'atelier.rerun'; request: number; path: string; title: string; body: string; mode: MissionAutonomy; kind: string }
   | { type: 'atelier.resume'; request: number; path: string; title: string; body: string; mode: MissionAutonomy; id?: string; kind: string }

@@ -1,6 +1,7 @@
 import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { missionChief, missionPanes } from '../model/missions'
+import type { Pane } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -55,6 +56,17 @@ const typeRaw = (paneId: string, data: string): void => {
   terminalRegistry.get(paneId)?.terminal.input(data, false)
 }
 
+export const launchInPane = (pane: Pane, command: string): void => {
+  markLaunching(pane.id)
+  if (terminalRegistry.get(pane.id)?.started) {
+    typeRaw(pane.id, INTERRUPT)
+    window.setTimeout(() => typeRaw(pane.id, command + ENTER), CLEAR_LINE_MS)
+  } else {
+    terminalRegistry.runAtStart(pane.id, command)
+    terminalRegistry.startDetached(pane)
+  }
+}
+
 const quitClaude = (paneId: string, attempt: number): void => {
   if (attempt >= EXIT_ATTEMPTS || !useAgentStore.getState().agents[paneId]) {
     return
@@ -91,15 +103,7 @@ export const resumeMission = async (missionId: string): Promise<void> => {
       const resumed = await askAtelier<HostMessageOf<'atelier.resumed'>>('atelier.resumed', (request) =>
         bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
       )
-      markLaunching(pane.id)
-      const handle = terminalRegistry.get(pane.id)
-      if (handle?.started) {
-        typeRaw(pane.id, INTERRUPT)
-        window.setTimeout(() => typeRaw(pane.id, resumed.command + ENTER), CLEAR_LINE_MS)
-      } else {
-        terminalRegistry.runAtStart(pane.id, resumed.command)
-        terminalRegistry.startDetached(pane)
-      }
+      launchInPane(pane, resumed.command)
       if (resumed.prompt) {
         void deliverPrompt(pane.id, resumed.prompt, pane.label ?? info.title, false)
       }
