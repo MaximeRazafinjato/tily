@@ -322,8 +322,8 @@ Mises à jour par les releases GitHub (spec, §13).
 
 ### Atelier (`AtelierFeed`)
 
-- `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission. `atelier.resume` rend la commande de reprise d'un pane (`--resume` seulement pour un identifiant de session au format GUID) et, pour le chef, sa consigne de reprise, notée au journal.
-- L'identifiant de session Claude d'un agent (`PaneAgentModel.SessionId`, nom du transcript) part avec son état ; la session ne garde `PaneModel.ClaudeSession` que s'il a la forme d'un GUID, car il entre dans une ligne de commande.
+- `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission. `atelier.resume` rend la commande de reprise d'un pane (`--resume` seulement pour un identifiant au format GUID dont `ClaudeConversations` trouve le transcript, `~\.claude\projects\*\<id>.jsonl`) et, pour le chef, sa consigne de reprise, ou sa consigne complète si la conversation n'a pas été enregistrée ; la reprise est notée au journal.
+- L'identifiant de session Claude d'un agent (`PaneAgentModel.SessionId` : nom du transcript donné par le hook, sinon `sessionId` du registre des sessions de Claude Code) part avec son état ; la session ne garde `PaneModel.ClaudeSession` que s'il a la forme d'un GUID, car il entre dans une ligne de commande.
 
 ### Revue (`ReviewFeed`)
 

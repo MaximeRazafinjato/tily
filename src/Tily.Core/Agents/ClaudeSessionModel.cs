@@ -9,4 +9,4 @@ public enum ClaudeSessionStatus
     Waiting
 }
 
-public sealed record ClaudeSessionModel(int ProcessId, ClaudeSessionStatus Status, DateTime? StatusUpdatedAtUtc);
+public sealed record ClaudeSessionModel(int ProcessId, ClaudeSessionStatus Status, DateTime? StatusUpdatedAtUtc, string? SessionId = null);

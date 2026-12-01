@@ -26,13 +26,13 @@ public sealed class ClaudeCodeAdapter : IAgentAdapter
                 Tool = reported.Tool,
                 Subagents = reported.Subagents?.Select(subagent => subagent with { Shiny = ShinyRoll.IsShiny(subagent.Id) }).ToList(),
                 ContextTokens = reported.ContextTokens,
-                SessionId = reported.SessionId,
+                SessionId = reported.SessionId ?? session?.SessionId,
                 ReportedAtUtc = reported.UpdatedAtUtc,
                 Reported = true,
                 Shiny = ShinyRoll.IsShiny(reported.SessionId)
             }, reported, session)
             : session is not null || probe.Processes.Contains(Id, StringComparer.OrdinalIgnoreCase)
-                ? new PaneAgentModel(probe.PaneId, Id, AgentState.Unknown, null)
+                ? new PaneAgentModel(probe.PaneId, Id, AgentState.Unknown, null) { SessionId = session?.SessionId }
                 : null;
     }
 

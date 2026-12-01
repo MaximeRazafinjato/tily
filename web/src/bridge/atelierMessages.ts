@@ -14,4 +14,4 @@ export type AtelierWebMessage =
   | { type: 'atelier.journal'; path: string; message: string }
   | { type: 'atelier.root'; request: number }
   | { type: 'atelier.trust'; request: number }
-  | { type: 'atelier.resume'; request: number; path: string; title: string; mode: MissionAutonomy; id?: string; kind: string }
+  | { type: 'atelier.resume'; request: number; path: string; title: string; body: string; mode: MissionAutonomy; id?: string; kind: string }

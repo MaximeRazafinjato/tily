@@ -10,6 +10,8 @@ import { askAtelier, deliverPrompt, missionWorkspace } from './missionActions'
 import { forgetLaunch, markLaunching } from './missionLaunches'
 
 const EXIT_SPACING_MS = 300
+const EXIT_ATTEMPTS = 6
+const CLEAR_LINE_MS = 400
 const CHIEF_KIND = 'chief'
 const AGENT_KIND = 'agent'
 const INTERRUPT = String.fromCharCode(3)
@@ -53,6 +55,14 @@ const typeRaw = (paneId: string, data: string): void => {
   terminalRegistry.get(paneId)?.terminal.input(data, false)
 }
 
+const quitClaude = (paneId: string, attempt: number): void => {
+  if (attempt >= EXIT_ATTEMPTS || !useAgentStore.getState().agents[paneId]) {
+    return
+  }
+  typeRaw(paneId, INTERRUPT)
+  window.setTimeout(() => quitClaude(paneId, attempt + 1), EXIT_SPACING_MS)
+}
+
 export const stopMission = (missionId: string): void => {
   const mission = missionWorkspace(missionId)
   if (!mission?.mission) {
@@ -61,8 +71,7 @@ export const stopMission = (missionId: string): void => {
   const agents = useAgentStore.getState().agents
   for (const pane of missionPanes(mission).filter((candidate) => agents[candidate.id])) {
     forgetLaunch(pane.id)
-    typeRaw(pane.id, INTERRUPT)
-    window.setTimeout(() => typeRaw(pane.id, INTERRUPT), EXIT_SPACING_MS)
+    quitClaude(pane.id, 0)
   }
   bridge.send({ type: 'atelier.journal', path: mission.mission.folder, message: 'Mission arrêtée.' })
   useHostStore.getState().setStatus(`Mission « ${mission.mission.title} » arrêtée : reprenez-la quand vous voulez.`)
@@ -80,12 +89,13 @@ export const resumeMission = async (missionId: string): Promise<void> => {
     for (const pane of missionPanes(mission).filter((candidate) => !agents[candidate.id])) {
       const isChief = pane.id === chief?.id
       const resumed = await askAtelier<HostMessageOf<'atelier.resumed'>>('atelier.resumed', (request) =>
-        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
+        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
       )
       markLaunching(pane.id)
       const handle = terminalRegistry.get(pane.id)
       if (handle?.started) {
-        typeRaw(pane.id, resumed.command + ENTER)
+        typeRaw(pane.id, INTERRUPT)
+        window.setTimeout(() => typeRaw(pane.id, resumed.command + ENTER), CLEAR_LINE_MS)
       } else {
         terminalRegistry.runAtStart(pane.id, resumed.command)
         terminalRegistry.startDetached(pane)

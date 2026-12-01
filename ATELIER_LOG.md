@@ -136,3 +136,11 @@ Backlog des missions :
 - Sources officielles (code.claude.com/docs, permissions et security) : hors dépôt Git, l’approbation d’un dossier couvre ses sous-dossiers ; aucune option ne saute le dialogue en mode interactif ; approuver à la main = `projects["<dossier>"].hasTrustDialogAccepted` dans `~/.claude.json` ; le dossier personnel n’est jamais enregistré.
 - `ClaudeFolderTrust` (5 tests), `atelier.root` rend l’approbation, `atelier.trust` approuve le seul dossier de l’Atelier réglé ; case « Approuver le dossier de l’Atelier dans Claude Code » dans « Nouvelle mission », cochée par défaut, affichée seulement tant qu’il n’est pas approuvé.
 - Vérifié avec de vrais Claude Code (haiku, `tily-mcp.exe` de dev par `--mcp-config --strict-mcp-config`, autonomie « modifications ») : aucune question de confiance ; en 45 s le chef a lancé « Mer » et « Montagne », les a attendus (`tily_agent_wait`), a assemblé `résultats/haikus.md`, coché `plan.md` et terminé la mission avec un résumé affiché sous le titre. Le premier essai, sans approbation, s’était arrêté sur « No, exit ».
+
+### 11 c — Arrêt et reprise éprouvés avec un vrai Claude Code
+
+- Essai réel (haiku, instance isolée) : l’identifiant de session n’était pas retenu, car le script de hook installé (`C:\Program Files\Tily\hooks`, antérieur) n’écrit pas le transcript dans l’état ; Tily lit désormais aussi `sessionId` dans le registre des sessions de Claude Code.
+- Deux Ctrl + C ne suffisaient pas toujours (le premier interrompt un tour en cours) : Ctrl + C toutes les 300 ms tant que Claude tourne, six fois au plus.
+- `--resume` sur une conversation jamais enregistrée (arrêt avant la première réponse) répond « No conversation found » et rend la main : l’hôte ne met `--resume` que si le transcript existe (`ClaudeConversations`) et donne sinon au chef sa consigne complète (`RestartPrompt`).
+- Un `claude.cmd` laisse « Terminate batch job (Y/N)? » après Ctrl + C : la reprise envoie d’abord un Ctrl + C qui le referme (ou vide la ligne de PowerShell).
+- Vérifié : chef arrêté en 4 s, relancé avec `claude --resume <session>`, son échange d’avant affiché au-dessus de la consigne de reprise (Ctx 50,6 k), puis il a déposé `résultats/reponse.md` et terminé la mission.

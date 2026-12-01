@@ -29,7 +29,7 @@ public sealed class ClaudeSessionRegistryTests : IDisposable
 
         var session = _registry.Read(ProcessId);
 
-        Assert.Equal(new ClaudeSessionModel(ProcessId, ClaudeSessionStatus.Waiting, updated), session);
+        Assert.Equal(new ClaudeSessionModel(ProcessId, ClaudeSessionStatus.Waiting, updated, SessionId), session);
     }
 
     [Fact]

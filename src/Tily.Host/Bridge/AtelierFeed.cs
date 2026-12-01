@@ -10,6 +10,7 @@ public sealed class AtelierFeed
     private readonly Func<SettingsModel> _settings;
     private readonly BackgroundQueue _queue;
     private readonly ClaudeFolderTrust _trust = new();
+    private readonly ClaudeConversations _conversations = new();
 
     public AtelierFeed(Action<object> post, Func<SettingsModel> settings, Action<Exception> onError)
     {
@@ -65,7 +66,9 @@ public sealed class AtelierFeed
                     }
 
                     var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(command.Path ?? string.Empty) : command.Title.Trim();
-                    return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), command.Id), prompt = chief ? MissionFolders.ResumePrompt(title) : null };
+                    var session = _conversations.Exists(command.Id) ? command.Id : null;
+                    var prompt = !chief ? null : session is null ? MissionFolders.RestartPrompt(title, command.Body ?? string.Empty, command.Path ?? string.Empty) : MissionFolders.ResumePrompt(title);
+                    return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), session), prompt };
                 }));
                 break;
             default:

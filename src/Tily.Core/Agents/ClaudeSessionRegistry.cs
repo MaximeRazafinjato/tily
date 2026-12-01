@@ -69,7 +69,7 @@ public sealed class ClaudeSessionRegistry
         }
 
         var status = StringOf(root, "status") is { } text && Statuses.TryGetValue(text, out var known) ? known : ClaudeSessionStatus.Unknown;
-        return new ClaudeSessionModel(processId, status, TimeOf(root, "statusUpdatedAt") ?? TimeOf(root, "updatedAt"));
+        return new ClaudeSessionModel(processId, status, TimeOf(root, "statusUpdatedAt") ?? TimeOf(root, "updatedAt"), StringOf(root, "sessionId"));
     }
 
     private bool SameProcess(int processId, JsonElement root)
