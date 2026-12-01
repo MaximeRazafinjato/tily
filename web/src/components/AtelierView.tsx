@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { AgentState } from '../bridge/messages'
-import { TASK_GROUPS, taskEntries, taskGroup, TaskStatus, type TaskEntry } from '../model/tasks'
+import { TASK_GROUPS, TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntries, taskGroup, TaskStatus, type TaskEntry } from '../model/tasks'
 import { Command } from '../keyboard/commands'
 import { shortcutText } from '../keyboard/shortcutLabels'
 import { useAgentStore } from '../store/agentStore'
@@ -18,24 +17,6 @@ const CLOCK_MS = 30_000
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const PRIMARY = 'cursor-pointer rounded border border-tily-green px-[10px] py-[3px] text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  [TaskStatus.Preparing]: 'Préparation',
-  [TaskStatus.Working]: 'En cours',
-  [TaskStatus.Waiting]: 'En attente',
-  [TaskStatus.ToReview]: 'À relire',
-  [TaskStatus.Failed]: 'En erreur',
-  [TaskStatus.Idle]: 'Sans agent',
-}
-
-const STATUS_ICONS: Record<TaskStatus, AgentState> = {
-  [TaskStatus.Preparing]: AgentState.Unknown,
-  [TaskStatus.Working]: AgentState.Working,
-  [TaskStatus.Waiting]: AgentState.Waiting,
-  [TaskStatus.ToReview]: AgentState.Done,
-  [TaskStatus.Failed]: AgentState.Error,
-  [TaskStatus.Idle]: AgentState.Unknown,
-}
-
 const runPrimary = (entry: TaskEntry) => (entry.status === TaskStatus.ToReview ? reviewTask(entry.workspace.id, entry.agentPane) : joinTask(entry.workspace.id, entry.agentPane))
 
 function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
@@ -45,8 +26,8 @@ function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
   const summary = [entry.agent?.message, entry.agent?.detail].filter(Boolean).join(' — ')
   return (
     <div role="option" aria-selected={selected} data-task-row={entry.workspace.id} className={`flex h-[34px] items-center gap-[10px] px-[14px] text-[12px] ${selected ? 'bg-tily-green-soft' : 'hover:bg-tily-green-hover'}`}>
-      <AgentStateIcon state={STATUS_ICONS[entry.status]} tip={STATUS_LABELS[entry.status]} />
-      <span className="w-[86px] shrink-0 text-tily-muted">{STATUS_LABELS[entry.status]}</span>
+      <AgentStateIcon state={TASK_STATUS_ICONS[entry.status]} tip={TASK_STATUS_LABELS[entry.status]} />
+      <span className="w-[86px] shrink-0 text-tily-muted">{TASK_STATUS_LABELS[entry.status]}</span>
       <span className="min-w-0 flex-1 truncate text-[13px] text-tily-ink" data-tip={task?.brief}>
         {task?.title ?? entry.workspace.name}
       </span>

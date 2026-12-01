@@ -46,6 +46,7 @@ export enum RightPanelView {
   Files = 'files',
   Git = 'git',
   Notes = 'notes',
+  Task = 'task',
 }
 
 export interface Tab {

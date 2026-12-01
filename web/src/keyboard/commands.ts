@@ -81,4 +81,5 @@ export enum Command {
   ReviewBranch = 'reviewBranch',
   Atelier = 'atelier',
   NewTask = 'newTask',
+  ToggleTask = 'toggleTask',
 }

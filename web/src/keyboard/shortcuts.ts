@@ -333,6 +333,9 @@ export const runCommand = (command: Command): void => {
     case Command.NewTask:
       openNewTask()
       break
+    case Command.ToggleTask:
+      togglePanelView(RightPanelView.Task, true)
+      break
     default:
       runContextCommand(command)
   }

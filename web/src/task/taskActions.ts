@@ -155,6 +155,28 @@ export const startTask = async (): Promise<void> => {
   }
 }
 
+const NOT_A_REPOSITORY = 'Le pane actif de ce workspace n’est pas dans un dépôt Git : une tâche suit une branche.'
+
+export const adoptWorkspaceAsTask = (workspaceId: string): void => {
+  const { session, change } = useSessionStore.getState()
+  const workspace = session?.workspaces.find((candidate) => candidate.id === workspaceId)
+  const pane = workspace ? activePane(activeTab(workspace)) : undefined
+  const context = pane ? useHostStore.getState().contexts[pane.id] : undefined
+  if (!workspace || !pane || !context?.isRepository || !context.branch) {
+    useHostStore.getState().setStatus(NOT_A_REPOSITORY, StatusLevel.Error)
+    return
+  }
+  const root = context.worktreeRoot ?? pane.path
+  const task: WorkspaceTask = { id: workspace.id, title: workspace.name, brief: '', branch: context.branch, repository: root, worktree: root, planFirst: false, createdAtUtc: new Date().toISOString() }
+  change((draft) => {
+    const target = draft.workspaces.find((candidate) => candidate.id === workspaceId)
+    if (target) {
+      target.task = task
+    }
+  })
+  useHostStore.getState().setStatus(`Le workspace « ${workspace.name} » est devenu une tâche sur ${context.branch}.`)
+}
+
 export const workspacePaneOf = (workspaceId: string): string | undefined => {
   const { session } = useSessionStore.getState()
   const workspace = session?.workspaces.find((candidate) => candidate.id === workspaceId)

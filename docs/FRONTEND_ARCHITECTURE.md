@@ -135,7 +135,7 @@ Un composant par fichier, à plat, préfixé par domaine : `Git*`, `MergeRequest
 
 ### `src/panel/`
 
-`rightPanel.ts` : panneau de droite à trois vues (Fichiers, Git, Notes), sans onglets ; ouverture et vue appartiennent à l'onglet, largeur à la session.
+`rightPanel.ts` : panneau de droite à quatre vues (Fichiers, Git, Notes, Tâche), sans onglets ; ouverture et vue appartiennent à l'onglet, largeur à la session.
 
 - `togglePanelView(vue, focus)` ouvre le panneau sur la vue demandée, passe d'une autre vue à celle-ci, ou ferme le panneau si cette vue était déjà affichée, puis donne le focus à la vue ou le rend au terminal. `openPanelView` ouvre sans jamais fermer (Ctrl + clic sur la branche d'un pane, recherche d'un commit).
 - Ouvrir la vue Git rouvre toujours le graphe, qui recouvre les terminaux de l'onglet et prend le focus.
@@ -225,6 +225,7 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche vit dans la session (`workspace.task`, validée par l'hôte) ; `model/tasks.ts` (pur) tire son statut de l'état de son Claude (`agentStore`) et de son âge, la range dans un groupe de l'Atelier et calcule la branche d'un titre.
 
 - `taskActions.ts` : le dialogue (`taskStore`, `NewTaskDialog`) part du dépôt du pane actif (`worktrees.sources`) ; « Démarrer » demande le plan, puis crée le worktree par la même file que le formulaire (`queueWorktreeTask`, `worktrees.create` avec Claude, sans premier message en ligne de commande). À `worktrees.created`, le workspace de la tâche est ajouté et affiché, `claude` (avec `--permission-mode plan` pour « Plan d'abord ») et l'installation partent par `runAtStart`, puis le brief est collé et envoyé par `awaitReadyClaude` (`claudeLaunch.ts`, délai de quinze minutes pour laisser répondre à l'écran de confiance) et `submitPrompt`.
+- `TaskPanel` (vue « Tâche ») : statut tiré de `model/tasks.ts` avec une horloge de 30 s pour la fin de la préparation, MR/PR de la branche par `forge.branch`, actions de l’Atelier ; `adoptWorkspaceAsTask` fait d’un workspace une tâche depuis le contexte Git de son pane actif.
 - `atelierActions.ts` et `AtelierView` : vue par-dessus les terminaux, exclusive avec la revue ; rejoindre le pane de Claude ou ouvrir la revue de la tâche ferme l'Atelier.
 
 ### `src/review/`

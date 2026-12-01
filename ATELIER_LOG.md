@@ -24,7 +24,7 @@ Relire
 Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre ; issues GitLab et GitHub à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
-- [ ] Vue « Tâche » (É3)
+- [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [ ] Livrer (É3b) : MR pré-remplie, CI, nettoyage
 - [ ] Reprise des sessions après redémarrage
 - [ ] Intégration Claude tenue à jour après chaque mise à jour
@@ -71,3 +71,9 @@ Confier
 - Hôte : `TaskModel` dans le workspace de la session, validé (`SessionValidator`) ; 2 tests. Commandes `atelier` (Ctrl + Maj + Q, Leader puis Q) et `newTask` (Ctrl + Maj + N, Leader puis D).
 - Web : `model/tasks.ts` (statut tiré de l’état de Claude, groupes, branche du titre), `task/taskActions.ts` (dialogue, plan, worktree, workspace de la tâche, brief remis quand Claude est prêt), `atelierActions.ts`, `NewTaskDialog`, `AtelierView`.
 - Vérifié dans une instance isolée avec un faux `claude.cmd` en tête du PATH (il note ses arguments et ce qu’il reçoit, et signale sa session comme le hook) : branche calculée, worktree créé dans le dossier des worktrees réglé, Claude lancé avec `--permission-mode plan` dans le worktree, brief « Tâche : … » remis puis Entrée, Atelier « En cours » puis « À relire » avec le message de Claude, R ouvre la revue de la branche de la tâche contre develop.
+
+### 7 — Vue « Tâche »
+
+- Hôte : vue `task` acceptée par la session, commande `toggleTask` (Leader puis K).
+- Web : `TaskPanel` dans le panneau de droite (icône ✓), libellés de statut partagés avec l’Atelier, `adoptWorkspaceAsTask`.
+- Vérifié dans une instance isolée avec le faux `claude.cmd` : titre, « En cours », « plan d’abord », branche, brief ; « Message à Claude… » choisit le Claude de la tâche ; « Relire la branche » ouvre la revue contre develop ; un autre workspace affiche « n’est pas une tâche » puis devient une tâche sur `main`.

@@ -53,6 +53,24 @@ const STATUS_OF_AGENT: Record<AgentState, TaskStatus> = {
 
 const AGENT_PRIORITY: AgentState[] = [AgentState.Waiting, AgentState.Error, AgentState.Working, AgentState.Done, AgentState.Unknown]
 
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  [TaskStatus.Preparing]: 'Préparation',
+  [TaskStatus.Working]: 'En cours',
+  [TaskStatus.Waiting]: 'En attente',
+  [TaskStatus.ToReview]: 'À relire',
+  [TaskStatus.Failed]: 'En erreur',
+  [TaskStatus.Idle]: 'Sans agent',
+}
+
+export const TASK_STATUS_ICONS: Record<TaskStatus, AgentState> = {
+  [TaskStatus.Preparing]: AgentState.Unknown,
+  [TaskStatus.Working]: AgentState.Working,
+  [TaskStatus.Waiting]: AgentState.Waiting,
+  [TaskStatus.ToReview]: AgentState.Done,
+  [TaskStatus.Failed]: AgentState.Error,
+  [TaskStatus.Idle]: AgentState.Unknown,
+}
+
 export const taskGroup = (status: TaskStatus): TaskGroup => GROUP_OF[status]
 
 const claudeOf = (workspace: Workspace, agents: Record<string, PaneAgent>): PaneAgent | undefined =>

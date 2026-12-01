@@ -140,5 +140,5 @@ public static class SessionLimits
     public const int MaxNoteChars = 100_000;
     public const int MaxOwnerLength = 64;
     public const string BrowserPaneKind = "browser";
-    public static readonly string[] Panels = ["files", "git", "notes"];
+    public static readonly string[] Panels = ["files", "git", "notes", "task"];
 }

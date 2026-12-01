@@ -4,6 +4,7 @@ import { GitPanel } from './GitPanel'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON, SECTION_TITLE } from './rightPanelStyles'
+import { TaskPanel } from './TaskPanel'
 import { WorkspaceNotes } from './WorkspaceNotes'
 
 interface RightPanelProps {
@@ -18,11 +19,15 @@ const VIEW_LABELS: Record<RightPanelView, string> = {
   [RightPanelView.Files]: 'Fichiers',
   [RightPanelView.Git]: 'Git',
   [RightPanelView.Notes]: 'Notes',
+  [RightPanelView.Task]: 'Tâche',
 }
 
 const viewContent = (view: RightPanelView, root: string, onOpenTerminal: (path: string) => void) => {
   if (view === RightPanelView.Git) {
     return <GitPanel folder={root} />
+  }
+  if (view === RightPanelView.Task) {
+    return <TaskPanel />
   }
   if (view === RightPanelView.Notes) {
     return <WorkspaceNotes />
