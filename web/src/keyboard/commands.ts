@@ -53,6 +53,8 @@ export enum Command {
   MoveWorkspaceUp = 'moveWorkspaceUp',
   MoveWorkspaceDown = 'moveWorkspaceDown',
   CloseWorkspace = 'closeWorkspace',
+  SortWorkspaces = 'sortWorkspaces',
+  ToggleWorkspaceFolding = 'toggleWorkspaceFolding',
   RenameTab = 'renameTab',
   AutoNameTab = 'autoNameTab',
   DuplicateTab = 'duplicateTab',

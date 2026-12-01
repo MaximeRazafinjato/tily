@@ -26,6 +26,7 @@ Modèle pur, sans React ni DOM : session, panes navigateur, bornes de la taille 
 - L'onglet porte l'ouverture et la vue du panneau de droite (`explorer`, `panel`) ; le workspace sa note, reprise par l'onglet fermé qui était son dernier ; la session les largeurs et la disposition du graphe Git. Ratios, largeurs et tailles sont bornés par le modèle ; `FAVORITES_MAX` reprend la limite de l'hôte.
 - `searchPattern` rend `null` pour une expression régulière invalide.
 - `workspaceGroups.ts` : groupes de workspaces (`session.groups`, `workspace.group`). Les workspaces d'un groupe se suivent dans `session.workspaces`, qui porte seul l'ordre des groupes. `settleGroups`, appliqué par `sessionStore` après chaque mutation, sort un workspace d'un groupe inconnu, regroupe les membres séparés à la place du premier, retire les groupes vides et déplie le groupe du workspace qui devient actif, sans rien écrire quand tout est en ordre. `workspaceBlocks` découpe la liste en blocs pour le panneau et la bande de l'en-tête.
+- `workspaceTree.ts` : ordre alphabétique du panneau (groupes, puis workspaces sans groupe ; `Intl.Collator` français, sans casse ni accents, numérique) et `workspaceTreeUnfolded`, vrai dès qu'un groupe ou un workspace visible est déplié.
 
 ### `src/bridge/`
 
@@ -37,7 +38,7 @@ Modèle pur, sans React ni DOM : session, panes navigateur, bornes de la taille 
 
 Stores Zustand. Seule la session est persistée.
 
-- `sessionStore` : la session et toutes ses mutations, écrites sur un brouillon Immer. Seuls les objets modifiés changent d'identité et une mutation sans effet rend la même session : ni rendu ni sauvegarde. `change` applique une mutation donnée (serveur MCP) ; `browserPanes.ts`, `paneMoves.ts` et `workspaceGroups.ts` (groupes : création, appartenance, déplacements d'un workspace ou d'un groupe entier, repli, note) portent des mutations du brouillon. Un onglet dupliqué n'appartient à aucun agent.
+- `sessionStore` : la session et toutes ses mutations, écrites sur un brouillon Immer. Seuls les objets modifiés changent d'identité et une mutation sans effet rend la même session : ni rendu ni sauvegarde. `change` applique une mutation donnée (serveur MCP) ; `browserPanes.ts`, `paneMoves.ts`, `workspaceGroups.ts` (groupes : création, appartenance, déplacements d'un workspace ou d'un groupe entier, repli, note) et `workspaceTree.ts` (tri alphabétique, repli de tout le panneau) portent des mutations du brouillon. Un onglet dupliqué n'appartient à aucun agent.
 - Reçu de l'hôte : `hostStore` (shells, projets, contextes Git par pane, réglages, statut, Leader, « Non enregistré »), `appearanceStore` (thème, préréglages, projet et couleur de projet par dossier, cible de la fenêtre « Couleur »), `shortcutStore`, `agentStore`, `statusLogStore`, `browserStore`, `updateStore`, `seasonStore` (état de la saison de Noël : `season.state` et `app.hello`).
 - Fenêtre : `windowStore` (fenêtre détachée ou non, workspaces de la fenêtre principale pour « Rattacher », onglets détachés pour la confirmation de fermeture).
 - Garde-robe des compagnons : `wardrobeStore` (compagnon ciblé, catégorie, cosmétique essayé), `achievementStore` (statistiques et succès reçus, notifications de déblocage).
@@ -152,7 +153,7 @@ Fenêtres détachées (section 5 de la spec, « Fenêtres détachées »). L'hô
 
 ### `src/groups/`
 
-`workspaceGroupActions.ts` (section 4 de la spec, « Groupes de workspaces ») : actions sur les groupes appelées par le panneau, la bande, les menus et la palette, par `sessionStore.change` et les mutations de `store/workspaceGroups.ts`. Renommer un groupe affiche le panneau s'il est masqué ; « Notes du groupe » active un workspace du groupe puis donne le focus à `[data-group-note]`. La fermeture d'un groupe passe par `closeGroupKeepingText` (`tabLifecycle.ts`), une seule confirmation pour tous ses panes.
+`workspaceGroupActions.ts` (section 4 de la spec, « Groupes de workspaces ») : actions sur les groupes appelées par le panneau, la bande, les menus et la palette, par `sessionStore.change` et les mutations de `store/workspaceGroups.ts`. Renommer un groupe affiche le panneau s'il est masqué ; « Notes du groupe » active un workspace du groupe puis donne le focus à `[data-group-note]`. La fermeture d'un groupe passe par `closeGroupKeepingText` (`tabLifecycle.ts`), une seule confirmation pour tous ses panes. `workspaceTreeActions.ts` trie le panneau et replie ou déplie tout, depuis la seconde barre de l'en-tête du panneau (`WorkspaceTree`, affichée tant qu'Alt seul est maintenu, `useAltHeld`), la palette et leurs commandes.
 
 - Glisser (`workspaceDrag.ts`) : la cible est calculée sur les lignes `data-drop-row` (workspaces, intertitres `group:<id>`) et sur l'ordre de la session, pour viser aussi les workspaces d'un groupe replié ; elle porte le workspace devant lequel insérer, le groupe d'arrivée et la ligne à surligner (`line`), transmis tels quels aux autres fenêtres. Un intertitre glissé (`draggingGroupId`, qui fige aussi les panes navigateur) ne vise que les limites de groupes.
 

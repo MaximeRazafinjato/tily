@@ -7,6 +7,7 @@ import { refreshFolders } from '../explorer/fileExplorerActions'
 import { openFilePicker } from '../explorer/projectFileActions'
 import { canSearchCommits, openCommitPicker } from '../git/commitSearch'
 import { refreshRepository } from '../git/gitRequests'
+import { sortWorkspaceTree, toggleWorkspaceTreeFolding } from '../groups/workspaceTreeActions'
 import { DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../model/appearance'
 import { activePane, activeTab, activeWorkspace, RightPanelView, type Tab, type Workspace } from '../model/session'
 import { openPanelView } from '../panel/rightPanel'
@@ -140,6 +141,12 @@ export const runContextCommand = (command: Command): void => {
       break
     case Command.CloseWorkspace:
       withWorkspace((workspace) => closeWorkspaceKeepingText(workspace.id))
+      break
+    case Command.SortWorkspaces:
+      sortWorkspaceTree()
+      break
+    case Command.ToggleWorkspaceFolding:
+      toggleWorkspaceTreeFolding()
       break
     case Command.RenameTab:
       withTab((tab) => useUiStore.getState().startRenamingTab(tab.id))
