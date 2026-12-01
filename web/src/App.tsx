@@ -230,6 +230,8 @@ export default function App() {
       bridge.on('preview.saveFailed', receivePreviewSaveFailed),
       bridge.on('forge.listed', (message) => receiveMergeRequestList(message.request, message.list, message.error)),
       bridge.on('forge.issues', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('forge.checks', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('forge.checkLog', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('forge.branchListed', (message) => receiveBranchMergeRequests(message.path, message.branch, message.result, message.merged === true)),
       bridge.on('forge.formLoaded', (message) => receiveMergeRequestForm(message.request, message.form, message.error)),
       bridge.on('forge.compared', (message) => receiveMergeRequestComparison(message.request, message.branch, message.error)),

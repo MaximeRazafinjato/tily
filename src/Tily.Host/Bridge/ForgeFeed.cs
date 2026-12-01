@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Tily.Core.Forge;
+using Tily.Core.Session;
 using Tily.Core.StatusLog;
 
 namespace Tily.Host.Bridge;
@@ -49,6 +51,12 @@ public sealed class ForgeFeed
             case "forge.issues":
                 Issues(command);
                 break;
+            case "forge.checks":
+                Reply(command, "forge.checks", path => new { checks = _service.Checks(path, command.Number) });
+                break;
+            case "forge.checkLog":
+                Reply(command, "forge.checkLog", path => new { log = _service.CheckLog(path, command.Id, command.Name ?? string.Empty, command.Url ?? string.Empty) });
+                break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -67,6 +75,26 @@ public sealed class ForgeFeed
             catch (Exception exception)
             {
                 _post(new { type = "forge.listed", request, path, error = UserErrorMessage.Of(exception) });
+            }
+        });
+    }
+
+    private void Reply(BridgeCommandModel command, string type, Func<string, object> read)
+    {
+        var path = command.Path ?? throw new InvalidOperationException("Chemin manquant.");
+        var request = command.Request;
+        _lists.Enqueue(() =>
+        {
+            try
+            {
+                var payload = JsonSerializer.SerializeToNode(read(path), SessionRepository.JsonOptions)!.AsObject();
+                payload["type"] = type;
+                payload["request"] = request;
+                _post(payload);
+            }
+            catch (Exception exception)
+            {
+                _post(new { type, request, error = UserErrorMessage.Of(exception) });
             }
         });
     }

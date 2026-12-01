@@ -123,6 +123,7 @@ Vue Git du panneau de droite (spec, §10) : `GitRunner` lance `git`, `GitStateRe
 
 MR/PR GitHub et GitLab par les CLI `gh` et `glab` (spec, §10), derrière `ForgeService` et `IForgeProvider` (un fournisseur par hébergeur).
 
+- CI : `ForgeChecks` lit les contrôles d'une MR (`gh pr checks <n> --json name,state,bucket,link`, lu même quand `gh` sort en 1 ou 8 ; « no checks reported » : aucun ; GitLab : jobs du dernier pipeline de la MR, échec toléré compté comme ignoré), l'état d'ensemble (échec, sinon en cours, sinon réussi) et la fin du journal d'un job (identifiant numérique seulement ; couleurs ANSI et marqueurs de section GitLab retirés ; 200 lignes et 30 000 caractères au plus). Relais `forge.checks` (`number`) et `forge.checkLog` (`id`, `name`, `url`).
 - Issues : `ForgeIssues` lit les issues ouvertes (`gh issue list --json …`, `--assignee @me`, `--search` ; `glab api projects/…/issues?scope=assigned_to_me|all&search=…`), 30 au plus, recherche coupée à 100 caractères ; `ForgeService.Issues` les rend avec le remote (`ForgeIssueListModel`), relayées par `forge.issues` (`enabled` : assignées à moi, `body` : recherche).
 - Aucun jeton n'est saisi ni stocké : l'authentification est celle de la CLI. CLI absente : message avec la commande d'installation puis `auth login`.
 - Hébergeur déduit de `origin` : GitHub pour `github.com` ; GitLab pour `gitlab.com`, un hôte `gitlab.*` ou un hôte déclaré dans la configuration de glab ; tout autre hôte est refusé.

@@ -10,6 +10,7 @@ export enum PieceKind {
   TerminalLine = 'terminalLine',
   Element = 'element',
   Capture = 'capture',
+  CiJob = 'ciJob',
 }
 
 export interface ReviewDelivery {

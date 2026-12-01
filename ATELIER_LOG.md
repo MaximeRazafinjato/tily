@@ -25,7 +25,7 @@ Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29) ; modèles, lots et file à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
-- [x] Livrer (É3b), premier pas : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… » ; CI et description pré-remplie à venir
+- [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30) ; description pré-remplie à venir
 - [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
 - [x] Intégration Claude tenue à jour après chaque mise à jour (itération 16)
 
@@ -254,3 +254,10 @@ Backlog des missions :
 - `ForgeIssues` (gh et glab, lecture seule), `ForgeService.Issues`, `forge.issues`, `TaskIssuePicker` (bascule « Texte / Issue », recherche, « assignées à moi », étiquettes), `pickTaskIssue` et `branchOfIssue`, entrée de palette « Nouvelle tâche depuis une issue… » ; 4 tests.
 - Vérifié dans une instance isolée avec un faux `gh.exe` en tête du PATH (aucun appel à GitHub ; 6 contrôles et capture) : issues assignées de « equipe/rachel », appel `gh issue list … --assignee @me`, recherche, toutes les issues ouvertes, issue choisie qui remplit titre, brief avec lien et `feat/142-pagination-…`, retour au mode Texte en gardant les champs.
 - Reste de l’É2 : modèles d’équipe (avec la configuration d’équipe, É15), lots et « Démarrer après », file d’attente quand la limite d’agents est atteinte.
+
+### 30 — CI de la tâche (É3b)
+
+- `ForgeChecks` (gh et glab, lecture seule), `forge.checks` et `forge.checkLog`, `askForge`, `TaskChecks` dans la vue Tâche, pastille `CiJob` « Envoyer le job à Claude » ; 5 tests.
+- Vérifié dans une instance isolée avec un faux `gh.exe` et un faux `claude` (6 contrôles et capture) : CI de #58 avec e2e en échec en tête, vercel en cours, build réussi ; `gh pr checks 58` ; le Claude de la tâche reçoit le lien du job et la fin de son journal lue par `gh run view --job 102 --log-failed` ; aucune écriture vers GitHub.
+- Incident de test : un premier passage sans le dossier du faux `claude` dans le PATH a lancé le vrai Claude Code dans l’instance isolée (`CLAUDE_CONFIG_DIR` jetable, instance arrêtée avec ses processus, dossier supprimé).
+- Reste de l’É3b : description de la MR pré-remplie depuis la tâche, approbations et discussions, fusion automatique.

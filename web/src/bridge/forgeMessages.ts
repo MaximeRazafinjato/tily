@@ -23,6 +23,31 @@ export interface ForgeRemote {
   webUrl: string
 }
 
+export enum ForgeCheckState {
+  Pending = 'pending',
+  Success = 'success',
+  Failure = 'failure',
+  Skipped = 'skipped',
+}
+
+export interface ForgeCheck {
+  name: string
+  state: ForgeCheckState
+  url: string
+  job?: string | null
+}
+
+export interface ForgeChecks {
+  overall?: ForgeCheckState | null
+  checks: ForgeCheck[]
+}
+
+export interface ForgeCheckLog {
+  name: string
+  url: string
+  log: string
+}
+
 export interface ForgeIssue {
   number: number
   title: string
@@ -148,6 +173,8 @@ export interface MergeRequestFormData {
 export type ForgeHostMessage =
   | { type: 'forge.listed'; request: number; path: string; list?: MergeRequestList; error?: string }
   | { type: 'forge.issues'; request: number; list?: ForgeIssueList; error?: string }
+  | { type: 'forge.checks'; request: number; checks?: ForgeChecks; error?: string }
+  | { type: 'forge.checkLog'; request: number; log?: ForgeCheckLog; error?: string }
   | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
   | { type: 'forge.compared'; request: number; path: string; branch?: MergeRequestBranchInfo; error?: string }
@@ -156,6 +183,8 @@ export type ForgeHostMessage =
 
 export type ForgeWebMessage =
   | { type: 'forge.issues'; request: number; path: string; enabled: boolean; body?: string }
+  | { type: 'forge.checks'; request: number; path: string; number: number }
+  | { type: 'forge.checkLog'; request: number; path: string; id?: string; name: string; url: string }
   | { type: 'forge.list'; request: number; path: string }
   | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }
   | { type: 'forge.form'; request: number; path: string; branch?: string; target?: string; number?: number }

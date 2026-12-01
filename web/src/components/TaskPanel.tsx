@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { TaskTurns } from './TaskTurns'
+import { MergeRequestState } from '../bridge/forgeMessages'
 import { openSendToClaude } from '../claude/claudeSendActions'
 import { requestBranchMergeRequests } from '../forge/mergeRequestActions'
 import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
@@ -13,6 +13,8 @@ import { cleanTask, joinTask, openTaskMergeRequest, reviewTask, toggleAtelier } 
 import { adoptWorkspaceAsTask } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
+import { TaskChecks } from './TaskChecks'
+import { TaskTurns } from './TaskTurns'
 
 const ACTION = 'cursor-pointer rounded border border-tily-line px-[8px] py-[3px] text-left text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const PRIMARY = 'cursor-pointer rounded border border-tily-green px-[8px] py-[3px] text-left text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
@@ -93,6 +95,7 @@ export function TaskPanel() {
           <p className="mt-1 text-[12px] whitespace-pre-wrap text-tily-ink">{summary}</p>
         </div>
       )}
+      {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Open && <TaskChecks path={path} mergeRequest={entry.mergeRequest} claudePane={entry.agentPane ?? activeTab(workspace).active} />}
       <div className="flex flex-col gap-[6px]">
         <button type="button" className={entry.agentPane ? PRIMARY : ACTION} onClick={handleJoin}>
           Rejoindre {entry.agentPane ? 'Claude' : 'le workspace'}
