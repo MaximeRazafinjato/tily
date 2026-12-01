@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Tily.Core.Atelier;
 using Tily.Core.Session;
 
 namespace Tily.Core.Agents;
@@ -27,7 +28,7 @@ public sealed class ClaudeHooksInstaller
     public ClaudeHooksInstaller(string scriptPath, string? settingsFile = null)
     {
         _scriptPath = scriptPath;
-        SettingsFile = settingsFile ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "settings.json");
+        SettingsFile = settingsFile ?? Path.Combine(ClaudeHome.Directory(), "settings.json");
     }
 
     public string SettingsFile { get; }
@@ -40,7 +41,23 @@ public sealed class ClaudeHooksInstaller
         return new ClaudeHooksStatusModel(SettingsFile, installed);
     }
 
-    public ClaudeHooksStatusModel Install()
+    public ClaudeHooksStatusModel Install() => Install(_scriptPath);
+
+    public bool RefreshIfOutdated()
+    {
+        var inUse = Read()["hooks"] is JsonObject hooks
+            ? hooks.SelectMany(pair => GroupsOf(hooks, pair.Key)).SelectMany(ScriptsOf).FirstOrDefault(File.Exists)
+            : null;
+        if (inUse is null || Status().Installed)
+        {
+            return false;
+        }
+
+        Install(inUse);
+        return true;
+    }
+
+    private ClaudeHooksStatusModel Install(string scriptPath)
     {
         var root = Read();
         var hooks = root["hooks"] as JsonObject ?? new JsonObject();
@@ -56,7 +73,7 @@ public sealed class ClaudeHooksInstaller
 
             foreach (var expected in GroupsFor(eventName))
             {
-                groups.Add(TilyGroup(expected));
+                groups.Add(TilyGroup(expected, scriptPath));
             }
         }
 
@@ -128,7 +145,7 @@ public sealed class ClaudeHooksInstaller
     private static ClaudeHookGroupModel[] GroupsFor(string eventName) =>
         Groups.GetValueOrDefault(eventName) ?? DefaultGroups;
 
-    private JsonObject TilyGroup(ClaudeHookGroupModel expected)
+    private static JsonObject TilyGroup(ClaudeHookGroupModel expected, string scriptPath)
     {
         var group = new JsonObject();
         if (expected.Matcher is not null)
@@ -140,7 +157,7 @@ public sealed class ClaudeHooksInstaller
         {
             ["type"] = "command",
             ["command"] = "powershell.exe",
-            ["args"] = new JsonArray("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", _scriptPath),
+            ["args"] = new JsonArray("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath),
             ["timeout"] = HookTimeoutSeconds
         };
         if (expected.Condition is not null)

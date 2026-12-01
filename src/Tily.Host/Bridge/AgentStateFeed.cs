@@ -63,7 +63,10 @@ public sealed class AgentStateFeed : IDisposable
     {
         try
         {
-            Hooks.RepointIfMissing();
+            if (!Hooks.RepointIfMissing())
+            {
+                Hooks.RefreshIfOutdated();
+            }
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {

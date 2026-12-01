@@ -27,7 +27,7 @@ Confier
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b), premier pas : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… » ; CI et description pré-remplie à venir
 - [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
-- [ ] Intégration Claude tenue à jour après chaque mise à jour
+- [x] Intégration Claude tenue à jour après chaque mise à jour (itération 16)
 
 ## Constats hors périmètre
 
@@ -169,3 +169,10 @@ Backlog des missions :
 - `ClaudeHome` : Tily lit les fichiers de Claude Code dans `CLAUDE_CONFIG_DIR` s’il est défini ; les tests s’en servent pour ne plus écrire dans le vrai `~/.claude.json` (le test de l’itération 11, lancé deux fois sans isolation, y avait ajouté l’approbation de `atelier-it11`).
 - Corrigé en route : un Ctrl + C envoyé avant la commande pendant que PowerShell chargeait son profil le fermait (code 0xC000013A) ; `launchInPane` ne l’envoie plus que si une commande tourne encore.
 - Vérifié dans une instance isolée (faux `claude`, `CLAUDE_CONFIG_DIR` jetable, 6 contrôles) : conversation retenue, pas de bouton pendant que Claude tourne, bouton après redémarrage, relance par `claude --resume <id>`, bouton masqué ensuite, conversation oubliée quand Claude se ferme normalement. Tests des itérations 11 et 12 rejoués : 12 et 9 contrôles verts, aucune entrée ajoutée à `~/.claude.json`.
+
+### 16 — Intégration Claude tenue à jour
+
+- Constat : les hooks déclarés chez l’utilisateur (version installée) n’ont ni `SubagentStart`, ni `SubagentStop`, ni le filtre `if` du groupe `Bash` ; rien ne les complétait après une mise à jour.
+- `ClaudeHooksInstaller.RefreshIfOutdated` au démarrage (après `RepointIfMissing`) : hooks Tily présents mais périmés complétés avec le script qu’ils utilisent déjà (une copie de développement ne détourne pas les hooks de la version installée) ; fichier suivant `CLAUDE_CONFIG_DIR`. 3 tests.
+- Vérifié dans une instance isolée (`CLAUDE_CONFIG_DIR` jetable, `settings.json` à 4 événements pointant un script « installé ») : 11 événements après démarrage, même script, autres réglages gardés, vrai `~/.claude/settings.json` intact.
+- Conséquence : lancer la build de développement sans `CLAUDE_CONFIG_DIR` complète les hooks réels de l’utilisateur, avec son script installé.

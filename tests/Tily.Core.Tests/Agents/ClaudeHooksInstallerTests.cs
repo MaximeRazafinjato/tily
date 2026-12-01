@@ -173,6 +173,42 @@ public sealed class ClaudeHooksInstallerTests : IDisposable
         Assert.False(File.Exists(_file));
     }
 
+    [Fact]
+    public void RefreshIfOutdated_WhenEventsMissing_ThenCompletesThemWithTheScriptAlreadyInUse()
+    {
+        var installed = CreateScript("Tily installé");
+        new ClaudeHooksInstaller(installed, _file).Install();
+        var root = JsonNode.Parse(File.ReadAllText(_file))!.AsObject();
+        root["hooks"]!.AsObject().Remove("SubagentStart");
+        File.WriteAllText(_file, root.ToJsonString());
+
+        var refreshed = new ClaudeHooksInstaller(CreateScript("Tily de développement"), _file).RefreshIfOutdated();
+
+        var hooks = JsonNode.Parse(File.ReadAllText(_file))!["hooks"]!;
+        Assert.Equal((true, installed, installed), (refreshed, DeclaredScript(), hooks["SubagentStart"]![0]!["hooks"]![0]!["args"]![4]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void RefreshIfOutdated_WhenNoTilyHooks_ThenLeavesSettingsAlone()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+        File.WriteAllText(_file, """{ "model": "opus" }""");
+
+        var refreshed = new ClaudeHooksInstaller(CreateScript("Tily"), _file).RefreshIfOutdated();
+
+        Assert.Equal((false, """{ "model": "opus" }"""), (refreshed, File.ReadAllText(_file)));
+    }
+
+    [Fact]
+    public void RefreshIfOutdated_WhenUpToDate_ThenNothingWritten()
+    {
+        var installer = new ClaudeHooksInstaller(CreateScript("Tily"), _file);
+        installer.Install();
+        var before = File.ReadAllText(_file);
+
+        Assert.Equal((false, before), (installer.RefreshIfOutdated(), File.ReadAllText(_file)));
+    }
+
     private string DeclaredScript() =>
         JsonNode.Parse(File.ReadAllText(_file))!["hooks"]!["Stop"]![0]!["hooks"]![0]!["args"]![4]!.GetValue<string>();
 
