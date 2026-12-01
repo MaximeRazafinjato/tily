@@ -117,6 +117,17 @@ body,
   background: var(--color-tily-error);
 }
 
+.tily-command-block.is-running .tily-block-dot {
+  background: var(--color-tily-muted);
+  animation: tily-block-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes tily-block-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .tily-block-actions {
   position: absolute;
   top: 0;

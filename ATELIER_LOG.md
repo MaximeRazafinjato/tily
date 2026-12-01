@@ -199,3 +199,9 @@ Backlog des missions :
 - Reste de l’É6 : en-tête collant de la commande dont on lit la sortie, état « en cours », choix des erreurs à envoyer depuis la liste d’un pane navigateur.
 - Corrigé en route : une décoration `anchor: 'right'` d’une cellule se plaçait à gauche (point sur le « P » du prompt, pastille hors de l’écran) ; décoration de toute la largeur, transparente aux clics, contenu calé à droite.
 - Vérifié dans une instance isolée (5 contrôles et capture) : réussie puis en échec avec pastille, texte de la pastille, pastille ouvrant « Envoyer à Claude » avec la sortie de `Get-Item`, quatre actions, « Relancer » qui rejoue la commande et retire la pastille.
+
+### 21 — Commande en cours et choix des erreurs du navigateur
+
+- Blocs de commandes : point gris pulsant sur la commande qui tourne (`onCommandStarted` dans `commandOutput.ts`), remplacé par le point de résultat à la fin.
+- Erreurs d’un pane navigateur : une case par erreur, cochée d’office ; « Envoyer à Claude (n) » n’envoie que les erreurs cochées.
+- Vérifié dans une instance isolée : `Start-Sleep -Seconds 3` montre le point « en cours » puis un seul bloc à la fin, blocs suivants inchangés (7 contrôles) ; favicon décochée, « Envoyer à Claude (2) », pastille « Erreurs de la page · 2 » (6 contrôles).

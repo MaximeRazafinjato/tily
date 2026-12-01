@@ -59,6 +59,8 @@ interface FinishedRecord {
 
 type CommandListener = (command: FinishedCommand) => void
 
+type StartListener = (row: IMarker, command: string) => void
+
 interface CommandTrack {
   announcesExecution: boolean
   integrated: boolean
@@ -73,6 +75,7 @@ interface CommandTrack {
   commands: OutputStart[]
   cwdOf: () => string
   listeners: Set<CommandListener>
+  startListeners: Set<StartListener>
 }
 
 export enum OutputFailure {
@@ -185,6 +188,7 @@ export const trackCommandOutput = (terminal: Terminal, cwdOf: () => string): voi
     commands: [],
     cwdOf,
     listeners: new Set(),
+    startListeners: new Set(),
   }
   tracks.set(terminal, track)
   terminal.onData((data) => {
@@ -231,6 +235,10 @@ export const trackCommandOutput = (terminal: Terminal, cwdOf: () => string): voi
         typed?.dispose()
         startOutput(track, terminal.registerMarker(0), terminal.buffer.active.cursorX === 0 ? SAME_ROW : NEXT_ROW, command)
       }
+      const started = track.outputStart
+      if (started && isLive(started.marker)) {
+        track.startListeners.forEach((listener) => listener(started.marker, command))
+      }
     }
     if (kind === PROMPT_KIND && track.settling && Number.isInteger(rows) && rows > 0) {
       track.settling.promptRows = rows
@@ -270,6 +278,12 @@ export const nextOutputRow = (terminal: Terminal): number | null => {
     return firstOutputRow(buffer, track.outputStart)
   }
   return track.typedStart && isLive(track.typedStart) ? track.typedStart.line + NEXT_ROW : buffer.baseY + buffer.cursorY + NEXT_ROW
+}
+
+export const onCommandStarted = (terminal: Terminal, listener: StartListener): (() => void) => {
+  const listeners = tracks.get(terminal)?.startListeners
+  listeners?.add(listener)
+  return () => listeners?.delete(listener)
 }
 
 export const onCommandFinished = (terminal: Terminal, listener: CommandListener): (() => void) => {

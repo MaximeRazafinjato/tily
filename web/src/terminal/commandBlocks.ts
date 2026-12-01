@@ -1,8 +1,8 @@
-import type { Terminal } from '@xterm/xterm'
+import type { IDecoration, Terminal } from '@xterm/xterm'
 import { sendFinishedCommandToClaude } from '../claude/claudeSendActions'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { formatCommandDuration } from './commandNotices'
-import { commandRow, commandTracking, finishedCommandOutput, onCommandFinished, type FinishedCommand } from './commandOutput'
+import { commandRow, commandTracking, finishedCommandOutput, onCommandFinished, onCommandStarted, type FinishedCommand } from './commandOutput'
 
 const BLOCK_CLASS = 'tily-command-block'
 const ENTER = String.fromCharCode(13)
@@ -62,18 +62,45 @@ const actionsOf = (terminal: Terminal, paneId: string, command: FinishedCommand)
 const outcomeTip = (command: FinishedCommand): string =>
   `${command.command} · ${command.success ? 'réussie' : 'en échec'} en ${formatCommandDuration(command.durationMs)} · survoler pour les actions`
 
+const decorateRow = (terminal: Terminal, row: number): IDecoration | undefined => {
+  const buffer = terminal.buffer.active
+  if (buffer.type !== NORMAL_BUFFER) {
+    return undefined
+  }
+  const marker = terminal.registerMarker(row - (buffer.baseY + buffer.cursorY))
+  return marker ? terminal.registerDecoration({ marker, x: 0, width: terminal.cols, layer: 'top' }) : undefined
+}
+
+const fullWidth = (element: HTMLElement): void => {
+  element.style.left = '0'
+  element.style.width = '100%'
+}
+
 export const trackCommandBlocks = (terminal: Terminal, paneId: string): void => {
   let lastPill: HTMLElement | null = null
+  let running: IDecoration | undefined
+  onCommandStarted(terminal, (row, command) => {
+    running?.dispose()
+    running = decorateRow(terminal, row.line)
+    running?.onRender((element) => {
+      fullWidth(element)
+      if (element.classList.contains(BLOCK_CLASS)) {
+        return
+      }
+      element.classList.add(BLOCK_CLASS, 'is-running')
+      const dot = document.createElement('span')
+      dot.className = 'tily-block-dot'
+      dot.dataset.tip = `${command} · en cours`
+      element.append(dot)
+    })
+  })
   onCommandFinished(terminal, (command) => {
+    running?.dispose()
+    running = undefined
     lastPill?.remove()
     lastPill = null
     const row = commandRow(terminal, command.id)
-    const buffer = terminal.buffer.active
-    if (row === null || buffer.type !== NORMAL_BUFFER) {
-      return
-    }
-    const marker = terminal.registerMarker(row - (buffer.baseY + buffer.cursorY))
-    const decoration = marker ? terminal.registerDecoration({ marker, x: 0, width: terminal.cols, layer: 'top' }) : undefined
+    const decoration = row === null ? undefined : decorateRow(terminal, row)
     if (!decoration) {
       return
     }
@@ -82,8 +109,7 @@ export const trackCommandBlocks = (terminal: Terminal, paneId: string): void => 
       : button(`✗ En échec après ${formatCommandDuration(command.durationMs)} · Envoyer l’erreur à Claude`, 'Envoyer la commande et sa sortie à Claude', () => sendFinishedCommandToClaude(paneId, command.id), 'tily-block-pill')
     lastPill = pill
     decoration.onRender((element) => {
-      element.style.left = '0'
-      element.style.width = '100%'
+      fullWidth(element)
       if (element.classList.contains(BLOCK_CLASS)) {
         return
       }

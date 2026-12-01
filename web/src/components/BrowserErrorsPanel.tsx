@@ -14,6 +14,7 @@ const ESCAPE = 'Escape'
 export function BrowserErrorsPanel({ paneId, url, onClose }: BrowserErrorsPanelProps) {
   const [report, setReport] = useState<BrowserErrorReport | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set())
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -45,9 +46,21 @@ export function BrowserErrorsPanel({ paneId, url, onClose }: BrowserErrorsPanelP
     }
   }, [onClose])
 
+  const chosen: BrowserErrorReport | null = report && {
+    console: report.console.filter((entry) => !excluded.has(`c${entry.sequence}`)),
+    network: report.network.filter((entry) => !excluded.has(`n${entry.sequence}`)),
+  }
+  const toggle = (key: string) =>
+    setExcluded((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) {
+        next.add(key)
+      }
+      return next
+    })
   const handleSend = () => {
-    if (report) {
-      sendBrowserErrorsToClaude(url, report)
+    if (chosen && errorCount(chosen) > 0) {
+      sendBrowserErrorsToClaude(url, chosen)
       onClose()
     }
   }
@@ -65,8 +78,8 @@ export function BrowserErrorsPanel({ paneId, url, onClose }: BrowserErrorsPanelP
         <button type="button" className={`${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-hover`} onClick={handleDevTools}>
           Outils de développement
         </button>
-        <button type="button" className={`${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft`} disabled={!report || errorCount(report) === 0} onClick={handleSend}>
-          Envoyer à Claude…
+        <button type="button" className={`${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft`} disabled={!chosen || errorCount(chosen) === 0} onClick={handleSend}>
+          Envoyer à Claude ({chosen ? errorCount(chosen) : 0})
         </button>
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] text-tily-ink-soft">
@@ -75,14 +88,24 @@ export function BrowserErrorsPanel({ paneId, url, onClose }: BrowserErrorsPanelP
         {report && errorCount(report) === 0 && <li className="text-tily-muted">Plus aucune erreur retenue pour ce chargement.</li>}
         {report?.console.map((entry) => (
           <li key={`c${entry.sequence}`} className="border-b border-tily-line/50 py-1 break-words">
-            <span className="mr-2 text-tily-error">console</span>
-            {consoleLine(entry)}
+            <label className="flex cursor-pointer items-start gap-2">
+              <input type="checkbox" className="mt-[2px] accent-tily-green" checked={!excluded.has(`c${entry.sequence}`)} onChange={() => toggle(`c${entry.sequence}`)} />
+              <span>
+                <span className="mr-2 text-tily-error">console</span>
+                {consoleLine(entry)}
+              </span>
+            </label>
           </li>
         ))}
         {report?.network.map((entry) => (
           <li key={`n${entry.sequence}`} className="border-b border-tily-line/50 py-1 break-words">
-            <span className="mr-2 text-tily-warning">réseau</span>
-            {networkLine(entry)}
+            <label className="flex cursor-pointer items-start gap-2">
+              <input type="checkbox" className="mt-[2px] accent-tily-green" checked={!excluded.has(`n${entry.sequence}`)} onChange={() => toggle(`n${entry.sequence}`)} />
+              <span>
+                <span className="mr-2 text-tily-warning">réseau</span>
+                {networkLine(entry)}
+              </span>
+            </label>
           </li>
         ))}
       </ul>
