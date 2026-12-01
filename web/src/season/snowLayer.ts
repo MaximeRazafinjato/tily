@@ -3,28 +3,36 @@ import { SnowIntensity } from '../bridge/seasonMessages'
 import { useAppearanceStore } from '../store/appearanceStore'
 
 const SURFACE_SELECTOR = '[data-snow], footer[data-perch]'
-const BIN_PX = 3
+const SEGMENT_PX = 18
 const MAX_DEPTH = 6
 const REFRESH_MS = 400
+const SETTLE_MS = 1000
 const SWEEP_RADIUS = 16
 const SWEEP_REACH = 12
+const SWEEP_PUFFS = 3
 const MAX_PIXEL_RATIO = 1.5
 const MAX_STEP_S = 0.05
-const SNOW_FPS = 30
+const DEFAULT_FPS = 30
 const SETTLE_PER_S = 0.012
+const SNOW_FILL = '#f4f8ff'
 const RATES: Record<SnowIntensity, number> = {
   [SnowIntensity.Off]: 0,
   [SnowIntensity.VeryLight]: 3,
   [SnowIntensity.Flakes]: 8,
   [SnowIntensity.Normal]: 18,
 }
+const CRYSTAL_ARMS = Array.from({ length: 6 }, (_, arm) => {
+  const angle = (arm * Math.PI) / 3
+  return { x: Math.cos(angle), y: Math.sin(angle), leftX: Math.cos(angle - 0.9) * 0.35, leftY: Math.sin(angle - 0.9) * 0.35, rightX: Math.cos(angle + 0.9) * 0.35, rightY: Math.sin(angle + 0.9) * 0.35 }
+})
 
 interface Surface {
   element: Element
   left: number
   top: number
   width: number
-  bins: Float32Array
+  depths: Float32Array
+  waves: Float32Array
 }
 
 interface Flake {
@@ -55,62 +63,63 @@ const visibleRect = (element: Element): DOMRect | null => {
   return rect.width > 20 && rect.top >= 0 && rect.top < innerHeight ? rect : null
 }
 
-const drawCrystal = (context: CanvasRenderingContext2D, flake: Flake): void => {
-  context.save()
-  context.translate(flake.x, flake.y)
-  context.rotate(flake.rotation)
-  context.beginPath()
-  for (let arm = 0; arm < 6; arm++) {
-    const angle = (arm * Math.PI) / 3
-    const tipX = Math.cos(angle) * flake.size
-    const tipY = Math.sin(angle) * flake.size
-    context.moveTo(0, 0)
-    context.lineTo(tipX, tipY)
-    for (const side of [-1, 1]) {
-      context.moveTo(tipX * 0.55, tipY * 0.55)
-      context.lineTo(tipX * 0.55 + Math.cos(angle + side * 0.9) * flake.size * 0.35, tipY * 0.55 + Math.sin(angle + side * 0.9) * flake.size * 0.35)
-    }
-  }
-  context.stroke()
-  context.restore()
+const newSurface = (element: Element, rect: DOMRect): Surface => {
+  const segments = Math.max(2, Math.ceil(rect.width / SEGMENT_PX) + 1)
+  return { element, left: rect.left, top: rect.top, width: rect.width, depths: new Float32Array(segments), waves: Float32Array.from({ length: segments }, () => 0.7 + Math.random() * 0.6) }
 }
 
-const drawDrift = (context: CanvasRenderingContext2D, surface: Surface): void => {
-  const { bins, left, top } = surface
-  if (!bins.some((depth) => depth > 0.4)) {
+const heightAt = (surface: Surface, index: number): number => surface.depths[index] * surface.waves[index]
+
+const traceCrystal = (context: CanvasPath, flake: Flake): void => {
+  const cos = Math.cos(flake.rotation) * flake.size
+  const sin = Math.sin(flake.rotation) * flake.size
+  const line = (fromX: number, fromY: number, toX: number, toY: number) => {
+    context.moveTo(flake.x + fromX * cos - fromY * sin, flake.y + fromX * sin + fromY * cos)
+    context.lineTo(flake.x + toX * cos - toY * sin, flake.y + toX * sin + toY * cos)
+  }
+  for (const arm of CRYSTAL_ARMS) {
+    const midX = arm.x * 0.55
+    const midY = arm.y * 0.55
+    line(0, 0, arm.x, arm.y)
+    line(midX, midY, midX + arm.leftX, midY + arm.leftY)
+    line(midX, midY, midX + arm.rightX, midY + arm.rightY)
+  }
+}
+
+const paintDrift = (context: CanvasRenderingContext2D, surface: Surface): void => {
+  const { depths, left, top } = surface
+  let deepest = 0
+  for (let index = 0; index < depths.length; index++) {
+    deepest = Math.max(deepest, heightAt(surface, index))
+  }
+  if (deepest < 0.4) {
     return
   }
-  const heights = Array.from(bins, (_, index) => {
-    const before = bins[Math.max(0, index - 1)]
-    const after = bins[Math.min(bins.length - 1, index + 1)]
-    return (before + bins[index] * 2 + after) / 4
-  })
+  const last = depths.length - 1
+  const xAt = (index: number) => left + Math.min(surface.width, index * SEGMENT_PX)
   context.beginPath()
   context.moveTo(left, top)
-  heights.forEach((depth, index) => context.lineTo(left + index * BIN_PX + BIN_PX / 2, top - depth))
-  context.lineTo(left + heights.length * BIN_PX, top)
+  context.lineTo(left, top - heightAt(surface, 0))
+  for (let index = 1; index <= last; index++) {
+    const middleX = (xAt(index - 1) + xAt(index)) / 2
+    const middleY = top - (heightAt(surface, index - 1) + heightAt(surface, index)) / 2
+    context.quadraticCurveTo(xAt(index - 1), top - heightAt(surface, index - 1), middleX, middleY)
+  }
+  context.lineTo(xAt(last), top - heightAt(surface, last))
+  context.lineTo(xAt(last), top)
   context.closePath()
-  context.fillStyle = '#f4f8ff'
+  context.fillStyle = SNOW_FILL
   context.fill()
-  context.beginPath()
-  heights.forEach((depth, index) => {
-    const x = left + index * BIN_PX + BIN_PX / 2
-    if (index === 0) {
-      context.moveTo(x, top - depth)
-    } else {
-      context.lineTo(x, top - depth)
-    }
-  })
-  context.strokeStyle = depthStroke(heights)
+  context.strokeStyle = `rgba(26, 21, 48, ${Math.min(0.5, deepest / MAX_DEPTH)})`
   context.lineWidth = 1.1
   context.stroke()
 }
 
-const depthStroke = (heights: number[]): string => `rgba(26, 21, 48, ${Math.min(0.5, Math.max(...heights) / MAX_DEPTH)})`
-
 export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowIntensity): (() => void) => {
   const context = canvas.getContext('2d')
-  if (!context) {
+  const drifts = document.createElement('canvas')
+  const driftContext = drifts.getContext('2d')
+  if (!context || !driftContext) {
     return () => {}
   }
   let surfaces: Surface[] = []
@@ -118,20 +127,29 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
   const puffs: Puff[] = []
   let width = 0
   let height = 0
+  let ratio = 1
+  let driftsDirty = true
+  let shown = true
   const fit = () => {
-    const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO)
+    ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO)
     width = innerWidth
     height = innerHeight
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
+    ;[canvas, drifts].forEach((target) => {
+      target.width = Math.round(width * ratio)
+      target.height = Math.round(height * ratio)
+    })
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    driftContext.setTransform(ratio, 0, 0, ratio, 0, 0)
+    driftsDirty = true
   }
+  const fall = (x: number, y: number, size: number, vx: number) => puffs.push({ x, y, vx, vy: -20 - Math.random() * 30, life: 1, size })
   const shed = (surface: Surface) => {
-    surface.bins.forEach((depth, index) => {
+    surface.depths.forEach((depth, index) => {
       if (depth > 1.5 && Math.random() < 0.5) {
-        puffs.push({ x: surface.left + index * BIN_PX, y: surface.top - depth, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, life: 1, size: 1.2 + depth * 0.35 })
+        fall(surface.left + index * SEGMENT_PX, surface.top - depth, 1.2 + depth * 0.35, (Math.random() - 0.5) * 40)
       }
     })
+    driftsDirty = true
   }
   const readSurfaces = () => {
     const next: Surface[] = []
@@ -141,15 +159,14 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
         return
       }
       const previous = surfaces.find((surface) => surface.element === element)
-      const bins = Math.ceil(rect.width / BIN_PX)
-      if (previous && Math.abs(previous.left - rect.left) < 1 && Math.abs(previous.top - rect.top) < 1 && previous.bins.length === bins) {
+      if (previous && Math.abs(previous.left - rect.left) < 1 && Math.abs(previous.top - rect.top) < 1 && Math.abs(previous.width - rect.width) < 1) {
         next.push(previous)
         return
       }
       if (previous) {
         shed(previous)
       }
-      next.push({ element, left: rect.left, top: rect.top, width: rect.width, bins: new Float32Array(bins) })
+      next.push(newSurface(element, rect))
     })
     surfaces.filter((surface) => !next.includes(surface)).forEach(shed)
     surfaces = next
@@ -159,13 +176,39 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
       if (event.clientY < surface.top - SWEEP_REACH || event.clientY > surface.top + 6 || event.clientX < surface.left - SWEEP_RADIUS || event.clientX > surface.left + surface.width + SWEEP_RADIUS) {
         return
       }
-      const center = Math.round((event.clientX - surface.left) / BIN_PX)
-      const reach = Math.round(SWEEP_RADIUS / BIN_PX)
-      for (let index = Math.max(0, center - reach); index < Math.min(surface.bins.length, center + reach); index++) {
-        if (surface.bins[index] > 0.8) {
-          puffs.push({ x: surface.left + index * BIN_PX, y: surface.top - surface.bins[index], vx: Math.sign(event.movementX || 1) * (40 + Math.random() * 80), vy: -40 - Math.random() * 60, life: 1, size: 1 + surface.bins[index] * 0.3 })
+      const from = Math.max(0, Math.floor((event.clientX - SWEEP_RADIUS - surface.left) / SEGMENT_PX))
+      const to = Math.min(surface.depths.length - 1, Math.ceil((event.clientX + SWEEP_RADIUS - surface.left) / SEGMENT_PX))
+      let removed = 0
+      for (let index = from; index <= to; index++) {
+        removed += surface.depths[index]
+        surface.depths[index] = 0
+      }
+      if (removed > 0.8) {
+        for (let puff = 0; puff < SWEEP_PUFFS; puff++) {
+          fall(event.clientX + (Math.random() - 0.5) * SWEEP_RADIUS, surface.top - 2, 1.2 + Math.random(), (Math.random() - 0.5) * 60)
         }
-        surface.bins[index] = 0
+        driftsDirty = true
+      }
+    })
+  }
+  const land = (flake: Flake): boolean => {
+    const surface = surfaces.find((candidate) => flake.x >= candidate.left && flake.x < candidate.left + candidate.width && flake.y >= candidate.top - MAX_DEPTH && flake.y <= candidate.top + 2)
+    if (!surface) {
+      return false
+    }
+    const index = Math.round((flake.x - surface.left) / SEGMENT_PX)
+    const amount = (flake.crystal ? 0.9 : 0.45) * (0.5 + Math.random())
+    surface.depths[index] = Math.min(MAX_DEPTH, surface.depths[index] + amount)
+    driftsDirty = true
+    return true
+  }
+  const settle = (elapsed: number) => {
+    surfaces.forEach((surface) => {
+      for (let index = 0; index < surface.depths.length; index++) {
+        if (surface.depths[index] > 0) {
+          surface.depths[index] = Math.max(0, surface.depths[index] - SETTLE_PER_S * elapsed)
+          driftsDirty = true
+        }
       }
     })
   }
@@ -176,11 +219,13 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
   let frame = 0
   let previous = performance.now()
   let readAt = previous
+  let settleAt = previous
   let spawn = 0
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
     const performanceSettings = useAppearanceStore.getState().ambiance?.performance
-    if (document.hidden || now - previous < 1000 / SNOW_FPS - 2 || (performanceSettings && !shouldRender(performanceSettings, now, previous))) {
+    const fps = performanceSettings?.fpsLimit ?? DEFAULT_FPS
+    if (document.hidden || now - previous < 1000 / fps - 2 || (performanceSettings && !shouldRender(performanceSettings, now, previous))) {
       return
     }
     const dt = Math.min(MAX_STEP_S, (now - previous) / 1000)
@@ -189,62 +234,59 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
       readAt = now
       readSurfaces()
     }
+    if (now - settleAt > SETTLE_MS) {
+      settle((now - settleAt) / 1000)
+      settleAt = now
+    }
     spawn += RATES[intensity()] * dt * (width / 1400)
     while (spawn >= 1) {
       spawn -= 1
       const crystal = Math.random() < 0.18
       flakes.push({ x: Math.random() * width, y: -8, vy: 22 + Math.random() * 36, sway: 8 + Math.random() * 18, phase: Math.random() * 6, size: crystal ? 3 + Math.random() * 2.5 : 1 + Math.random() * 1.8, crystal, rotation: Math.random() * 6 })
     }
+    const moving = flakes.length > 0 || puffs.length > 0
+    if (!moving && !driftsDirty && !shown) {
+      return
+    }
+    if (driftsDirty) {
+      driftContext.clearRect(0, 0, width, height)
+      surfaces.forEach((surface) => paintDrift(driftContext, surface))
+      driftsDirty = false
+    }
     context.clearRect(0, 0, width, height)
-    surfaces.forEach((surface) => {
-      for (let index = 0; index < surface.bins.length; index++) {
-        surface.bins[index] = Math.max(0, surface.bins[index] - SETTLE_PER_S * dt)
-      }
-      drawDrift(context, surface)
-    })
-    context.fillStyle = '#ffffff'
-    context.strokeStyle = 'rgba(255, 255, 255, 0.95)'
-    context.lineWidth = 1.1
-    context.lineCap = 'round'
+    context.drawImage(drifts, 0, 0, width, height)
+    shown = moving
     for (let index = flakes.length - 1; index >= 0; index--) {
       const flake = flakes[index]
-      const previousY = flake.y
       flake.y += flake.vy * dt
       flake.phase += dt
       flake.x += Math.sin(flake.phase * 1.3) * flake.sway * dt
       flake.rotation += dt * 0.8
-      const landing = surfaces.find((surface) => {
-        if (flake.x < surface.left || flake.x >= surface.left + surface.width) {
-          return false
-        }
-        const depth = surface.bins[Math.floor((flake.x - surface.left) / BIN_PX)] ?? 0
-        return previousY <= surface.top - depth && flake.y >= surface.top - depth
-      })
-      if (landing) {
-        const bin = Math.floor((flake.x - landing.left) / BIN_PX)
-        const amount = flake.crystal ? 0.9 : 0.45
-        for (let offset = -1; offset <= 1; offset++) {
-          const target = bin + offset
-          if (target >= 0 && target < landing.bins.length) {
-            landing.bins[target] = Math.min(MAX_DEPTH, landing.bins[target] + amount * (offset === 0 ? 1 : 0.45))
-          }
-        }
+      if (land(flake) || flake.y > height + 10) {
         flakes.splice(index, 1)
-        continue
-      }
-      if (flake.y > height + 10) {
-        flakes.splice(index, 1)
-        continue
-      }
-      context.globalAlpha = flake.crystal ? 0.95 : 0.8
-      if (flake.crystal) {
-        drawCrystal(context, flake)
-      } else {
-        context.beginPath()
-        context.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2)
-        context.fill()
       }
     }
+    context.fillStyle = '#ffffff'
+    context.globalAlpha = 0.8
+    context.beginPath()
+    flakes.forEach((flake) => {
+      if (!flake.crystal) {
+        context.moveTo(flake.x + flake.size, flake.y)
+        context.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2)
+      }
+    })
+    context.fill()
+    context.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+    context.lineWidth = 1.1
+    context.lineCap = 'round'
+    context.globalAlpha = 0.95
+    context.beginPath()
+    flakes.forEach((flake) => {
+      if (flake.crystal) {
+        traceCrystal(context, flake)
+      }
+    })
+    context.stroke()
     for (let index = puffs.length - 1; index >= 0; index--) {
       const puff = puffs[index]
       puff.life -= dt * 1.4
@@ -267,5 +309,7 @@ export const startSnowLayer = (canvas: HTMLCanvasElement, intensity: () => SnowI
     cancelAnimationFrame(frame)
     removeEventListener('resize', fit)
     document.removeEventListener('pointermove', sweep)
+    canvas.width = 0
+    drifts.width = 0
   }
 }

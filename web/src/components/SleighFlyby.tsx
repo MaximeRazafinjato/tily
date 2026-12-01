@@ -17,7 +17,8 @@ const GREETING_MS = 2200
 const LAYER_Z_INDEX = '16'
 const STATUS_BAR_PX = 24
 const GIFT_COLORS = ['#5ab4ff', '#3fae5a', '#c77dff']
-const MAX_PIXEL_RATIO = 2
+const MAX_PIXEL_RATIO = 1.5
+const FLIGHT_FPS = 30
 
 interface FallingGift {
   x: number
@@ -57,19 +58,8 @@ function RestingGift({ pass }: { pass: SleighPass }) {
     const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO)
     canvas.width = 48 * ratio
     canvas.height = 48 * ratio
-    let frame = 0
-    const started = performance.now()
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw)
-      const time = (now - started) / 1000
-      context.setTransform(ratio, 0, 0, ratio, 0, 0)
-      context.clearRect(0, 0, 48, 48)
-      context.translate(24, 28)
-      context.rotate(Math.sin(time * 9) * 0.08 * (Math.sin(time * 1.3) > 0.6 ? 1 : 0))
-      drawClayParts(context, giftParts(time, giftColor(pass)), time, GIFT_SIZE)
-    }
-    frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    context.setTransform(ratio, 0, 0, ratio, 24 * ratio, 28 * ratio)
+    drawClayParts(context, giftParts(0, giftColor(pass)), 0, GIFT_SIZE)
   }, [pass])
   const handleOpen = () => openSleighGift(pass.id, landingX * innerWidth, groundY())
   return (
@@ -81,7 +71,7 @@ function RestingGift({ pass }: { pass: SleighPass }) {
       data-tip="Cadeau du Père Noël"
       onClick={handleOpen}
     >
-      <canvas ref={canvasRef} className="size-full" aria-hidden="true" />
+      <canvas ref={canvasRef} className="tily-gift-rest size-full" aria-hidden="true" />
     </button>
   )
 }
@@ -107,6 +97,10 @@ function Flight({ pass }: { pass: SleighPass }) {
     const started = previous
     let frame = 0
     const step = (now: number) => {
+      if (now - previous < 1000 / FLIGHT_FPS - 2) {
+        frame = requestAnimationFrame(step)
+        return
+      }
       const dt = Math.min(0.05, (now - previous) / 1000)
       previous = now
       const time = (now - started) / 1000
@@ -162,13 +156,17 @@ function Flight({ pass }: { pass: SleighPass }) {
       }
       const flying = progress < 1 || sparkles.length > 0 || (gift !== null && !gift.landed)
       if (!flying) {
+        canvas.width = 0
         sleighPassed(pass)
         return
       }
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      canvas.width = 0
+    }
   }, [pass])
 
   useEffect(() => {
