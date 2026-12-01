@@ -93,6 +93,7 @@ public sealed class TaskModel
     public string Repository { get; set; } = string.Empty;
     public string? Worktree { get; set; }
     public bool PlanFirst { get; set; }
+    public int? Issue { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 

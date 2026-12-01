@@ -25,7 +25,7 @@ Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29) ; modèles, lots et file à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
-- [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30) ; description pré-remplie à venir
+- [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30), MR pré-remplie depuis la tâche (itération 31)
 - [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
 - [x] Intégration Claude tenue à jour après chaque mise à jour (itération 16)
 
@@ -261,3 +261,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée avec un faux `gh.exe` et un faux `claude` (6 contrôles et capture) : CI de #58 avec e2e en échec en tête, vercel en cours, build réussi ; `gh pr checks 58` ; le Claude de la tâche reçoit le lien du job et la fin de son journal lue par `gh run view --job 102 --log-failed` ; aucune écriture vers GitHub.
 - Incident de test : un premier passage sans le dossier du faux `claude` dans le PATH a lancé le vrai Claude Code dans l’instance isolée (`CLAUDE_CONFIG_DIR` jetable, instance arrêtée avec ses processus, dossier supprimé).
 - Reste de l’É3b : description de la MR pré-remplie depuis la tâche, approbations et discussions, fusion automatique.
+
+### 31 — MR pré-remplie depuis la tâche (É3b)
+
+- « Créer la MR » de la vue Tâche ouvre le formulaire avec le titre de la tâche et une description faite du brief, de « Fait avec Claude » (tours terminés et non annulés) et de « Closes #n » pour une tâche née d’une issue (numéro gardé dans `TaskModel.Issue`). Le chargement du formulaire respecte désormais un titre ou une description déjà renseignés.
+- Vérifié dans une instance isolée (faux `gh.exe` sans PR, faux `claude`, 2 contrôles et capture) : titre « Général » et « - Tour 1 : Pagination serveur de 50 en place. (app.ts, nouveau.ts) » toujours là après le chargement ; aucune PR créée.
+- Pas vérifié dans l’application : « Closes #n », la tâche adoptée du test n’ayant pas d’issue.
+- Reste de l’É3b : rédaction de la description par Claude, reviewers par défaut de l’équipe (É15), approbations et discussions, fusion automatique.

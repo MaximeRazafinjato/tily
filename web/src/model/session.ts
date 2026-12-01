@@ -122,6 +122,7 @@ export interface WorkspaceTask {
   repository: string
   worktree?: string
   planFirst: boolean
+  issue?: number
   createdAtUtc: string
 }
 

@@ -46,7 +46,12 @@ const suggested = (form: MergeRequestForm, branch: MergeRequestBranchInfo): Part
   },
 })
 
-const startForm = (mode: MergeRequestFormMode, path: string, source: string | undefined, item: MergeRequest | null, target?: string): void => {
+export interface MergeRequestPreset {
+  title: string
+  description: string
+}
+
+const startForm = (mode: MergeRequestFormMode, path: string, source: string | undefined, item: MergeRequest | null, target?: string, preset?: MergeRequestPreset): void => {
   const request = nextRequest()
   returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
   useMergeRequestFormStore.getState().open({
@@ -57,10 +62,10 @@ const startForm = (mode: MergeRequestFormMode, path: string, source: string | un
     reference: item?.reference ?? null,
     data: null,
     loadError: null,
-    fields: { ...EMPTY_FIELDS, sourceBranch: source ?? '', targetBranch: target ?? '' },
+    fields: { ...EMPTY_FIELDS, sourceBranch: source ?? '', targetBranch: target ?? '', ...(preset ?? {}) },
     push: false,
-    titleEdited: false,
-    descriptionEdited: false,
+    titleEdited: preset !== undefined,
+    descriptionEdited: preset !== undefined,
     branch: null,
     compareRequest: 0,
     comparing: false,
@@ -72,7 +77,8 @@ const startForm = (mode: MergeRequestFormMode, path: string, source: string | un
   bridge.send({ type: 'forge.form', request, path, branch: source, target, number: item?.number })
 }
 
-export const openMergeRequestForm = (path: string, source?: string, target?: string): void => startForm(MergeRequestFormMode.Create, path, source, null, target)
+export const openMergeRequestForm = (path: string, source?: string, target?: string, preset?: MergeRequestPreset): void =>
+  startForm(MergeRequestFormMode.Create, path, source, null, target, preset)
 
 export const canEditMergeRequest = (item: MergeRequest): boolean => item.state === MergeRequestState.Open
 
@@ -122,8 +128,8 @@ export const receiveMergeRequestForm = (request: number, data: MergeRequestFormD
             ...form.fields,
             sourceBranch: data.branch.source,
             targetBranch: data.branch.target,
-            title: data.branch.title,
-            description: data.branch.description,
+            title: form.titleEdited ? form.fields.title : data.branch.title,
+            description: form.descriptionEdited ? form.fields.description : data.branch.description,
             assignee: data.currentUser ?? null,
           },
         }

@@ -139,4 +139,26 @@ export const branchOfIssue = (number: number, title: string): string => {
   return `${BRANCH_PREFIX}${number}${slug.length > 0 ? `-${slug}` : ''}`
 }
 
+export interface DeliveredTurn {
+  number: number
+  summary?: string
+  undone: boolean
+  endedAtUtc?: string
+  files: { path: string }[]
+}
+
+const MAX_TURN_FILES = 4
+
+const turnLine = (turn: DeliveredTurn): string => {
+  const files = turn.files.map((file) => file.path)
+  const shown = files.length > MAX_TURN_FILES ? [...files.slice(0, MAX_TURN_FILES), `et ${files.length - MAX_TURN_FILES} autres`] : files
+  const summary = turn.summary?.trim().split(/\r?\n/)[0] || 'sans résumé'
+  return `- Tour ${turn.number} : ${summary}${shown.length > 0 ? ` (${shown.join(', ')})` : ''}`
+}
+
+export const taskMergeRequestDescription = (brief: string, turns: DeliveredTurn[], issue?: number): string => {
+  const kept = turns.filter((turn) => turn.endedAtUtc && !turn.undone && turn.files.length > 0)
+  return [brief.trim(), kept.length > 0 ? ['## Fait avec Claude', ...kept.map(turnLine)].join('\n') : '', issue ? `Closes #${issue}` : ''].filter(Boolean).join('\n\n')
+}
+
 export const taskPrompt = (title: string, brief: string): string => `Tâche : ${title.trim()}\n\n${brief.trim()}`

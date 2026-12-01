@@ -184,6 +184,11 @@ public static class SessionValidator
             return ValidationResultModel.Fail("Mission du workspace invalide.");
         }
 
+        if (workspace.Task is { Issue: <= 0 } withoutIssue)
+        {
+            withoutIssue.Issue = null;
+        }
+
         if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))
         {
             workspace.Mission.Recurrence = null;

@@ -93,6 +93,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft): void => {
     repository: draft.repository,
     worktree: created.path,
     planFirst: draft.planFirst,
+    ...(draft.fromIssue && draft.issue ? { issue: draft.issue } : {}),
     createdAtUtc: new Date().toISOString(),
   }
   const tab = workspace.tabs[0]
