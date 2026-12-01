@@ -51,9 +51,9 @@ public sealed class CloneFeed
         var request = command.Request;
         try
         {
+            var claude = ClaudeLaunchCommand.For(command.Claude, command.ClaudePrompt);
             var result = RepositoryCloner.Clone(_runner, RequestOf(command), Roots()[0], message => _post(new { type = "clone.progress", request, message }));
             var install = WorktreeCreator.InstallCommandFor(result.Path, command.Install);
-            var claude = ClaudeLaunchCommand.For(command.Claude, null);
             _post(new { type = "clone.done", request, path = result.Path, name = result.Name, install, claude, message = $"Dépôt « {result.Name} » cloné dans {result.Path}." });
         }
         catch (CloneException failure)

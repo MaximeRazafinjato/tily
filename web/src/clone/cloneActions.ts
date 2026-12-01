@@ -44,7 +44,7 @@ export const openCloneDialog = (folder?: string): void => {
   const store = useCloneStore.getState()
   clearTimeout(planTimer)
   store.setFailure(null)
-  store.setDraft({ url: '', folder: folder ?? null, name: '', install: false, claude: false })
+  store.setDraft({ url: '', folder: folder ?? null, name: '', install: false, claude: false, claudePrompt: '' })
   schedulePlan(0)
   suggestFromClipboard(store.requestSuggestion())
 }
@@ -84,7 +84,7 @@ export const submitClone = (inActiveWorkspace: boolean): void => {
   const request = nextRequest()
   addTask({ request, inActiveWorkspace, fromDialog: true })
   useHostStore.getState().setStatus(`Clonage de « ${plan.name} »…`)
-  bridge.send({ type: 'clone.start', request, url: draft.url, folder: draft.folder ?? undefined, name: draft.name || undefined, install: draft.install, claude: draft.claude })
+  bridge.send({ type: 'clone.start', request, url: draft.url, folder: draft.folder ?? undefined, name: draft.name || undefined, install: draft.install, claude: draft.claude, claudePrompt: draft.claudePrompt || undefined })
 }
 
 const openedPane = (path: string, name: string, inActiveWorkspace: boolean): string | undefined => {

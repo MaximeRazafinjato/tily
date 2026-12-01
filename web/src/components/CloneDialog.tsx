@@ -22,6 +22,7 @@ const PRIMARY = `${SETTINGS_BUTTON} flex items-center gap-2 border-tily-green te
 const CHECKBOX_LABEL = 'flex items-center gap-2 text-[12px] text-tily-ink'
 const ROW_LABEL = 'flex min-h-[28px] items-center text-[12px] text-tily-muted'
 const SUBMIT_TIP = 'Entrée : nouveau workspace · Maj+Entrée : nouvel onglet dans le workspace actif'
+const CLAUDE_PROMPT_MAX_LENGTH = 4000
 
 const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
   event.preventDefault()
@@ -29,6 +30,11 @@ const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
 }
 
 const handleFormKeyDown = (event: ReactKeyboardEvent<HTMLFormElement>) => {
+  if (event.key === 'Enter' && event.ctrlKey && !event.nativeEvent.isComposing) {
+    event.preventDefault()
+    submitClone(event.shiftKey)
+    return
+  }
   if (event.key === 'Enter' && event.shiftKey && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement && event.target.type === 'text') {
     event.preventDefault()
     submitClone(true)
@@ -48,6 +54,7 @@ const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => changeCloneDra
 const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => changeCloneDraft({ name: event.target.value })
 const handleClaudeChange = (event: ChangeEvent<HTMLInputElement>) => changeCloneDraft({ claude: event.target.checked })
 const handleInstallChange = (event: ChangeEvent<HTMLInputElement>) => changeCloneDraft({ install: event.target.checked })
+const handleClaudePromptChange = (event: ChangeEvent<HTMLTextAreaElement>) => changeCloneDraft({ claudePrompt: event.target.value })
 
 export function CloneDialog({ draft, plan, roots, planPending, busy, failure }: CloneDialogProps) {
   const canClone = Boolean(plan?.path) && !plan?.error && !planPending && !busy
@@ -113,6 +120,25 @@ export function CloneDialog({ draft, plan, roots, planPending, busy, failure }: 
               </span>
             </div>
           </fieldset>
+          {draft.claude && (
+            <>
+              <span className={`${ROW_LABEL} gap-1.5`}>
+                Message
+                <InfoTip text="claude démarre avec ce premier message, les sauts de ligne devenant des espaces. Ctrl + Entrée clone le dépôt, Ctrl + Maj + Entrée l’ouvre dans un nouvel onglet du workspace actif." />
+              </span>
+              <fieldset className="min-w-0" disabled={busy}>
+                <textarea
+                  className={`${SETTINGS_INPUT} resize-y`}
+                  value={draft.claudePrompt}
+                  rows={3}
+                  maxLength={CLAUDE_PROMPT_MAX_LENGTH}
+                  placeholder="Facultatif"
+                  aria-label="Premier message pour Claude Code"
+                  onChange={handleClaudePromptChange}
+                />
+              </fieldset>
+            </>
+          )}
           {failure && (
             <div className="col-span-2">
               <WorktreeFailureDetails failure={failure} />

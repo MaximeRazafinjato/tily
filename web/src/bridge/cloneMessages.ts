@@ -16,4 +16,4 @@ export type CloneHostMessage =
 export type CloneWebMessage =
   | { type: 'clone.suggest'; request: number; url: string }
   | { type: 'clone.plan'; request: number; url: string; folder?: string; name?: string }
-  | { type: 'clone.start'; request: number; url: string; folder?: string; name?: string; install: boolean; claude: boolean }
+  | { type: 'clone.start'; request: number; url: string; folder?: string; name?: string; install: boolean; claude: boolean; claudePrompt?: string }
