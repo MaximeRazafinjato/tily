@@ -420,7 +420,7 @@ html[data-git-dragging] * {
 }
 
 .tily-advent-bauble {
-  animation: tily-advent-pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: tily-advent-pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
   animation-delay: calc(var(--tily-door-index) * 24ms + 120ms);
 }
 
