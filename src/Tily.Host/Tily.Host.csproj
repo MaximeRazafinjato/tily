@@ -16,6 +16,7 @@
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <NoWarn>$(NoWarn);IL2026</NoWarn>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <PublishReadyToRun>true</PublishReadyToRun>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
