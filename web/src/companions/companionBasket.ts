@@ -26,6 +26,10 @@ export const storeBlob = (blob: Blob): void => {
   })
 }
 
+export const recallAll = (world: World): void => {
+  world.blobs.filter((blob) => !blob.parent && !blob.stored && !blob.leaving && blob.exploded === 0 && blob !== world.dragged).forEach(storeBlob)
+}
+
 export const releaseStored = (world: World): void => {
   world.blobs
     .filter((blob) => blob.stored)

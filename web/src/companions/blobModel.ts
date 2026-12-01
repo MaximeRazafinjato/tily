@@ -105,6 +105,7 @@ export interface Blob {
   twinkle: number
   demo: number
   snow: number
+  chill: number
   seated: number
   cheers: number
   retaliate: Blob | null
@@ -213,6 +214,7 @@ export interface World {
   sleepAfter: number
   clock: number
   basketClicks: number[]
+  basketClickedAt: number
   snowFight: number
   width: number
   height: number
@@ -241,6 +243,7 @@ export const createWorld = (size: number, speed: number, gore: boolean): World =
   sleepAfter: SLEEP_AFTER_S,
   clock: 0,
   basketClicks: [],
+  basketClickedAt: 0,
   snowFight: 0,
   width: innerWidth,
   height: innerHeight,
@@ -320,6 +323,7 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     twinkle: 0,
     demo: 0,
     snow: 0,
+    chill: 0,
     seated: 0,
     cheers: 0,
     retaliate: null,
