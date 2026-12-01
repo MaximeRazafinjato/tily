@@ -10,7 +10,7 @@ Montrer
 - [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
 - [ ] Autres sources : résultat de la recherche dans les terminaux (sélection de l’aperçu et commit du graphe faits, itération 17)
 - [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
-- [ ] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse
+- [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [ ] Pointer un élément de la page (É7)
 - [ ] Capture annotée (É8)
 
@@ -182,3 +182,8 @@ Backlog des missions :
 - Nouvelles pastilles `FileExtract` (sélection de l’aperçu d’un fichier, sinon le fichier) et `Commit` (menu d’un commit du graphe : SHA, auteur, message, dépôt, `git show` suggéré). Reste de ce point du backlog : un résultat de la recherche dans les terminaux.
 - Vérifié dans une instance isolée (dépôt jetable, 4 contrôles) : sélection d’une ligne de l’aperçu envoyée comme « Extrait de notes.txt · 1 ligne » avec le chemin complet en en-tête, aperçu sans sélection envoyé comme fichier, commit « Ajouter les notes » envoyé avec son SHA complet, son auteur et son dépôt.
 - Constat du test : un clic sur « Graphe » juste après Ctrl + Maj + G n’a pas ouvert le graphe (trois essais), la palette si ; non élucidé, peut-être un effet du test (clic avant la fin du chargement).
+
+### 18 — Erreurs du navigateur listées et envoyées à Claude
+
+- Le compteur d’erreurs d’un pane navigateur ouvre « Erreurs depuis le dernier chargement » (`BrowserErrorsPanel`, `browser/browserErrors.ts`) : erreurs de console et requêtes en erreur du chargement courant, « Envoyer à Claude… » (pastille `BrowserErrors` avec l’adresse de la page) et « Outils de développement ». Le panneau recouvre la page : le calque des navigateurs affiche alors sa capture.
+- Vérifié dans une instance isolée (serveur local : `console.error` et `fetch` d’une adresse absente, 5 contrôles) : compteur à 3 (console, `absent.json` et `favicon.ico` en 404), liste complète, pastille « Erreurs de la page · 3 » avec l’adresse en en-tête, panneau refermé après l’envoi.

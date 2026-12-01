@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { BrowserErrorsPanel } from './BrowserErrorsPanel'
 import { beginPaneDrag } from './paneDrag'
 import { goBack, navigateBrowser, openDevTools, reloadBrowser, setBrowserViewport } from '../browser/browserActions'
 import { focusBrowser, snapshotShown } from '../browser/browserLayer'
@@ -150,12 +151,15 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
   }
   const viewportLabel = mobile ? 'Largeur desktop' : 'Largeur mobile (390 px)'
   const errors = state?.errors ?? 0
+  const [errorsOpen, setErrorsOpen] = useState(false)
+  const handleToggleErrors = () => setErrorsOpen((open) => !open)
+  const handleCloseErrors = useCallback(() => setErrorsOpen(false), [])
 
   return (
     <section
       ref={sectionRef}
       data-pane-id={pane.id}
-      className={`grid h-full min-h-0 grid-cols-1 grid-rows-[24px_1fr] overflow-hidden rounded-md border bg-tily-terminal ${active ? 'border-tily-green' : 'border-tily-line'}`}
+      className={`relative grid h-full min-h-0 grid-cols-1 grid-rows-[24px_1fr] overflow-hidden rounded-md border bg-tily-terminal ${active ? 'border-tily-green' : 'border-tily-line'}`}
     >
       <header className="group @container flex items-center gap-1 bg-tily-panel px-2 text-[11px] text-tily-muted select-none" onMouseDown={handleHeaderMouseDown} onPointerDown={handleHeaderPointerDown} onDoubleClick={handleHeaderDoubleClick}>
         <span className="shrink-0 text-tily-ink" aria-hidden="true">
@@ -170,7 +174,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
         </button>
         <BrowserAddressBar url={state?.url ?? pane.url} editing={editing} onNavigate={handleNavigate} onLeave={handleLeaveAddress} />
         {errors > 0 && (
-          <button type="button" className="flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-tily-error hover:bg-tily-green-hover" data-tip={`${errorsLabel(errors)} depuis le dernier chargement`} aria-label={errorsLabel(errors)} onClick={handleDevTools}>
+          <button type="button" className="flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-tily-error hover:bg-tily-green-hover" data-browser-errors-toggle="" aria-expanded={errorsOpen} data-tip={`${errorsLabel(errors)} depuis le dernier chargement : les lister, les envoyer à Claude`} aria-label={errorsLabel(errors)} onClick={handleToggleErrors}>
             <ErrorIcon />
             {errors}
           </button>
@@ -197,6 +201,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
           <CloseIcon />
         </button>
       </header>
+      {errorsOpen && <BrowserErrorsPanel paneId={pane.id} url={state?.url ?? pane.url ?? ''} onClose={handleCloseErrors} />}
       <div data-browser-body={pane.id} className="relative min-h-0 overflow-hidden" onMouseDown={handleBodyMouseDown}>
         {snapshot && <img src={snapshot} alt="" className="mx-auto block h-full" style={{ width: mobile ? 'min(390px, 100%)' : '100%' }} onLoad={handleSnapshotLoad} />}
         {failure && <p className="absolute inset-x-4 top-4 rounded border border-tily-line bg-tily-panel p-3 text-[12px] text-tily-error">{failure}</p>}

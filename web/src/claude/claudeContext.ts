@@ -6,6 +6,7 @@ export enum PieceKind {
   Review = 'review',
   Commit = 'commit',
   FileExtract = 'fileExtract',
+  BrowserErrors = 'browserErrors',
 }
 
 export interface ReviewDelivery {
