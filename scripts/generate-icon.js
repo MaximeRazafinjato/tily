@@ -10,10 +10,11 @@ const ASSETS_DIR = path.join(__dirname, '..', 'src', 'Tily.Host', 'Assets');
 const tile = { radius: 56, borderWidth: 8 };
 const chevron = { points: [[70, 82], [126, 128], [70, 174]], width: 26 };
 const cursor = { x: 142, y: 158, width: 50, height: 26, radius: 6 };
-const VARIANTS = [
+const BASE_VARIANTS = [
   { name: 'Tily', fill: [0x17, 0x19, 0x1b], border: [0x2c, 0x30, 0x33], chevron: [0xa9, 0xc4, 0xb4], cursor: [0x7a, 0x9f, 0x8b] },
   { name: 'TilyBeta', fill: [0x10, 0x1b, 0x2e], border: [0x22, 0x36, 0x58], chevron: [0xa6, 0xc4, 0xec], cursor: [0x6a, 0x96, 0xd4] },
 ];
+const VARIANTS = [...BASE_VARIANTS, ...BASE_VARIANTS.map((variant) => ({ ...variant, name: `${variant.name}Noel`, hat: true }))];
 
 function roundedRectDistance(x, y, left, top, width, height, radius) {
   const halfWidth = width / 2;
@@ -36,7 +37,50 @@ function chevronDistance(x, y) {
   return Math.min(segmentDistance(x, y, first, middle), segmentDistance(x, y, middle, last)) - chevron.width / 2;
 }
 
+const HAT_RED = [0xe0, 0x40, 0x4a];
+const HAT_WHITE = [0xff, 0xff, 0xff];
+const HAT_INK = [0x1a, 0x15, 0x30];
+const HAT_OUTLINE = 7;
+const hatCone = [[30, 72], [116, 30], [70, 14], [40, 16], [18, 34]];
+const hatBrim = { cx: 76, cy: 58, width: 118, height: 28, angle: -0.46 };
+const hatPompom = { x: 22, y: 30, radius: 17 };
+
+function polygonDistance(x, y, points) {
+  let inside = false;
+  let distance = Infinity;
+  for (let index = 0, previous = points.length - 1; index < points.length; previous = index++) {
+    const [ax, ay] = points[index];
+    const [bx, by] = points[previous];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    distance = Math.min(distance, segmentDistance(x, y, [ax, ay], [bx, by]));
+  }
+  return inside ? -distance : distance;
+}
+
+function brimDistance(x, y) {
+  const cos = Math.cos(-hatBrim.angle);
+  const sin = Math.sin(-hatBrim.angle);
+  const localX = (x - hatBrim.cx) * cos - (y - hatBrim.cy) * sin;
+  const localY = (x - hatBrim.cx) * sin + (y - hatBrim.cy) * cos;
+  return roundedRectDistance(localX, localY, -hatBrim.width / 2, -hatBrim.height / 2, hatBrim.width, hatBrim.height, hatBrim.height / 2);
+}
+
+function hatColor(x, y) {
+  const pompom = Math.hypot(x - hatPompom.x, y - hatPompom.y) - hatPompom.radius;
+  const brim = brimDistance(x, y);
+  const cone = polygonDistance(x, y, hatCone);
+  if (pompom <= 0 || brim <= 0) return HAT_WHITE;
+  if (pompom <= HAT_OUTLINE || brim <= HAT_OUTLINE) return HAT_INK;
+  if (cone <= 0) return HAT_RED;
+  if (cone <= HAT_OUTLINE) return HAT_INK;
+  return null;
+}
+
 function sampleColor(x, y, variant) {
+  if (variant.hat) {
+    const hat = hatColor(x, y);
+    if (hat) return hat;
+  }
   const tileDistance = roundedRectDistance(x, y, 0, 0, GRID, GRID, tile.radius);
   if (tileDistance > 0) return null;
   if (chevronDistance(x, y) <= 0) return variant.chevron;

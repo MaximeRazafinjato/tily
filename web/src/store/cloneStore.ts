@@ -7,6 +7,7 @@ export interface CloneDraft {
   name: string
   install: boolean
   claude: boolean
+  claudePrompt: string
 }
 
 export interface CloneFailure {

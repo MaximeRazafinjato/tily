@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Tily.Core.Appearance;
+using Tily.Core.Session;
 using Xunit;
 
 namespace Tily.Core.Tests.Appearance;
@@ -125,5 +127,73 @@ public sealed class AmbianceSettingsModelTests
         var normalized = settings.Normalized();
 
         Assert.Equal(expected, normalized.Terminal.FontFamily);
+    }
+
+    [Fact]
+    public void Normalized_WhenSeasonMissing_ThenEnabledWithVeryLightSnowAndNoJingle()
+    {
+        var settings = AmbianceSettingsModel.Default with { Season = null! };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(new AmbianceSeasonModel(true, SnowIntensity.VeryLight, false), normalized.Season);
+    }
+
+    [Fact]
+    public void Normalized_WhenSeasonValuesUnknown_ThenDefaults()
+    {
+        var settings = AmbianceSettingsModel.Default with { Season = new AmbianceSeasonModel(false, (SnowIntensity)42, true) };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(new AmbianceSeasonModel(false, SnowIntensity.VeryLight, true), normalized.Season);
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterEffectsOnTheirAlert_ThenKept()
+    {
+        var settings = AmbianceSettingsModel.Default with
+        {
+            Done = new AmbianceAlertModel(true, AmbianceAlertEffect.HoHoHo, "#ff0000"),
+            Waiting = new AmbianceAlertModel(true, AmbianceAlertEffect.Clochettes, "#ff0000")
+        };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal((AmbianceAlertEffect.HoHoHo, AmbianceAlertEffect.Clochettes), (normalized.Done.Effect, normalized.Waiting.Effect));
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterEffectsSwapped_ThenDefaultEffects()
+    {
+        var settings = AmbianceSettingsModel.Default with
+        {
+            Done = new AmbianceAlertModel(true, AmbianceAlertEffect.RafaleFlocons, "#ff0000"),
+            Waiting = new AmbianceAlertModel(true, AmbianceAlertEffect.PluieCadeaux, "#ff0000")
+        };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal((AmbianceSettingsModel.Default.Done.Effect, AmbianceSettingsModel.Default.Waiting.Effect), (normalized.Done.Effect, normalized.Waiting.Effect));
+    }
+
+    [Fact]
+    public void Normalized_WhenWinterBackground_ThenKept()
+    {
+        var settings = AmbianceSettingsModel.Default with { Gradient = AmbianceSettingsModel.Default.Gradient with { Type = AmbianceGradientType.AuroreSapins } };
+
+        var normalized = settings.Normalized();
+
+        Assert.Equal(AmbianceGradientType.AuroreSapins, normalized.Gradient.Type);
+    }
+
+    [Fact]
+    public void Deserialize_WhenGradientTypeRemoved_ThenDefaultTypeAndOtherSettingsKept()
+    {
+        const string json = """{"enabled":true,"interfaceVeil":40,"gradient":{"colors":["#111111","#222222"],"type":"cheminee","angle":45}}""";
+
+        var normalized = JsonSerializer.Deserialize<AmbianceSettingsModel>(json, SessionRepository.JsonOptions)!.Normalized();
+
+        Assert.Equal((AmbianceGradientType.Linear, true, 40, 45), (normalized.Gradient.Type, normalized.Enabled, normalized.InterfaceVeil, normalized.Gradient.Angle));
     }
 }

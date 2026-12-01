@@ -1,16 +1,19 @@
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
+using Tily.Core.Season;
 using Tily.Core.Session;
 
 namespace Tily.Core.Stats;
 
 public sealed record StatValueModel(StatKind Stat, StatGroup Group, string Label, long Value);
 
-public sealed record AchievementStateModel(string Id, string Name, string Description, AchievementTier Tier, StatKind Stat, long Goal, long Progress, CosmeticRefModel Reward, DateTime? UnlockedAt, bool Locked, bool Unseen);
+public sealed record AchievementStateModel(string Id, string Name, string Description, AchievementTier Tier, StatKind Stat, long Goal, long Progress, CosmeticRefModel? Reward, DateTime? UnlockedAt, bool Locked, bool Unseen);
 
-public sealed record AchievementsSnapshotModel(bool Enabled, IReadOnlyList<StatValueModel> Stats, IReadOnlyList<AchievementStateModel> Achievements);
+public sealed record EventAchievementStateModel(string Id, string Name, string Description, AchievementTier Tier, StatKind Stat, long Goal, long Progress, string Event, bool Secret, int? EventYear, DateTime? UnlockedAt, bool Unseen);
 
-public sealed class StatsTracker
+public sealed record AchievementsSnapshotModel(bool Enabled, IReadOnlyList<StatValueModel> Stats, IReadOnlyList<AchievementStateModel> Achievements, IReadOnlyList<EventAchievementStateModel> EventAchievements);
+
+public sealed partial class StatsTracker
 {
     public const int MaxRemembered = 1000;
     private const string DayFormat = "yyyy-MM-dd";
@@ -20,6 +23,7 @@ public sealed class StatsTracker
     private readonly StatsRepository _repository;
     private readonly Func<long> _shinyEncounters;
     private readonly Func<DateTime> _clock;
+    private readonly Func<bool> _seasonEnabled;
     private readonly AgentStatsObserver _agents = new();
     private readonly HashSet<string> _knownLayout = new(StringComparer.Ordinal);
     private StatsFileModel _stats;
@@ -27,11 +31,12 @@ public sealed class StatsTracker
     private bool _dirty;
     private long _revision;
 
-    public StatsTracker(StatsRepository repository, Func<long> shinyEncounters, Func<DateTime>? clock = null)
+    public StatsTracker(StatsRepository repository, Func<long> shinyEncounters, Func<DateTime>? clock = null, Func<bool>? seasonEnabled = null)
     {
         _repository = repository;
         _shinyEncounters = shinyEncounters;
         _clock = clock ?? (() => DateTime.Now);
+        _seasonEnabled = seasonEnabled ?? (() => false);
         _stats = repository.Load();
     }
 
@@ -54,7 +59,19 @@ public sealed class StatsTracker
         }
     }
 
-    public IReadOnlyList<AchievementDefinitionModel> Add(StatKind stat, long amount = 1) => Change(() => Increase(stat, amount));
+    public IReadOnlyList<AchievementDefinitionModel> Add(StatKind stat, long amount = 1) =>
+        Change(() =>
+        {
+            if (StatCatalog.IsSeasonal(stat) && !SeasonActive)
+            {
+                return;
+            }
+
+            Increase(stat, amount);
+            ObserveWinterStat(stat);
+        });
+
+    public IReadOnlyList<AchievementDefinitionModel> RaiseTo(StatKind stat, long value) => Change(() => Raise(stat, value));
 
     public IReadOnlyList<AchievementDefinitionModel> ObserveAgents(IReadOnlyList<PaneAgentModel> agents) =>
         Change(() =>
@@ -62,9 +79,11 @@ public sealed class StatsTracker
             var observation = _agents.Observe(agents);
             observation.Increments.ToList().ForEach(stat => Increase(stat, 1));
             Increase(StatKind.AgentSessions, Remember(_stats.Sessions, observation.Sessions));
-            Increase(StatKind.Subagents, Remember(_stats.Subagents, observation.Subagents));
+            var subagents = Remember(_stats.Subagents, observation.Subagents);
+            Increase(StatKind.Subagents, subagents);
             Raise(StatKind.ContextPeak, observation.ContextPeak);
             Raise(StatKind.ParallelAgents, observation.Working);
+            ObserveWinterAgents(observation, subagents);
         });
 
     public IReadOnlyList<AchievementDefinitionModel> ObserveSession(SessionModel session) =>
@@ -85,7 +104,12 @@ public sealed class StatsTracker
             _layoutSeeded = true;
         });
 
-    public IReadOnlyList<AchievementDefinitionModel> RecordDay() => Change(TouchDay);
+    public IReadOnlyList<AchievementDefinitionModel> RecordDay() =>
+        Change(() =>
+        {
+            TouchDay();
+            TouchWinterDay();
+        });
 
     public IReadOnlyList<AchievementDefinitionModel> RecordMinute() =>
         Change(() =>
@@ -97,6 +121,7 @@ public sealed class StatsTracker
             }
 
             TouchDay();
+            TouchWinterDay();
         });
 
     public IReadOnlyList<AchievementDefinitionModel> Evaluate() => Change(() => { });
@@ -172,7 +197,7 @@ public sealed class StatsTracker
         lock (_sync)
         {
             var stats = StatCatalog.All.Select(definition => new StatValueModel(definition.Stat, definition.Group, definition.Label, ValueOf(definition.Stat))).ToList();
-            var achievements = AchievementCatalog.All.Select(achievement =>
+            var achievements = AchievementCatalog.All.Where(achievement => achievement.Event is null).Select(achievement =>
             {
                 var unlockedAt = _stats.Unlocked.TryGetValue(achievement.Id, out var at) ? at : (DateTime?)null;
                 return new AchievementStateModel(
@@ -188,7 +213,7 @@ public sealed class StatsTracker
                     enabled && unlockedAt is null,
                     _stats.Unseen.Contains(achievement.Id));
             }).ToList();
-            return new AchievementsSnapshotModel(enabled, stats, achievements);
+            return new AchievementsSnapshotModel(enabled, stats, achievements, EventAchievements());
         }
     }
 
@@ -282,7 +307,7 @@ public sealed class StatsTracker
         return added;
     }
 
-    private static IEnumerable<(CosmeticSlot Slot, string? Id)> SlotsOf(CompanionOutfitModel? outfit) =>
+    internal static IEnumerable<(CosmeticSlot Slot, string? Id)> SlotsOf(CompanionOutfitModel? outfit) =>
     [
         (CosmeticSlot.Hat, outfit?.Hat),
         (CosmeticSlot.Face, outfit?.Face),

@@ -8,6 +8,9 @@ import type { FigurePose } from './cosmetics/cosmeticState'
 import { drawFaceCosmetic } from './cosmetics/faceDrawing'
 import { drawHat } from './cosmetics/hatDrawing'
 import { drawPixelated } from './cosmetics/offscreenFigure'
+import { isNight } from './companionSocial'
+import { drawWinterBehind, drawWinterBody, drawWinterFace, drawWinterFront, drawWinterHat, winterHatOf } from './winter/winterFigure'
+import { drawWinterProps } from './winter/winterProps'
 import { blinkOf, type FaceState, type SkinPainting } from './cosmetics/skinPaint'
 import { outlineCount, pixelSize, pixelTime, skinStyle } from './cosmetics/skinDrawing'
 
@@ -182,18 +185,21 @@ const paintFigure = (context: CanvasRenderingContext2D, world: World, blob: Blob
   context.save()
   context.scale((1 + blob.squash) * pose.sx, (1 - blob.squash) * pose.sy)
   context.translate(0, -(lowestOf(points) + line / 2) - (style.lift?.(radius, time) ?? 0))
-  context.rotate(pose.rotation)
+  context.rotate(pose.rotation + (blob.seated > 0 ? (0.42 + Math.sin(blob.seated * 7) * 0.05) * Math.sign(blob.vx || 1) * Math.min(1, blob.seated * 3) : 0))
   const painting: SkinPainting = { points, radius, time, hue: pose.hue, color: colorOf(blob, pose.hue), line }
+  const night = world.winter && isNight()
   const face = faceStateOf(world, blob, time)
   const step = (draw: () => void): void => {
     context.save()
     draw()
     context.restore()
   }
+  step(() => drawWinterBehind(context, world, blob, radius, time, painting.color))
   if (style.back) {
     step(() => style.back?.(context, painting))
   }
   step(() => style.paint(context, painting))
+  step(() => drawWinterBody(context, world, blob, radius, time, points))
   if (blob.shiny) {
     step(() => {
       tracePath(context, points, true, true)
@@ -213,6 +219,7 @@ const paintFigure = (context: CanvasRenderingContext2D, world: World, blob: Blob
     drawFace(context, world, blob, radius, ink, Boolean(style.glow))
   }
   drawEyes()
+  step(() => drawWinterFace(context, world, blob, radius, time, faceOffset(blob, radius).x))
   if (style.front) {
     step(() => style.front?.(context, painting, face))
   }
@@ -221,11 +228,19 @@ const paintFigure = (context: CanvasRenderingContext2D, world: World, blob: Blob
     step(() => drawFaceCosmetic(context, outfit.face ?? '', time, radius, x, y, drawEyes))
   }
   if (blob !== world.dragged) {
-    drawProps(context, blob, radius)
+    if (world.winter) {
+      step(() => drawWinterProps(context, blob, radius, painting.color))
+    } else {
+      drawProps(context, blob, radius)
+    }
   }
-  if (outfit.hat) {
+  const winterHat = winterHatOf(world, blob, night)
+  if (winterHat && (blob.parent || !outfit.hat)) {
+    step(() => drawWinterHat(context, winterHat, time, radius, top))
+  } else if (outfit.hat) {
     step(() => drawHat(context, outfit.hat ?? '', time, radius, top))
   }
+  step(() => drawWinterFront(context, world, blob, radius, time, painting.color, night, blob === world.dragged))
   context.restore()
 }
 

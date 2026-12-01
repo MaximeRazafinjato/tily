@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using Tily.Core.Session;
 
 namespace Tily.Core.Stats;
 
-[JsonConverter(typeof(JsonStringEnumConverter<StatKind>))]
+[JsonConverter(typeof(LenientStringEnumConverter<StatKind>))]
 public enum StatKind
 {
     [JsonStringEnumMemberName("agentTurns")] AgentTurns,
@@ -35,7 +36,17 @@ public enum StatKind
     [JsonStringEnumMemberName("commits")] Commits,
     [JsonStringEnumMemberName("pushes")] Pushes,
     [JsonStringEnumMemberName("conflictsResolved")] ConflictsResolved,
-    [JsonStringEnumMemberName("mergeRequests")] MergeRequests
+    [JsonStringEnumMemberName("mergeRequests")] MergeRequests,
+    [JsonStringEnumMemberName("adventDoors")] AdventDoors,
+    [JsonStringEnumMemberName("snowballs")] Snowballs,
+    [JsonStringEnumMemberName("errorFreeDays")] ErrorFreeDays,
+    [JsonStringEnumMemberName("subagentsInADay")] SubagentsInADay,
+    [JsonStringEnumMemberName("seasonContextPeak")] SeasonContextPeak,
+    [JsonStringEnumMemberName("christmasEveCommits")] ChristmasEveCommits,
+    [JsonStringEnumMemberName("truces")] Truces,
+    [JsonStringEnumMemberName("sleighGreetings")] SleighGreetings,
+    [JsonStringEnumMemberName("hotChocolates")] HotChocolates,
+    [JsonStringEnumMemberName("sleighGifts")] SleighGifts
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<StatGroup>))]
@@ -44,7 +55,8 @@ public enum StatGroup
     [JsonStringEnumMemberName("agents")] Agents,
     [JsonStringEnumMemberName("companions")] Companions,
     [JsonStringEnumMemberName("usage")] Usage,
-    [JsonStringEnumMemberName("git")] Git
+    [JsonStringEnumMemberName("git")] Git,
+    [JsonStringEnumMemberName("noel")] Noel
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<CosmeticSlot>))]

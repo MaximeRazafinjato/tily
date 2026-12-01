@@ -32,6 +32,16 @@ export enum StatKind {
   Pushes = 'pushes',
   ConflictsResolved = 'conflictsResolved',
   MergeRequests = 'mergeRequests',
+  AdventDoors = 'adventDoors',
+  Snowballs = 'snowballs',
+  ErrorFreeDays = 'errorFreeDays',
+  SubagentsInADay = 'subagentsInADay',
+  SeasonContextPeak = 'seasonContextPeak',
+  ChristmasEveCommits = 'christmasEveCommits',
+  Truces = 'truces',
+  SleighGreetings = 'sleighGreetings',
+  HotChocolates = 'hotChocolates',
+  SleighGifts = 'sleighGifts',
 }
 
 export enum StatGroup {
@@ -39,6 +49,7 @@ export enum StatGroup {
   Companions = 'companions',
   Usage = 'usage',
   Git = 'git',
+  Noel = 'noel',
 }
 
 export interface CosmeticRef {
@@ -75,13 +86,42 @@ export interface UnlockedAchievement {
   reward: CosmeticRef
 }
 
+export interface EventAchievement {
+  id: string
+  name: string
+  description: string
+  tier: CosmeticTier
+  stat: StatKind
+  goal: number
+  progress: number
+  event: string
+  secret: boolean
+  eventYear?: number
+  unlockedAt?: string
+  unseen: boolean
+}
+
+export interface UnlockedEventAchievement {
+  id: string
+  name: string
+  description: string
+  tier: CosmeticTier
+  event: string
+  eventYear: number
+  secret: boolean
+}
+
 export interface AchievementsSnapshot {
   enabled: boolean
   stats: StatValue[]
   achievements: Achievement[]
+  eventAchievements: EventAchievement[]
 }
 
-export type AchievementHostMessage = { type: 'achievements.state'; achievements: AchievementsSnapshot } | { type: 'achievements.unlocked'; achievements: UnlockedAchievement[] }
+export type AchievementHostMessage =
+  | { type: 'achievements.state'; achievements: AchievementsSnapshot }
+  | { type: 'achievements.unlocked'; achievements: UnlockedAchievement[] }
+  | { type: 'events.unlocked'; achievements: UnlockedEventAchievement[] }
 
 export type AchievementWebMessage =
   | { type: 'stats.add'; stat: StatKind }

@@ -88,4 +88,14 @@ public sealed class CompanionOutfitModelTests
 
         Assert.DoesNotContain("isEmpty", json, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Normalized_WhenNoelCosmetics_ThenKept()
+    {
+        var outfit = new CompanionOutfitModel("santaHat", "frostyMustache", "snowman", "snowflakes", "snowWhirl");
+
+        var normalized = outfit.Normalized();
+
+        Assert.Equal(outfit, normalized);
+    }
 }

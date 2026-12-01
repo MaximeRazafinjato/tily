@@ -18,11 +18,13 @@ export interface WardrobeTarget {
 interface WardrobeState {
   target: WardrobeTarget | null
   slot: CosmeticSlot
+  events: boolean
   trying: string | null
   bumps: number
   open: (target: WardrobeTarget) => void
   close: () => void
   selectSlot: (slot: CosmeticSlot) => void
+  selectEvents: () => void
   tryOn: (id: string | null) => void
   bump: () => void
 }
@@ -30,11 +32,13 @@ interface WardrobeState {
 export const useWardrobeStore = create<WardrobeState>((set) => ({
   target: null,
   slot: CosmeticSlot.Hat,
+  events: false,
   trying: null,
   bumps: 0,
   open: (target) => set({ target, trying: null }),
   close: () => set({ target: null, trying: null }),
-  selectSlot: (slot) => set({ slot, trying: null }),
+  selectSlot: (slot) => set({ slot, events: false, trying: null }),
+  selectEvents: () => set({ events: true, trying: null }),
   tryOn: (trying) => set({ trying }),
   bump: () => set((state) => ({ bumps: state.bumps + 1 })),
 }))

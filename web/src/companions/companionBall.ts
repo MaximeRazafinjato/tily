@@ -1,5 +1,6 @@
 import { recordStat } from '../achievements/achievementActions'
 import { StatKind } from '../bridge/achievementMessages'
+import { burstSnowball, snowballHit } from './winter/winterPhysics'
 import { BlobMood, clamp, GRAVITY, impulse, jump, randomBetween, type Ball, type Blob, type Perch, type World } from './blobModel'
 
 const BALL_RADIUS = 9
@@ -15,6 +16,7 @@ const PICKUP_REACH = 0.7
 const DELIVERY_REACH = 1.5
 const APPEAR_S = 0.35
 const VANISH_S = 0.25
+const SNOWBALL_HIT_SPEED = 320
 
 const easeOutBack = (progress: number): number => 1 + 2.7 * (progress - 1) ** 3 + 1.7 * (progress - 1) ** 2
 
@@ -37,6 +39,7 @@ export const spawnBall = (world: World): void => {
     appear: 0,
     vanishing: false,
     vanish: 1,
+    thrown: false,
   }
 }
 
@@ -59,8 +62,9 @@ export const grabBall = (ball: Ball): void => {
   ball.idle = 0
 }
 
-export const releaseBall = (ball: Ball, vx: number, vy: number): void => {
+export const releaseBall = (ball: Ball, vx: number, vy: number, thrown: boolean): void => {
   ball.held = false
+  ball.thrown = thrown
   ball.vx = vx
   ball.vy = vy
   ball.idle = 0
@@ -75,11 +79,11 @@ const fall = (world: World, ball: Ball, dt: number): void => {
   ball.y += ball.vy * dt
   if (ball.x < ball.radius || ball.x > world.width - ball.radius) {
     ball.x = clamp(ball.x, ball.radius, world.width - ball.radius)
-    ball.vx *= -WALL_BOUNCE
+    ball.vx *= world.winter ? 0 : -WALL_BOUNCE
   }
   if (ball.y < ball.radius) {
     ball.y = ball.radius
-    ball.vy = Math.abs(ball.vy) * BOUNCE
+    ball.vy = world.winter ? 0 : Math.abs(ball.vy) * BOUNCE
   }
   const bottom = ball.y + ball.radius
   const landing = world.perches
@@ -89,7 +93,8 @@ const fall = (world: World, ball: Ball, dt: number): void => {
     return
   }
   ball.y = landing.y - ball.radius
-  if (ball.vy < REST_SPEED) {
+  if (world.winter || ball.vy < REST_SPEED) {
+    ball.vx = world.winter ? 0 : ball.vx
     ball.vy = 0
     ball.resting = true
     ball.perch = landing.element
@@ -199,7 +204,17 @@ export const updateBall = (world: World, dt: number): void => {
   if (ball.resting) {
     roll(world, ball, dt)
   } else {
+    const before = { vx: ball.vx, vy: ball.vy }
     fall(world, ball, dt)
+    if (world.winter && ball.thrown) {
+      const struck = Math.hypot(ball.vx, ball.vy) > SNOWBALL_HIT_SPEED && snowballHit(world, ball.x, ball.y, ball.vx)
+      const impact = ball.resting || Math.sign(ball.vx) !== Math.sign(before.vx) || (before.vy > 0 && ball.vy <= 0) || (before.vy < 0 && ball.vy > 0 && ball.y <= ball.radius + 1)
+      if (struck || impact) {
+        burstSnowball(world, ball.x, ball.y, before.vx, before.vy)
+        world.ball = null
+        return
+      }
+    }
   }
   chase(world, ball)
 }

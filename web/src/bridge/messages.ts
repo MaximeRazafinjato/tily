@@ -8,6 +8,7 @@ import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
 import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages'
 import type { PreviewHostMessage, PreviewKind, PreviewWebMessage } from './previewMessages'
+import type { SeasonHostMessage, SeasonState, SeasonWebMessage } from './seasonMessages'
 import type { StatusLogEntry, StatusLogHostMessage, StatusLogWebMessage } from './statusLogMessages'
 import type { UpdateHostMessage, UpdateSettings, UpdateWebMessage } from './updateMessages'
 import type { WindowHostMessage, WindowInfo, WindowWebMessage } from './windowMessages'
@@ -218,7 +219,7 @@ export type FeatureFlags = Record<string, boolean>
 export type HostToWebMessage =
   | { type: 'appearance.changed'; fontSize: number }
   | { type: 'featureFlags.changed'; flags: FeatureFlags }
-  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; statusLog: StatusLogEntry[]; recovery?: string }
+  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; recovery?: string }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
   | { type: 'session.saveFailed'; message: string }
@@ -248,6 +249,7 @@ export type HostToWebMessage =
   | { type: 'error'; pane?: string; message: string }
   | AppearanceHostMessage
   | AchievementHostMessage
+  | SeasonHostMessage
   | GitHostMessage
   | ForgeHostMessage
   | PreviewHostMessage
@@ -304,6 +306,7 @@ export type WebToHostMessage =
   | { type: 'window.title'; title: string }
   | AppearanceWebMessage
   | AchievementWebMessage
+  | SeasonWebMessage
   | GitWebMessage
   | ForgeWebMessage
   | PreviewWebMessage

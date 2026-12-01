@@ -3,6 +3,7 @@ using System.Text.Json;
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
 using Tily.Core.Native;
+using Tily.Core.Season;
 using Tily.Core.Settings;
 using Tily.Core.Shell;
 using Tily.Core.Stats;
@@ -35,7 +36,8 @@ public sealed class HostServices : IDisposable
         FeatureFlags = _featureFlagsRepository.Load();
         Terminals = new TerminalManager();
         Panes = new PaneRouter(Terminals);
-        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, SeasonEnabled, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
+        Season = new SeasonFeed(dataDirectory, SeasonEnabled, Stats, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
         Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
@@ -63,6 +65,8 @@ public sealed class HostServices : IDisposable
     public AgentStateFeed Agents { get; }
 
     public StatsFeed Stats { get; }
+
+    public SeasonFeed Season { get; }
 
     public PreviewRequestFeed PreviewRequests { get; }
 
@@ -105,12 +109,14 @@ public sealed class HostServices : IDisposable
     {
         Agents.Start();
         Stats.Start();
+        Season.Start();
         Mcp.Start();
     }
 
     public void ApplySettings(SettingsModel settings)
     {
         ApplySharedSettings(settings);
+        Season.Publish(false);
         foreach (var window in _windows.ToList())
         {
             window.ApplySettings();
@@ -243,6 +249,10 @@ public sealed class HostServices : IDisposable
             RepostAgents();
         });
 
+    private bool SeasonEnabled() => Settings.Appearance.Ambiance.Season.Enabled;
+
+    public bool SeasonActive => SeasonCalendar.IsActive(SeasonEnabled(), DateTime.Now);
+
     private bool CompanionsShown() => Settings.Appearance.Ambiance is { Enabled: true, Companions.Enabled: true };
 
     private void PublishShinyEncounters(IReadOnlyList<ShinyEncounterModel> encounters) =>
@@ -273,6 +283,7 @@ public sealed class HostServices : IDisposable
         _ghost?.Close();
         Agents.Dispose();
         Stats.Dispose();
+        Season.Dispose();
         PreviewRequests.Dispose();
         Mcp.Dispose();
         Activity.Dispose();
