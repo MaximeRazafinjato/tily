@@ -18,7 +18,7 @@ Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
 - [x] Revue de branche (É9), remarques : brouillons sur une ligne ou une plage, envoi en un message, « Depuis ma revue »
 - [x] Depuis ma dernière revue (É10) : sort des remarques, réponse de Claude par MCP, Résoudre / Rouvrir / Renvoyer
-- [ ] Tours de l’agent (É11) : instantané par prompt, diff du tour, Annuler / Rétablir
+- [x] Tours de l’agent (É11) : instantané par prompt, Annuler / Rétablir (itération 24 ; diff du tour à venir)
 - [ ] Relecteur Claude
 
 Confier
@@ -217,3 +217,9 @@ Backlog des missions :
 - Bouton « Capturer et annoter » des panes terminal et navigateur, commande de palette : éditeur « Capture annotée » avec repères numérotés et leurs notes, cadres, masques, annulation ; « Copier l’image » ; « Envoyer à Claude… » enregistre le PNG (`CaptureFeed`, `<données>\captures`) et ouvre « Envoyer à Claude » avec la pastille `Capture` (chemin de l’image, notes numérotées).
 - Reste de l’É8 : flèches, texte, couleur, capture d’une zone de Tily ou de l’aperçu, captures gardées avec la tâche.
 - Vérifié dans une instance isolée (6 contrôles et capture) : capture du terminal à la taille du pane, repère 1 et sa note, masque tracé à la souris, PNG enregistré, pastille « Capture · 1 repère » avec le chemin, capture d’un pane navigateur.
+
+### 24 — Tours de l’agent (É11)
+
+- `Tily.Core/Turns` (`TurnRecorder`, 5 tests), `TurnsFeed`, `task/agentTurns.ts`, `TaskTurns` dans la vue Tâche : un tour par prompt dans un workspace de tâche (instantanés de la copie de travail au début et à la fin), résumé, fichiers et lignes, « Annuler ce tour… » avec « Prévenir Claude », « Rétablir ».
+- Reste : « Diff du tour » (la revue limitée au tour) et la portée « Tour » de la revue.
+- Vérifié dans une instance isolée (dépôt jetable, faux `claude`, états simulés, 4 contrôles et capture) : tour 1 avec « Pagination faite. », +3 −1 et 2 fichiers ; annulation qui remet `app.ts` et supprime `nouveau.ts` ; Claude prévenu ; rétablissement.

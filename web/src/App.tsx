@@ -65,6 +65,7 @@ import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
 import { trackClaudeSessions } from './claude/claudeSessions'
+import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
 import { receivePointed } from './browser/browserPointer'
 import { runMissionAgain } from './atelier/missionRuns'
 
@@ -280,6 +281,9 @@ export default function App() {
       bridge.on('capture.taken', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('capture.saved', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('capture.failed', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('turns.listed', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('turns.failed', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('turns.changed', (message) => receiveTurnsChanged(message.path)),
       bridge.on('atelier.due', (message) => void runMissionAgain(message.mission, true)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
@@ -328,6 +332,8 @@ export default function App() {
   }, [])
 
   useEffect(() => trackClaudeSessions(), [])
+
+  useEffect(() => trackAgentTurns(), [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined

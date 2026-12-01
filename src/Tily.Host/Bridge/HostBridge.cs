@@ -50,6 +50,7 @@ public sealed class HostBridge : IDisposable
     private readonly ReviewFeed _reviews;
     private readonly AtelierFeed _atelier;
     private readonly CaptureFeed _captures;
+    private readonly TurnsFeed _turns;
     private readonly StatusLogFeed _statusLog;
     private readonly BrowserFeed _browsers;
     private readonly AppearanceFeed _appearance;
@@ -93,6 +94,7 @@ public sealed class HostBridge : IDisposable
         _reviews = new ReviewFeed(Post, () => Settings.Worktrees.DefaultBase, dataDirectory, PostError);
         _atelier = new AtelierFeed(Post, () => Settings, PostError);
         _captures = new CaptureFeed(Post, () => _core, dispatcher, dataDirectory);
+        _turns = new TurnsFeed(Post, dataDirectory, PostError);
         _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
         _appearance = new AppearanceFeed(() => Settings, (stored, requested) => services.Stats.LockedReason(stored, requested) ?? services.Season.LockedReason(stored, requested), services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
@@ -428,6 +430,9 @@ public sealed class HostBridge : IDisposable
                 break;
             case var type when type.StartsWith("capture.", StringComparison.Ordinal):
                 _captures.Handle(command);
+                break;
+            case var type when type.StartsWith("turns.", StringComparison.Ordinal):
+                _turns.Handle(command);
                 break;
             case var type when type.StartsWith("update.", StringComparison.Ordinal):
                 _services.Updates.Handle(command);

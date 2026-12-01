@@ -239,6 +239,10 @@ Capture annotée (spec, « Envoyer à Claude »). `captureActions.ts` capture un
 - « Nouvelle mission » demande à l'hôte le dossier de l'Atelier et son approbation par Claude Code (`atelier.root`, `atelierStore.root`) ; s'il ne l'est pas, le dialogue affiche la case `trustRoot` (cochée par défaut) et `startMission` envoie `atelier.trust` avant de créer la mission. Il redemande aussi les réglages (`settings.get`) pour afficher l'avertissement du serveur MCP d'après `settingsSnapshot.mcp`.
 - `missionRuns.ts` : `atelier.due` (échéance) et « Nouvelle exécution » appellent `runMissionAgain`, qui enregistre `lastRunUtc` avant tout (l'hôte ne renvoie pas la même échéance), saute une mission qui tourne, ferme les panes des agents, ramène l'onglet au seul chef, efface `doneAtUtc` et `summary`, puis lance le chef par `launchInPane` (partagé avec la reprise) et lui remet la consigne de `atelier.rerun`. `changeRecurrence` (éditeur `MissionScheduleEditor`, champs partagés `MissionRecurrenceFields`) repart de l'heure du changement. Libellés et conversions de récurrence dans `model/missions.ts`.
 
+### `src/task/agentTurns.ts`
+
+`trackAgentTurns` (abonnement à `useAgentStore`, monté par `App`) ouvre un tour (`turns.begin`) quand un pane d'un workspace de tâche passe « au travail », et le ferme (`turns.end`, avec le dernier texte de Claude) à la fin de son tour, à son erreur ou quand Claude disparaît ; une attente au milieu du tour ne le coupe pas. `useTurnsStore` garde les tours par dossier, rechargés sur `turns.changed` ; `TaskTurns` les affiche dans la vue Tâche, avec la confirmation d'« Annuler ce tour… » et « Prévenir Claude » (`typeToClaude`).
+
 ### `src/task/`
 
 Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche vit dans la session (`workspace.task`, validée par l'hôte) ; `model/tasks.ts` (pur) tire son statut de l'état de son Claude (`agentStore`) et de son âge, la range dans un groupe de l'Atelier et calcule la branche d'un titre.

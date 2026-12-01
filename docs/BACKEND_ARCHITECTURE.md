@@ -154,6 +154,10 @@ Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolder
 - `ClaudeHome` situe les fichiers de Claude Code : `CLAUDE_CONFIG_DIR` (son `.claude.json` et son `projects`) s'il est défini, sinon `~\.claude.json` et `~\.claude`. `ClaudeConversations` et `ClaudeFolderTrust` s'en servent ; les tests d'interface l'orientent vers le scratchpad pour ne pas écrire dans les fichiers de l'utilisateur. `atelier.claudeResume` rend `claude --resume <id>` pour une conversation enregistrée, sinon une erreur en français.
 - `MissionSchedule` : récurrence d'une mission (`MissionRecurrenceModel` : `hour`, `day` à `HH:mm`, `week` un jour de 0, dimanche, à 6 et à `HH:mm`), prochaine échéance après la dernière exécution (`LastRunUtc`, sinon la création), missions dues d'une session. Une récurrence mal formée est retirée à la validation de la session.
 
+### Turns/
+
+Tours de l'agent (spec, « Tours de l'agent ») : `TurnRecorder` prend au début et à la fin d'un tour un instantané de la copie de travail (`WorkingTreeSnapshot`, index temporaire), calcule fichiers, statuts et lignes (`git diff --no-renames` entre les deux arbres) et garde les 50 derniers tours d'un dépôt dans `<données>\turns\<empreinte du dépôt>.json`. Un tour encore ouvert pour le même pane est remplacé au début suivant. Annuler prend d'abord l'instantané de rétablissement, puis remet chaque fichier du tour depuis l'arbre d'avant (`git restore --source=<arbre> --worktree`, sans toucher à l'index) ou le supprime s'il n'y existait pas ; Rétablir fait de même depuis l'instantané de rétablissement. Erreurs en français (`TurnException`). Le relais `TurnsFeed` (`turns.begin`, `turns.end`, `turns.list`, `turns.undo`, `turns.redo`) répond `turns.listed` ou `turns.failed` et annonce `turns.changed` (dépôt).
+
 ### Review/
 
 Revue de branche (spec, §10, « Revue de branche ») : `ReviewService` (ouverture, diff d'un fichier, « vu »), `WorkingTreeSnapshot`, `ReviewBase`, `BranchReviewReader`, `ReviewStateRepository` (`reviews\<clé>.json`, une par dépôt et branche).

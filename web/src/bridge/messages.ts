@@ -7,6 +7,7 @@ import type { CloneHostMessage, CloneWebMessage } from './cloneMessages'
 import type { ReviewHostMessage, ReviewWebMessage } from './reviewMessages'
 import type { AtelierHostMessage, AtelierWebMessage } from './atelierMessages'
 import type { CaptureHostMessage, CaptureWebMessage } from './captureMessages'
+import type { TurnsHostMessage, TurnsWebMessage } from './turnsMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
 import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages'
@@ -264,6 +265,7 @@ export type HostToWebMessage =
   | ReviewHostMessage
   | AtelierHostMessage
   | CaptureHostMessage
+  | TurnsHostMessage
   | UpdateHostMessage
   | StatusLogHostMessage
   | ActivityHostMessage
@@ -324,6 +326,7 @@ export type WebToHostMessage =
   | ReviewWebMessage
   | AtelierWebMessage
   | CaptureWebMessage
+  | TurnsWebMessage
   | UpdateWebMessage
   | StatusLogWebMessage
   | ActivityWebMessage

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TaskTurns } from './TaskTurns'
 import { openSendToClaude } from '../claude/claudeSendActions'
 import { requestBranchMergeRequests } from '../forge/mergeRequestActions'
 import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
@@ -118,6 +119,7 @@ export function TaskPanel() {
           </button>
         )}
       </div>
+      <TaskTurns path={path} agentPane={entry.agentPane ?? null} />
       <div>
         <div className={SECTION}>Brief</div>
         <p className="mt-1 text-[12px] whitespace-pre-wrap text-tily-ink">{task.brief || 'Aucun brief.'}</p>
