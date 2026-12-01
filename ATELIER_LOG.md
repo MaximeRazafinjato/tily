@@ -12,7 +12,7 @@ Montrer
 - [x] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude » (itération 20 ; en-tête collant et état « en cours » à venir)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [x] Pointer un élément de la page (É7, itération 22)
-- [x] Capture annotée (É8, itération 23 ; flèches, texte et couleur à venir)
+- [x] Capture annotée (É8, itérations 23 et 27 : repères, cadre, flèche, texte, couleur, masque ; zone de Tily et captures gardées avec la tâche à venir)
 
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
@@ -235,3 +235,9 @@ Backlog des missions :
 - Vérifié dans une instance isolée (faux `claude`, vrai `tily-mcp.exe` de dev, 11 contrôles et capture) : onglet « Relecteur » ouvert sans prendre le focus, revue toujours affichée, outils permis, consigne avec la portée et les consignes du projet, deux suggestions affichées et comptées, fichier absent refusé en français, Garder en brouillon, Écarter, envoi possible.
 - Premier passage du test en échec : palette sollicitée trop tôt après le démarrage de l’instance ; second passage vert sans changement.
 - Pas vérifié avec le vrai Claude Code : que `--allowedTools` laisse bien passer `mcp__tily__tily_review_suggest` sans dialogue.
+
+### 27 — Capture annotée : flèche, texte, couleur (É8)
+
+- Outils « Flèche » (glisser) et « Texte » (clic, champ sur l’image, Entrée pose, Échap abandonne), palette de quatre couleurs pour cadre, flèche et texte ; rendu SVG (`CaptureShapeView`) et canvas (`drawShapes`) de la même géométrie.
+- Reste de l’É8 : capture d’une zone de Tily ou de l’aperçu, captures gardées avec la tâche.
+- Vérifié dans une instance isolée (7 contrôles et capture) : flèche bleue, texte posé en bleu, Échap qui abandonne le texte sans fermer l’éditeur, cadre jaune, Ctrl + Z, PNG enregistré où la flèche et le texte sont bien dessinés (pixels de la couleur choisie dans l’image envoyée).

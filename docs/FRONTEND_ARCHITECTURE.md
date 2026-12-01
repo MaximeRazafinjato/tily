@@ -223,7 +223,7 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 
 ### `src/capture/`
 
-Capture annotée (spec, « Envoyer à Claude »). `captureActions.ts` capture un pane (navigateur : `browser.screenshot` de sa page ; terminal : `capture.window` puis recadrage sur le rectangle du pane, à l'échelle de l'image), ouvre `CaptureEditor` (`useCaptureStore`), compose l'image et ses formes sur un canvas pour « Copier l'image » (`ClipboardItem`) ou pour l'enregistrer (`capture.save`) avant d'ouvrir « Envoyer à Claude » avec la pastille `Capture`. `captureShapes.ts` (pur) décrit repères, cadres et masques, leur dessin sur canvas et les notes numérotées ; `CaptureSurface` les trace en SVG au-dessus de l'image (coordonnées de l'image, quelle que soit sa taille affichée).
+Capture annotée (spec, « Envoyer à Claude »). Les formes (`captureShapes.ts` : repère, cadre, flèche, texte, masque, avec leur couleur) se dessinent de la même géométrie en SVG dans l'éditeur (`CaptureShapeView`, sur `CaptureSurface` qui gère le glisser et le champ du texte) et sur le canvas de l'image envoyée (`drawShapes`). `captureActions.ts` capture un pane (navigateur : `browser.screenshot` de sa page ; terminal : `capture.window` puis recadrage sur le rectangle du pane, à l'échelle de l'image), ouvre `CaptureEditor` (`useCaptureStore`), compose l'image et ses formes sur un canvas pour « Copier l'image » (`ClipboardItem`) ou pour l'enregistrer (`capture.save`) avant d'ouvrir « Envoyer à Claude » avec la pastille `Capture`. `captureShapes.ts` (pur) décrit repères, cadres et masques, leur dessin sur canvas et les notes numérotées ; `CaptureSurface` les trace en SVG au-dessus de l'image (coordonnées de l'image, quelle que soit sa taille affichée).
 
 ### `src/atelier/`
 

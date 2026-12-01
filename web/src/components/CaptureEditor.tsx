@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { copyCapture, sendCapture, useCaptureStore, type CaptureDraft } from '../capture/captureActions'
-import { markersOf, ShapeKind, type CaptureShape } from '../capture/captureShapes'
+import { CAPTURE_COLORS, markersOf, ShapeKind, type CaptureShape } from '../capture/captureShapes'
 import { CaptureSurface } from './CaptureSurface'
 
 const TITLE = 'Capture annotée'
@@ -12,6 +12,8 @@ const TOOL = 'cursor-pointer rounded border px-[10px] py-[3px] text-[12px]'
 const TOOLS: { tool: ShapeKind; label: string; tip: string }[] = [
   { tool: ShapeKind.Marker, label: '● Repère', tip: 'Cliquer pour poser un repère numéroté, puis écrire sa note' },
   { tool: ShapeKind.Frame, label: '▭ Cadre', tip: 'Glisser pour encadrer une zone' },
+  { tool: ShapeKind.Arrow, label: '↗ Flèche', tip: 'Glisser du départ vers la pointe' },
+  { tool: ShapeKind.Text, label: 'T Texte', tip: 'Cliquer pour écrire sur l’image, Entrée pour poser le texte' },
   { tool: ShapeKind.Mask, label: '▦ Masquer', tip: 'Glisser pour masquer une donnée sensible avant l’envoi' },
 ]
 
@@ -19,6 +21,7 @@ const closeEditor = () => useCaptureStore.getState().close()
 
 function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
   const [tool, setTool] = useState(ShapeKind.Marker)
+  const [color, setColor] = useState(CAPTURE_COLORS[0].value)
   const [shapes, setShapes] = useState<CaptureShape[]>([])
   const [sending, setSending] = useState(false)
   const markers = markersOf(shapes)
@@ -44,7 +47,7 @@ function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
     if (event.key === 'Escape') {
       event.preventDefault()
       closeEditor()
-    } else if (event.key === 'z' && event.ctrlKey && !(event.target as HTMLElement).closest('textarea')) {
+    } else if (event.key === 'z' && event.ctrlKey && !(event.target as HTMLElement).closest('textarea, input')) {
       event.preventDefault()
       handleUndo()
     }
@@ -70,6 +73,20 @@ function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
               </button>
             ))}
           </div>
+          <div role="radiogroup" aria-label="Couleur" className="ml-2 flex items-center gap-1" data-tip="Couleur du cadre, de la flèche et du texte">
+            {CAPTURE_COLORS.map((entry) => (
+              <button
+                key={entry.value}
+                type="button"
+                role="radio"
+                aria-checked={color === entry.value}
+                aria-label={entry.name}
+                className={`h-[16px] w-[16px] cursor-pointer rounded-full ${color === entry.value ? 'outline-2 outline-offset-2 outline-tily-ink' : ''}`}
+                style={{ backgroundColor: entry.value }}
+                onClick={() => setColor(entry.value)}
+              />
+            ))}
+          </div>
           <button type="button" className={`${TOOL} border-tily-line text-tily-ink-soft hover:bg-tily-green-hover`} data-tip="Annuler la dernière forme (Ctrl+Z)" disabled={shapes.length === 0} onClick={handleUndo}>
             ↶
           </button>
@@ -77,7 +94,7 @@ function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
         </div>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 items-start justify-center overflow-auto bg-tily-paper p-3">
-            <CaptureSurface image={draft.image} width={draft.width} height={draft.height} tool={tool} shapes={shapes} onAdd={handleAdd} />
+            <CaptureSurface image={draft.image} width={draft.width} height={draft.height} tool={tool} color={color} shapes={shapes} onAdd={handleAdd} />
           </div>
           <aside aria-label="Repères" className="flex w-[300px] shrink-0 flex-col border-l border-tily-line">
             <div className="px-3 pt-3 pb-1 text-[11px] font-semibold text-tily-muted uppercase">Repères {markers.length}</div>

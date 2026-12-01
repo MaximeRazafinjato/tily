@@ -1,37 +1,48 @@
-import { useRef, useState, type PointerEvent } from 'react'
-import { boxBetween, FRAME_COLOR, frameWidth, MARKER_COLOR, markerRadius, MASK_COLOR, ShapeKind, type CaptureBox, type CaptureShape } from '../capture/captureShapes'
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import { boxBetween, ShapeKind, textSize, type CaptureShape } from '../capture/captureShapes'
+import { CaptureShapeView } from './CaptureShapeView'
 
 interface CaptureSurfaceProps {
   image: string
   width: number
   height: number
   tool: ShapeKind
+  color: string
   shapes: CaptureShape[]
   onAdd: (shape: CaptureShape) => void
 }
 
-interface DragStart {
+interface Point {
   x: number
   y: number
 }
 
 const MIN_BOX = 4
+const MIN_ARROW = 8
 
-function BoxShape({ box, imageWidth }: { box: CaptureBox; imageWidth: number }) {
-  return box.kind === ShapeKind.Mask ? (
-    <rect x={box.x} y={box.y} width={box.width} height={box.height} fill={MASK_COLOR} />
-  ) : (
-    <rect x={box.x} y={box.y} width={box.width} height={box.height} fill="none" stroke={FRAME_COLOR} strokeWidth={frameWidth(imageWidth)} />
-  )
+const shapeBetween = (tool: ShapeKind, start: Point, end: Point, color: string): CaptureShape =>
+  tool === ShapeKind.Arrow
+    ? { kind: ShapeKind.Arrow, x1: start.x, y1: start.y, x2: end.x, y2: end.y, color }
+    : boxBetween(tool === ShapeKind.Mask ? ShapeKind.Mask : ShapeKind.Frame, start.x, start.y, end.x, end.y, color)
+
+const bigEnough = (shape: CaptureShape): boolean => {
+  if (shape.kind === ShapeKind.Arrow) {
+    return Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) >= MIN_ARROW
+  }
+  return shape.kind !== ShapeKind.Frame && shape.kind !== ShapeKind.Mask ? true : shape.width >= MIN_BOX && shape.height >= MIN_BOX
 }
 
-export function CaptureSurface({ image, width, height, tool, shapes, onAdd }: CaptureSurfaceProps) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [start, setStart] = useState<DragStart | null>(null)
-  const [preview, setPreview] = useState<CaptureBox | null>(null)
-  const radius = markerRadius(width)
+const dragged = (tool: ShapeKind): boolean => tool === ShapeKind.Frame || tool === ShapeKind.Mask || tool === ShapeKind.Arrow
 
-  const pointOf = (event: PointerEvent<SVGSVGElement>): DragStart => {
+export function CaptureSurface({ image, width, height, tool, color, shapes, onAdd }: CaptureSurfaceProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const cancelled = useRef(false)
+  const [start, setStart] = useState<Point | null>(null)
+  const [preview, setPreview] = useState<CaptureShape | null>(null)
+  const [writing, setWriting] = useState<Point | null>(null)
+  const [text, setText] = useState('')
+
+  const pointOf = (event: PointerEvent<SVGSVGElement>): Point => {
     const bounds = svgRef.current?.getBoundingClientRect()
     if (!bounds || bounds.width === 0 || bounds.height === 0) {
       return { x: 0, y: 0 }
@@ -42,27 +53,46 @@ export function CaptureSurface({ image, width, height, tool, shapes, onAdd }: Ca
     const point = pointOf(event)
     if (tool === ShapeKind.Marker) {
       onAdd({ kind: ShapeKind.Marker, x: point.x, y: point.y, note: '' })
-      return
+    } else if (tool === ShapeKind.Text) {
+      event.preventDefault()
+      setText('')
+      setWriting(point)
+    } else {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      setStart(point)
     }
-    event.currentTarget.setPointerCapture(event.pointerId)
-    setStart(point)
   }
   const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
-    if (start && tool !== ShapeKind.Marker) {
-      const point = pointOf(event)
-      setPreview(boxBetween(tool, start.x, start.y, point.x, point.y))
+    if (start && dragged(tool)) {
+      setPreview(shapeBetween(tool, start, pointOf(event), color))
     }
   }
   const handlePointerUp = (event: PointerEvent<SVGSVGElement>) => {
-    if (start && tool !== ShapeKind.Marker) {
-      const point = pointOf(event)
-      const box = boxBetween(tool, start.x, start.y, point.x, point.y)
-      if (box.width >= MIN_BOX && box.height >= MIN_BOX) {
-        onAdd(box)
+    if (start && dragged(tool)) {
+      const shape = shapeBetween(tool, start, pointOf(event), color)
+      if (bigEnough(shape)) {
+        onAdd(shape)
       }
     }
     setStart(null)
     setPreview(null)
+  }
+  const handleTextKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    event.stopPropagation()
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault()
+      cancelled.current = event.key === 'Escape'
+      event.currentTarget.blur()
+    }
+  }
+  const handleTextBlur = (event: FocusEvent<HTMLInputElement>) => {
+    const written = event.currentTarget.value.trim()
+    if (writing && written && !cancelled.current) {
+      onAdd({ kind: ShapeKind.Text, x: writing.x, y: writing.y, text: written, color })
+    }
+    cancelled.current = false
+    setWriting(null)
+    setText('')
   }
 
   const numbers = shapes.reduce<number[]>((list, shape) => [...list, (list.at(-1) ?? 0) + (shape.kind === ShapeKind.Marker ? 1 : 0)], [])
@@ -74,26 +104,29 @@ export function CaptureSurface({ image, width, height, tool, shapes, onAdd }: Ca
         data-capture-surface=""
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+        className={`absolute inset-0 h-full w-full touch-none ${tool === ShapeKind.Text ? 'cursor-text' : 'cursor-crosshair'}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
       >
-        {shapes.map((shape, index) => {
-          if (shape.kind !== ShapeKind.Marker) {
-            return <BoxShape key={index} box={shape} imageWidth={width} />
-          }
-          return (
-            <g key={index} data-capture-marker={numbers[index]}>
-              <circle cx={shape.x} cy={shape.y} r={radius} fill={MARKER_COLOR} stroke="#ffffff" strokeWidth={2} />
-              <text x={shape.x} y={shape.y + 1} fill="#ffffff" fontSize={Math.round(radius * 1.1)} fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
-                {numbers[index]}
-              </text>
-            </g>
-          )
-        })}
-        {preview && <BoxShape box={preview} imageWidth={width} />}
+        {shapes.map((shape, index) => (
+          <CaptureShapeView key={index} shape={shape} number={numbers[index]} imageWidth={width} />
+        ))}
+        {preview && <CaptureShapeView shape={preview} number={0} imageWidth={width} />}
       </svg>
+      {writing && (
+        <input
+          autoFocus
+          aria-label="Texte à poser sur la capture"
+          value={text}
+          placeholder="Texte, puis Entrée"
+          className="absolute min-w-[160px] -translate-y-1/2 rounded border border-tily-green bg-tily-panel px-2 py-[2px] font-semibold text-tily-ink outline-none"
+          style={{ left: `${(writing.x * 100) / width}%`, top: `${(writing.y * 100) / height}%`, fontSize: `${Math.max(12, Math.min(18, textSize(width) / 2))}px` }}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={handleTextKeyDown}
+          onBlur={handleTextBlur}
+        />
+      )}
     </div>
   )
 }
