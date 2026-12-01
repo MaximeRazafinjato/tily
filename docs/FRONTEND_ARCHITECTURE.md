@@ -220,6 +220,14 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 - Suppression : une seule case « Fermer ces onglets et panes » pour tous les panes concernés ; à la confirmation, `requestClose` porte sur ces panes, qui se ferment (onglet entier quand tous ses panes sont dans le worktree), puis `worktrees.remove` part. Un refus de l'hôte rouvre la confirmation avec « Réessayer ». L'annulation d'une suppression demandée par le serveur MCP, ici ou dans `closeGuard`, est signalée à `requestListeners`.
 - `worktreePaths.ts` compare les dossiers sans casse et rattache les panes à leur worktree d'après `worktreeRoot` des contextes Git.
 
+### `src/atelier/`
+
+Écran Atelier et missions (section 11 de la spec, « Écran Atelier : missions d'agents »). Une mission est un workspace de la session marqué `mission` ; `workspaceBlocks` l'écarte du panneau des workspaces, de la bande de l'en-tête et du filtre. Son onglet porte les panes des agents, le chef d'abord, chacun nommé par `pane.label`.
+
+- `missionActions.ts` : l'écran (`atelierStore`) retient le workspace à rendre en revenant aux terminaux ; « Nouvelle mission » demande à l'hôte le dossier, la commande `claude` et la consigne (`atelier.create`, réponse par `requestListeners`), ajoute le workspace de la mission sans l'activer, lance le chef par `runAtStart` puis `terminalRegistry.startDetached`, et lui remet sa consigne par `awaitReadyClaude` (`deliverPrompt`).
+- `terminalRegistry.startDetached` crée l'instance xterm.js hors du DOM, à 120 × 32, et envoie `terminal.create` aussitôt ; `attach` l'ouvre au premier affichage, et le redimensionnement suit.
+- `AtelierScreen` remplace, pendant l'écran, le panneau des workspaces, la zone des terminaux et le panneau de droite (démontés comme à un changement d'onglet, les terminaux restant dans `terminalRegistry`) ; `AppShell` lui passe le rendu des panes d'une mission (`SplitView`, mêmes gestionnaires). `model/missions.ts` (pur) tire l'état d'une mission de ses agents.
+
 ### `src/task/`
 
 Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche vit dans la session (`workspace.task`, validée par l'hôte) ; `model/tasks.ts` (pur) tire son statut de l'état de son Claude (`agentStore`) et de son âge, la range dans un groupe de l'Atelier et calcule la branche d'un titre.

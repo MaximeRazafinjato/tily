@@ -105,7 +105,14 @@ Architecture retenue :
 - Écran Atelier : bascule « Terminaux | Atelier » dans l’en-tête ; missions à gauche (rangées comme l’Atelier), mission au centre (en-tête, grille des terminaux d’agents), résultats à droite (arbre du dossier `résultats` avec l’aperçu de Tily).
 
 Backlog des missions :
-- [ ] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, résultats
+- [x] 9 — Modèle de mission (session, validation), dossier de mission, réglage du dossier, écran Atelier, « Nouvelle mission », chef lancé avec sa consigne, dossier affiché
 - [ ] 10 — Agents : `startDetached`, `pane.label`, outils MCP du chef, grille des agents, questions d’agent dans « Vous attendent »
 - [ ] 11 — Pause, arrêt et reprise d’une mission ; missions dans la vue Atelier par-dessus les terminaux ; journal
 - [ ] 12 — Récurrence (relance programmée, rattrapage, nouveautés)
+
+### 9 — Écran Atelier et missions
+
+- Hôte : `Tily.Core/Atelier` (`MissionFolders` : dossier, MISSION.md, journal, agents, consignes du chef et d’un agent, commande selon l’autonomie), `AtelierFeed`, réglage `atelierFolder` (projects.json, export, Paramètres), `MissionModel` et `pane.label` dans la session ; 10 tests.
+- Web : `atelier/missionActions.ts`, `atelierStore`, `AtelierScreen`, `AtelierSwitch` (en-tête), `NewMissionDialog`, `model/missions.ts`, `terminalRegistry.startDetached`, nom d’agent dans l’en-tête du pane, commandes `atelierScreen` (Leader puis Maj + Q) et `newMission` (Leader puis Maj + D).
+- Vérifié dans une instance isolée avec le faux `claude.cmd` : écran vide, mission créée (dossier `offres-d-emploi-monde` avec MISSION.md, journal, agents, résultats), en-tête, pane « Chef d’orchestre », chef lancé avec `--permission-mode bypassPermissions` dans le dossier, consigne remise, dossier affiché à droite, mission absente du panneau des workspaces, retrouvée en revenant.
+- Vérifié avec un vrai Claude Code : `bypassPermissions` affiche un avertissement à accepter tant qu’il ne l’a pas été ; aucun état de hook n’est écrit pendant ce temps, donc rien n’est collé dedans.

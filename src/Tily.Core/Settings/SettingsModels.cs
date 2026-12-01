@@ -16,6 +16,7 @@ public sealed class SettingsModel
     public PersistenceSettingsModel Persistence { get; set; } = PersistenceSettingsModel.Default;
     public string ProjectsRoot { get; set; } = ProjectCatalog.DefaultRoot;
     public List<string> AdditionalProjectsRoots { get; set; } = [];
+    public string AtelierFolder { get; set; } = string.Empty;
     public NotificationSettingsModel Notifications { get; set; } = NotificationSettingsModel.Default;
     public WorktreeSettingsModel Worktrees { get; set; } = WorktreeSettingsModel.Default;
     public List<WorktreeProjectFolderModel> WorktreeFolders { get; set; } = [];
@@ -25,6 +26,9 @@ public sealed class SettingsModel
     public ShortcutSettingsModel Shortcuts { get; set; } = ShortcutSettingsModel.Default;
 
     public IReadOnlyList<string> ProjectsRoots() => [ProjectsRoot, .. AdditionalProjectsRoots ?? []];
+
+    public string AtelierRoot() =>
+        string.IsNullOrWhiteSpace(AtelierFolder) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Atelier") : AtelierFolder.Trim();
 
     public string? WorktreeFolderOf(string? project) =>
         project is null ? null : WorktreeFolders.FirstOrDefault(entry => WorktreeTarget.SamePath(entry.Project, project))?.Folder;

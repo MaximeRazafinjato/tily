@@ -5,6 +5,7 @@ import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHo
 import type { BrowserHostMessage, BrowserWebMessage } from './browserMessages'
 import type { CloneHostMessage, CloneWebMessage } from './cloneMessages'
 import type { ReviewHostMessage, ReviewWebMessage } from './reviewMessages'
+import type { AtelierHostMessage, AtelierWebMessage } from './atelierMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
 import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages'
@@ -119,6 +120,7 @@ export interface Settings {
   persistence: PersistenceSettings
   projectsRoot: string
   additionalProjectsRoots: string[]
+  atelierFolder: string
   notifications: NotificationSettings
   worktrees: WorktreeSettings
   worktreeFolders: WorktreeProjectFolder[]
@@ -258,6 +260,7 @@ export type HostToWebMessage =
   | WorktreeHostMessage
   | CloneHostMessage
   | ReviewHostMessage
+  | AtelierHostMessage
   | UpdateHostMessage
   | StatusLogHostMessage
   | ActivityHostMessage
@@ -316,6 +319,7 @@ export type WebToHostMessage =
   | WorktreeWebMessage
   | CloneWebMessage
   | ReviewWebMessage
+  | AtelierWebMessage
   | UpdateWebMessage
   | StatusLogWebMessage
   | ActivityWebMessage

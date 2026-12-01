@@ -204,6 +204,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
               <AgentOwnerMark owner={pane.owner} />
             </span>
           )}
+          {pane.label && <span className="shrink-0 font-semibold whitespace-nowrap text-tily-ink">{pane.label}</span>}
           <span className={`min-w-0 flex-1 truncate whitespace-nowrap ${active ? 'text-tily-green' : 'text-tily-ink-soft'}`} data-tip={pane.path}>
             {lastFolder(pane.path)}
           </span>

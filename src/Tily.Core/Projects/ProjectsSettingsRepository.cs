@@ -4,7 +4,7 @@ using Tily.Core.Worktrees;
 
 namespace Tily.Core.Projects;
 
-public sealed record ProjectsSettingsModel(string Root, WorktreeSettingsModel? Worktrees = null, IReadOnlyList<string>? AdditionalRoots = null)
+public sealed record ProjectsSettingsModel(string Root, WorktreeSettingsModel? Worktrees = null, IReadOnlyList<string>? AdditionalRoots = null, string? AtelierFolder = null)
 {
     public static readonly ProjectsSettingsModel Default = new(ProjectCatalog.DefaultRoot, WorktreeSettingsModel.Default, []);
 }

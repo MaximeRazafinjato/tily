@@ -14,7 +14,7 @@ export const groupOfWorkspace = (session: Session, workspaceId: string): Workspa
   findGroup(session, session.workspaces.find((workspace) => workspace.id === workspaceId)?.group)
 
 export const workspaceBlocks = (session: Pick<Session, 'workspaces' | 'groups'>): WorkspaceBlock[] =>
-  session.workspaces.reduce<WorkspaceBlock[]>((blocks, workspace) => {
+  session.workspaces.filter((workspace) => !workspace.mission).reduce<WorkspaceBlock[]>((blocks, workspace) => {
     const last = blocks.at(-1)
     const group = workspace.group ? session.groups.find((candidate) => candidate.id === workspace.group) : undefined
     if (group && last?.group === group) {

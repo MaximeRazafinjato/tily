@@ -6,6 +6,7 @@ import { Command } from '../keyboard/commands'
 import { useShortcutText, useShortcutTip, withShortcut } from '../keyboard/shortcutLabels'
 import { LeaderHints } from './LeaderHints'
 import { UpdateButton } from './UpdateButton'
+import { AtelierSwitch } from './AtelierSwitch'
 import { useHostStore } from '../store/hostStore'
 import { useWindowStore } from '../store/windowStore'
 import { InfoTip } from './InfoTip'
@@ -59,6 +60,7 @@ export function Header({ workspaceName, renaming, sidebarCollapsed, leaderActive
           </span>
         ) : (
           <>
+            <AtelierSwitch />
             <UpdateButton />
             <button
               type="button"

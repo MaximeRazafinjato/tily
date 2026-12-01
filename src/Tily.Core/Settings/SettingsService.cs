@@ -48,6 +48,7 @@ public sealed class SettingsService
             Persistence = _persistence.Load(),
             ProjectsRoot = projects.Root,
             AdditionalProjectsRoots = [.. projects.AdditionalRoots ?? []],
+            AtelierFolder = projects.AtelierFolder ?? string.Empty,
             Notifications = _notifications.Load(),
             Worktrees = projects.Worktrees ?? WorktreeSettingsModel.Default,
             WorktreeFolders = _worktreeProjects.Folders(),
@@ -88,6 +89,11 @@ public sealed class SettingsService
             return ValidationResultModel.Fail($"Un autre dossier des projets doit être un chemin absolu : {relativeRoot}");
         }
 
+        if (!string.IsNullOrWhiteSpace(settings.AtelierFolder) && !Path.IsPathRooted(settings.AtelierFolder.Trim()))
+        {
+            return ValidationResultModel.Fail($"Le dossier de l’Atelier doit être un chemin absolu : {settings.AtelierFolder}");
+        }
+
         if ((settings.Worktrees ?? WorktreeSettingsModel.Default).Error() is { } worktreeError)
         {
             return ValidationResultModel.Fail(worktreeError);
@@ -115,6 +121,7 @@ public sealed class SettingsService
         settings.Persistence = settings.Persistence.Clamped();
         settings.ProjectsRoot = settings.ProjectsRoot.Trim();
         settings.AdditionalProjectsRoots = NormalizedRoots(settings.ProjectsRoot, settings.AdditionalProjectsRoots ?? []);
+        settings.AtelierFolder = settings.AtelierFolder?.Trim() ?? string.Empty;
         settings.Notifications = settings.Notifications.Normalized();
         settings.Worktrees = (settings.Worktrees ?? WorktreeSettingsModel.Default).Normalized();
         settings.WorktreeFolders = NormalizedFolders(settings.WorktreeFolders ?? []);
@@ -125,7 +132,7 @@ public sealed class SettingsService
         _shells.Save(settings.Shells);
         _editor.Save(new EditorSettingsModel(settings.Editor));
         _persistence.Save(settings.Persistence);
-        _projects.Save(new ProjectsSettingsModel(settings.ProjectsRoot, settings.Worktrees, settings.AdditionalProjectsRoots));
+        _projects.Save(new ProjectsSettingsModel(settings.ProjectsRoot, settings.Worktrees, settings.AdditionalProjectsRoots, settings.AtelierFolder.Length > 0 ? settings.AtelierFolder : null));
         _worktreeProjects.SaveFolders(settings.WorktreeFolders);
         _notifications.Save(settings.Notifications);
         _git.Save(settings.Git);
@@ -194,6 +201,7 @@ public sealed class SettingsService
             Persistence = document.Persistence!.Clamped(),
             ProjectsRoot = document.ProjectsRoot!,
             AdditionalProjectsRoots = document.AdditionalProjectsRoots ?? [],
+            AtelierFolder = document.AtelierFolder ?? string.Empty,
             Notifications = (document.Notifications ?? NotificationSettingsModel.Default).Normalized(),
             Worktrees = (document.Worktrees ?? WorktreeSettingsModel.Default).Normalized(),
             WorktreeFolders = _worktreeProjects.Folders(),

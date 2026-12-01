@@ -12,6 +12,8 @@ interface ProjectSettingsSectionProps {
   title: string
   projectsRoot: string
   additionalProjectsRoots: string[]
+  atelierFolder: string
+  onAtelierFolderChange: (atelierFolder: string) => void
   worktrees: WorktreeSettings
   worktreeFolders: WorktreeProjectFolder[]
   autoFetch: boolean
@@ -27,10 +29,12 @@ interface ProjectSettingsSectionProps {
 
 const PROJECTS_ROOT_ID = 'settings-projects-root'
 const DEFAULT_BASE_ID = 'settings-default-base'
+const ATELIER_FOLDER_ID = 'settings-atelier-folder'
 const PICK_PROJECTS_ROOT = 'Choisir le dossier des projets'
 
-export function ProjectSettingsSection({ title, projectsRoot, additionalProjectsRoots, worktrees, worktreeFolders, autoFetch, onProjectsRootChange, onAdditionalProjectsRootsChange, onWorktreesChange, onWorktreeFoldersChange, onAutoFetchChange, onPickProjectsRoot, onPickAdditionalProjectsRoot, onPickWorktreeFolder }: ProjectSettingsSectionProps) {
+export function ProjectSettingsSection({ title, projectsRoot, additionalProjectsRoots, atelierFolder, onAtelierFolderChange, worktrees, worktreeFolders, autoFetch, onProjectsRootChange, onAdditionalProjectsRootsChange, onWorktreesChange, onWorktreeFoldersChange, onAutoFetchChange, onPickProjectsRoot, onPickAdditionalProjectsRoot, onPickWorktreeFolder }: ProjectSettingsSectionProps) {
   const handleProjectsRootChange = (event: ChangeEvent<HTMLInputElement>) => onProjectsRootChange(event.target.value)
+  const handleAtelierFolderChange = (event: ChangeEvent<HTMLInputElement>) => onAtelierFolderChange(event.target.value)
   const handleDefaultBaseChange = (event: ChangeEvent<HTMLInputElement>) => onWorktreesChange({ defaultBase: event.target.value })
   const handleAutoFetchChange = (event: ChangeEvent<HTMLInputElement>) => onAutoFetchChange(event.target.checked)
 
@@ -45,6 +49,9 @@ export function ProjectSettingsSection({ title, projectsRoot, additionalProjects
         </span>
       </SettingsField>
       <ProjectRootsSettings roots={additionalProjectsRoots} onChange={onAdditionalProjectsRootsChange} onPick={onPickAdditionalProjectsRoot} />
+      <SettingsField label="Dossier de l’Atelier" tip="Chaque mission de l’Atelier y reçoit son dossier (MISSION.md, journal, agents, résultats). Vide : Documents\Atelier." htmlFor={ATELIER_FOLDER_ID}>
+        <input id={ATELIER_FOLDER_ID} type="text" className={SETTINGS_INPUT} value={atelierFolder} placeholder="Documents\Atelier" spellCheck={false} onChange={handleAtelierFolderChange} />
+      </SettingsField>
       <WorktreeFolderSettings worktrees={worktrees} folders={worktreeFolders} projectsRoot={projectsRoot} onChange={onWorktreesChange} onFoldersChange={onWorktreeFoldersChange} onPickFolder={onPickWorktreeFolder} />
       <SettingsField label="Base par défaut" tip="Branche de départ proposée à la création d’un worktree, récupérée par un fetch sur origin juste avant." htmlFor={DEFAULT_BASE_ID}>
         <input id={DEFAULT_BASE_ID} type="text" className={SETTINGS_INPUT} value={worktrees.defaultBase} spellCheck={false} onChange={handleDefaultBaseChange} />

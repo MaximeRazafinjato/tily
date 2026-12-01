@@ -48,6 +48,9 @@ import { MergeRequestDialog } from './MergeRequestDialog'
 import { PasteConfirmDialog } from './PasteConfirmDialog'
 import { ClaudeSendDialog } from './ClaudeSendDialog'
 import { ReviewView } from './ReviewView'
+import { AtelierScreen } from './AtelierScreen'
+import { NewMissionDialog } from './NewMissionDialog'
+import { newMissionOpen, useAtelierStore } from '../store/atelierStore'
 import { AtelierView } from './AtelierView'
 import { NewTaskDialog } from './NewTaskDialog'
 import { ColorDialog } from './ColorDialog'
@@ -209,7 +212,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || newMissionOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -272,6 +275,7 @@ export function AppShell({ session }: AppShellProps) {
   const gitConfirmation = useGitStore((state) => state.confirmation)
   const unsavedPreview = usePreviewStore((state) => state.pendingAction !== null)
   const gitGraphReady = useGitStore((state) => state.graphOpen && state.state !== null)
+  const atelierScreenOpen = useAtelierStore((state) => state.screenOpen)
   const agents = useAgentStore((state) => state.agents)
   const acknowledged = useAgentStore((state) => state.acknowledged)
   const waiting = waitingPanes(session, agents).filter((pane) => acknowledged[pane.paneId] !== agentKey(agents[pane.paneId]))
@@ -351,6 +355,12 @@ export function AppShell({ session }: AppShellProps) {
     toggleSidebar()
   }
 
+  const renderMissionPanes = (mission: Workspace) => {
+    const missionTab = activeTab(mission)
+    const handleResize = (path: SplitPath, ratio: number) => setSplitRatio(missionTab.id, path, ratio)
+    return <SplitView key={missionTab.id} node={missionTab.tree} zoomed={false} onToggleZoom={togglePaneZoom} activePaneId={missionTab.active} onFocus={selectPane} onClose={closePaneKeepingText} onSplit={handleSplit} onResize={handleResize} shells={availableShells} onRestart={restartPane} onRestartIn={restartPaneIn} onChangeShell={changePaneShell} onDismissState={dismissPaneState} />
+  }
+
   const renderMain = (current: Workspace) => {
     const currentTab = activeTab(current)
     const zoomedPane = zoomedPaneOf(currentTab, zoomedPaneId)
@@ -406,8 +416,13 @@ export function AppShell({ session }: AppShellProps) {
         onCommitRename={handleCommitRename}
         onCancelRename={finishRename}
       />
-      <div className="flex min-h-0 flex-1">
-        {!session.sidebarCollapsed && (
+      {atelierScreenOpen && (
+        <div className="flex min-h-0 flex-1">
+          <AtelierScreen renderPanes={renderMissionPanes} onOpenTerminal={handleOpenTerminalAt} />
+        </div>
+      )}
+      <div className={atelierScreenOpen ? 'hidden' : 'flex min-h-0 flex-1'}>
+        {!atelierScreenOpen && !session.sidebarCollapsed && (
           <>
             <WorkspaceTree
               session={session}
@@ -419,9 +434,9 @@ export function AppShell({ session }: AppShellProps) {
           </>
         )}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          {workspace ? renderMain(workspace) : <EmptyState canRestore={session.closed.length > 0} onNewWorkspace={handleNewWorkspace} onOpenProject={handleOpenProjects} onRestoreTab={restoreClosedTab} />}
+          {atelierScreenOpen ? null : workspace ? renderMain(workspace) : <EmptyState canRestore={session.closed.length > 0} onNewWorkspace={handleNewWorkspace} onOpenProject={handleOpenProjects} onRestoreTab={restoreClosedTab} />}
         </main>
-        {tab?.explorer && (
+        {!atelierScreenOpen && tab?.explorer && (
           <>
             <SidebarResizer width={session.explorerWidth} min={EXPLORER_MIN} max={EXPLORER_MAX} defaultWidth={EXPLORER_DEFAULT} label="Largeur du panneau de droite" reversed onResize={setExplorerWidth} />
             <RightPanel view={panelView} root={activePane(tab).path} width={session.explorerWidth} onClose={toggleRightPanel} onOpenTerminal={handleOpenTerminalAt} />
@@ -447,6 +462,7 @@ export function AppShell({ session }: AppShellProps) {
       <PasteConfirmDialog />
       <ClaudeSendDialog />
       <NewTaskDialog />
+      <NewMissionDialog />
       <ColorDialog />
       <LazyCompanionWardrobe />
       <SeasonLayers />

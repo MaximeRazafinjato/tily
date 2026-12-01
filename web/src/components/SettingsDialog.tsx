@@ -215,6 +215,7 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   const handleEditorChange = (editor: string) => updateDraft({ editor })
   const handleProjectsRootChange = (projectsRoot: string) => updateDraft({ projectsRoot })
   const handleAdditionalProjectsRootsChange = (additionalProjectsRoots: string[]) => updateDraft({ additionalProjectsRoots })
+  const handleAtelierFolderChange = (atelierFolder: string) => updateDraft({ atelierFolder })
   const handleWorktreeFoldersChange = (worktreeFolders: WorktreeProjectFolder[]) => updateDraft({ worktreeFolders })
   const handleAutoFetchChange = (autoFetch: boolean) => updateDraft({ git: { autoFetch } })
   const handleNumberChange = (field: NumberField, text: string) => {
@@ -263,6 +264,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
             title={title}
             projectsRoot={settings.projectsRoot}
             additionalProjectsRoots={settings.additionalProjectsRoots}
+            atelierFolder={settings.atelierFolder ?? ''}
+            onAtelierFolderChange={handleAtelierFolderChange}
             worktrees={settings.worktrees}
             worktreeFolders={settings.worktreeFolders}
             autoFetch={settings.git.autoFetch}

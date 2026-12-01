@@ -59,6 +59,18 @@ public sealed class WorkspaceModel
     public string? Color { get; set; }
     public string? Group { get; set; }
     public TaskModel? Task { get; set; }
+    public MissionModel? Mission { get; set; }
+}
+
+public sealed class MissionModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Objective { get; set; } = string.Empty;
+    public string Kind { get; set; } = string.Empty;
+    public string Autonomy { get; set; } = string.Empty;
+    public string Folder { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; }
 }
 
 public sealed class TaskModel
@@ -107,10 +119,13 @@ public sealed class PaneModel
     public string? Kind { get; set; }
     public string? Url { get; set; }
     public string? Viewport { get; set; }
+    public string? Label { get; set; }
 }
 
 public static class SessionLimits
 {
+    public const int MaxPaneLabelChars = 120;
+    public const int MaxMissionObjectiveChars = 20000;
     public const int CurrentVersion = 2;
     public const int MaxTaskTitleChars = 200;
     public const int MaxTaskBriefChars = 20000;

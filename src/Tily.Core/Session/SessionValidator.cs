@@ -178,6 +178,11 @@ public static class SessionValidator
             return ValidationResultModel.Fail("Tâche du workspace invalide.");
         }
 
+        if (workspace.Mission is { } mission && (string.IsNullOrEmpty(mission.Id) || string.IsNullOrWhiteSpace(mission.Title) || mission.Title.Length > SessionLimits.MaxTaskTitleChars || mission.Objective is null || mission.Objective.Length > SessionLimits.MaxMissionObjectiveChars || string.IsNullOrWhiteSpace(mission.Folder)))
+        {
+            return ValidationResultModel.Fail("Mission du workspace invalide.");
+        }
+
         workspace.Color = HexColor.Normalize(workspace.Color);
 
         foreach (var tab in workspace.Tabs)
@@ -250,6 +255,7 @@ public static class SessionValidator
 
     private static void NormalizeBrowser(PaneModel pane)
     {
+        pane.Label = string.IsNullOrWhiteSpace(pane.Label) ? null : pane.Label.Trim()[..Math.Min(pane.Label.Trim().Length, SessionLimits.MaxPaneLabelChars)];
         if (pane.Kind != SessionLimits.BrowserPaneKind)
         {
             pane.Kind = null;

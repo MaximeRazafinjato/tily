@@ -21,6 +21,7 @@ const STABLE_CHUNK_LINES = 1000
 const CHUNK_SEPARATOR = '\x1b[0m\r\n'
 const SNAPSHOT_SCROLLBACK_LINES = 2000
 const DEFAULT_SCROLLBACK_LINES = 3000
+const DETACHED_SIZE = { cols: 120, rows: 32 }
 const NEWLINE = String.fromCharCode(13, 10)
 const ERASE_SCROLLBACK = '\x1b[3J'
 
@@ -356,6 +357,15 @@ export const terminalRegistry = {
 
   runAtStart(paneId: string, command: string): void {
     initialCommands.set(paneId, command)
+  },
+
+  startDetached(pane: Pane): void {
+    if (handles.has(pane.id)) {
+      return
+    }
+    const handle = createHandle(pane, DETACHED_SIZE)
+    handles.set(pane.id, handle)
+    start(handle, pane)
   },
   prime(paneId: string, text: string, kind: RestoreKind = RestoreKind.Tab): void {
     primedText.set(paneId, { text, kind })

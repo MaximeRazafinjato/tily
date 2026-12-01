@@ -144,6 +144,13 @@ Gestion native des worktrees, au comportement de `wtr` / `rmwt` (spec, §10) : `
 - Suppression : confirmation exigée, dépôt principal refusé. Le dossier est d'abord déplacé, instantanément, dans la corbeille cachée `.tily-corbeille` de son dossier parent, en quelques essais le temps que les panes fermés rendent leurs processus. S'il est verrouillé, rien n'est touché et l'erreur cite les processus trouvés par le Restart Manager. Suivent `worktree prune`, la base et `branch -D`.
 - La corbeille est purgée par `cmd.exe /d /c rd /s /q` : sur un poste protégé par un antivirus, une suppression faite par Tily lui-même plafonne à quelques dizaines de fichiers par seconde, contre des milliers pour `rd`. `rd` ne suit pas les jonctions ; `robocopy /MIR` les suit et efface leur cible, d'où son rejet. Un chemin contenant `%` et ce que `rd` laisse passent par `LockedFolder.DeleteAll`.
 
+### Atelier/
+
+Missions de l'écran Atelier (spec, §11, « Écran Atelier ») : `MissionFolders` crée le dossier d'une mission dans le dossier de l'Atelier (`SettingsModel.AtelierRoot()` : réglage `atelierFolder` de `projects.json`, sinon `Documents\Atelier`), son `MISSION.md`, `agents\`, `résultats\`, tient `journal.md`, crée le dossier d'un agent avec son `AGENT.md`, et rédige la consigne du chef et celle d'un agent.
+
+- Nom de dossier : titre sans accents ni ponctuation, borné, suffixé `-2`, `-3` s'il existe. Titre, objectif, nom et consigne vides ou trop longs sont refusés en français (`MissionException`).
+- Commande de lancement : `claude --permission-mode` selon l'autonomie (`bypassPermissions`, `acceptEdits`, `default`), et pour un agent `--add-dir` vers le dossier de la mission, protégé pour PowerShell (`DroppedPaths.Quote`).
+
 ### Review/
 
 Revue de branche (spec, §10, « Revue de branche ») : `ReviewService` (ouverture, diff d'un fichier, « vu »), `WorkingTreeSnapshot`, `ReviewBase`, `BranchReviewReader`, `ReviewStateRepository` (`reviews\<clé>.json`, une par dépôt et branche).
@@ -311,6 +318,10 @@ Mises à jour par les releases GitHub (spec, §13).
 - Plans et suggestions dans une file, clonages un à un dans une autre ; `clone.done` ou `clone.failed` termine toujours un clonage, exception imprévue comprise, avec le numéro `request` de la demande.
 - Les dossiers parents proposés (`roots`) sont le dossier des projets puis ses autres dossiers (`ProjectsRoots()`) ; le premier est le dossier par défaut.
 - L'hôte ne crée aucun workspace : `clone.done` donne le dossier, le nom et les commandes `claude` et `pnpm install` à lancer, que le web ouvre.
+
+### Atelier (`AtelierFeed`)
+
+- `atelier.create` et `atelier.agent` passent dans une file et répondent `atelier.created` ou `atelier.agentCreated` (dossier, nom, commande, consigne), ou `atelier.failed` en français ; `atelier.journal` ajoute une ligne au journal d'une mission.
 
 ### Revue (`ReviewFeed`)
 

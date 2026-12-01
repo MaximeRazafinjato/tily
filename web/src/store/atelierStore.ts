@@ -1,0 +1,47 @@
+import { create } from 'zustand'
+import { MissionAutonomy, MissionKind } from '../model/session'
+
+export interface MissionDraft {
+  title: string
+  objective: string
+  kind: MissionKind
+  autonomy: MissionAutonomy
+}
+
+interface AtelierState {
+  screenOpen: boolean
+  missionId: string | null
+  returnWorkspace: string | null
+  draft: MissionDraft | null
+  error: string | null
+  starting: boolean
+  openScreen: (returnWorkspace: string | null) => void
+  closeScreen: () => void
+  selectMission: (missionId: string | null) => void
+  openDraft: () => void
+  changeDraft: (patch: Partial<MissionDraft>) => void
+  closeDraft: () => void
+  setError: (error: string | null) => void
+  setStarting: (starting: boolean) => void
+}
+
+export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All }
+
+export const useAtelierStore = create<AtelierState>()((set) => ({
+  screenOpen: false,
+  missionId: null,
+  returnWorkspace: null,
+  draft: null,
+  error: null,
+  starting: false,
+  openScreen: (returnWorkspace) => set({ screenOpen: true, returnWorkspace }),
+  closeScreen: () => set({ screenOpen: false }),
+  selectMission: (missionId) => set({ missionId }),
+  openDraft: () => set({ draft: { ...EMPTY_MISSION }, error: null, starting: false }),
+  changeDraft: (patch) => set((state) => (state.draft ? { draft: { ...state.draft, ...patch } } : state)),
+  closeDraft: () => set({ draft: null, error: null, starting: false }),
+  setError: (error) => set({ error, starting: false }),
+  setStarting: (starting) => set({ starting }),
+}))
+
+export const newMissionOpen = (): boolean => useAtelierStore.getState().draft !== null

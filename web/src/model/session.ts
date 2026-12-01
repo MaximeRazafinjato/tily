@@ -13,6 +13,7 @@ export interface Pane {
   kind?: PaneKind
   url?: string
   viewport?: BrowserViewport
+  label?: string
 }
 
 export interface SplitLeaf {
@@ -72,6 +73,28 @@ export interface Workspace {
   color?: string
   group?: string
   task?: WorkspaceTask
+  mission?: WorkspaceMission
+}
+
+export enum MissionKind {
+  Research = 'research',
+  Tool = 'tool',
+}
+
+export enum MissionAutonomy {
+  All = 'all',
+  Edits = 'edits',
+  Ask = 'ask',
+}
+
+export interface WorkspaceMission {
+  id: string
+  title: string
+  objective: string
+  kind: MissionKind
+  autonomy: MissionAutonomy
+  folder: string
+  createdAtUtc: string
 }
 
 export interface WorkspaceTask {

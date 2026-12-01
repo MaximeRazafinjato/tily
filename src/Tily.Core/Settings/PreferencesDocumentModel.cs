@@ -17,6 +17,7 @@ public sealed class PreferencesDocumentModel
     public PersistenceSettingsModel? Persistence { get; set; }
     public string? ProjectsRoot { get; set; }
     public List<string>? AdditionalProjectsRoots { get; set; }
+    public string? AtelierFolder { get; set; }
     public NotificationSettingsModel? Notifications { get; set; }
     public WorktreeSettingsModel? Worktrees { get; set; }
     public GitSettingsModel? Git { get; set; }
@@ -32,6 +33,7 @@ public sealed class PreferencesDocumentModel
         Persistence = settings.Persistence,
         ProjectsRoot = settings.ProjectsRoot,
         AdditionalProjectsRoots = settings.AdditionalProjectsRoots,
+        AtelierFolder = settings.AtelierFolder.Length > 0 ? settings.AtelierFolder : null,
         Notifications = settings.Notifications,
         Worktrees = settings.Worktrees,
         Git = settings.Git,

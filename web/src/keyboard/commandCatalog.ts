@@ -90,6 +90,8 @@ export const COMMAND_GROUPS: CommandGroup[] = [
   {
     title: 'Atelier',
     entries: [
+      { command: Command.AtelierScreen, label: 'Écran Atelier : missions d’agents', hint: 'écran Atelier' },
+      { command: Command.NewMission, label: 'Nouvelle mission…', hint: 'nouvelle mission' },
       { command: Command.Atelier, label: 'Afficher / masquer l’Atelier', hint: 'atelier' },
       { command: Command.NewTask, label: 'Nouvelle tâche…', hint: 'nouvelle tâche' },
       { command: Command.ToggleTask, label: 'Afficher / masquer la vue Tâche', hint: 'vue Tâche' },
