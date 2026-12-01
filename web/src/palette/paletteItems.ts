@@ -21,6 +21,7 @@ import type { SearchItem } from './searchFilter'
 import { findGroup, groupMembers, groupOfWorkspace } from '../model/workspaceGroups'
 import { workspaceTreeUnfolded } from '../model/workspaceTree'
 import { closeGroupKeepingText } from '../terminal/tabLifecycle'
+import { openWorkspaceFilter } from '../groups/workspaceFilterActions'
 import { createGroupWith, dissolveGroup, joinGroup, leaveGroup, openGroupColor, openGroupNotes, setGroupsCollapsed, startRenameGroup } from '../groups/workspaceGroupActions'
 
 enum PaletteKind {
@@ -119,6 +120,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('restore-tab', 'Rouvrir le dernier onglet fermé', Command.RestoreTab),
     bound('toggle-sidebar', session.sidebarCollapsed ? 'Afficher les workspaces' : 'Masquer les workspaces', Command.ToggleSidebar),
     bound('focus-sidebar', 'Aller au panneau des workspaces', Command.FocusSidebar),
+    command('filter-workspaces', 'Filtrer groupes, workspaces et onglets dans le panneau', openWorkspaceFilter),
     bound('sort-workspaces', 'Trier groupes, workspaces et onglets par ordre alphabétique', Command.SortWorkspaces),
     bound('toggle-workspace-folding', `${workspaceTreeUnfolded(session) ? 'Tout replier' : 'Tout déplier'} dans le panneau des workspaces`, Command.ToggleWorkspaceFolding),
   ]

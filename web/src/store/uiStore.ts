@@ -85,6 +85,8 @@ interface UiState {
   stopDraggingWorkspace: () => void
   startDraggingGroup: (groupId: string) => void
   stopDraggingGroup: () => void
+  workspaceFilter: string | null
+  setWorkspaceFilter: (text: string | null) => void
   zoomedPaneId: string | null
   togglePaneZoom: (paneId: string) => void
   clearPaneZoom: () => void
@@ -138,6 +140,8 @@ export const useUiStore = create<UiState>()((set) => ({
   stopDraggingWorkspace: () => set({ draggingWorkspaceId: null, workspaceDropTarget: null }),
   startDraggingGroup: (draggingGroupId) => set({ draggingGroupId, workspaceDropTarget: null }),
   stopDraggingGroup: () => set({ draggingGroupId: null, workspaceDropTarget: null }),
+  workspaceFilter: null,
+  setWorkspaceFilter: (workspaceFilter) => set({ workspaceFilter }),
   zoomedPaneId: null,
   togglePaneZoom: (paneId) => set((state) => ({ zoomedPaneId: state.zoomedPaneId === paneId ? null : paneId })),
   clearPaneZoom: () => set({ zoomedPaneId: null }),

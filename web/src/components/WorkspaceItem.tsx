@@ -16,7 +16,7 @@ import { useCommandStore } from '../store/commandStore'
 import { workspaceCommandNotice } from '../terminal/commandNotices'
 import { WorkspaceNewTabButton } from './WorkspaceNewTabButton'
 import { WorkspaceTabRow } from './WorkspaceTabRow'
-import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_DROP_LINE_AFTER, PANEL_NOTE_BUTTON, focusOwnGroupRow, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
+import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_DROP_LINE_AFTER, PANEL_NOTE_BUTTON, focusOwnGroupRow, panelFiltered, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
 
 interface WorkspaceItemProps {
   workspace: Workspace
@@ -33,6 +33,8 @@ interface WorkspaceItemProps {
   dropAfter: boolean
   actions: WorkspacePanelActions
   onOpenMenu: (request: PanelMenuRequest) => void
+  shownTabIds: Set<string> | null
+  filterContext: boolean
 }
 
 const toggleTip = (expanded: boolean, count: number): string => `${expanded ? 'Replier' : 'Afficher'} ${count === 1 ? 'l’onglet' : `les ${count} onglets`}`
@@ -44,17 +46,20 @@ const rowStateOf = (dropInto: boolean, here: boolean): string => {
   return here ? 'bg-tily-green-soft' : 'hover:bg-tily-panel'
 }
 
-const nameColorOf = (selected: boolean, here: boolean): string => {
+const nameColorOf = (selected: boolean, here: boolean, filterContext: boolean): string => {
+  if (filterContext) {
+    return 'text-tily-muted'
+  }
   if (here) {
     return 'text-tily-green-deep'
   }
   return selected ? 'text-tily-ink' : 'text-tily-ink-soft'
 }
 
-export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceNames, selected, renaming, renamingTabId, springOpen, agents, draggingTabId, dropTarget, draggingSelf, dropBefore, dropAfter, actions, onOpenMenu }: WorkspaceItemProps) {
+export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceNames, selected, renaming, renamingTabId, springOpen, agents, draggingTabId, dropTarget, draggingSelf, dropBefore, dropAfter, actions, onOpenMenu, shownTabIds, filterContext }: WorkspaceItemProps) {
   const { id, name, tabs } = workspace
   const highlight = useWorkspaceHighlight(workspace)
-  const expanded = springOpen || (workspace.expanded ?? selected)
+  const expanded = shownTabIds !== null || springOpen || (workspace.expanded ?? selected)
   const commandNotice = useCommandStore((state) => workspaceCommandNotice(workspace, state.notices))
   const here = selected && !expanded
   const tabsId = `workspace-tabs-${id}`
@@ -109,7 +114,11 @@ export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceN
     }
   }
   const stopPropagation = (event: MouseEvent) => event.stopPropagation()
-  const handleHeaderPointerDown = (event: PointerEvent<HTMLDivElement>) => beginWorkspaceDrag(event, id, actions.moveWorkspaceBefore)
+  const handleHeaderPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!panelFiltered()) {
+      beginWorkspaceDrag(event, id, actions.moveWorkspaceBefore)
+    }
+  }
 
   return (
     <div className={`relative mb-[8px] ${draggingSelf ? 'opacity-50' : ''}`} data-workspace-slot={id} data-drop-row={id}>
@@ -145,7 +154,7 @@ export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceN
             data-row-name={name}
             aria-expanded={expanded}
             data-tip={name}
-            className={`flex h-full min-w-0 flex-1 cursor-pointer items-center text-left text-[13px] font-semibold ${nameColorOf(selected, here)}`}
+            className={`flex h-full min-w-0 flex-1 cursor-pointer items-center text-left text-[13px] font-semibold ${nameColorOf(selected, here, filterContext)}`}
             onClick={handleNameClick}
             onDoubleClick={handleRename}
             onKeyDown={handleNameKeyDown}
@@ -174,7 +183,7 @@ export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceN
       </div>
       {expanded && (
         <ul id={tabsId} className="relative mb-[4px] pl-[20px] before:absolute before:top-0 before:bottom-[14px] before:left-[12px] before:w-px before:bg-tily-line">
-          {tabs.map((tab) => (
+          {tabs.filter((tab) => !shownTabIds || shownTabIds.has(tab.id)).map((tab) => (
             <WorkspaceTabRow
               key={tab.id}
               workspaceId={id}

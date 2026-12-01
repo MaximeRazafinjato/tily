@@ -23,6 +23,10 @@ import type { Workspace } from '../model/session'
 import { handlePanelRowKeys, menuPlaceOf, PANEL_DROP_LINE, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
 import { Command } from '../keyboard/commands'
 import { useShortcutTip } from '../keyboard/shortcutLabels'
+import type { GitContext } from '../bridge/messages'
+import { filterWorkspaceTree, isFilterActive } from '../model/workspaceFilter'
+import { openWorkspaceFilter } from '../groups/workspaceFilterActions'
+import { WorkspaceFilterField } from './WorkspaceFilterField'
 
 interface WorkspaceTreeProps {
   session: Session
@@ -38,6 +42,7 @@ const HEADER_BUTTON = 'flex size-[24px] cursor-pointer items-center justify-cent
 const handleCreateWorktree = (): void => openWorktreePicker(WorktreePickerKind.Source)
 const handleCloneRepository = (): void => openCloneDialog()
 const handleKeepFocus = (event: MouseEvent): void => event.preventDefault()
+const NO_CONTEXTS: Record<string, GitContext> = {}
 
 export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, actions }: WorkspaceTreeProps) {
   const { draggingTabId, tabDropTarget, springWorkspaceIds, draggingWorkspaceId, draggingGroupId, workspaceDropTarget, renamingGroupId } = useUiStore(
@@ -51,6 +56,10 @@ export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, act
       renamingGroupId: state.renamingGroupId,
     })),
   )
+  const filterText = useUiStore((state) => state.workspaceFilter)
+  const filtering = isFilterActive(filterText)
+  const contexts = useHostStore((state) => (filtering ? state.contexts : NO_CONTEXTS))
+  const filter = useMemo(() => (isFilterActive(filterText) ? filterWorkspaceTree(session, filterText, contexts) : null), [session, filterText, contexts])
   const dragging = draggingWorkspaceId !== null || draggingGroupId !== null
   const dropTargetShown = dragging ? workspaceDropTarget : null
   const agents = useAgentStore((state) => state.agents)
@@ -104,11 +113,20 @@ export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, act
             <button type="button" className={HEADER_BUTTON} aria-label="Nouveau workspace" data-tip={newWorkspaceTip} onClick={actions.newWorkspace}>
               <Icon name={IconName.Plus} />
             </button>
+            <button type="button" className={HEADER_BUTTON} aria-label="Filtrer groupes, workspaces et onglets" data-tip="Filtrer groupes, workspaces et onglets" onClick={openWorkspaceFilter}>
+              <Icon name={IconName.Search} />
+            </button>
           </>
         )}
       </div>
+      {filterText !== null && <WorkspaceFilterField text={filterText} activeWorkspaceId={session.active} />}
       <nav className="min-h-0 flex-1 overflow-auto px-[8px] pb-[8px]" data-workspace-list="" data-perch-viewport="" data-basket="" onKeyDown={handlePanelRowKeys}>
-        {workspaceBlocks(session).map(({ group, workspaces }) => {
+        {filter && filter.shownWorkspaces.size === 0 && <p className="px-[6px] py-[4px] text-[12px] text-tily-muted">Aucun résultat.</p>}
+        {workspaceBlocks(session).map(({ group, workspaces: blockWorkspaces }) => {
+          const workspaces = filter ? blockWorkspaces.filter((workspace) => filter.shownWorkspaces.has(workspace.id)) : blockWorkspaces
+          if (workspaces.length === 0) {
+            return null
+          }
           const renderWorkspace = (workspace: Workspace) => (
             <WorkspaceItem
               key={workspace.id}
@@ -126,16 +144,20 @@ export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, act
               dropAfter={dropLineAt(dropTargetShown, workspace.id, true)}
               actions={actions}
               onOpenMenu={handleOpenMenu}
+              shownTabIds={filter?.shownTabs ?? null}
+              filterContext={filter?.context.has(workspace.id) ?? false}
             />
           )
           if (!group) {
             return workspaces.map(renderWorkspace)
           }
+          const shownGroup = filter && group.collapsed ? { ...group, collapsed: false } : group
           return (
             <div key={group.id} className="relative" data-group-slot={group.id}>
               <WorkspaceGroupHeader
-                group={group}
-                members={workspaces}
+                group={shownGroup}
+                filterContext={filter?.context.has(group.id) ?? false}
+                members={blockWorkspaces}
                 activeWorkspaceId={session.active}
                 renaming={group.id === renamingGroupId}
                 agents={agents}
@@ -145,7 +167,7 @@ export function WorkspaceTree({ session, renamingWorkspaceId, renamingTabId, act
                 joinPane={actions.joinPane}
                 onOpenMenu={handleOpenMenu}
               />
-              {!group.collapsed && (
+              {!shownGroup.collapsed && (
                 <>
                   <span aria-hidden="true" className={`${GROUP_RAIL} ${group.color ? '' : 'bg-tily-line'}`} style={group.color ? { backgroundColor: group.color } : undefined} />
                   {workspaces.map(renderWorkspace)}
