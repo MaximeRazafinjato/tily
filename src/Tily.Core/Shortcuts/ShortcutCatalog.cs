@@ -64,6 +64,8 @@ public static class ShortcutCatalog
         new("moveWorkspaceUp"),
         new("moveWorkspaceDown"),
         new("closeWorkspace"),
+        new("sortWorkspaces"),
+        new("toggleWorkspaceFolding"),
         new("renameTab"),
         new("autoNameTab"),
         new("duplicateTab"),

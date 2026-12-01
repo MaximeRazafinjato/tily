@@ -43,6 +43,8 @@ export const COMMAND_GROUPS: CommandGroup[] = [
       { command: Command.MoveWorkspaceUp, label: 'Monter le workspace', hint: 'monter le workspace' },
       { command: Command.MoveWorkspaceDown, label: 'Descendre le workspace', hint: 'descendre le workspace' },
       { command: Command.CloseWorkspace, label: 'Fermer le workspace', hint: 'fermer le workspace' },
+      { command: Command.SortWorkspaces, label: 'Trier groupes, workspaces et onglets par ordre alphabétique', hint: 'trier' },
+      { command: Command.ToggleWorkspaceFolding, label: 'Tout replier / déplier dans le panneau des workspaces', hint: 'tout replier / déplier' },
     ],
   },
   {
