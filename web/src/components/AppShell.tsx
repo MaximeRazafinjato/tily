@@ -221,7 +221,7 @@ const panelActions: WorkspacePanelActions = {
   newBrowserIn: handleNewBrowserIn,
   collapseOthers: (workspaceId) => useSessionStore.getState().collapseOtherWorkspaces(workspaceId),
   moveWorkspace: (workspaceId, offset) => useSessionStore.getState().moveWorkspace(workspaceId, offset),
-  moveWorkspaceBefore: (workspaceId, beforeWorkspaceId) => useSessionStore.getState().moveWorkspaceBefore(workspaceId, beforeWorkspaceId),
+  moveWorkspaceBefore: (workspaceId, beforeWorkspaceId, groupId) => useSessionStore.getState().moveWorkspaceBefore(workspaceId, beforeWorkspaceId, groupId),
   shiftTab: (tabId, offset) => useSessionStore.getState().shiftTab(tabId, offset),
   duplicateTab: duplicateTabKeepingLayout,
   selectTab: handleSelectTab,
@@ -388,7 +388,7 @@ export function AppShell({ session }: AppShellProps) {
         leaderActive={leaderActive}
         navigation={
           session.sidebarCollapsed && workspace ? (
-            <HeaderWorkspaces workspaces={session.workspaces} activeId={session.active} renamingId={renameOrigin === RenameOrigin.Header ? renamingWorkspaceId : null} actions={headerActions} />
+            <HeaderWorkspaces workspaces={session.workspaces} groups={session.groups} activeId={session.active} renamingId={renameOrigin === RenameOrigin.Header ? renamingWorkspaceId : null} actions={headerActions} />
           ) : null
         }
         onToggleSidebar={handleToggleSidebar}

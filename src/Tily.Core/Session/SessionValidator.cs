@@ -28,6 +28,12 @@ public static class SessionValidator
             }
         }
 
+        var groupsResult = ValidateGroups(session);
+        if (!groupsResult.IsValid)
+        {
+            return groupsResult;
+        }
+
         var activeIsValid = session.Workspaces.Count == 0 ? string.IsNullOrEmpty(session.Active) : session.Workspaces.Any(workspace => workspace.Id == session.Active);
         if (!activeIsValid)
         {
@@ -64,6 +70,71 @@ public static class SessionValidator
         return layout;
     }
 
+    private static ValidationResultModel ValidateGroups(SessionModel session)
+    {
+        foreach (var group in session.Groups)
+        {
+            if (string.IsNullOrEmpty(group.Id) || group.Name is null)
+            {
+                return ValidationResultModel.Fail("Groupe de workspaces invalide.");
+            }
+
+            if (group.Note?.Length > SessionLimits.MaxNoteChars)
+            {
+                return ValidationResultModel.Fail("Note du groupe trop longue.");
+            }
+
+            group.Color = HexColor.Normalize(group.Color);
+        }
+
+        if (session.Groups.Select(group => group.Id).Distinct().Count() != session.Groups.Count)
+        {
+            return ValidationResultModel.Fail("Groupe de workspaces en double.");
+        }
+
+        var groupIds = session.Groups.Select(group => group.Id).ToHashSet();
+        foreach (var workspace in session.Workspaces.Where(workspace => workspace.Group is not null && !groupIds.Contains(workspace.Group)))
+        {
+            workspace.Group = null;
+        }
+
+        if (!GroupsAreContiguous(session.Workspaces))
+        {
+            return ValidationResultModel.Fail("Les workspaces d’un groupe doivent se suivre.");
+        }
+
+        var usedGroupIds = session.Workspaces.Select(workspace => workspace.Group).OfType<string>().ToHashSet();
+        session.Groups = session.Groups.Where(group => usedGroupIds.Contains(group.Id)).ToList();
+        return ValidationResultModel.Ok();
+    }
+
+    private static bool GroupsAreContiguous(List<WorkspaceModel> workspaces)
+    {
+        var closedGroups = new HashSet<string>();
+        string? currentGroup = null;
+        foreach (var workspace in workspaces)
+        {
+            if (workspace.Group == currentGroup)
+            {
+                continue;
+            }
+
+            if (currentGroup is not null)
+            {
+                closedGroups.Add(currentGroup);
+            }
+
+            if (workspace.Group is not null && closedGroups.Contains(workspace.Group))
+            {
+                return false;
+            }
+
+            currentGroup = workspace.Group;
+        }
+
+        return true;
+    }
+
     private static ValidationResultModel ValidateClosed(SessionModel session, ref int nodeCount)
     {
         if (session.Closed.Count > SessionLimits.MaxClosedTabs)
@@ -73,6 +144,8 @@ public static class SessionValidator
 
         foreach (var closed in session.Closed)
         {
+            closed.WorkspaceGroup = string.IsNullOrEmpty(closed.WorkspaceGroup) ? null : closed.WorkspaceGroup;
+
             if (string.IsNullOrEmpty(closed.WorkspaceId) || closed.WorkspaceName is null || closed.Index < 0 || (closed.Text is not null && closed.Text.Values.Any(text => text is null || text.Length > SessionLimits.MaxClosedTextChars)) || closed.WorkspaceNote?.Length > SessionLimits.MaxNoteChars)
             {
                 return ValidationResultModel.Fail("Onglet fermé invalide.");

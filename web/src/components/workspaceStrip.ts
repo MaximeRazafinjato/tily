@@ -1,3 +1,29 @@
+import type { Workspace, WorkspaceGroup } from '../model/session'
+import type { WorkspaceBlock } from '../model/workspaceGroups'
+
+export interface StripEntry {
+  id: string
+  workspace?: Workspace
+  group?: WorkspaceGroup
+  label?: WorkspaceGroup
+  separated?: boolean
+  members: Workspace[]
+}
+
+const GROUP_ENTRY_PREFIX = 'group:'
+
+export const stripEntries = (blocks: WorkspaceBlock[]): StripEntry[] =>
+  blocks.flatMap(({ group, workspaces }, blockIndex): StripEntry[] => {
+    if (!group) {
+      const afterGroup = blocks[blockIndex - 1]?.group !== undefined
+      return workspaces.map((workspace, index) => ({ id: workspace.id, workspace, separated: afterGroup && index === 0, members: [workspace] }))
+    }
+    if (group.collapsed) {
+      return [{ id: `${GROUP_ENTRY_PREFIX}${group.id}`, group, members: workspaces }]
+    }
+    return workspaces.map((workspace, index) => ({ id: workspace.id, workspace, label: index === 0 ? group : undefined, members: [workspace] }))
+  })
+
 export interface HeaderWorkspaceActions {
   select: (workspaceId: string) => void
   joinPane: (paneId: string) => void

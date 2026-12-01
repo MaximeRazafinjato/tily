@@ -306,7 +306,7 @@ export default function App() {
       const livePaneIds = new Set(allPanes(state.session).map((pane) => pane.id))
       const removed = terminalRegistry.disposeMissing(livePaneIds)
       disposeMissingBrowsers(livePaneIds)
-      forgetMissingNoteHistories(new Set(state.session.workspaces.map((workspace) => workspace.id)))
+      forgetMissingNoteHistories(new Set([...state.session.workspaces.map((workspace) => workspace.id), ...state.session.groups.map((group) => group.id)]))
       clearSeenCommandNotices()
       clearTimeout(timer)
       if (isDetachedWindow()) {

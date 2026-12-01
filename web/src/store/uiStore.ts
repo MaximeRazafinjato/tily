@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { SettingsSection } from '../components/settingsSections'
 import type { PaneEdge } from '../model/session'
+import type { DropLine } from '../bridge/windowMessages'
 
 export enum RenameOrigin {
   Header = 'header',
@@ -20,6 +21,8 @@ export interface PaneDropTarget {
 
 export interface WorkspaceDropTarget {
   beforeWorkspaceId?: string
+  groupId?: string
+  line?: DropLine
 }
 
 export interface PaneActivityView {
@@ -40,12 +43,15 @@ interface UiState {
   renameOrigin: RenameOrigin
   renamingTabId: string | null
   tabRenameOrigin: RenameOrigin
+  renamingGroupId: string | null
+  groupNoteRequest: string | null
   draggingTabId: string | null
   draggingPaneId: string | null
   tabDropTarget: TabDropTarget | null
   paneDropTarget: PaneDropTarget | null
   springWorkspaceIds: string[]
   draggingWorkspaceId: string | null
+  draggingGroupId: string | null
   workspaceDropTarget: WorkspaceDropTarget | null
   paletteOpen: boolean
   openPalette: () => void
@@ -64,6 +70,9 @@ interface UiState {
   stopRenamingTab: () => void
   startRenamingWorkspace: (workspaceId: string, origin: RenameOrigin) => void
   stopRenamingWorkspace: () => void
+  startRenamingGroup: (groupId: string) => void
+  stopRenamingGroup: () => void
+  requestGroupNote: (groupId: string | null) => void
   startDraggingTab: (tabId: string) => void
   setTabDropTarget: (target: TabDropTarget | null) => void
   setPaneDropTarget: (target: PaneDropTarget | null) => void
@@ -74,6 +83,8 @@ interface UiState {
   startDraggingWorkspace: (workspaceId: string) => void
   setWorkspaceDropTarget: (target: WorkspaceDropTarget | null) => void
   stopDraggingWorkspace: () => void
+  startDraggingGroup: (groupId: string) => void
+  stopDraggingGroup: () => void
   zoomedPaneId: string | null
   togglePaneZoom: (paneId: string) => void
   clearPaneZoom: () => void
@@ -84,12 +95,15 @@ export const useUiStore = create<UiState>()((set) => ({
   renameOrigin: RenameOrigin.Header,
   renamingTabId: null,
   tabRenameOrigin: RenameOrigin.TabBar,
+  renamingGroupId: null,
+  groupNoteRequest: null,
   draggingTabId: null,
   draggingPaneId: null,
   tabDropTarget: null,
   paneDropTarget: null,
   springWorkspaceIds: [],
   draggingWorkspaceId: null,
+  draggingGroupId: null,
   workspaceDropTarget: null,
   paletteOpen: false,
   openPalette: () => set({ paletteOpen: true, projectPickerOpen: false, settingsOpen: false }),
@@ -108,6 +122,9 @@ export const useUiStore = create<UiState>()((set) => ({
   stopRenamingTab: () => set({ renamingTabId: null }),
   startRenamingWorkspace: (renamingWorkspaceId, renameOrigin) => set({ renamingWorkspaceId, renameOrigin }),
   stopRenamingWorkspace: () => set({ renamingWorkspaceId: null }),
+  startRenamingGroup: (renamingGroupId) => set({ renamingGroupId }),
+  stopRenamingGroup: () => set({ renamingGroupId: null }),
+  requestGroupNote: (groupNoteRequest) => set({ groupNoteRequest }),
   startDraggingTab: (draggingTabId) => set({ draggingTabId, tabDropTarget: null, paneDropTarget: null, springWorkspaceIds: [] }),
   setTabDropTarget: (tabDropTarget) => set({ tabDropTarget }),
   setPaneDropTarget: (paneDropTarget) => set({ paneDropTarget }),
@@ -119,6 +136,8 @@ export const useUiStore = create<UiState>()((set) => ({
   startDraggingWorkspace: (draggingWorkspaceId) => set({ draggingWorkspaceId, workspaceDropTarget: null }),
   setWorkspaceDropTarget: (workspaceDropTarget) => set({ workspaceDropTarget }),
   stopDraggingWorkspace: () => set({ draggingWorkspaceId: null, workspaceDropTarget: null }),
+  startDraggingGroup: (draggingGroupId) => set({ draggingGroupId, workspaceDropTarget: null }),
+  stopDraggingGroup: () => set({ draggingGroupId: null, workspaceDropTarget: null }),
   zoomedPaneId: null,
   togglePaneZoom: (paneId) => set((state) => ({ zoomedPaneId: state.zoomedPaneId === paneId ? null : paneId })),
   clearPaneZoom: () => set({ zoomedPaneId: null }),

@@ -16,7 +16,7 @@ import { useCommandStore } from '../store/commandStore'
 import { workspaceCommandNotice } from '../terminal/commandNotices'
 import { WorkspaceNewTabButton } from './WorkspaceNewTabButton'
 import { WorkspaceTabRow } from './WorkspaceTabRow'
-import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_NOTE_BUTTON, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
+import { COLLAPSE_KEY, EXPAND_KEY, isMenuKey, menuRequestFor, MOVE_KEYS, PANEL_CLOSE_BUTTON, PANEL_DROP_LINE, PANEL_DROP_LINE_AFTER, PANEL_NOTE_BUTTON, focusOwnGroupRow, type PanelMenuRequest, type WorkspacePanelActions } from './workspacePanel'
 
 interface WorkspaceItemProps {
   workspace: Workspace
@@ -30,6 +30,7 @@ interface WorkspaceItemProps {
   dropTarget: TabDropTarget | null
   draggingSelf: boolean
   dropBefore: boolean
+  dropAfter: boolean
   actions: WorkspacePanelActions
   onOpenMenu: (request: PanelMenuRequest) => void
 }
@@ -50,7 +51,7 @@ const nameColorOf = (selected: boolean, here: boolean): string => {
   return selected ? 'text-tily-ink' : 'text-tily-ink-soft'
 }
 
-export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceNames, selected, renaming, renamingTabId, springOpen, agents, draggingTabId, dropTarget, draggingSelf, dropBefore, actions, onOpenMenu }: WorkspaceItemProps) {
+export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceNames, selected, renaming, renamingTabId, springOpen, agents, draggingTabId, dropTarget, draggingSelf, dropBefore, dropAfter, actions, onOpenMenu }: WorkspaceItemProps) {
   const { id, name, tabs } = workspace
   const highlight = useWorkspaceHighlight(workspace)
   const expanded = springOpen || (workspace.expanded ?? selected)
@@ -102,13 +103,16 @@ export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceN
     } else if (!event.altKey && ((event.key === EXPAND_KEY && !expanded) || (event.key === COLLAPSE_KEY && expanded))) {
       event.preventDefault()
       actions.toggleWorkspace(id)
+    } else if (!event.altKey && event.key === COLLAPSE_KEY && workspace.group) {
+      event.preventDefault()
+      focusOwnGroupRow(event.currentTarget)
     }
   }
   const stopPropagation = (event: MouseEvent) => event.stopPropagation()
   const handleHeaderPointerDown = (event: PointerEvent<HTMLDivElement>) => beginWorkspaceDrag(event, id, actions.moveWorkspaceBefore)
 
   return (
-    <div className={`relative mb-[8px] ${draggingSelf ? 'opacity-50' : ''}`} data-workspace-slot={id}>
+    <div className={`relative mb-[8px] ${draggingSelf ? 'opacity-50' : ''}`} data-workspace-slot={id} data-drop-row={id}>
       {dropBefore && <span aria-hidden="true" className={PANEL_DROP_LINE} />}
       <div
         className={`group flex h-[30px] cursor-pointer items-center gap-[4px] rounded-md px-[2px] select-none ${rowStateOf(!expanded && isDropTarget(dropTarget, id), here)}`}
@@ -191,6 +195,7 @@ export const WorkspaceItem = memo(function WorkspaceItem({ workspace, workspaceN
           </li>
         </ul>
       )}
+      {dropAfter && <span aria-hidden="true" className={PANEL_DROP_LINE_AFTER} />}
     </div>
   )
 })

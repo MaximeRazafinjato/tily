@@ -6,6 +6,7 @@ public sealed class SessionModel
 {
     public int Version { get; set; } = SessionLimits.CurrentVersion;
     public List<WorkspaceModel> Workspaces { get; set; } = new();
+    public List<WorkspaceGroupModel> Groups { get; set; } = new();
     public string Active { get; set; } = string.Empty;
     public int Sidebar { get; set; } = SessionLimits.DefaultSidebarWidth;
     public bool SidebarCollapsed { get; set; }
@@ -35,6 +36,16 @@ public sealed class ClosedTabModel
     public TabModel Tab { get; set; } = new();
     public Dictionary<string, string>? Text { get; set; }
     public string? WorkspaceNote { get; set; }
+    public string? WorkspaceGroup { get; set; }
+}
+
+public sealed class WorkspaceGroupModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public bool Collapsed { get; set; }
+    public string? Note { get; set; }
+    public string? Color { get; set; }
 }
 
 public sealed class WorkspaceModel
@@ -46,6 +57,7 @@ public sealed class WorkspaceModel
     public bool? Expanded { get; set; }
     public string? Note { get; set; }
     public string? Color { get; set; }
+    public string? Group { get; set; }
 }
 
 public sealed class TabModel

@@ -76,6 +76,12 @@ export const workspaceStateCounts = (workspace: Workspace, agents: AgentMap): St
     agents,
   )
 
+export const groupStateCounts = (workspaces: Workspace[], agents: AgentMap): StateCounts =>
+  countStates(
+    workspaces.flatMap((workspace) => workspace.tabs.flatMap((tab) => panesOf(tab.tree))),
+    agents,
+  )
+
 interface StateAlert {
   state: AgentState
   count: number

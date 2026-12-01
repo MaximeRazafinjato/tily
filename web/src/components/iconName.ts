@@ -28,6 +28,7 @@ export enum IconName {
   NewFile = 'newFile',
   NewFolder = 'newFolder',
   Note = 'note',
+  NoteAdd = 'noteAdd',
   Pencil = 'pencil',
   Play = 'play',
   Plus = 'plus',
