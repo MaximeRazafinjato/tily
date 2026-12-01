@@ -1,4 +1,5 @@
-import { fitCanvas, shouldRender, speedOf, type AmbianceReader } from './renderPacing'
+import { glowSprite } from '../companions/cosmetics/glowSprite'
+import { fitCanvas, hexToRgb, shouldRender, speedOf, type AmbianceReader } from './renderPacing'
 
 interface Particle {
   x: number
@@ -47,16 +48,22 @@ const drawLinks = (context: CanvasRenderingContext2D, particles: Particle[], col
 }
 
 const drawDots = (context: CanvasRenderingContext2D, particles: Particle[], colors: string[]): void => {
-  context.shadowBlur = GLOW
+  const glows = colors.map((color) => glowSprite(hexToRgb(color).join(', ')))
   particles.forEach((particle) => {
-    const color = colors[particle.index % colors.length]
+    const reach = particle.radius + GLOW
+    context.drawImage(glows[particle.index % colors.length], particle.x - reach, particle.y - reach, reach * 2, reach * 2)
+  })
+  colors.forEach((color, colorIndex) => {
     context.fillStyle = color
-    context.shadowColor = color
     context.beginPath()
-    context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
+    particles.forEach((particle) => {
+      if (particle.index % colors.length === colorIndex) {
+        context.moveTo(particle.x + particle.radius, particle.y)
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
+      }
+    })
     context.fill()
   })
-  context.shadowBlur = 0
 }
 
 export const startParticles = (canvas: HTMLCanvasElement, read: AmbianceReader): (() => void) => {
