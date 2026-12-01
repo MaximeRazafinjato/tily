@@ -8,7 +8,7 @@ Montrer
 - [x] Envoyer à Claude : dialogue, sélection ou sortie en échec, destinataires, Insérer / Envoyer
 - [x] « Nouveau Claude à côté » : destinataire proposé d’office quand aucun Claude ne tourne
 - [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
-- [ ] Autres sources : résultat de la recherche dans les terminaux (sélection de l’aperçu et commit du graphe faits, itération 17)
+- [x] Autres sources : sélection de l’aperçu, commit du graphe (itération 17), résultat de la recherche dans les terminaux (itération 19)
 - [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [ ] Pointer un élément de la page (É7)
@@ -187,3 +187,8 @@ Backlog des missions :
 
 - Le compteur d’erreurs d’un pane navigateur ouvre « Erreurs depuis le dernier chargement » (`BrowserErrorsPanel`, `browser/browserErrors.ts`) : erreurs de console et requêtes en erreur du chargement courant, « Envoyer à Claude… » (pastille `BrowserErrors` avec l’adresse de la page) et « Outils de développement ». Le panneau recouvre la page : le calque des navigateurs affiche alors sa capture.
 - Vérifié dans une instance isolée (serveur local : `console.error` et `fetch` d’une adresse absente, 5 contrôles) : compteur à 3 (console, `absent.json` et `favicon.ico` en 404), liste complète, pastille « Erreurs de la page · 3 » avec l’adresse en en-tête, panneau refermé après l’envoi.
+
+### 19 — Envoyer à Claude une ligne trouvée dans les terminaux
+
+- « Rechercher dans tous les terminaux » : Ctrl + Entrée, ou le bouton « Claude » de la ligne choisie, envoie la ligne avec 5 lignes avant et 10 après, depuis son pane (pastille `TerminalLine`). Clôt le point « Autres sources » du backlog.
+- Vérifié dans une instance isolée (4 contrôles) : bouton sur le résultat choisi, pastille « Ligne trouvée · … » avec le terminal en en-tête, recherche refermée, Ctrl + Entrée équivalent.

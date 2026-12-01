@@ -7,6 +7,7 @@ export enum PieceKind {
   Commit = 'commit',
   FileExtract = 'fileExtract',
   BrowserErrors = 'browserErrors',
+  TerminalLine = 'terminalLine',
 }
 
 export interface ReviewDelivery {
@@ -119,6 +120,14 @@ export const fileExtractPiece = (id: string, path: string, name: string, text: s
   kind: PieceKind.FileExtract,
   label: `Extrait de ${name} · ${linesLabel(lineCount(text))}`,
   heading: `Extrait de ${path} :`,
+  body: boundedExtract(text, KeptLines.First),
+})
+
+export const terminalLinePiece = (id: string, location: string, text: string): ContextPiece => ({
+  id,
+  kind: PieceKind.TerminalLine,
+  label: `Ligne trouvée · ${location}`,
+  heading: `Ligne trouvée dans le terminal ${location}, avec son contexte :`,
   body: boundedExtract(text, KeptLines.First),
 })
 

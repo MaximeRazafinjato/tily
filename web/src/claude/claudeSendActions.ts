@@ -11,7 +11,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { commandTracking, finishedCommandOutput } from '../terminal/commandOutput'
 import { focusPane, joinPane } from '../terminal/terminalActions'
 import { terminalRegistry } from '../terminal/terminalRegistry'
-import { commandOutputPiece, commitPiece, composeForClaude, fileExtractPiece, filePiece, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
+import { commandOutputPiece, commitPiece, composeForClaude, fileExtractPiece, filePiece, PieceKind, selectionPiece, terminalLinePiece, type ContextPiece } from './claudeContext'
 import { claudeRecipients, type ClaudeRecipient } from './claudeRecipients'
 import { openClaudeBeside } from './claudeLaunch'
 
@@ -87,6 +87,9 @@ export const openSendToClaude = (paneId: string | null = activePaneId()): void =
 export const sendPathToClaude = (path: string): void => openWithPieces(activePaneId(), [filePiece(nextPieceId(), path, folderName(path))])
 
 export const sendExtractToClaude = (piece: Omit<ContextPiece, 'id'>): void => openWithPieces(activePaneId(), [{ ...piece, id: nextPieceId() }])
+
+export const sendTerminalLineToClaude = (paneId: string, location: string, text: string): void =>
+  openWithPieces(paneId, [terminalLinePiece(nextPieceId(), location, text)])
 
 export const sendCommitToClaude = (sha: string, subject: string, author: string, root: string): void =>
   openWithPieces(activePaneId(), [commitPiece(nextPieceId(), sha, subject, author, root)])

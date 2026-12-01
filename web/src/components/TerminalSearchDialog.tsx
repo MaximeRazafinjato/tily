@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTerminalSearchStore } from '../store/terminalSearchStore'
-import { closeGlobalSearch, collectTerminalLines, findTerminalLines, goToTerminalLine, matchPartsOf } from '../terminal/globalSearch'
+import { closeGlobalSearch, collectTerminalLines, findTerminalLines, goToTerminalLine, matchPartsOf, sendTerminalLine } from '../terminal/globalSearch'
 import { changeSearchQuery, isQueryValid, searchOptionOf, toggleSearchOption } from '../terminal/paneSearch'
 import { keepTabInside } from './focusTrap'
 import { SearchOptionToggles } from './SearchOptionToggles'
@@ -14,12 +14,12 @@ const handleResultPointerDown = (event: PointerEvent<HTMLButtonElement>) => even
 
 const footerOf = (total: number, panes: number, shown: number): string => {
   if (total === 0) {
-    return 'Entrée : afficher la ligne dans son terminal'
+    return 'Entrée : afficher la ligne dans son terminal · Ctrl+Entrée : l’envoyer à Claude'
   }
   const lines = total === 1 ? '1 ligne' : `${total} lignes`
   const terminals = panes === 1 ? '1 terminal' : `${panes} terminaux`
   const hidden = total > shown ? ` (${shown} affichées : précisez la recherche)` : ''
-  return `${lines} dans ${terminals}${hidden} · Entrée : afficher la ligne dans son terminal`
+  return `${lines} dans ${terminals}${hidden} · Entrée : afficher la ligne dans son terminal · Ctrl+Entrée : l’envoyer à Claude`
 }
 
 export function TerminalSearchDialog() {
@@ -69,7 +69,9 @@ export function TerminalSearchDialog() {
       move(event.key === 'ArrowDown' ? 1 : -1)
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      if (selectedLine) {
+      if (selectedLine && event.ctrlKey) {
+        sendTerminalLine(selectedLine)
+      } else if (selectedLine) {
         goToTerminalLine(selectedLine)
       }
     } else if (event.key === 'Escape') {
@@ -112,6 +114,7 @@ export function TerminalSearchDialog() {
           {matches.map((line, index) => {
             const handleHover = () => setSelectedId(line.id)
             const handleClick = () => goToTerminalLine(line)
+            const handleSend = () => sendTerminalLine(line)
             const { before, matched, after } = matchPartsOf(line)
             const isSelected = index === selected
             return (
@@ -120,7 +123,7 @@ export function TerminalSearchDialog() {
                 id={`${RESULT_ID_PREFIX}${index}`}
                 role="option"
                 aria-selected={isSelected}
-                className={`rounded px-3 ${isSelected ? 'bg-tily-green-soft text-tily-green-deep' : 'text-tily-ink'}`}
+                className={`flex items-center gap-2 rounded px-3 ${isSelected ? 'bg-tily-green-soft text-tily-green-deep' : 'text-tily-ink'}`}
                 onPointerMove={handleHover}
               >
                 <button type="button" tabIndex={-1} className="flex w-full min-w-0 cursor-pointer items-baseline gap-3 py-1.5 text-left focus:outline-none" onPointerDown={handleResultPointerDown} onClick={handleClick}>
@@ -131,6 +134,11 @@ export function TerminalSearchDialog() {
                   </span>
                   <span className="max-w-[40%] shrink-0 truncate text-right text-[11px] text-tily-muted">{line.location}</span>
                 </button>
+                {isSelected && (
+                  <button type="button" tabIndex={-1} data-send-line="" className="shrink-0 cursor-pointer rounded border border-tily-green px-[6px] text-[11px] text-tily-green-deep hover:bg-tily-green-soft" data-tip="Envoyer la ligne et son contexte à Claude (Ctrl+Entrée)" onPointerDown={handleResultPointerDown} onClick={handleSend}>
+                    Claude
+                  </button>
+                )}
               </div>
             )
           })}

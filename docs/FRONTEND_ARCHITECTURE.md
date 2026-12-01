@@ -271,6 +271,7 @@ Panes navigateur (section 6 de la spec). Un `Pane` de type `PaneKind.Browser` ga
 - La WebView2 de la page n'est pas transparente : rien de l'interface ne peut s'afficher par-dessus. Quand un `role` `menu`, `dialog` ou `alertdialog` est ouvert, qu'un onglet ou un workspace est glissé (`uiStore.draggingTabId`, `draggingWorkspaceId`, pour que le pane reçoive le pointeur, l'indicateur de dépôt et l'étiquette du glisser), qu'une infobulle (`role="tooltip"`) chevauche le pane ou qu'un élément recouvre l'un des 16 points échantillonnés, la page est figée : capture `browser.snapshot` affichée dans le corps, vue masquée une fois l'image chargée, puis réaffichée à la fin. Un élément flottant nouveau doit porter l'un de ces rôles ou couvrir un point échantillonné.
 - `restoreBrowserFocus` rend le focus à la page du pane actif après un raccourci renvoyé par la page ou la fin du Leader, si rien d'autre ne l'a pris. `browser.key` passe par `handleForwardedKey` (`browserKeys.ts`).
 - `requestBrowser` (`browserRequests.ts`) numérote une commande `browser.*` et attend son `browser.reply`, avec un délai.
+- `browserErrors.ts` lit les erreurs du chargement courant (`browser.console` au niveau erreur, `browser.network` en échec) pour `BrowserErrorsPanel`, ouvert par le compteur de l'en-tête, et en fait la pastille `BrowserErrors` d'« Envoyer à Claude ». Le panneau est du HTML au-dessus de la page : `isCovered` le détecte et le calque affiche la capture de la page à la place de sa WebView2.
 
 ### `src/appearance/`
 

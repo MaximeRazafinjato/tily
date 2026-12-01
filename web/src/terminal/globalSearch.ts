@@ -6,6 +6,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { useTerminalSearchStore } from '../store/terminalSearchStore'
 import { revealPaneMatch } from './paneSearch'
 import { joinPane } from './terminalActions'
+import { sendTerminalLineToClaude } from '../claude/claudeSendActions'
 import { terminalRegistry } from './terminalRegistry'
 
 export interface TerminalLine {
@@ -118,6 +119,23 @@ export const openGlobalSearch = (): void => useTerminalSearchStore.getState().se
 export const closeGlobalSearch = (): void => {
   useTerminalSearchStore.getState().setGlobalOpen(false)
   focusActivePane()
+}
+
+const CONTEXT_ROWS_BEFORE = 5
+const CONTEXT_ROWS_AFTER = 10
+const ROW_SEPARATOR = String.fromCharCode(10)
+
+export const sendTerminalLine = ({ paneId, row, location }: TerminalLine): void => {
+  const buffer = terminalRegistry.get(paneId)?.terminal.buffer.active
+  if (!buffer) {
+    return
+  }
+  const rows: string[] = []
+  for (let current = Math.max(0, row - CONTEXT_ROWS_BEFORE); current <= Math.min(buffer.length - 1, row + CONTEXT_ROWS_AFTER); current++) {
+    rows.push(buffer.getLine(current)?.translateToString(true) ?? '')
+  }
+  closeGlobalSearch()
+  sendTerminalLineToClaude(paneId, location, rows.join(ROW_SEPARATOR).trim())
 }
 
 export const goToTerminalLine = ({ paneId, row }: TerminalLine): void => {
