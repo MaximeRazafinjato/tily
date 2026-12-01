@@ -1,5 +1,10 @@
 import type { GitGraphLayout, PaneEdge, Workspace } from '../model/session'
 
+export interface DropLine {
+  rowId: string
+  after: boolean
+}
+
 export interface WindowWorkspace {
   id: string
   name: string
@@ -47,6 +52,8 @@ export interface TransferDrop {
   paneId?: string
   edge?: PaneEdge
   beforeWorkspaceId?: string
+  groupId?: string
+  line?: DropLine
 }
 
 export type WindowHostMessage =

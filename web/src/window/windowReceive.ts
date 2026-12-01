@@ -31,7 +31,7 @@ const applyDrop = (payload: TransferPayload, drop: TransferDrop): void => {
   } else if (drop.kind === TransferDropKind.Pane && singleTab && drop.paneId && drop.edge) {
     store.moveTabIntoPane(singleTab, drop.paneId, drop.edge)
   } else if (drop.kind === TransferDropKind.Workspace && payload.workspaces.length === 1) {
-    store.moveWorkspaceBefore(payload.workspaces[0].id, drop.beforeWorkspaceId)
+    store.moveWorkspaceBefore(payload.workspaces[0].id, drop.beforeWorkspaceId, drop.groupId)
   }
 }
 

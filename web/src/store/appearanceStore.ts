@@ -1,10 +1,16 @@
 import { create } from 'zustand'
 import type { AccentPreset, AmbiancePreset, AmbianceSettings, AppearanceState, FolderProject } from '../bridge/appearanceMessages'
 
-export interface ColorTarget {
+export interface WorkspaceColorTarget {
   workspaceId: string
   tabId?: string
 }
+
+export interface GroupColorTarget {
+  groupId: string
+}
+
+export type ColorTarget = WorkspaceColorTarget | GroupColorTarget
 
 interface AppearanceStoreState {
   state: AppearanceState | null

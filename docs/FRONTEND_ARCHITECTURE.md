@@ -25,6 +25,9 @@ Modèle pur, sans React ni DOM : session, panes navigateur, bornes de la taille 
 - Un onglet ou un pane créé par un agent porte `owner`, le pane de cet agent ; `disownTab` le retire d'une copie.
 - L'onglet porte l'ouverture et la vue du panneau de droite (`explorer`, `panel`) ; le workspace sa note, reprise par l'onglet fermé qui était son dernier ; la session les largeurs et la disposition du graphe Git. Ratios, largeurs et tailles sont bornés par le modèle ; `FAVORITES_MAX` reprend la limite de l'hôte.
 - `searchPattern` rend `null` pour une expression régulière invalide.
+- `workspaceGroups.ts` : groupes de workspaces (`session.groups`, `workspace.group`). Les workspaces d'un groupe se suivent dans `session.workspaces`, qui porte seul l'ordre des groupes. `settleGroups`, appliqué par `sessionStore` après chaque mutation, sort un workspace d'un groupe inconnu, regroupe les membres séparés à la place du premier, retire les groupes vides et déplie le groupe du workspace qui devient actif, sans rien écrire quand tout est en ordre. `workspaceBlocks` découpe la liste en blocs pour le panneau et la bande de l'en-tête.
+- `workspaceFilter.ts` : filtre du panneau des workspaces, par `filterSearchItems` de la palette sur les noms, les notes, les dossiers et les branches des panes ; rend les éléments trouvés, les workspaces et onglets affichés et les parents affichés pour le contexte seulement (`context`), et `firstFilterTarget`, le premier résultat dans l'ordre du panneau.
+- `workspaceTree.ts` : ordre alphabétique du panneau (groupes, puis workspaces sans groupe ; `Intl.Collator` français, sans casse ni accents, numérique) et `workspaceTreeUnfolded`, vrai dès qu'un groupe ou un workspace visible est déplié.
 
 ### `src/bridge/`
 
@@ -36,11 +39,11 @@ Modèle pur, sans React ni DOM : session, panes navigateur, bornes de la taille 
 
 Stores Zustand. Seule la session est persistée.
 
-- `sessionStore` : la session et toutes ses mutations, écrites sur un brouillon Immer. Seuls les objets modifiés changent d'identité et une mutation sans effet rend la même session : ni rendu ni sauvegarde. `change` applique une mutation donnée (serveur MCP) ; `browserPanes.ts` et `paneMoves.ts` portent des mutations du brouillon. Un onglet dupliqué n'appartient à aucun agent.
+- `sessionStore` : la session et toutes ses mutations, écrites sur un brouillon Immer. Seuls les objets modifiés changent d'identité et une mutation sans effet rend la même session : ni rendu ni sauvegarde. `change` applique une mutation donnée (serveur MCP) ; `browserPanes.ts`, `paneMoves.ts`, `workspaceGroups.ts` (groupes : création, appartenance, déplacements d'un workspace ou d'un groupe entier, repli, note) et `workspaceTree.ts` (tri alphabétique, repli de tout le panneau) portent des mutations du brouillon. Un onglet dupliqué n'appartient à aucun agent.
 - Reçu de l'hôte : `hostStore` (shells, projets, contextes Git par pane, réglages, statut, Leader, « Non enregistré »), `appearanceStore` (thème, préréglages, projet et couleur de projet par dossier, cible de la fenêtre « Couleur »), `shortcutStore`, `agentStore`, `statusLogStore`, `browserStore`, `updateStore`, `seasonStore` (état de la saison de Noël : `season.state` et `app.hello`).
 - Fenêtre : `windowStore` (fenêtre détachée ou non, workspaces de la fenêtre principale pour « Rattacher », onglets détachés pour la confirmation de fermeture).
 - Garde-robe des compagnons : `wardrobeStore` (compagnon ciblé, catégorie, cosmétique essayé), `achievementStore` (statistiques et succès reçus, notifications de déblocage).
-- Interface : `uiStore` (renommages et leur origine, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
+- Interface : `uiStore` (renommages et leur origine, dont celui d'un groupe, note de groupe à déplier, texte du filtre du panneau, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
 - Fonctions : `explorerStore`, `gitStore`, `forgeStore`, `mergeRequestFormStore`, `worktreeStore`, `cloneStore`, `previewStore`, `projectOpenStore`, `filePickerStore`, `commitPickerStore`, `tabMergePickerStore`, `mcpConsentStore`.
 
 Invariants :
@@ -105,7 +108,7 @@ Raccourcis (section 8 de la spec). L'enum `Command` partage ses identifiants ave
 - `leaderKeyOf` (`keyChords.ts`) fait le même calcul que le script injecté dans les pages des panes navigateur.
 - `shortcutRules.ts` reprend les règles de l'hôte pour signaler aussitôt une combinaison réservée dans Paramètres ; l'hôte reste juge.
 - `terminalKeyUsages.ts` : usages connus d'une combinaison dans les panes (PowerShell, Claude Code, bash, fzf), pour l'avertissement de Paramètres ; information d'affichage seulement, l'hôte n'en tient pas compte.
-- `typeAhead.ts` : recherche par premières lettres, sans casse ni accents, partagée par l'arbre des fichiers et le panneau des workspaces.
+- `typeAhead.ts` : recherche par premières lettres, sans casse ni accents, de l'arbre des fichiers.
 
 ### `src/palette/`
 
@@ -149,9 +152,15 @@ Fenêtres détachées (section 5 de la spec, « Fenêtres détachées »). L'hô
 - `windowSync.ts` : la fenêtre principale envoie ses workspaces avec leur note (`window.workspaces`) ; une fenêtre détachée envoie ses onglets (`window.summary`) et demande sa fermeture quand son dernier workspace en sort.
 - Fenêtre détachée : `runCommand` et la palette écartent les Paramètres et les préférences, l'en-tête affiche « Fenêtre détachée » à la place des Paramètres et de la mise à jour, le titre se termine par « (fenêtre détachée) ».
 
+### `src/groups/`
+
+`workspaceGroupActions.ts` (section 4 de la spec, « Groupes de workspaces ») : actions sur les groupes appelées par le panneau, la bande, les menus et la palette, par `sessionStore.change` et les mutations de `store/workspaceGroups.ts`. Renommer un groupe affiche le panneau s'il est masqué ; « Notes du groupe » active un workspace du groupe puis donne le focus à `[data-group-note]`. La fermeture d'un groupe passe par `closeGroupKeepingText` (`tabLifecycle.ts`), une seule confirmation pour tous ses panes. `workspaceFilterActions.ts` ouvre, modifie et ferme le filtre du panneau (`uiStore.workspaceFilter`, `null` quand le champ est fermé, jamais persisté) et ouvre son premier résultat ; `WorkspaceTree` le calcule avec les contextes Git de `hostStore`, auxquels il ne s'abonne que pendant un filtre. `workspaceTreeActions.ts` trie le panneau et replie ou déplie tout, depuis la seconde barre de l'en-tête du panneau (`WorkspaceTree`, affichée tant qu'Alt seul est maintenu, `useAltHeld`), la palette et leurs commandes.
+
+- Glisser (`workspaceDrag.ts`) : la cible est calculée sur les lignes `data-drop-row` (workspaces, intertitres `group:<id>`) et sur l'ordre de la session, pour viser aussi les workspaces d'un groupe replié ; elle porte le workspace devant lequel insérer, le groupe d'arrivée et la ligne à surligner (`line`), transmis tels quels aux autres fenêtres. Un intertitre glissé (`draggingGroupId`, qui fige aussi les panes navigateur) ne vise que les limites de groupes.
+
 ### `src/notes/`
 
-`noteHistory.ts` : historique d'annulation de la note de chaque workspace, hors React. Chromium perd celui du champ dès qu'il est démonté (onglet sans la vue Notes, panneau fermé) ou que React remplace sa valeur (changement de workspace) : Ctrl + Z, Ctrl + Y et Ctrl + Maj + Z de `WorkspaceNotes` ne lui parviennent donc jamais.
+`noteEditing.ts` : saisie, annulation et envoi au terminal partagés par la note du workspace et celle de son groupe (`GroupNote`, au-dessus dans la vue Notes). `noteHistory.ts` : historique d'annulation de la note de chaque workspace ou groupe, par identifiant, hors React. Chromium perd celui du champ dès qu'il est démonté (onglet sans la vue Notes, panneau fermé) ou que React remplace sa valeur (changement de workspace) : Ctrl + Z, Ctrl + Y et Ctrl + Maj + Z de `WorkspaceNotes` ne lui parviennent donc jamais.
 
 - Un pas ne garde que la position, le texte retiré et le texte inséré, calculés autour du curseur ; au plus 200 pas par workspace.
 - Comme dans Chromium, une frappe continue (`inputType` de saisie, de saut de ligne ou d'effacement au clavier, sans déplacement du curseur ni perte du focus) forme un seul pas ; collage, couper ou dépôt forment chacun le leur.

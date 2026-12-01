@@ -67,7 +67,7 @@ export const receiveDragOver = (x: number, y: number, single: boolean): void => 
   }
   ui.setTabDropTarget(drop?.kind === TransferDropKind.Tab && drop.workspaceId ? { workspaceId: drop.workspaceId, beforeTabId: drop.beforeTabId } : null)
   ui.setPaneDropTarget(drop?.kind === TransferDropKind.Pane && drop.paneId && drop.edge ? { paneId: drop.paneId, edge: drop.edge } : null)
-  ui.setWorkspaceDropTarget(drop?.kind === TransferDropKind.Workspace ? { beforeWorkspaceId: drop.beforeWorkspaceId } : null)
+  ui.setWorkspaceDropTarget(drop?.kind === TransferDropKind.Workspace ? { beforeWorkspaceId: drop.beforeWorkspaceId, groupId: drop.groupId, line: drop.line } : null)
 }
 
 export const receiveDragLeave = (): void => {

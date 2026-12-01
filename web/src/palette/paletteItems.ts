@@ -18,6 +18,11 @@ import { joinPane } from '../terminal/terminalActions'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { worktreeTarget } from '../worktree/worktreePaths'
 import type { SearchItem } from './searchFilter'
+import { findGroup, groupMembers, groupOfWorkspace } from '../model/workspaceGroups'
+import { workspaceTreeUnfolded } from '../model/workspaceTree'
+import { closeGroupKeepingText } from '../terminal/tabLifecycle'
+import { openWorkspaceFilter } from '../groups/workspaceFilterActions'
+import { createGroupWith, dissolveGroup, joinGroup, leaveGroup, openGroupColor, openGroupNotes, setGroupsCollapsed, startRenameGroup } from '../groups/workspaceGroupActions'
 
 enum PaletteKind {
   Command = 'command',
@@ -40,6 +45,7 @@ const JOIN_TAB_PREFIX = 'join-tab-'
 const MERGE_TAB_PREFIX = 'merge-tab-'
 const MERGE_TAB_PREFIXES = Object.values(MergePlacement).map((placement) => `${MERGE_TAB_PREFIX}${placement}-`)
 const ATTACH_TAB_PREFIX = 'attach-tab-to-'
+const JOIN_GROUP_PREFIX = 'join-group-'
 const MAIN_WINDOW_ITEMS = new Set(['settings', 'appearance-settings', 'ambiance-settings', 'toggle-ambiance', 'release-notes', 'settings-export', 'settings-import', 'font-larger', 'font-smaller', 'font-default', 'restore-tab'])
 
 const fontSizeItems = (): PaletteItem[] => {
@@ -114,6 +120,9 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('restore-tab', 'Rouvrir le dernier onglet fermé', Command.RestoreTab),
     bound('toggle-sidebar', session.sidebarCollapsed ? 'Afficher les workspaces' : 'Masquer les workspaces', Command.ToggleSidebar),
     bound('focus-sidebar', 'Aller au panneau des workspaces', Command.FocusSidebar),
+    command('filter-workspaces', 'Filtrer groupes, workspaces et onglets dans le panneau', openWorkspaceFilter),
+    bound('sort-workspaces', 'Trier groupes, workspaces et onglets par ordre alphabétique', Command.SortWorkspaces),
+    bound('toggle-workspace-folding', `${workspaceTreeUnfolded(session) ? 'Tout replier' : 'Tout déplier'} dans le panneau des workspaces`, Command.ToggleWorkspaceFolding),
   ]
   if (workspace) {
     items.push(
@@ -122,6 +131,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
       bound('move-workspace-up', 'Monter le workspace', Command.MoveWorkspaceUp),
       bound('move-workspace-down', 'Descendre le workspace', Command.MoveWorkspaceDown),
       bound('close-workspace', `Fermer le workspace${SEPARATOR}${workspace.name}`, Command.CloseWorkspace),
+      ...groupCommandItems(session, workspace.id),
     )
   }
   if (tab) {
@@ -228,6 +238,42 @@ const closedTabItems = (session: Session): PaletteItem[] =>
     }))
     .reverse()
 
+const groupCommandItems = (session: Session, workspaceId: string): PaletteItem[] => {
+  const current = groupOfWorkspace(session, workspaceId)
+  const workspaceName = session.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? ''
+  const items = [
+    command('new-group', `Nouveau groupe avec le workspace${SEPARATOR}${workspaceName}`, () => createGroupWith(workspaceId)),
+    ...session.groups
+      .filter((group) => group !== current)
+      .map((group) => command(`${JOIN_GROUP_PREFIX}${group.id}`, `Déplacer le workspace dans le groupe${SEPARATOR}${group.name}`, () => joinGroup(workspaceId, group.id))),
+  ]
+  if (current) {
+    items.push(
+      command('leave-group', `Retirer le workspace du groupe${SEPARATOR}${current.name}`, () => leaveGroup(workspaceId)),
+      command('rename-group', `Renommer le groupe${SEPARATOR}${current.name}`, () => startRenameGroup(current.id)),
+      command('group-color', `Couleur du groupe…${SEPARATOR}${current.name}`, () => openGroupColor(current.id)),
+      command('group-notes', `Notes du groupe${SEPARATOR}${current.name}`, () => openGroupNotes(current.id)),
+      command('dissolve-group', `Dissoudre le groupe${SEPARATOR}${current.name}`, () => dissolveGroup(current.id)),
+      command('close-group', `Fermer les workspaces du groupe${SEPARATOR}${current.name}`, () => closeGroupKeepingText(current.id)),
+    )
+  }
+  if (session.groups.length > 0) {
+    items.push(command('collapse-groups', 'Replier tous les groupes', () => setGroupsCollapsed(true)), command('expand-groups', 'Déplier tous les groupes', () => setGroupsCollapsed(false)))
+  }
+  return items
+}
+
+const selectGroup = (session: Session, groupId: string): void => {
+  const { selectWorkspace } = useSessionStore.getState()
+  const target = groupOfWorkspace(session, session.active)?.id === groupId ? session.active : groupMembers(session, groupId)[0]?.id
+  if (target) {
+    selectWorkspace(target)
+  }
+}
+
+const groupNavigationItems = (session: Session): PaletteItem[] =>
+  session.groups.map((group) => ({ id: `group-${group.id}`, kind: PaletteKind.Workspace, label: `Groupe${SEPARATOR}${group.name}`, hint: groupMembers(session, group.id).map((workspace) => workspace.name).join(', '), run: () => selectGroup(session, group.id) }))
+
 const paneHint = (pane: Pane, contexts: Record<string, GitContext>): string => {
   const branch = contexts[pane.id]?.branch
   return branch ? `${branch}${SEPARATOR}${pane.path}` : pane.path
@@ -237,7 +283,7 @@ const navigationItems = (session: Session): PaletteItem[] => {
   const { selectWorkspace, selectTab, selectPane } = useSessionStore.getState()
   const { contexts } = useHostStore.getState()
   return session.workspaces.flatMap((workspace) => [
-    { id: `ws-${workspace.id}`, kind: PaletteKind.Workspace, label: `Workspace${SEPARATOR}${distinctWorkspaceName(session.workspaces, workspace)}`, run: () => selectWorkspace(workspace.id) },
+    { id: `ws-${workspace.id}`, kind: PaletteKind.Workspace, label: `Workspace${SEPARATOR}${distinctWorkspaceName(session.workspaces, workspace)}`, hint: findGroup(session, workspace.group)?.name, run: () => selectWorkspace(workspace.id) },
     ...workspace.tabs.flatMap((tab) => [
       {
         id: `tab-${tab.id}`,
@@ -268,6 +314,9 @@ const isOrphanFavorite = (session: Session, commandId: string): boolean => {
     const tabId = commandId.slice(tabPrefix.length)
     return !session.workspaces.some((workspace) => workspace.tabs.some((tab) => tab.id === tabId))
   }
+  if (commandId.startsWith(JOIN_GROUP_PREFIX)) {
+    return !findGroup(session, commandId.slice(JOIN_GROUP_PREFIX.length))
+  }
   const workspaceId = commandId.startsWith(MOVE_TAB_PREFIX) ? commandId.slice(MOVE_TAB_PREFIX.length) : null
   return workspaceId !== null && !session.workspaces.some((workspace) => workspace.id === workspaceId) && !session.closed.some((entry) => entry.workspaceId === workspaceId)
 }
@@ -292,6 +341,6 @@ export const buildPaletteItems = (session: Session, shells: ShellProfile[]): Pal
   const commands = commandItems(session, shells).map((item) => ({ ...item, favorite: session.favorites.includes(item.id) }))
   const favorites = commands.filter((item) => item.favorite)
   const others = commands.filter((item) => !item.favorite)
-  return [...attentionItems(session), ...favorites, ...others, ...closedTabItems(session), ...navigationItems(session)]
+  return [...attentionItems(session), ...favorites, ...others, ...closedTabItems(session), ...groupNavigationItems(session), ...navigationItems(session)]
 }
 

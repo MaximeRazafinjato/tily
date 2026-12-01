@@ -69,6 +69,15 @@ export interface Workspace {
   note?: string
   linkedNote?: boolean
   color?: string
+  group?: string
+}
+
+export interface WorkspaceGroup {
+  id: string
+  name: string
+  collapsed: boolean
+  note?: string
+  color?: string
 }
 
 export interface ClosedTab {
@@ -77,6 +86,7 @@ export interface ClosedTab {
   index: number
   tab: Tab
   workspaceNote?: string
+  workspaceGroup?: string
 }
 
 export interface GitGraphLayout {
@@ -93,6 +103,7 @@ export interface GitGraphLayout {
 export interface Session {
   version: number
   workspaces: Workspace[]
+  groups: WorkspaceGroup[]
   active: string
   sidebar: number
   sidebarCollapsed: boolean
@@ -163,6 +174,7 @@ export const mergedNote = (note: string | undefined, movedFrom: string, moved: s
 export const emptySession = (): Session => ({
   version: SESSION_VERSION,
   workspaces: [],
+  groups: [],
   active: '',
   sidebar: SIDEBAR_DEFAULT,
   sidebarCollapsed: false,
@@ -203,6 +215,8 @@ export const createWorkspace = (name: string, path: string, shell: string): Work
   const tab = createTab(path, shell)
   return { id: newId(), name, tabs: [tab], active: tab.id, expanded: true }
 }
+
+export const createWorkspaceGroup = (name: string): WorkspaceGroup => ({ id: newId(), name, collapsed: false })
 
 export const createOwnedPane = (path: string, shell: string, owner: string): Pane => ({ ...createPane(path, shell), owner })
 

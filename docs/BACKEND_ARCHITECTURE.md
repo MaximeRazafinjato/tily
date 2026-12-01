@@ -44,10 +44,10 @@ Profils de shells (`ShellCatalog` : PowerShell 5.1 par défaut, PowerShell 7, CM
 
 ### Session/
 
-Modèle de session (workspaces, onglets, splits, panes terminal ou navigateur, onglets fermés, notes, favoris), sa validation et sa persistance (`SessionRepository`, `session.json`), texte des terminaux (`PaneTextRepository`), écriture atomique.
+Modèle de session (workspaces et leurs groupes, onglets, splits, panes terminal ou navigateur, onglets fermés, notes, favoris), sa validation et sa persistance (`SessionRepository`, `session.json`), texte des terminaux (`PaneTextRepository`), écriture atomique.
 
 - `AtomicFile` écrit un `.tmp`, le force sur le disque (`Flush(true)`) puis le renomme : une coupure de courant ne laisse jamais un fichier vide.
-- `SessionValidator` refuse une session incohérente (identifiants actifs, splits, ratios, profondeur, note trop longue) mais ramène à une valeur sûre ce qui ne mérite pas de perdre la session : valeur inconnue, largeur, liste trop longue, adresse invalide.
+- `SessionValidator` refuse une session incohérente (identifiants actifs, splits, ratios, profondeur, note trop longue, groupe en double ou dont les workspaces ne se suivent pas) mais ramène à une valeur sûre ce qui ne mérite pas de perdre la session : valeur inconnue, largeur, liste trop longue, adresse invalide, workspace d'un groupe inconnu (sorti du groupe), groupe sans workspace (retiré).
 - `session.json` est copié en `session.previous.json` avant chaque écriture. Un fichier illisible ou invalide est mis en quarantaine (`nom.corrompu-<horodatage>.ext`) et signalé, jamais écrasé en silence ; l'avant-dernier enregistrement est restauré s'il est valide, sinon la session initiale.
 - Le texte des terminaux est à part de la disposition : un fichier par pane dans `text`, écrit atomiquement. `Save` n'écrit que les panes reçus, supprime ceux absents de la liste à garder et ignore un pane qui ferait dépasser la limite globale. Les formats antérieurs sont convertis à la lecture ; la version de session reste 2 pour qu'une version antérieure de Tily relise encore la disposition.
 

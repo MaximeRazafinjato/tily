@@ -73,6 +73,11 @@ export const workspaceCommandNotice = (workspace: Workspace, notices: Record<str
   return tabNotices.find((notice) => !notice.success) ?? tabNotices[0]
 }
 
+export const groupCommandNotice = (workspaces: Workspace[], notices: Record<string, CommandNotice>): CommandNotice | undefined => {
+  const workspaceNotices = workspaces.flatMap((workspace) => workspaceCommandNotice(workspace, notices) ?? [])
+  return workspaceNotices.find((notice) => !notice.success) ?? workspaceNotices[0]
+}
+
 export const receiveCommandDone = (paneId: string, data: string): void => {
   const notice = parseCommandDone(data)
   const tab = tabOfPane(paneId)
