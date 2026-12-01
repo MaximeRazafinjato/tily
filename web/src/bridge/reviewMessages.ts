@@ -17,6 +17,24 @@ export interface ReviewFile {
   seen: boolean
 }
 
+export enum ReviewCommentStatus {
+  Draft = 'draft',
+  Sent = 'sent',
+  Resolved = 'resolved',
+}
+
+export interface ReviewComment {
+  id: string
+  path: string
+  line: number
+  endLine: number
+  text: string
+  status: ReviewCommentStatus
+  createdAtUtc: string
+  anchor: string[]
+  sentAtUtc?: string
+}
+
 export interface ReviewSummary {
   root: string
   branch?: string
@@ -25,17 +43,30 @@ export interface ReviewSummary {
   from: string
   to: string
   files: ReviewFile[]
+  comments: ReviewComment[]
   lastSentAtUtc?: string
   seenCount: number
   remainingLines: number
+  draftCount: number
+}
+
+export interface ReviewMessage {
+  text: string
+  ids: string[]
+  tree: string
 }
 
 export type ReviewHostMessage =
   | { type: 'review.summary'; request: number; summary?: ReviewSummary }
   | { type: 'review.diffLoaded'; request: number; diff: GitDiff }
+  | { type: 'review.composed'; request: number; message: ReviewMessage }
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
   | { type: 'review.open'; request: number; path: string; scope: ReviewScope }
   | { type: 'review.diff'; request: number; path: string; commit: string; reference: string; file: string; oldFile?: string }
   | { type: 'review.seen'; request: number; path: string; file: string; enabled: boolean }
+  | { type: 'review.comment'; request: number; path: string; file: string; line: number; endLine: number; body: string; id?: string }
+  | { type: 'review.uncomment'; request: number; path: string; id: string }
+  | { type: 'review.compose'; request: number; path: string }
+  | { type: 'review.sent'; request: number; path: string; ids: string[]; reference: string }

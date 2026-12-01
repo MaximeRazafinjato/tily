@@ -225,7 +225,8 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 Revue de branche (section 10 de la spec, « Revue de branche »). L'hôte lit la branche, prend l'instantané et garde les fichiers vus ; le web affiche et navigue.
 
 - `reviewActions.ts` : la commande ouvre ou ferme la revue du dossier du pane actif (`reviewStore`). Les résumés et les diffs ont chacun leur compteur de requêtes (les diffs à partir de 500 000, pour qu'un `review.failed` vise sans ambiguïté l'un ou l'autre) ; une réponse dépassée est ignorée. Un résumé qui change d'objets comparés recharge le diff affiché, un « vu » non.
-- `ReviewView`, monté dans la zone des terminaux comme le tiroir du diff Git, prend le focus à l'ouverture et traite J, K, V et Échap hors d'un champ. Le diff réutilise `GitDiffView` sans sélection de lignes.
+- `ReviewView`, monté dans la zone des terminaux comme le tiroir du diff Git, prend le focus à l'ouverture et traite J, K, V, C, Ctrl + Entrée et Échap hors d'un champ. `ReviewDiffView` reprend le rendu virtualisé et la coloration du diff Git, avec la gouttière des remarques et le choix de lignes par numéro de la nouvelle version (`reviewStore.lines`, ancre et curseur).
+- `reviewCommentActions.ts` : brouillon en cours (`reviewStore.composer`), ajout, modification et suppression par l'hôte. L'envoi demande le message à l'hôte (`review.compose`) puis ouvre « Envoyer à Claude » avec une pastille `PieceKind.Review` qui porte les remarques et l'arbre ; `claudeSendActions` n'envoie `review.sent` qu'une fois le texte remis, rend le focus à la revue après « Envoyer » et la ferme avant de rejoindre Claude après « Insérer ».
 
 ### `src/clone/`
 

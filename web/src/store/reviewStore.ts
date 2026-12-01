@@ -2,6 +2,21 @@ import { create } from 'zustand'
 import type { GitDiff } from '../bridge/gitMessages'
 import { ReviewScope, type ReviewSummary } from '../bridge/reviewMessages'
 
+export interface ReviewLines {
+  anchor: number
+  cursor: number
+}
+
+export interface ReviewComposer {
+  id: string | null
+  path: string
+  line: number
+  endLine: number
+  text: string
+}
+
+export const linesRange = (lines: ReviewLines): { line: number; endLine: number } => ({ line: Math.min(lines.anchor, lines.cursor), endLine: Math.max(lines.anchor, lines.cursor) })
+
 interface ReviewState {
   open: boolean
   originPaneId: string | null
@@ -15,6 +30,12 @@ interface ReviewState {
   diffRequest: number
   diff: GitDiff | null
   diffError: string | null
+  lines: ReviewLines | null
+  composer: ReviewComposer | null
+  selectLines: (lines: ReviewLines | null) => void
+  openComposer: (composer: ReviewComposer) => void
+  setComposerText: (text: string) => void
+  closeComposer: () => void
   start: (folder: string, originPaneId: string | null) => void
   requestSummary: (scope: ReviewScope) => number
   receiveSummary: (summary: ReviewSummary) => void
@@ -38,6 +59,8 @@ const closed = {
   selected: null,
   diff: null,
   diffError: null,
+  lines: null,
+  composer: null,
 }
 
 export const useReviewStore = create<ReviewState>()((set, get) => ({
@@ -54,9 +77,13 @@ export const useReviewStore = create<ReviewState>()((set, get) => ({
   fail: (message) => set({ loading: false, error: message }),
   select: (path) => {
     const diffRequest = get().diffRequest + 1
-    set({ selected: path, diffRequest, diff: null, diffError: null })
+    set((state) => ({ selected: path, diffRequest, diff: null, diffError: null, lines: null, composer: state.composer?.path === path ? state.composer : null }))
     return diffRequest
   },
+  selectLines: (lines) => set({ lines }),
+  openComposer: (composer) => set({ composer }),
+  setComposerText: (text) => set((state) => (state.composer ? { composer: { ...state.composer, text } } : state)),
+  closeComposer: () => set({ composer: null }),
   receiveDiff: (diff) => set({ diff, diffError: null }),
   failDiff: (message) => set({ diffError: message }),
   close: () => set({ ...closed }),

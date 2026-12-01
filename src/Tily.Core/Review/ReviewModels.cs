@@ -10,22 +10,47 @@ public enum ReviewScope
     [JsonStringEnumMemberName("uncommitted")] Uncommitted
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReviewCommentStatus>))]
+public enum ReviewCommentStatus
+{
+    [JsonStringEnumMemberName("draft")] Draft,
+    [JsonStringEnumMemberName("sent")] Sent,
+    [JsonStringEnumMemberName("resolved")] Resolved
+}
+
 public sealed record ReviewFileModel(string Path, string? OldPath, string Status, int Added, int Removed, bool Binary, string Blob, bool Seen);
+
+public sealed record ReviewCommentModel(string Id, string Path, int Line, int EndLine, string Text, ReviewCommentStatus Status, DateTime CreatedAtUtc)
+{
+    public IReadOnlyList<string> Anchor { get; init; } = [];
+
+    public DateTime? SentAtUtc { get; init; }
+}
 
 public sealed record ReviewSummaryModel(string Root, string? Branch, string BaseLabel, ReviewScope Scope, string From, string To, IReadOnlyList<ReviewFileModel> Files, DateTime? LastSentAtUtc)
 {
+    public IReadOnlyList<ReviewCommentModel> Comments { get; init; } = [];
+
     public int SeenCount => Files.Count(file => file.Seen);
 
     public int RemainingLines => Files.Where(file => !file.Seen).Sum(file => file.Added + file.Removed);
+
+    public int DraftCount => Comments.Count(comment => comment.Status == ReviewCommentStatus.Draft);
 }
 
 public sealed record ReviewStateModel(string Root, string? Branch)
 {
     public IReadOnlyDictionary<string, string> Seen { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    public IReadOnlyList<ReviewCommentModel> Comments { get; init; } = [];
+
     public string? LastSentTree { get; init; }
 
     public DateTime? LastSentAtUtc { get; init; }
 }
+
+public sealed record ReviewMessageModel(string Text, IReadOnlyList<string> Ids, string Tree);
+
+public sealed class ReviewException(string message) : Exception(message);
 
 public sealed record ReviewBaseModel(string Label, string Commit);

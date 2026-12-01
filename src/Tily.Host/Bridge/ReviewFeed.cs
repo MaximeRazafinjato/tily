@@ -34,6 +34,23 @@ public sealed class ReviewFeed
             case "review.seen":
                 _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.MarkSeen(Required(command.Path), Required(command.File), command.Enabled) }));
                 break;
+            case "review.comment":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new
+                {
+                    summary = string.IsNullOrEmpty(command.Id)
+                        ? _reviews.AddComment(Required(command.Path), Required(command.File), command.Line, command.EndLine, command.Body)
+                        : _reviews.EditComment(Required(command.Path), command.Id, command.Body)
+                }));
+                break;
+            case "review.uncomment":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.DeleteComment(Required(command.Path), Required(command.Id)) }));
+                break;
+            case "review.compose":
+                _summaries.Enqueue(() => Reply(command, "review.composed", () => new { message = _reviews.Compose(Required(command.Path)) }));
+                break;
+            case "review.sent":
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.MarkSent(Required(command.Path), command.Ids ?? [], Required(command.Reference)) }));
+                break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }

@@ -50,6 +50,7 @@ public sealed class BridgeCommandModel
     public string? Window { get; init; }
     public string? Workspace { get; init; }
     public string[]? Panes { get; init; }
+    public string[]? Ids { get; init; }
     public string[]? Keep { get; init; }
     public string[]? Paths { get; init; }
     public string[]? Files { get; init; }
@@ -70,6 +71,7 @@ public sealed class BridgeCommandModel
     public int Cols { get; init; }
     public int Rows { get; init; }
     public int Line { get; init; }
+    public int EndLine { get; init; }
     public int Column { get; init; }
     public string? Alternative { get; init; }
     public int AlternativeLine { get; init; }

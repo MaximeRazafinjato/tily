@@ -3,6 +3,13 @@ export enum PieceKind {
   CommandOutput = 'commandOutput',
   File = 'file',
   DiffLines = 'diffLines',
+  Review = 'review',
+}
+
+export interface ReviewDelivery {
+  root: string
+  ids: string[]
+  tree: string
 }
 
 export interface ContextPiece {
@@ -11,6 +18,7 @@ export interface ContextPiece {
   label: string
   heading: string
   body: string
+  review?: ReviewDelivery
 }
 
 export enum KeptLines {
@@ -65,6 +73,9 @@ const fenceFor = (body: string): string => {
 }
 
 const blockOf = (piece: ContextPiece): string => {
+  if (piece.kind === PieceKind.Review) {
+    return piece.body
+  }
   if (piece.body.length === 0) {
     return piece.heading
   }

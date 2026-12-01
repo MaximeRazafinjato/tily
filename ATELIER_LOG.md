@@ -16,7 +16,7 @@ Montrer
 
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
-- [ ] Revue de branche (É9), remarques : brouillons sur une ligne, envoi en un message, « Depuis ma revue »
+- [x] Revue de branche (É9), remarques : brouillons sur une ligne ou une plage, envoi en un message, « Depuis ma revue »
 - [ ] Depuis ma dernière revue (É10)
 - [ ] Tours de l’agent (É11) : instantané par prompt, diff du tour, Annuler / Rétablir
 - [ ] Relecteur Claude
@@ -53,3 +53,9 @@ Confier
 - Hôte : `Tily.Core/Review` (instantané de la copie de travail par un index temporaire, base, fichiers et diffs entre deux objets, « vu » par blob gardé dans `reviews/`), `ReviewFeed`, `GitRunner.WithEnvironment`. 14 tests.
 - Web : `review/reviewActions.ts`, `reviewStore`, `ReviewView` (en-tête, portées, progression, liste des fichiers, diff par `GitDiffView`), commande `reviewBranch` (Ctrl + Maj + R, Leader puis R), palette.
 - Vérifié dans une instance isolée sur un dépôt de test : branche → develop, 3 fichiers (commit de branche, modification, non suivi), 0/3 vus · 5 lignes restantes, V coche et passe au suivant, J / K, portée « Non commité », Échap ferme et rend le focus au pane, « vu » perdu quand le fichier change.
+
+### 4 — Remarques de revue
+
+- Hôte : remarques dans l’état de revue (`ReviewComments` : validation, ancre, message), `review.comment`, `review.uncomment`, `review.compose`, `review.sent` ; 9 tests.
+- Web : `ReviewDiffView` (gouttière des remarques, choix d’une ligne ou d’une plage), `ReviewRemarks` (brouillon, liste, envoi), `reviewCommentActions.ts` ; la pastille `Revue · N remarques` passe par « Envoyer à Claude » et confirme `review.sent` une fois remise.
+- Vérifié dans une instance isolée avec un faux Claude dans un split : remarque sur une ligne puis sur une plage, marque dans la gouttière, modification (curseur en fin de texte), suppression, remarque sur un fichier ajouté, envoi d’un message de 2 remarques numérotées avec les lignes citées, revue gardée et focalisée, remarques « Envoyée », « Depuis ma revue » limité au fichier modifié ensuite, remarques retrouvées à la réouverture.

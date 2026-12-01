@@ -27,13 +27,70 @@ public sealed class ReviewService
         var state = _states.Load(repository.Root, branch);
         var to = WorkingTreeSnapshot.Take(_runner, repository);
         var (from, label, effective) = RangeStart(repository, branch, state, scope);
-        var summary = new ReviewSummaryModel(repository.Root, branch, label, effective, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc);
+        var summary = new ReviewSummaryModel(repository.Root, branch, label, effective, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc) { Comments = state.Comments };
         lock (_sync)
         {
             _summaries[repository.Root] = summary;
         }
 
         return summary;
+    }
+
+    public ReviewSummaryModel? AddComment(string root, string path, int line, int endLine, string? text)
+    {
+        var body = ReviewComments.RequireText(text);
+        var (first, last) = ReviewComments.RequireRange(line, endLine);
+        var file = GitNames.RequireRelativePath(path);
+        return Change(root, (summary, state) => state with
+        {
+            Comments = [.. state.Comments, new ReviewCommentModel(Guid.NewGuid().ToString("N")[..12], file, first, last, body, ReviewCommentStatus.Draft, DateTime.UtcNow) { Anchor = ReviewComments.AnchorOf(summary.Root, file, first, last) }]
+        });
+    }
+
+    public ReviewSummaryModel? EditComment(string root, string id, string? text)
+    {
+        var body = ReviewComments.RequireText(text);
+        return Change(root, (_, state) => state with { Comments = state.Comments.Select(comment => comment.Id == id ? comment with { Text = body } : comment).ToList() });
+    }
+
+    public ReviewSummaryModel? DeleteComment(string root, string id) =>
+        Change(root, (_, state) => state with { Comments = state.Comments.Where(comment => comment.Id != id).ToList() });
+
+    public ReviewMessageModel Compose(string root)
+    {
+        lock (_sync)
+        {
+            return _summaries.TryGetValue(root, out var summary) ? ReviewComments.Compose(summary) : throw new ReviewException("Revue introuvable : rouvrez-la.");
+        }
+    }
+
+    public ReviewSummaryModel? MarkSent(string root, IReadOnlyCollection<string> ids, string tree)
+    {
+        BranchReviewReader.RequireObject(tree);
+        var now = DateTime.UtcNow;
+        return Change(root, (_, state) => state with
+        {
+            Comments = state.Comments.Select(comment => ids.Contains(comment.Id) && comment.Status == ReviewCommentStatus.Draft ? comment with { Status = ReviewCommentStatus.Sent, SentAtUtc = now } : comment).ToList(),
+            LastSentTree = tree,
+            LastSentAtUtc = now
+        });
+    }
+
+    private ReviewSummaryModel? Change(string root, Func<ReviewSummaryModel, ReviewStateModel, ReviewStateModel> change)
+    {
+        lock (_sync)
+        {
+            if (!_summaries.TryGetValue(root, out var summary))
+            {
+                return null;
+            }
+
+            var updated = change(summary, _states.Load(summary.Root, summary.Branch));
+            _states.Save(updated);
+            var result = summary with { Comments = updated.Comments, LastSentAtUtc = updated.LastSentAtUtc };
+            _summaries[summary.Root] = result;
+            return result;
+        }
     }
 
     public GitDiffModel Diff(string root, string from, string to, string path, string? oldPath) =>

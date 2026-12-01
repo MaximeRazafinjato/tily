@@ -1,20 +1,35 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { closeReview, moveReviewFile, toggleReviewSeen } from '../review/reviewActions'
+import { sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
 import { useReviewStore } from '../store/reviewStore'
-import { GitDiffView } from './GitDiffView'
+import { ReviewDiffView } from './ReviewDiffView'
 import { ReviewFileList } from './ReviewFileList'
 import { ReviewHeader } from './ReviewHeader'
+import { ReviewRemarks } from './ReviewRemarks'
 
 const EDITABLE = 'input, textarea, [contenteditable="true"]'
 
 const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || (event.target as HTMLElement).closest(EDITABLE)) {
+  if (event.defaultPrevented || event.altKey || event.metaKey || (event.target as HTMLElement).closest(EDITABLE)) {
+    return
+  }
+  if (event.ctrlKey) {
+    if (event.key !== 'Enter') {
+      return
+    }
+    sendReviewRemarks()
+    event.preventDefault()
+    event.stopPropagation()
     return
   }
   switch (event.key) {
     case 'Escape':
       closeReview()
+      break
+    case 'c':
+    case 'C':
+      startReviewComment()
       break
     case 'j':
     case 'J':
@@ -38,10 +53,22 @@ const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 const handleToggleSeen = () => toggleReviewSeen()
 
 export function ReviewView() {
-  const { open, summary, scope, loading, error, selected, diff, diffError } = useReviewStore(
-    useShallow((store) => ({ open: store.open, summary: store.summary, scope: store.scope, loading: store.loading, error: store.error, selected: store.selected, diff: store.diff, diffError: store.diffError })),
+  const { open, summary, scope, loading, error, selected, diff, diffError, lines, composer } = useReviewStore(
+    useShallow((store) => ({
+      open: store.open,
+      summary: store.summary,
+      scope: store.scope,
+      loading: store.loading,
+      error: store.error,
+      selected: store.selected,
+      diff: store.diff,
+      diffError: store.diffError,
+      lines: store.lines,
+      composer: store.composer,
+    })),
   )
   const rootRef = useRef<HTMLElement>(null)
+  const fileComments = useMemo(() => summary?.comments.filter((comment) => comment.path === selected) ?? [], [summary, selected])
 
   useEffect(() => {
     if (open) {
@@ -75,12 +102,13 @@ export function ReviewView() {
                   Vu
                 </label>
               </div>
-              <GitDiffView key={`${summary?.from}\n${summary?.to}\n${file.path}`} diff={diff} error={diffError} placeholder="Chargement du diff…" selectable={null} />
+              <ReviewDiffView key={`${summary?.from}\n${summary?.to}\n${file.path}`} diff={diff} error={diffError} comments={fileComments} lines={lines} />
             </>
           ) : (
             <p className="p-[16px] text-[12px] text-tily-muted">{loading ? 'Lecture de la branche…' : summary?.files.length === 0 ? 'Aucune modification dans cette portée.' : ''}</p>
           )}
         </div>
+        {summary && <ReviewRemarks comments={summary.comments} composer={composer} lines={lines} selected={selected} />}
       </div>
     </section>
   )

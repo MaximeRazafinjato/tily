@@ -1,5 +1,8 @@
 import type { Terminal } from '@xterm/xterm'
+import { bridge } from '../bridge/bridge'
 import { AgentState } from '../bridge/messages'
+import type { ReviewMessage } from '../bridge/reviewMessages'
+import { useReviewStore } from '../store/reviewStore'
 import { activeTab, activeWorkspace, findPane, folderName } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { useClaudeSendStore } from '../store/claudeSendStore'
@@ -101,11 +104,36 @@ export const addLastOutput = (): void => {
 export const waitingRefusal = (recipient: ClaudeRecipient): string =>
   `Claude « ${recipient.tabName} » attend une réponse : répondez-lui dans son pane avant de lui envoyer autre chose.`
 
+const REVIEW_SELECTOR = '[data-review]'
+
+const reviewElement = (): HTMLElement | null => document.querySelector<HTMLElement>(REVIEW_SELECTOR)
+
 const returnFocus = (originPaneId: string | null): void => {
-  if (originPaneId) {
+  const review = reviewElement()
+  if (review) {
+    review.focus()
+  } else if (originPaneId) {
     focusPane(originPaneId)
   }
 }
+
+const confirmReviewPieces = (pieces: ContextPiece[]): boolean => {
+  const deliveries = pieces.flatMap((piece) => (piece.review ? [piece.review] : []))
+  deliveries.forEach((delivery) => bridge.send({ type: 'review.sent', request: useReviewStore.getState().request, path: delivery.root, ids: delivery.ids, reference: delivery.tree }))
+  return deliveries.length > 0
+}
+
+export const sendReviewToClaude = (originPaneId: string | null, root: string, message: ReviewMessage): void =>
+  openWithPieces(originPaneId, [
+    {
+      id: nextPieceId(),
+      kind: PieceKind.Review,
+      label: `Revue · ${message.ids.length === 1 ? '1 remarque' : `${message.ids.length} remarques`}`,
+      heading: 'Remarques de revue, envoyées en un seul message',
+      body: message.text,
+      review: { root, ids: message.ids, tree: message.tree },
+    },
+  ])
 
 const submitPrompt = (terminal: Terminal, blurAfter: boolean): void => {
   if (!terminal.modes.sendFocusMode) {
@@ -130,7 +158,7 @@ export const cancelSendToClaude = (): void => {
 
 const paneHasFocus = (paneId: string): boolean => document.activeElement?.closest('[data-pane-id]')?.getAttribute('data-pane-id') === paneId
 
-const deliverToNewClaude = (originPaneId: string, text: string, submit: boolean): void => {
+const deliverToNewClaude = (originPaneId: string, text: string, submit: boolean, pieces: ContextPiece[]): void => {
   const { setStatus } = useHostStore.getState()
   useClaudeSendStore.getState().close()
   setStatus(NEW_CLAUDE_STARTING)
@@ -138,6 +166,7 @@ const deliverToNewClaude = (originPaneId: string, text: string, submit: boolean)
     const terminal = paneId ? terminalRegistry.get(paneId)?.terminal : undefined
     if (paneId && terminal) {
       terminal.paste(text)
+      confirmReviewPieces(pieces)
       if (submit) {
         submitPrompt(terminal, !paneHasFocus(paneId))
       }
@@ -161,7 +190,7 @@ export const deliverToClaude = (submit: boolean): void => {
   if (text.length === 0) {
     setStatus(NOTHING_TO_SEND, StatusLevel.Error)
   } else if (request.recipientId === NEW_CLAUDE && request.originPaneId) {
-    deliverToNewClaude(request.originPaneId, text, submit)
+    deliverToNewClaude(request.originPaneId, text, submit, request.pieces)
   } else if (!recipient) {
     setStatus(NO_RECIPIENT, StatusLevel.Error)
   } else if (recipient.state === AgentState.Waiting) {
@@ -171,12 +200,16 @@ export const deliverToClaude = (submit: boolean): void => {
   } else {
     close()
     terminal.paste(text)
+    const fromReview = confirmReviewPieces(request.pieces)
     if (submit) {
-      submitPrompt(terminal, recipient.paneId !== request.originPaneId)
+      submitPrompt(terminal, recipient.paneId !== request.originPaneId || fromReview)
       setStatus(`Envoyé à Claude « ${recipient.tabName} ».`)
       returnFocus(request.originPaneId)
     } else {
       setStatus(`Inséré dans le prompt de Claude « ${recipient.tabName} » : complétez, puis Entrée.`)
+      if (fromReview) {
+        useReviewStore.getState().close()
+      }
       joinPane(recipient.paneId)
     }
   }
