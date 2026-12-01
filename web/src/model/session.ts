@@ -14,6 +14,7 @@ export interface Pane {
   url?: string
   viewport?: BrowserViewport
   label?: string
+  claudeSession?: string
 }
 
 export interface SplitLeaf {

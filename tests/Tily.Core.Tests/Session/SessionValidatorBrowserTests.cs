@@ -26,6 +26,19 @@ public sealed class SessionValidatorBrowserTests
     }
 
     [Theory]
+    [InlineData("0f8e3c1a-2b4d-4e6f-8a9b-1c2d3e4f5a6b", "0f8e3c1a-2b4d-4e6f-8a9b-1c2d3e4f5a6b")]
+    [InlineData("0f8e3c1a; calc", null)]
+    public void Validate_WhenClaudeSession_ThenKeepsOnlyAGuid(string claudeSession, string? expected)
+    {
+        var (session, pane) = SessionWithPane(null, null, null);
+        pane.ClaudeSession = claudeSession;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal((true, expected), (result.IsValid, pane.ClaudeSession));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("javascript:alert(1)")]
     [InlineData("ms-settings:display")]

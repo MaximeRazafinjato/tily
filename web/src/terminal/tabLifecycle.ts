@@ -176,11 +176,14 @@ export const closeGroupKeepingText = (groupId: string): void => {
   requestClose(title, members.flatMap((workspace) => workspace.tabs.flatMap(paneIdsOf)), () => closeGroupNow(members.map((workspace) => workspace.id), group.name))
 }
 
-export const closeWorkspaceKeepingText = (workspaceId: string): void => {
+export const closeWorkspaceKeepingText = (workspaceId: string, title?: string, onClosed?: () => void): void => {
   const { session } = useSessionStore.getState()
   const workspace = session ? findWorkspace(session, workspaceId) : undefined
   if (workspace) {
-    requestClose(`Fermer le workspace « ${workspace.name} » ?`, workspace.tabs.flatMap(paneIdsOf), () => closeWorkspaceNow(workspaceId))
+    requestClose(title ?? `Fermer le workspace « ${workspace.name} » ?`, workspace.tabs.flatMap(paneIdsOf), () => {
+      closeWorkspaceNow(workspaceId)
+      onClosed?.()
+    })
   }
 }
 

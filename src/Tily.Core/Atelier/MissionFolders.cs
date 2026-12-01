@@ -107,6 +107,13 @@ public static class MissionFolders
 
     public static string CommandFor(MissionAutonomy autonomy) => $"claude --permission-mode {PermissionModes[autonomy]}";
 
+    public static string ResumeCommand(MissionAutonomy autonomy, string? sessionId) =>
+        Guid.TryParseExact(sessionId, "D", out _) ? $"{CommandFor(autonomy)} --resume {sessionId}" : CommandFor(autonomy);
+
+    public static string ResumePrompt(string title) =>
+        $"La mission « {title} » a été interrompue puis reprise depuis l’Atelier de Tily. Relis plan.md et {Journal}, fais le point sur tes agents avec tily_agents "
+        + "(un agent relancé sans sa conversation attend que tu lui redonnes sa consigne avec tily_agent_message), puis reprends là où tu t’étais arrêté.";
+
     public static string Slug(string text)
     {
         var builder = new StringBuilder();

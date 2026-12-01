@@ -256,6 +256,7 @@ public static class SessionValidator
     private static void NormalizeBrowser(PaneModel pane)
     {
         pane.Label = string.IsNullOrWhiteSpace(pane.Label) ? null : pane.Label.Trim()[..Math.Min(pane.Label.Trim().Length, SessionLimits.MaxPaneLabelChars)];
+        pane.ClaudeSession = Guid.TryParseExact(pane.ClaudeSession, "D", out _) ? pane.ClaudeSession : null;
         if (pane.Kind != SessionLimits.BrowserPaneKind)
         {
             pane.Kind = null;

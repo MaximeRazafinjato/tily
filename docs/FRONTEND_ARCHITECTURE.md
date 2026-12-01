@@ -228,6 +228,8 @@ Worktrees natifs (section 10 de la spec). Création, suppression et effacement s
 - `terminalRegistry.startDetached` crée l'instance xterm.js hors du DOM, à 120 × 32, et envoie `terminal.create` aussitôt ; `attach` l'ouvre au premier affichage, et le redimensionnement suit.
 - `AtelierScreen` remplace, pendant l'écran, le panneau des workspaces, la zone des terminaux et le panneau de droite (démontés comme à un changement d'onglet, les terminaux restant dans `terminalRegistry`) ; `AppShell` lui passe le rendu des panes d'une mission (`SplitView`, mêmes gestionnaires). `model/missions.ts` (pur) tire l'état d'une mission de ses agents et range ses panes en grille.
 - `joinPane` (rejoindre un agent en attente, toasts, palette) ouvre l'écran Atelier sur la mission quand le pane en fait partie, et revient aux terminaux sinon.
+- `missionLifecycle.ts` : `trackMissionSessions` (abonnement à `useAgentStore`, monté par `App`) retient dans `pane.claudeSession` l'identifiant de session que l'hôte tire du transcript ; « Arrêter » envoie deux Ctrl + C à chaque Claude, « Reprendre » demande à l'hôte la commande de chaque pane sans Claude (`atelier.resume`) et la tape dans son shell, ou la lance au démarrage d'un terminal pas encore ouvert ; « Fermer… » passe par `closeWorkspaceKeepingText` avec son propre titre. Une mission tourne tant qu'un de ses panes a un agent, ou a été lancé il y a moins d'une minute (`missionLaunches.ts`, pour ne pas proposer « Reprendre » avant que Claude ne se signale).
+- L'écran Atelier monte sa propre `LazyFilePreview` : l'aperçu de la zone des terminaux n'est pas rendu pendant l'écran. `AtelierMissionList` met les missions en tête de la vue d'ensemble.
 
 ### `src/task/`
 

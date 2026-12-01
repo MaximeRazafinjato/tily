@@ -1,4 +1,5 @@
 import { askAtelier, deliverPrompt, typeToClaude } from '../atelier/missionActions'
+import { markLaunching } from '../atelier/missionLaunches'
 import { bridge } from '../bridge/bridge'
 import { AgentState, type HostMessageOf, type PaneAgent } from '../bridge/messages'
 import { missionContaining, missionPanes, missionTree, sameAgentName } from '../model/missions'
@@ -146,6 +147,7 @@ export const startAgent = async (values: McpArguments, caller: string | undefine
   terminalRegistry.runAtStart(pane.id, created.command)
   terminalRegistry.startDetached(pane)
   pendingPrompts.add(pane.id)
+  markLaunching(pane.id)
   void deliverPrompt(pane.id, created.prompt, created.name, false).then((delivered) => {
     pendingPrompts.delete(pane.id)
     if (delivered) {

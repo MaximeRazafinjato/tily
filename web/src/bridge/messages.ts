@@ -202,6 +202,7 @@ export interface PaneAgent {
   tool?: string
   subagents?: Subagent[]
   contextTokens?: number
+  sessionId?: string
   reported?: boolean
   shiny?: boolean
 }

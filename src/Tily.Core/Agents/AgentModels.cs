@@ -29,7 +29,7 @@ public sealed record PaneAgentModel(string PaneId, string Agent, AgentState Stat
 
     public int? ContextTokens { get; init; }
 
-    [JsonIgnore]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SessionId { get; init; }
 
     [JsonIgnore]

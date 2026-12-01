@@ -122,6 +122,7 @@ public sealed class PaneModel
     public string? Url { get; set; }
     public string? Viewport { get; set; }
     public string? Label { get; set; }
+    public string? ClaudeSession { get; set; }
 }
 
 public static class SessionLimits

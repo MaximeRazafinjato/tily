@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { missionsOf, openNewMission, selectMission } from '../atelier/missionActions'
+import { missionRunning } from '../atelier/missionLaunches'
+import { closeMission, resumeMission, stopMission } from '../atelier/missionLifecycle'
+import { openPreview } from '../preview/previewActions'
+import { LazyFilePreview } from './LazyFilePreview'
 import { bridge } from '../bridge/bridge'
 import { AgentState } from '../bridge/messages'
 import { openSendToClaude } from '../claude/claudeSendActions'
@@ -31,9 +35,13 @@ const CHIP = 'shrink-0 rounded-full border border-tily-line px-[8px] py-[1px] te
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const PRIMARY = 'cursor-pointer rounded border border-tily-green px-[10px] py-[3px] text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
 
+const CLOCK_MS = 5000
+
 const agentPlural = (count: number): string => (count === 0 ? 'chef seul' : count === 1 ? '1 agent' : `${count} agents`)
 
-function MissionRow({ mission, selected, state }: { mission: Workspace; selected: boolean; state: AgentState | undefined }) {
+const rowNote = (mission: Workspace, running: boolean): string => (mission.mission?.doneAtUtc ? 'terminée' : running ? agentPlural(missionAgentCount(mission)) : 'à l’arrêt')
+
+function MissionRow({ mission, selected, state, running }: { mission: Workspace; selected: boolean; state: AgentState | undefined; running: boolean }) {
   const handleSelect = () => selectMission(mission.id)
   return (
     <button
@@ -46,7 +54,7 @@ function MissionRow({ mission, selected, state }: { mission: Workspace; selected
     >
       <AgentStateIcon state={state ?? AgentState.Unknown} />
       <span className="min-w-0 flex-1 truncate">{mission.mission?.title ?? mission.name}</span>
-      <span className="shrink-0 text-[11px] text-tily-muted">{agentPlural(missionAgentCount(mission))}</span>
+      <span className="shrink-0 text-[11px] text-tily-muted">{rowNote(mission, running)}</span>
     </button>
   )
 }
@@ -55,12 +63,23 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
   const session = useSessionStore((state) => state.session)
   const agents = useAgentStore((state) => state.agents)
   const missionId = useAtelierStore((state) => state.missionId)
+  const [now, setNow] = useState(() => Date.now())
   const missions = session ? missionsOf(session.workspaces) : []
-  const current = missions.find((mission) => mission.id === missionId)
+  const current = missions.find((mission) => mission.id === missionId) ?? missions[0]
   const info = current?.mission
   const chief = current ? missionChief(current) : undefined
   const handleMessage = () => chief && openSendToClaude(chief.id)
   const handleReveal = () => info && bridge.send({ type: 'files.reveal', path: info.folder })
+  const handleJournal = () => info && openPreview(`${info.folder}\\journal.md`)
+  const running = current ? missionRunning(current, agents, now) : false
+  const handleStop = () => current && stopMission(current.id)
+  const handleResume = () => current && void resumeMission(current.id)
+  const handleClose = () => current && closeMission(current.id)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), CLOCK_MS)
+    return () => window.clearInterval(timer)
+  }, [])
 
   return (
     <div data-atelier-screen="" className="flex min-h-0 flex-1">
@@ -74,7 +93,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
         <div role="listbox" aria-label="Missions" className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-2 pb-2">
           {missions.length === 0 && <p className="px-2 py-2 text-[12px] text-tily-muted">Aucune mission. Confiez un objectif à une équipe d’agents menée par un Claude chef d’orchestre.</p>}
           {missions.map((mission) => (
-            <MissionRow key={mission.id} mission={mission} selected={mission.id === current?.id} state={missionState(mission, agents)} />
+            <MissionRow key={mission.id} mission={mission} selected={mission.id === current?.id} state={missionState(mission, agents)} running={missionRunning(mission, agents, now)} />
           ))}
         </div>
       </aside>
@@ -89,11 +108,26 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               <span className={CHIP}>{AUTONOMY_LABELS[info.autonomy]}</span>
               {info.doneAtUtc && <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep">terminée</span>}
               <span className="flex-1" />
+              {running ? (
+                <button type="button" className={ACTION} data-tip="Quitter Claude Code dans tous les terminaux de la mission ; elle se reprend avec sa conversation" onClick={handleStop}>
+                  Arrêter
+                </button>
+              ) : (
+                <button type="button" className={PRIMARY} data-tip="Relancer le chef et les agents avec leur conversation" onClick={handleResume}>
+                  Reprendre
+                </button>
+              )}
+              <button type="button" className={ACTION} data-tip="journal.md, tenu par Tily" onClick={handleJournal}>
+                Journal
+              </button>
               <button type="button" className={ACTION} data-tip={info.folder} onClick={handleReveal}>
                 Ouvrir le dossier
               </button>
               <button type="button" className={PRIMARY} data-tip="Envoyer un message au chef d’orchestre, même pendant qu’il travaille" onClick={handleMessage}>
                 Message au chef…
+              </button>
+              <button type="button" className={ACTION} data-tip="Fermer ses terminaux ; le dossier de la mission reste" onClick={handleClose}>
+                Fermer…
               </button>
             </header>
             {info.summary && (
@@ -103,6 +137,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
             )}
             <div data-surface="panel" className="relative min-h-0 flex-1 bg-tily-panel p-1">
               {renderPanes(current)}
+              <LazyFilePreview />
             </div>
           </>
         ) : (

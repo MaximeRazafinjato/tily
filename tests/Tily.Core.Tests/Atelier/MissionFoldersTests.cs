@@ -89,6 +89,21 @@ public sealed class MissionFoldersTests : IDisposable
     }
 
     [Fact]
+    public void ResumeCommand_WhenSessionIsGuid_ThenResumesIt()
+    {
+        Assert.Equal("claude --permission-mode bypassPermissions --resume 0f8e3c1a-2b4d-4e6f-8a9b-1c2d3e4f5a6b", MissionFolders.ResumeCommand(MissionAutonomy.All, "0f8e3c1a-2b4d-4e6f-8a9b-1c2d3e4f5a6b"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("abc; Remove-Item -Recurse C:\\")]
+    [InlineData("0f8e3c1a-2b4d-4e6f-8a9b-1c2d3e4f5a6b; calc")]
+    public void ResumeCommand_WhenSessionMissingOrNotGuid_ThenFreshCommand(string? session)
+    {
+        Assert.Equal("claude --permission-mode acceptEdits", MissionFolders.ResumeCommand(MissionAutonomy.Edits, session));
+    }
+
+    [Fact]
     public void CreateAgent_WhenMissionMissing_ThenRefused()
     {
         Assert.Throws<MissionException>(() => MissionFolders.CreateAgent(Path.Combine(_root, "absente"), null, "Europe", "Consigne.", MissionAutonomy.All, Now));

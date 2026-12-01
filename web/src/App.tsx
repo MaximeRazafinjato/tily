@@ -64,6 +64,7 @@ import { receiveReviewChanged, receiveReviewComposed } from './review/reviewComm
 import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
+import { trackMissionSessions } from './atelier/missionLifecycle'
 
 const SAVE_DEBOUNCE_MS = 500
 const DETACHED_STATUS = 'Fenêtre détachée : rien n’y est enregistré, les Paramètres restent dans la fenêtre principale.'
@@ -270,6 +271,7 @@ export default function App() {
       bridge.on('atelier.agentCreated', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.rooted', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
       bridge.on('update.restart', receiveUpdateRestart),
       bridge.on('update.history', (message) => receiveReleaseHistory(message)),
@@ -314,6 +316,8 @@ export default function App() {
       subscriptions.forEach((unsubscribe) => unsubscribe())
     }
   }, [])
+
+  useEffect(() => trackMissionSessions(), [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined

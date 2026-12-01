@@ -5,6 +5,7 @@ import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { submitPrompt } from '../claude/claudeSendActions'
 import { missionContaining } from '../model/missions'
+import { markLaunching } from './missionLaunches'
 import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, type Workspace, type WorkspaceMission } from '../model/session'
 import { useAtelierStore } from '../store/atelierStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -159,6 +160,7 @@ export const startMission = async (): Promise<void> => {
     })
     closeDraft()
     choose(workspace.id)
+    markLaunching(chief.id)
     terminalRegistry.runAtStart(chief.id, created.command)
     terminalRegistry.startDetached(chief)
     bridge.send({ type: 'atelier.journal', path: created.folder, message: 'Chef d’orchestre lancé.' })

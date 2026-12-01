@@ -41,6 +41,19 @@ public sealed class AtelierFeed
             case "atelier.root":
                 _post(new { type = "atelier.rooted", request = command.Request, root = _settings().AtelierRoot() });
                 break;
+            case "atelier.resume":
+                _queue.Enqueue(() => Reply(command, () =>
+                {
+                    var chief = command.Kind == "chief";
+                    if (chief)
+                    {
+                        MissionFolders.AppendJournal(command.Path ?? string.Empty, DateTime.Now, "Mission reprise.");
+                    }
+
+                    var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(command.Path ?? string.Empty) : command.Title.Trim();
+                    return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), command.Id), prompt = chief ? MissionFolders.ResumePrompt(title) : null };
+                }));
+                break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
