@@ -45,6 +45,8 @@ import {
   type Workspace,
 } from '../model/session'
 import { isDetachedWindow } from './windowStore'
+import { settleGroups } from '../model/workspaceGroups'
+import { moveWorkspaceIn, moveWorkspaceToIn } from './workspaceGroups'
 
 interface SessionState {
   session: Session | null
@@ -67,7 +69,7 @@ interface SessionState {
   setWorkspaceNote: (workspaceId: string, note: string) => void
   setWorkspaceColor: (workspaceId: string, color: string | undefined) => void
   moveWorkspace: (workspaceId: string, offset: number) => void
-  moveWorkspaceBefore: (workspaceId: string, beforeWorkspaceId?: string) => void
+  moveWorkspaceBefore: (workspaceId: string, beforeWorkspaceId?: string, groupId?: string) => void
   newTab: (shell: string) => void
   newTabAt: (path: string, shell: string) => void
   renameTab: (tabId: string, name: string) => void
@@ -100,7 +102,13 @@ interface SessionState {
   setFavorites: (commandIds: string[]) => void
 }
 
-const mutateSession = (session: Session | null, mutate: (draft: Session) => void): Session | null => (session ? produce(session, mutate) : session)
+const mutateSession = (session: Session | null, mutate: (draft: Session) => void): Session | null =>
+  session
+    ? produce(session, (draft) => {
+        mutate(draft)
+        settleGroups(draft, session.active)
+      })
+    : session
 
 const mutateWorkspace = (session: Session | null, mutate: (workspace: Workspace, draft: Session) => void): Session | null =>
   mutateSession(session, (draft) => {
@@ -128,7 +136,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   session: null,
 
   load: (session) =>
-    set({ session: { ...session, closed: session.closed ?? [], favorites: session.favorites ?? [], explorerWidth: session.explorerWidth ?? EXPLORER_DEFAULT, gitGraph: clampGitGraph({ ...DEFAULT_GIT_GRAPH, ...session.gitGraph }) } }),
+    set({ session: { ...session, groups: session.groups ?? [], closed: session.closed ?? [], favorites: session.favorites ?? [], explorerWidth: session.explorerWidth ?? EXPLORER_DEFAULT, gitGraph: clampGitGraph({ ...DEFAULT_GIT_GRAPH, ...session.gitGraph }) } }),
 
   change: (mutate) => set((state) => ({ session: mutateSession(state.session, mutate) })),
 
@@ -253,31 +261,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       }),
     })),
 
-  moveWorkspace: (workspaceId, offset) =>
-    set((state) => ({
-      session: mutateSession(state.session, (draft) => {
-        const index = draft.workspaces.findIndex((workspace) => workspace.id === workspaceId)
-        const destination = index + offset
-        if (index < 0 || destination < 0 || destination >= draft.workspaces.length) {
-          return
-        }
-        const [workspace] = draft.workspaces.splice(index, 1)
-        draft.workspaces.splice(destination, 0, workspace)
-      }),
-    })),
+  moveWorkspace: (workspaceId, offset) => set((state) => ({ session: mutateSession(state.session, (draft) => moveWorkspaceIn(draft, workspaceId, offset)) })),
 
-  moveWorkspaceBefore: (workspaceId, beforeWorkspaceId) =>
-    set((state) => ({
-      session: mutateSession(state.session, (draft) => {
-        const index = draft.workspaces.findIndex((workspace) => workspace.id === workspaceId)
-        const before = beforeWorkspaceId ? draft.workspaces.findIndex((workspace) => workspace.id === beforeWorkspaceId) : draft.workspaces.length
-        if (index < 0 || before < 0 || before === index || before === index + 1) {
-          return
-        }
-        const [workspace] = draft.workspaces.splice(index, 1)
-        draft.workspaces.splice(before > index ? before - 1 : before, 0, workspace)
-      }),
-    })),
+  moveWorkspaceBefore: (workspaceId, beforeWorkspaceId, groupId) =>
+    set((state) => ({ session: mutateSession(state.session, (draft) => moveWorkspaceToIn(draft, workspaceId, beforeWorkspaceId, groupId)) })),
 
   newTab: (shell) =>
     set((state) => ({
@@ -418,6 +405,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         if (workspace.tabs.length === 0 && workspace.note) {
           closed.workspaceNote = workspace.note
         }
+        if (workspace.tabs.length === 0 && workspace.group) {
+          closed.workspaceGroup = workspace.group
+        }
         if (!isDetachedWindow()) {
           draft.closed = [...draft.closed, closed].slice(-CLOSED_TABS_MAX)
         }
@@ -447,7 +437,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         draft.closed = draft.closed.filter((_, candidate) => candidate !== index)
         let workspace = findWorkspace(draft, entry.workspaceId)
         if (!workspace) {
-          workspace = { id: entry.workspaceId, name: entry.workspaceName, tabs: [], active: tab.id, expanded: true }
+          workspace = { id: entry.workspaceId, name: entry.workspaceName, tabs: [], active: tab.id, expanded: true, group: entry.workspaceGroup }
           draft.workspaces.push(workspace)
         }
         if (entry.workspaceNote && !workspace.note) {

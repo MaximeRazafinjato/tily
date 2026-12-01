@@ -7,6 +7,7 @@ import type { WorktreeTarget } from '../worktree/worktreePaths'
 import { requestWorktreeRemoval } from '../worktree/worktreeActions'
 import { closeOtherTabsKeepingText, closeTabsToRightKeepingText, FollowingTabs } from '../terminal/tabLifecycle'
 import type { ActionMenuItem } from './ActionMenu'
+import { groupItems, workspaceGroupItems } from './workspaceGroupMenuItems'
 import { FloatingMenu } from './FloatingMenu'
 import { MenuShortcut } from './MenuShortcut'
 import { tabTransferItems } from './tabMenuItems'
@@ -29,8 +30,11 @@ const moveItems = ({ position, count }: MenuPlace, move: (offset: number) => voi
 const worktreeItems = (worktrees: WorktreeTarget[]): ActionMenuItem[] =>
   worktrees.map(({ path, name, branch }) => ({ id: `remove-worktree-${path}`, label: `Supprimer le worktree « ${name} »…`, run: () => requestWorktreeRemoval(path, branch) }))
 
-const itemsFor = ({ workspaceId, tabId }: PanelMenuRequest, place: MenuPlace, manual: boolean, session: Session | null, actions: WorkspacePanelActions): ActionMenuItem[] =>
-  tabId
+const itemsFor = ({ workspaceId, tabId, groupId }: PanelMenuRequest, place: MenuPlace, manual: boolean, session: Session | null, actions: WorkspacePanelActions): ActionMenuItem[] => {
+  if (groupId) {
+    return groupItems(session, groupId)
+  }
+  return tabId
     ? [
         { id: 'rename-tab', label: 'Renommer', detail: <MenuShortcut keys="F2" />, run: () => actions.startRenameTab(tabId) },
         { id: 'auto-name-tab', label: 'Reprendre le nom du dossier', disabled: !manual, run: () => useSessionStore.getState().resetTabName(tabId) },
@@ -47,12 +51,21 @@ const itemsFor = ({ workspaceId, tabId }: PanelMenuRequest, place: MenuPlace, ma
         { id: 'new-tab', label: 'Nouvel onglet PowerShell', run: () => actions.newTabIn(workspaceId, DEFAULT_SHELL) },
         { id: 'open-notes', label: 'Notes du workspace', run: () => actions.openNotes(workspaceId) },
         { id: 'workspace-color', label: 'Couleur…', run: () => openColorDialog({ workspaceId }) },
+        ...workspaceGroupItems(session, workspaceId),
         ...moveItems(place, (offset) => actions.moveWorkspace(workspaceId, offset)),
         { id: 'collapse-others', label: 'Replier les autres', run: () => actions.collapseOthers(workspaceId) },
         { id: 'detach-workspace', label: 'Détacher dans une nouvelle fenêtre', run: () => detachWorkspace(workspaceId) },
         ...(isDetachedWindow() ? [{ id: 'attach-workspace', label: 'Rattacher à la fenêtre principale', run: () => attachWorkspace(workspaceId) }] : []),
         { id: 'close-workspace', label: 'Fermer le workspace', run: () => actions.closeWorkspace(workspaceId) },
       ]
+}
+
+const menuLabel = ({ tabId, groupId }: PanelMenuRequest): string => {
+  if (groupId) {
+    return 'Actions du groupe'
+  }
+  return tabId ? 'Actions de l’onglet' : 'Actions du workspace'
+}
 
 export function WorkspaceContextMenu({ request, place, actions, worktrees, onRun, onDismiss }: WorkspaceContextMenuProps) {
   const { x, y, tabId } = request
@@ -67,5 +80,5 @@ export function WorkspaceContextMenu({ request, place, actions, worktrees, onRun
     },
   })
 
-  return <FloatingMenu x={x} y={y} label={tabId ? 'Actions de l’onglet' : 'Actions du workspace'} items={[...itemsFor(request, place, manual, session, actions), ...worktreeItems(worktrees)].map(closingFirst)} onClose={onDismiss} />
+  return <FloatingMenu x={x} y={y} label={menuLabel(request)} items={[...itemsFor(request, place, manual, session, actions), ...worktreeItems(worktrees)].map(closingFirst)} onClose={onDismiss} />
 }

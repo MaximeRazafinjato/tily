@@ -16,7 +16,7 @@ export interface WorkspacePanelActions {
   newBrowserIn: (workspaceId: string) => void
   collapseOthers: (workspaceId: string) => void
   moveWorkspace: (workspaceId: string, offset: number) => void
-  moveWorkspaceBefore: (workspaceId: string, beforeWorkspaceId?: string) => void
+  moveWorkspaceBefore: (workspaceId: string, beforeWorkspaceId?: string, groupId?: string) => void
   shiftTab: (tabId: string, offset: number) => void
   duplicateTab: (tabId: string) => void
   selectTab: (workspaceId: string, tabId: string) => void
@@ -33,6 +33,7 @@ export interface WorkspacePanelActions {
 export interface PanelMenuRequest {
   workspaceId: string
   tabId?: string
+  groupId?: string
   x: number
   y: number
   returnFocus: HTMLElement | null
@@ -47,8 +48,11 @@ export const PANEL_HOVER_BUTTON =
 export const PANEL_NOTE_BUTTON =
   'flex size-[20px] shrink-0 cursor-pointer items-center justify-center rounded text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink'
 
-export const PANEL_DROP_LINE =
-  'pointer-events-none absolute -top-px right-0 left-0 h-[2px] rounded-full bg-tily-focus before:absolute before:-top-[2px] before:-left-[3px] before:size-[6px] before:rounded-full before:bg-tily-focus'
+const DROP_LINE_SHAPE = 'pointer-events-none absolute right-0 left-0 h-[2px] rounded-full bg-tily-focus before:absolute before:-top-[2px] before:-left-[3px] before:size-[6px] before:rounded-full before:bg-tily-focus'
+
+export const PANEL_DROP_LINE = `${DROP_LINE_SHAPE} -top-px`
+
+export const PANEL_DROP_LINE_AFTER = `${DROP_LINE_SHAPE} top-[calc(100%+2px)]`
 
 export interface MenuPlace {
   position: number
@@ -64,6 +68,7 @@ const ACTIVE_ROW_SELECTOR = `${PANEL_ROW_SELECTOR}[aria-current="true"]`
 const WORKSPACE_LIST_SELECTOR = '[data-workspace-list]'
 const SPACE_KEY = ' '
 const WORKSPACE_SLOT_SELECTOR = '[data-workspace-slot]'
+const GROUP_SLOT_SELECTOR = '[data-group-slot]'
 let panelTyped = NO_TYPED_TEXT
 
 export const handlePanelRowKeys = (event: KeyboardEvent<HTMLElement>): void => {
@@ -100,6 +105,8 @@ export const focusWorkspacePanel = (activeWorkspaceId: string | undefined): void
 }
 
 export const focusOwnWorkspaceRow = (element: HTMLElement): void => element.closest(WORKSPACE_SLOT_SELECTOR)?.querySelector<HTMLElement>(PANEL_ROW_SELECTOR)?.focus()
+
+export const focusOwnGroupRow = (element: HTMLElement): void => element.closest(GROUP_SLOT_SELECTOR)?.querySelector<HTMLElement>(PANEL_ROW_SELECTOR)?.focus()
 
 export const menuPlaceOf = (session: Session, { workspaceId, tabId }: PanelMenuRequest): MenuPlace => {
   const tabs = session.workspaces.find((workspace) => workspace.id === workspaceId)?.tabs ?? []

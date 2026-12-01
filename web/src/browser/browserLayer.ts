@@ -105,8 +105,8 @@ const uncover = (paneId: string, slot: BrowserSlot): void => {
 }
 
 const frame = (): boolean => {
-  const { draggingTabId, draggingWorkspaceId, draggingPaneId } = useUiStore.getState()
-  const frozen = document.querySelector(MODAL_SELECTOR) !== null || draggingTabId !== null || draggingWorkspaceId !== null || draggingPaneId !== null
+  const { draggingTabId, draggingWorkspaceId, draggingGroupId, draggingPaneId } = useUiStore.getState()
+  const frozen = document.querySelector(MODAL_SELECTOR) !== null || draggingTabId !== null || draggingWorkspaceId !== null || draggingGroupId !== null || draggingPaneId !== null
   const seen = new Set<string>()
   let anyDisplayed = false
   for (const body of document.querySelectorAll<HTMLElement>(BODY_SELECTOR)) {
