@@ -14,6 +14,7 @@ export interface FileMenuActions {
   copyPath: (path: string) => void
   copyRelativePath: (path: string) => void
   insertPath: (path: string) => void
+  sendToClaude: (path: string) => void
   reveal: (path: string) => void
   showChanges: (path: string) => void
   openFolder: (path: string) => void
@@ -62,6 +63,7 @@ const itemsFor = ({ entry, parent }: FileMenuRequest, changed: boolean, actions:
     { id: 'copy-path', label: 'Copier le chemin', detail: <MenuShortcut keys="Ctrl+C" />, run: () => actions.copyPath(entry.path) },
     { id: 'copy-relative-path', label: 'Copier le chemin relatif', detail: <MenuShortcut keys="Ctrl+Maj+C" />, run: () => actions.copyRelativePath(entry.path) },
     { id: 'insert-path', label: 'Insérer le chemin dans le terminal', run: () => actions.insertPath(entry.path) },
+    { id: 'send-to-claude', label: 'Envoyer à Claude…', run: () => actions.sendToClaude(entry.path) },
     { id: 'reveal', label: 'Afficher dans l’Explorateur Windows', run: () => actions.reveal(entry.path) },
   ]
 }

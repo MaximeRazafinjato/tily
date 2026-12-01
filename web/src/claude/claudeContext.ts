@@ -2,6 +2,7 @@ export enum PieceKind {
   Selection = 'selection',
   CommandOutput = 'commandOutput',
   File = 'file',
+  DiffLines = 'diffLines',
 }
 
 export interface ContextPiece {

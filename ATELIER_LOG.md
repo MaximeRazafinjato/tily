@@ -6,8 +6,9 @@ Boucle autonome d’implémentation de la 3.0.0-beta.1 (Montrer, Relire, Confier
 
 Montrer
 - [x] Envoyer à Claude : dialogue, sélection ou sortie en échec, destinataires, Insérer / Envoyer
-- [ ] « Ouvrir Claude à côté et envoyer » quand aucun Claude ne tourne
-- [ ] Autres sources : fichier de l’arbre, lignes du diff Git, sélection de l’aperçu, résultat de la recherche dans les terminaux, commit du graphe
+- [x] « Nouveau Claude à côté » : destinataire proposé d’office quand aucun Claude ne tourne
+- [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
+- [ ] Autres sources : sélection de l’aperçu, résultat de la recherche dans les terminaux, commit du graphe
 - [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
 - [ ] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse
 - [ ] Pointer un élément de la page (É7)
@@ -39,3 +40,9 @@ Confier
 - Vérifié dans une instance isolée : sortie en échec préremplie, sélection préremplie, Envoyer (texte puis Entrée), Insérer (sans Entrée, pane de Claude rejoint), refus vers un Claude en attente, Échap, menu, palette.
 - Vérifié avec un vrai Claude Code 2.1.333 : le collage de plusieurs lignes reste dans le prompt (Insérer) ; Envoyer est soumis et Claude répond. Sans `ESC [ I`, l’Entrée est ignorée ; regroupées dans une seule écriture, les séquences de focus sont lues comme du texte. D’où trois écritures espacées de 80 ms.
 - Les caractères invisibles d’une sortie de terminal font afficher « Removed N invisible characters » par Claude : les extraits en sont nettoyés.
+
+### 2 — Nouveau Claude à côté, arbre et diff
+
+- Hôte : `PaneAgentModel.Reported` (état venu des hooks), exposé au web. Tests de l’adaptateur et du moniteur mis à jour, deux tests ajoutés.
+- Web : destinataire « Nouveau Claude à côté » (`claudeLaunch.ts`), « Envoyer à Claude… » dans le menu de l’arbre, bouton « Claude » dans la barre des lignes choisies du diff (`claudeGitActions.ts`).
+- Vérifié dans une instance isolée : pastille du fichier avec son chemin complet, pastille de 3 lignes de diff avec l’en-tête « Modifications non stagées de …\app.txt (lignes 2 à 4) », nouveau Claude proposé d’office. Avec un vrai Claude : dans un dossier non approuvé, rien n’est tapé dans l’écran de confiance pendant 15 s ; dans le dépôt approuvé, le texte arrive dans le prompt une fois la session signalée.

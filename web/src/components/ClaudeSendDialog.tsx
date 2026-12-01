@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ChangeEvent, type KeyboardEvent, type 
 import { AgentState } from '../bridge/messages'
 import type { ContextPiece } from '../claude/claudeContext'
 import { claudeRecipients, recipientLabel, type ClaudeRecipient } from '../claude/claudeRecipients'
-import { addLastOutput, canAddLastOutput, cancelSendToClaude, deliverToClaude, waitingRefusal } from '../claude/claudeSendActions'
+import { addLastOutput, canAddLastOutput, cancelSendToClaude, deliverToClaude, NEW_CLAUDE, waitingRefusal } from '../claude/claudeSendActions'
 import { useAgentStore } from '../store/agentStore'
 import { useClaudeSendStore, type ClaudeSendRequest } from '../store/claudeSendStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -37,6 +37,16 @@ function RecipientChip({ recipient, chosen }: RecipientChipProps) {
   )
 }
 
+function NewClaudeChip({ chosen }: { chosen: boolean }) {
+  const handleChoose = () => useClaudeSendStore.getState().chooseRecipient(NEW_CLAUDE)
+  return (
+    <button type="button" role="radio" aria-checked={chosen} data-tip="Lance Claude Code dans un split à côté et lui remet le texte dès qu’il est prêt" className={chosen ? RECIPIENT_ON : RECIPIENT_OFF} onClick={handleChoose}>
+      <span aria-hidden="true">＋</span>
+      <span className="truncate">Nouveau Claude à côté</span>
+    </button>
+  )
+}
+
 function PieceChip({ piece }: { piece: ContextPiece }) {
   const handleRemove = () => useClaudeSendStore.getState().removePiece(piece.id)
   return (
@@ -57,6 +67,7 @@ function ClaudeSendContent({ request }: { request: ClaudeSendRequest }) {
   const agents = useAgentStore((state) => state.agents)
   const recipients = useMemo(() => (session ? claudeRecipients(session, agents, request.originPaneId) : []), [session, agents, request.originPaneId])
   const chosen = recipients.find((recipient) => recipient.paneId === request.recipientId)
+  const newChosen = request.recipientId === NEW_CLAUDE && request.originPaneId !== null
   const sendKeys = shortcutText(Command.SendToClaude)
 
   useEffect(() => {
@@ -64,10 +75,11 @@ function ClaudeSendContent({ request }: { request: ClaudeSendRequest }) {
   }, [])
 
   useEffect(() => {
-    if (!chosen && recipients.length > 0) {
-      useClaudeSendStore.getState().chooseRecipient(recipients[0].paneId)
+    const fallback = recipients[0]?.paneId ?? (request.originPaneId ? NEW_CLAUDE : null)
+    if (!chosen && !newChosen && fallback) {
+      useClaudeSendStore.getState().chooseRecipient(fallback)
     }
-  }, [chosen, recipients])
+  }, [chosen, newChosen, recipients, request.originPaneId])
 
   const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) {
@@ -97,7 +109,7 @@ function ClaudeSendContent({ request }: { request: ClaudeSendRequest }) {
   const handleInsert = () => deliverToClaude(false)
   const handleSend = () => deliverToClaude(true)
 
-  const blocked = !chosen || chosen.state === AgentState.Waiting
+  const blocked = newChosen ? false : !chosen || chosen.state === AgentState.Waiting
 
   return (
     <div className="absolute inset-0 z-40 flex items-start justify-center bg-tily-paper/60 pt-[12vh]" onPointerDown={handleBackdropPointerDown}>
@@ -109,15 +121,13 @@ function ClaudeSendContent({ request }: { request: ClaudeSendRequest }) {
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
           <div>
             <div className={FIELD_LABEL}>À</div>
-            {recipients.length === 0 ? (
-              <p className="text-[12px] text-tily-warning">Aucun Claude Code ne tourne dans Tily : lancez-en un (Leader puis C), puis renvoyez.</p>
-            ) : (
-              <div role="radiogroup" aria-label="Destinataire" className="flex flex-wrap gap-1.5">
-                {recipients.map((recipient) => (
-                  <RecipientChip key={recipient.paneId} recipient={recipient} chosen={recipient.paneId === chosen?.paneId} />
-                ))}
-              </div>
-            )}
+            <div role="radiogroup" aria-label="Destinataire" className="flex flex-wrap gap-1.5">
+              {recipients.map((recipient) => (
+                <RecipientChip key={recipient.paneId} recipient={recipient} chosen={recipient.paneId === chosen?.paneId} />
+              ))}
+              {request.originPaneId && <NewClaudeChip chosen={newChosen} />}
+            </div>
+            {recipients.length === 0 && <p className="mt-1.5 text-[12px] text-tily-muted">Aucun Claude Code ne tourne dans Tily : un nouveau démarre à côté du pane.</p>}
             {chosen?.state === AgentState.Waiting && <p className="mt-1.5 text-[12px] text-tily-warning">{waitingRefusal(chosen)}</p>}
           </div>
           <div>

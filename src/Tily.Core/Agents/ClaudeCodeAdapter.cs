@@ -28,6 +28,7 @@ public sealed class ClaudeCodeAdapter : IAgentAdapter
                 ContextTokens = reported.ContextTokens,
                 SessionId = reported.SessionId,
                 ReportedAtUtc = reported.UpdatedAtUtc,
+                Reported = true,
                 Shiny = ShinyRoll.IsShiny(reported.SessionId)
             }, reported, session)
             : session is not null || probe.Processes.Contains(Id, StringComparer.OrdinalIgnoreCase)

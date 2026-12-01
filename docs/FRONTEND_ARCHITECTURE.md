@@ -310,11 +310,13 @@ Saison de Noël (section 3 de la spec, « Ambiance ») : l'hôte décide des dat
 
 ### `src/claude/`
 
-« Envoyer à Claude » (section 11 de la spec, « Envoyer à Claude »). `claudeContext.ts` (pur) : pastilles de contexte (sélection, sortie de commande, fichier), extrait borné et débarrassé des caractères de contrôle et invisibles, texte composé (en-tête, extrait entre des clôtures plus longues que toute suite d'accents graves qu'il contient, puis message). `claudeRecipients.ts` : panes de Claude Code, ceux de l'onglet d'origine, puis du workspace, puis les autres. `claudeSendActions.ts` ouvre le dialogue (`claudeSendStore`, `ClaudeSendDialog`) et livre le texte.
+« Envoyer à Claude » (section 11 de la spec, « Envoyer à Claude »). `claudeContext.ts` (pur) : pastilles de contexte (sélection, sortie de commande, fichier, lignes de diff), extrait borné et débarrassé des caractères de contrôle et invisibles, texte composé (en-tête, extrait entre des clôtures plus longues que toute suite d'accents graves qu'il contient, puis message). `claudeRecipients.ts` : panes de Claude Code, ceux de l'onglet d'origine, puis du workspace, puis les autres. `claudeSendActions.ts` ouvre le dialogue (`claudeSendStore`, `ClaudeSendDialog`) et livre le texte.
 
 - Le texte part par `terminal.paste`, en collage délimité puisque Claude Code l'active. Rien ne part vers un Claude en attente, dont la question ou l'autorisation prendrait les touches.
 - Envoyer : Claude Code ignore une Entrée tant que le terminal ne lui a pas signalé le focus. `ESC [ I`, Entrée, puis `ESC [ O` quand le pane de Claude n'est pas celui qui reprend le focus, partent en trois écritures espacées de 80 ms : regroupées, Claude les lit comme du texte et les retire. Sans signalement du focus demandé par le programme, seule l'Entrée part.
 - Insérer rejoint le pane de Claude (`joinPane`) ; Envoyer rend le focus au pane d'origine.
+- `claudeLaunch.ts` (« Nouveau Claude à côté », destinataire `NEW_CLAUDE`) : split du pane d'origine, `claude` par `runAtStart`, puis remise du texte seulement quand l'agent du pane est `reported` (état écrit par les hooks, donc session ouverte et dossier approuvé), pas en attente, et que le terminal n'a rien écrit depuis 700 ms. Au-delà d'une minute ou si le pane disparaît, le texte va dans le presse-papiers. Le focus ne bouge pas à la remise, qui peut arriver bien après le geste.
+- `claudeGitActions.ts` : lignes choisies du diff affiché (`diffSelection` de `gitStore`), préfixées comme un patch, avec le chemin absolu du fichier et la plage de numéros.
 
 ### `src/mcp/`
 

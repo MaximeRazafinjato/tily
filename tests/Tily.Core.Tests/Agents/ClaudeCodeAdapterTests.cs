@@ -32,7 +32,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         var agent = _adapter.Detect(Probe(), Reported(reportedState));
 
         Assert.Equal(
-            new PaneAgentModel("pane-a", "claude", AgentState.Done, ClaudeCodeAdapter.InterruptedMessage) { Interrupted = true, ReportedAtUtc = HookWrittenAt },
+            new PaneAgentModel("pane-a", "claude", AgentState.Done, ClaudeCodeAdapter.InterruptedMessage) { Interrupted = true, ReportedAtUtc = HookWrittenAt, Reported = true },
             agent);
     }
 
@@ -82,7 +82,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
     {
         var agent = _adapter.Detect(Probe(), Reported(AgentState.Working));
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Working, "En cours", "détail") { ReportedAtUtc = HookWrittenAt }, agent);
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Working, "En cours", "détail") { ReportedAtUtc = HookWrittenAt, Reported = true }, agent);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
 
         var agent = _adapter.Detect(Probe(), Reported(AgentState.Waiting));
 
-        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "En cours", "détail") { ReportedAtUtc = HookWrittenAt }, agent);
+        Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Waiting, "En cours", "détail") { ReportedAtUtc = HookWrittenAt, Reported = true }, agent);
     }
 
     [Fact]
@@ -103,6 +103,24 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         var agent = _adapter.Detect(Probe(), null);
 
         Assert.Equal(new PaneAgentModel("pane-a", "claude", AgentState.Unknown, null), agent);
+    }
+
+    [Fact]
+    public void Detect_WhenOnlyProcessRuns_ThenNotReported()
+    {
+        var probe = new PaneProbeModel("pane-a", ProcessStart, ["claude"], [ProcessId + 1]);
+
+        var reported = _adapter.Detect(probe, null)?.Reported;
+
+        Assert.False(reported);
+    }
+
+    [Fact]
+    public void Detect_WhenHookReports_ThenMarkedReported()
+    {
+        var reported = _adapter.Detect(Probe(), Reported(AgentState.Unknown))?.Reported;
+
+        Assert.True(reported);
     }
 
     private static PaneProbeModel Probe() => new("pane-a", ProcessStart, ["node"], [ProcessId]);

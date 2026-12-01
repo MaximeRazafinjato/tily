@@ -8,8 +8,9 @@ import { useSessionStore } from '../store/sessionStore'
 import { commandTracking, finishedCommandOutput } from '../terminal/commandOutput'
 import { focusPane, joinPane } from '../terminal/terminalActions'
 import { terminalRegistry } from '../terminal/terminalRegistry'
-import { commandOutputPiece, composeForClaude, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
+import { commandOutputPiece, composeForClaude, filePiece, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
 import { claudeRecipients, type ClaudeRecipient } from './claudeRecipients'
+import { openClaudeBeside } from './claudeLaunch'
 
 const SUBMIT = '\r'
 const FOCUS_IN = '\x1b[I'
@@ -19,6 +20,10 @@ const NOTHING_TO_SEND = 'Rien à envoyer : ajoutez un contexte ou un message.'
 const NO_RECIPIENT = 'Aucun Claude Code choisi : lancez-en un (Leader puis C), puis renvoyez.'
 const NOT_STARTED = 'Le terminal de ce Claude n’est pas démarré : affichez son onglet, puis réessayez.'
 const SEND_CANCELLED = 'Envoi à Claude annulé.'
+const NEW_CLAUDE_STARTING = 'Claude démarre à côté : le texte lui sera remis dès qu’il sera prêt.'
+const NEW_CLAUDE_NOT_READY = 'Claude n’a pas signalé qu’il était prêt (hooks à installer dans Paramètres › Agents et MCP) : le texte est copié dans le presse-papiers.'
+
+export const NEW_CLAUDE = 'new-claude'
 
 let pieceCounter = 0
 const nextPieceId = (): string => `piece-${++pieceCounter}`
@@ -63,15 +68,22 @@ const recipientsFor = (originPaneId: string | null): ClaudeRecipient[] => {
   return session ? claudeRecipients(session, useAgentStore.getState().agents, originPaneId) : []
 }
 
-export const openSendToClaude = (paneId: string | null = activePaneId()): void => {
-  const piece = paneId ? (selectionOf(paneId) ?? lastFailedOutputOf(paneId)) : null
+const openWithPieces = (paneId: string | null, pieces: ContextPiece[]): void =>
   useClaudeSendStore.getState().open({
     originPaneId: paneId,
-    pieces: piece ? [piece] : [],
-    recipientId: recipientsFor(paneId)[0]?.paneId ?? null,
+    pieces,
+    recipientId: recipientsFor(paneId)[0]?.paneId ?? (paneId ? NEW_CLAUDE : null),
     message: '',
   })
+
+export const openSendToClaude = (paneId: string | null = activePaneId()): void => {
+  const piece = paneId ? (selectionOf(paneId) ?? lastFailedOutputOf(paneId)) : null
+  openWithPieces(paneId, piece ? [piece] : [])
 }
+
+export const sendPathToClaude = (path: string): void => openWithPieces(activePaneId(), [filePiece(nextPieceId(), path, folderName(path))])
+
+export const sendExtractToClaude = (piece: Omit<ContextPiece, 'id'>): void => openWithPieces(activePaneId(), [{ ...piece, id: nextPieceId() }])
 
 export const canAddLastOutput = (originPaneId: string | null, pieces: ContextPiece[]): boolean =>
   originPaneId !== null && !pieces.some((piece) => piece.kind === PieceKind.CommandOutput) && lastFinishedCommand(originPaneId) !== null
@@ -116,6 +128,27 @@ export const cancelSendToClaude = (): void => {
   returnFocus(request?.originPaneId ?? null)
 }
 
+const paneHasFocus = (paneId: string): boolean => document.activeElement?.closest('[data-pane-id]')?.getAttribute('data-pane-id') === paneId
+
+const deliverToNewClaude = (originPaneId: string, text: string, submit: boolean): void => {
+  const { setStatus } = useHostStore.getState()
+  useClaudeSendStore.getState().close()
+  setStatus(NEW_CLAUDE_STARTING)
+  void openClaudeBeside(originPaneId).then((paneId) => {
+    const terminal = paneId ? terminalRegistry.get(paneId)?.terminal : undefined
+    if (paneId && terminal) {
+      terminal.paste(text)
+      if (submit) {
+        submitPrompt(terminal, !paneHasFocus(paneId))
+      }
+      setStatus(submit ? 'Envoyé au nouveau Claude.' : 'Inséré dans le prompt du nouveau Claude : complétez, puis Entrée.')
+    } else {
+      void navigator.clipboard.writeText(text).catch(() => undefined)
+      setStatus(NEW_CLAUDE_NOT_READY, StatusLevel.Error)
+    }
+  })
+}
+
 export const deliverToClaude = (submit: boolean): void => {
   const { request, close } = useClaudeSendStore.getState()
   const { setStatus } = useHostStore.getState()
@@ -127,6 +160,8 @@ export const deliverToClaude = (submit: boolean): void => {
   const terminal = recipient ? terminalRegistry.get(recipient.paneId)?.terminal : undefined
   if (text.length === 0) {
     setStatus(NOTHING_TO_SEND, StatusLevel.Error)
+  } else if (request.recipientId === NEW_CLAUDE && request.originPaneId) {
+    deliverToNewClaude(request.originPaneId, text, submit)
   } else if (!recipient) {
     setStatus(NO_RECIPIENT, StatusLevel.Error)
   } else if (recipient.state === AgentState.Waiting) {

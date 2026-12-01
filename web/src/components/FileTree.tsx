@@ -24,6 +24,7 @@ import { useExplorerStore, type EntryDraft } from '../store/explorerStore'
 import { markKey } from '../explorer/gitMarks'
 import { showFileChanges } from '../panel/rightPanel'
 import { FileContextMenu, type FileMenuActions } from './FileContextMenu'
+import { sendPathToClaude } from '../claude/claudeSendActions'
 import { FileTreeRow } from './FileTreeRow'
 import { leafIndent, type FileMenuRequest, type FileTreeHandlers } from './fileTreeHandlers'
 import { Icon } from './Icon'
@@ -121,6 +122,7 @@ export function FileTree({ root, rows, expanded, selectedPath, renamingPath, dra
     copyPath: copyEntryPath,
     copyRelativePath: (path) => copyEntryPath(relativeEntryPath(root, path)),
     insertPath: insertPathInActivePane,
+    sendToClaude: sendPathToClaude,
     reveal: revealInExplorer,
     showChanges: showFileChanges,
     openFolder: openFolderInEditor,

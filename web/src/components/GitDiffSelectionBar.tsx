@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react'
 import { GitDiffSource } from '../bridge/gitMessages'
 import { applyDiffSelection, clearDiffSelection, DiffLineAction } from '../git/gitDiffActions'
 import { plural } from '../git/gitLabels'
+import { sendDiffSelectionToClaude } from '../claude/claudeGitActions'
 import { GitToolButton } from './GitToolButton'
 import { IconName } from './iconName'
 
@@ -28,6 +29,7 @@ export function GitDiffSelectionBar({ count, source }: GitDiffSelectionBarProps)
           <GitToolButton icon={IconName.Plus} label="Stage" tip="Stage des lignes choisies (Espace)" onClick={handleStage} />
         </>
       )}
+      <GitToolButton icon={IconName.Agent} label="Claude" tip="Envoyer les lignes choisies à Claude" onClick={sendDiffSelectionToClaude} />
       <GitToolButton icon={IconName.Close} tip="Effacer la sélection (Échap)" onClick={clearDiffSelection} />
     </div>
   )
