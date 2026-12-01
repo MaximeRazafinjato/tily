@@ -74,6 +74,14 @@ public sealed class ReviewService
             Comments = state.Comments.Select(comment => comment.Id == id ? comment with { Status = ReviewCommentStatus.Draft, Reply = null, RepliedAtUtc = null } : comment).ToList()
         });
 
+    public ReviewReviewerModel Reviewer(string root)
+    {
+        lock (_sync)
+        {
+            return _summaries.TryGetValue(root, out var summary) ? ReviewReviewer.For(summary) : throw new ReviewException("Revue introuvable : rouvrez-la.");
+        }
+    }
+
     public ReviewMessageModel Compose(string root)
     {
         lock (_sync)

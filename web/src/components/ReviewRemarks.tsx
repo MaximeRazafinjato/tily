@@ -19,7 +19,7 @@ const rangeLabel = (line: number, endLine: number): string => (endLine > line ? 
 
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
-const STATUS_ORDER: Record<ReviewCommentStatus, number> = { [ReviewCommentStatus.Draft]: 0, [ReviewCommentStatus.Sent]: 1, [ReviewCommentStatus.Resolved]: 2 }
+const STATUS_ORDER: Record<ReviewCommentStatus, number> = { [ReviewCommentStatus.Suggested]: -1, [ReviewCommentStatus.Draft]: 0, [ReviewCommentStatus.Sent]: 1, [ReviewCommentStatus.Resolved]: 2 }
 
 const ordered = (comments: ReviewComment[]): ReviewComment[] =>
   [...comments].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.path.localeCompare(b.path) || a.line - b.line)

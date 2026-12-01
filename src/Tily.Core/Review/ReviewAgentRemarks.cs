@@ -10,6 +10,8 @@ public sealed class ReviewAgentRemarks
 {
     private const string NoRemark = "Aucune remarque de revue envoyée pour cette branche.";
     private const string ReplyHint = "Une fois une remarque traitée, dites ce que vous avez fait par tily_review_reply avec son identifiant.";
+    private const int MaxPendingSuggestions = 30;
+    private const string TooManySuggestions = "Trop de suggestions attendent déjà l’utilisateur : il doit en garder ou en écarter avant d’en recevoir d’autres.";
     private const string NotWaiting = "Cette remarque n’attend pas de réponse : elle est encore en brouillon ou déjà résolue.";
 
     private readonly GitRunner _runner;
@@ -45,6 +47,27 @@ public sealed class ReviewAgentRemarks
         var answered = comment with { Reply = text, RepliedAtUtc = DateTime.UtcNow };
         _states.Save(state with { Comments = state.Comments.Select(candidate => candidate.Id == comment.Id ? answered : candidate).ToList() });
         return Remark(ReviewComments.Follow(answered, root));
+    }
+
+    public ReviewAgentRemarkModel Suggest(string folder, string? path, int line, int endLine, string? text)
+    {
+        var body = ReviewComments.RequireText(text);
+        var (first, last) = ReviewComments.RequireRange(line, endLine);
+        var file = GitNames.RequireRelativePath(path).Replace('\\', '/');
+        var (root, _, state) = Load(folder);
+        if (!File.Exists(Path.Combine(root, file)))
+        {
+            throw new ReviewException($"Fichier « {file} » introuvable dans le dépôt : donnez un chemin relatif à sa racine.");
+        }
+
+        if (state.Comments.Count(comment => comment.Status == ReviewCommentStatus.Suggested) >= MaxPendingSuggestions)
+        {
+            throw new ReviewException(TooManySuggestions);
+        }
+
+        var suggestion = new ReviewCommentModel(Guid.NewGuid().ToString("N")[..12], file, first, last, body, ReviewCommentStatus.Suggested, DateTime.UtcNow) { Anchor = ReviewComments.AnchorOf(root, file, first, last) };
+        _states.Save(state with { Comments = [.. state.Comments, suggestion] });
+        return Remark(suggestion);
     }
 
     public string RootOf(string folder) => GitRepository.Open(_runner, folder).Root;

@@ -1,5 +1,6 @@
-import { ReviewScope, type ReviewSummary } from '../bridge/reviewMessages'
+import { ReviewCommentStatus, ReviewScope, type ReviewSummary } from '../bridge/reviewMessages'
 import { useReviewStore } from '../store/reviewStore'
+import { askClaudeReviewer } from '../review/reviewerActions'
 import { closeReview, requestReview } from '../review/reviewActions'
 import { GitToolButton } from './GitToolButton'
 import { Icon } from './Icon'
@@ -27,6 +28,8 @@ const progressLabel = (summary: ReviewSummary): string =>
 
 const handleRefresh = (scope: ReviewScope) => () => requestReview(scope)
 
+const handleAskReviewer = () => void askClaudeReviewer()
+
 function ScopeButton({ scope, label, tip, active }: { scope: ReviewScope; label: string; tip: string; active: boolean }) {
   const handleClick = () => requestReview(scope)
   return (
@@ -39,6 +42,7 @@ function ScopeButton({ scope, label, tip, active }: { scope: ReviewScope; label:
 export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
   const branch = summary ? (summary.branch ?? 'HEAD détachée') : '…'
   const turn = useReviewStore((state) => state.turn)
+  const suggestions = summary?.comments.filter((comment) => comment.status === ReviewCommentStatus.Suggested).length ?? 0
   return (
     <header className="flex h-[40px] shrink-0 items-center gap-[10px] border-b border-tily-line pr-[6px] pl-[12px]">
       <span className="text-[13px] font-semibold text-tily-ink">Revue</span>
@@ -51,7 +55,15 @@ export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
         ))}
         {turn && <ScopeButton scope={ReviewScope.Turn} label={turn.label.charAt(0).toUpperCase() + turn.label.slice(1)} tip="Seulement ce que Claude a changé pendant ce tour" active={scope === ReviewScope.Turn} />}
       </span>
+      {suggestions > 0 && (
+        <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep" data-tip="À garder ou écarter dans les remarques">
+          Relecteur : {suggestions > 1 ? `${suggestions} suggestions` : '1 suggestion'}
+        </span>
+      )}
       <span className="min-w-0 flex-1 truncate text-[12px] text-tily-muted">{loading ? 'Lecture…' : summary ? progressLabel(summary) : ''}</span>
+      <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un second Claude relit la même portée dans un onglet de ce workspace, sans prendre le focus, et propose ses remarques" onClick={handleAskReviewer}>
+        Faire relire par Claude
+      </button>
       <GitToolButton icon={IconName.Refresh} tip="Relire la copie de travail" onClick={handleRefresh(scope)} />
       <button type="button" className={PANEL_HEADER_BUTTON} aria-label="Fermer la revue" data-tip="Fermer (Échap)" onClick={closeReview}>
         <Icon name={IconName.Close} />

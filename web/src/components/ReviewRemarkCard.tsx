@@ -30,6 +30,9 @@ const FATE_CLASSES: Record<ReviewCommentFate, string> = {
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
 const statusOf = (comment: ReviewComment): { label: string; tip: string; classes: string } => {
+  if (comment.status === ReviewCommentStatus.Suggested) {
+    return { label: 'Suggestion', tip: 'Proposée par le relecteur Claude : gardez-la, elle devient votre remarque, ou écartez-la', classes: 'text-tily-green-deep' }
+  }
   if (comment.status === ReviewCommentStatus.Draft) {
     return { label: 'Brouillon', tip: 'Part avec le prochain envoi', classes: 'text-tily-status-waiting' }
   }
@@ -48,6 +51,7 @@ export function ReviewRemarkCard({ comment }: { comment: ReviewComment }) {
   const handleResend = () => resendReviewComment(comment.id)
   const status = statusOf(comment)
   const draft = comment.status === ReviewCommentStatus.Draft
+  const suggested = comment.status === ReviewCommentStatus.Suggested
   const resolved = comment.status === ReviewCommentStatus.Resolved
   return (
     <div className={`mx-[8px] mb-[6px] rounded-md border border-tily-line px-[8px] py-[6px] ${resolved ? 'opacity-60' : ''}`} data-review-comment={comment.id}>
@@ -69,6 +73,7 @@ export function ReviewRemarkCard({ comment }: { comment: ReviewComment }) {
           </>
         )}
       </div>
+      {suggested && <p className="mt-[4px] text-[11px] font-semibold text-tily-green-deep">Claude relecteur</p>}
       <p className="mt-[4px] text-[12px] whitespace-pre-wrap text-tily-ink">{comment.text}</p>
       {comment.reply && (
         <p className="mt-[6px] rounded bg-tily-green-soft px-[6px] py-[4px] text-[12px] whitespace-pre-wrap text-tily-ink">
@@ -76,7 +81,17 @@ export function ReviewRemarkCard({ comment }: { comment: ReviewComment }) {
           {comment.reply}
         </p>
       )}
-      {!draft && (
+      {suggested && (
+        <div className="mt-[6px] flex justify-end gap-[6px]">
+          <button type="button" className={ACTION} onClick={handleDelete}>
+            Écarter
+          </button>
+          <button type="button" className={ACTION} data-tip="Devient votre remarque, en brouillon : elle part avec le prochain envoi" onClick={handleResend}>
+            Garder
+          </button>
+        </div>
+      )}
+      {!draft && !suggested && (
         <div className="mt-[6px] flex justify-end gap-[6px]">
           {resolved ? (
             <button type="button" className={ACTION} onClick={handleReopen}>

@@ -16,7 +16,8 @@ public enum ReviewCommentStatus
 {
     [JsonStringEnumMemberName("draft")] Draft,
     [JsonStringEnumMemberName("sent")] Sent,
-    [JsonStringEnumMemberName("resolved")] Resolved
+    [JsonStringEnumMemberName("resolved")] Resolved,
+    [JsonStringEnumMemberName("suggested")] Suggested
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<ReviewCommentFate>))]

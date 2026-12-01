@@ -267,7 +267,11 @@ export default function App() {
       bridge.on('clone.failed', (message) => receiveCloneFailed(message.request, message.message, message.output)),
       bridge.on('review.summary', (message) => receiveReviewSummary(message.request, message.summary)),
       bridge.on('review.diffLoaded', (message) => receiveReviewDiff(message.request, message.diff)),
-      bridge.on('review.failed', (message) => receiveReviewFailed(message.request, message.message)),
+      bridge.on('review.failed', (message) => {
+        receiveReviewFailed(message.request, message.message)
+        dispatchReply(message.type, message.request, message)
+      }),
+      bridge.on('review.reviewer', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('review.composed', (message) => receiveReviewComposed(message.request, message.message)),
       bridge.on('review.changed', (message) => receiveReviewChanged(message.root)),
       bridge.on('atelier.created', (message) => dispatchReply(message.type, message.request, message)),

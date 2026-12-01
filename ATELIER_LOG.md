@@ -19,7 +19,7 @@ Relire
 - [x] Revue de branche (É9), remarques : brouillons sur une ligne ou une plage, envoi en un message, « Depuis ma revue »
 - [x] Depuis ma dernière revue (É10) : sort des remarques, réponse de Claude par MCP, Résoudre / Rouvrir / Renvoyer
 - [x] Tours de l’agent (É11) : instantané par prompt, Annuler / Rétablir, diff du tour (itérations 24 et 25)
-- [ ] Relecteur Claude
+- [x] Relecteur Claude (itération 26)
 
 Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre ; issues GitLab et GitHub à venir
@@ -228,3 +228,10 @@ Backlog des missions :
 
 - Portée `Turn` de la revue (`ReviewTurnRangeModel`, 2 tests), « Diff du tour » dans chaque tour de la vue Tâche, quatrième portée « Tour n » dans l’en-tête de la revue (« main · tour 1 »).
 - Vérifié dans une instance isolée (6 contrôles et capture) : la revue du tour ne montre que `app.ts` et `nouveau.ts`, pas un fichier modifié après le tour ; « Toute la branche » le montre ; annuler, prévenir et rétablir fonctionnent toujours.
+
+### 26 — Relecteur Claude
+
+- Statut `suggested` des remarques, `ReviewAgentRemarks.Suggest`, outil MCP `tily_review_suggest`, `ReviewReviewer` (commande limitée à la lecture et consigne avec la portée et `.tily/relecteur.md`), `review.reviewer`, `reviewerActions.ts`, bouton « Faire relire par Claude » dans l’en-tête de la revue, compteur « Relecteur : n suggestions », cartes « Suggestion · Claude relecteur » avec « Écarter » et « Garder » ; 4 tests.
+- Vérifié dans une instance isolée (faux `claude`, vrai `tily-mcp.exe` de dev, 11 contrôles et capture) : onglet « Relecteur » ouvert sans prendre le focus, revue toujours affichée, outils permis, consigne avec la portée et les consignes du projet, deux suggestions affichées et comptées, fichier absent refusé en français, Garder en brouillon, Écarter, envoi possible.
+- Premier passage du test en échec : palette sollicitée trop tôt après le démarrage de l’instance ; second passage vert sans changement.
+- Pas vérifié avec le vrai Claude Code : que `--allowedTools` laisse bien passer `mcp__tily__tily_review_suggest` sans dialogue.

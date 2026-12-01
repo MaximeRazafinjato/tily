@@ -28,6 +28,7 @@ export enum ReviewCommentStatus {
   Draft = 'draft',
   Sent = 'sent',
   Resolved = 'resolved',
+  Suggested = 'suggested',
 }
 
 export enum ReviewCommentFate {
@@ -78,6 +79,7 @@ export type ReviewHostMessage =
   | { type: 'review.diffLoaded'; request: number; diff: GitDiff }
   | { type: 'review.composed'; request: number; message: ReviewMessage }
   | { type: 'review.changed'; root: string }
+  | { type: 'review.reviewer'; request: number; command: string; prompt: string; label: string }
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
@@ -89,4 +91,5 @@ export type ReviewWebMessage =
   | { type: 'review.resolve'; request: number; path: string; id: string; enabled: boolean }
   | { type: 'review.resend'; request: number; path: string; id: string }
   | { type: 'review.compose'; request: number; path: string }
+  | { type: 'review.reviewer'; request: number; path: string }
   | { type: 'review.sent'; request: number; path: string; ids: string[]; reference: string }

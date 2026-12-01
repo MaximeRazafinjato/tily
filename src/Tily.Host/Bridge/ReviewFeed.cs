@@ -51,6 +51,9 @@ public sealed class ReviewFeed
             case "review.resend":
                 _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.ResendComment(Required(command.Path), Required(command.Id)) }));
                 break;
+            case "review.reviewer":
+                _summaries.Enqueue(() => Reply(command, "review.reviewer", () => _reviews.Reviewer(Required(command.Path))));
+                break;
             case "review.compose":
                 _summaries.Enqueue(() => Reply(command, "review.composed", () => new { message = _reviews.Compose(Required(command.Path)) }));
                 break;

@@ -30,7 +30,12 @@ public sealed class McpReviewTools
         try
         {
             var folder = Text(request.Arguments, "path") ?? throw new ReviewException(NoFolder);
-            object result = request.Tool == McpReview.Remarks ? _remarks.List(folder) : Reply(request.Arguments, folder);
+            object result = request.Tool switch
+            {
+                McpReview.Remarks => _remarks.List(folder),
+                McpReview.Suggest => Suggest(request.Arguments, folder),
+                _ => Reply(request.Arguments, folder)
+            };
             return McpPipeResponseModel.Success(JsonSerializer.SerializeToElement(result, SessionRepository.JsonOptions));
         }
         catch (Exception exception) when (exception is ReviewException or GitCommandException or IOException or UnauthorizedAccessException)
@@ -45,6 +50,16 @@ public sealed class McpReviewTools
         _broadcast(new { type = "review.changed", root = _remarks.RootOf(folder) });
         return remark;
     }
+
+    private ReviewAgentRemarkModel Suggest(JsonElement? arguments, string folder)
+    {
+        var remark = _remarks.Suggest(folder, Text(arguments, "file"), Number(arguments, "line"), Number(arguments, "endLine"), Text(arguments, "text"));
+        _broadcast(new { type = "review.changed", root = _remarks.RootOf(folder) });
+        return remark;
+    }
+
+    private static int Number(JsonElement? arguments, string name) =>
+        arguments is { ValueKind: JsonValueKind.Object } values && values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : 0;
 
     private static string? Text(JsonElement? arguments, string name) =>
         arguments is { ValueKind: JsonValueKind.Object } values && values.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
