@@ -4,6 +4,8 @@ import { startMission } from '../atelier/missionActions'
 import { MissionAutonomy, MissionKind } from '../model/session'
 import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { keepTabInside } from './focusTrap'
+import { installMcpServer } from '../mcp/mcpRequests'
+import { useHostStore } from '../store/hostStore'
 import { MissionRecurrenceFields } from './MissionRecurrenceFields'
 import type { RecurrenceDraft } from '../model/missions'
 
@@ -67,6 +69,7 @@ function Choice({ label, tip, on, onPick }: { label: string; tip: string; on: bo
 
 function NewMissionContent({ draft }: { draft: MissionDraft }) {
   const { error, starting, root } = useAtelierStore(useShallow((state) => ({ error: state.error, starting: state.starting, root: state.root })))
+  const mcp = useHostStore((state) => state.settingsSnapshot?.mcp)
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -119,6 +122,18 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
             <span className={LABEL}>Relancer la mission</span>
             <MissionRecurrenceFields value={draft.recurrence} onChange={handleRecurrence} />
           </div>
+          {mcp && (!mcp.installed || mcp.error) && (
+            <div data-atelier-mcp="" className="flex items-start gap-3 rounded border border-tily-warning/60 bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
+              <span className="flex-1">
+                Le serveur MCP de Tily {mcp.installed ? `ne répond pas : ${mcp.error}` : 'est désactivé'}. Sans lui, le chef d’orchestre ne peut pas lancer d’agents ni suivre la mission : il fera tout le travail seul.
+              </span>
+              {mcp.available && !mcp.installed && (
+                <button type="button" className={SECONDARY} data-tip={`Déclarer le serveur « tily » dans ${mcp.configFile}`} onClick={installMcpServer}>
+                  Activer
+                </button>
+              )}
+            </div>
+          )}
           {root && !root.trusted && (
             <label data-atelier-trust="" className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
               <input type="checkbox" className="mt-[2px] accent-tily-green" checked={draft.trustRoot} onChange={handleTrustRoot} />

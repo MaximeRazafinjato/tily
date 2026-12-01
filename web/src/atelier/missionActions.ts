@@ -135,6 +135,7 @@ export const openNewMission = (): void => {
     openAtelierScreen()
   }
   useAtelierStore.getState().openDraft()
+  bridge.send({ type: 'settings.get' })
   void askAtelier<HostMessageOf<'atelier.rooted'>>('atelier.rooted', (request) => bridge.send({ type: 'atelier.root', request }))
     .then((rooted) => useAtelierStore.getState().setRoot({ path: rooted.root, trusted: rooted.trusted }))
     .catch(() => useAtelierStore.getState().setRoot(null))

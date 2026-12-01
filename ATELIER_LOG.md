@@ -150,3 +150,8 @@ Backlog des missions :
 - Hôte : `MissionSchedule` (chaque heure, chaque jour à HH:MM, chaque semaine tel jour à HH:MM ; 10 tests), `MissionModel.Recurrence` et `LastRunUtc` (récurrence mal formée retirée à la validation), `RunPrompt`, `atelier.rerun`, échéancier d’une minute dans la fenêtre principale sur la dernière session enregistrée (`atelier.due`, une fois par échéance).
 - Web : `missionRuns.ts` (`runMissionAgain`, `changeRecurrence`), `launchInPane` partagé avec la reprise, champs `MissionRecurrenceFields` dans « Nouvelle mission » et dans l’éditeur `MissionScheduleEditor` (puce de récurrence de l’en-tête), « Nouvelle exécution » à l’arrêt.
 - Vérifié dans une instance isolée (faux `claude`, 9 contrôles) : « Une fois » par défaut, puce « chaque jour à 08:00 », exécution manquée pendant que Tily était fermé rattrapée au redémarrage (chef neuf sans `--resume`, consigne d’exécution remise, agent précédent fermé, `lastRunUtc` enregistré, journal), planification changée en « chaque mercredi à 00:00 », nouvelle exécution à la main après « Arrêter ».
+
+### 13 — Avertissement du serveur MCP dans « Nouvelle mission »
+
+- Sans le serveur MCP de Tily, le chef n’a pas les outils de l’Atelier et travaille seul : « Nouvelle mission » le dit, avec « Activer » quand c’est possible ; le dialogue redemande les réglages à son ouverture.
+- Vérifié dans une instance isolée : pas d’avertissement avec le serveur activé ; message `settings.result` capturé puis rejoué avec `installed: false` par `chrome.webview.dispatchEvent` : avertissement et « Activer » affichés, sans toucher à `~/.claude.json`.
