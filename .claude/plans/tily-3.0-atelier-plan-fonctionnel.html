@@ -8,7 +8,7 @@
 :root{--doc:#0e1011;--paper:#17191b;--panel:#1e2123;--l2:#2a2f2c;--l3:#3d4441;--ink:#d8dbd7;--soft:#b0b6b2;--muted:#99a09c;--dim:#6b726e;--g:#7a9f8b;--gd:#a9c4b4;--gs:#303934;--gh:#282d2a;--term:#121416;--tink:#cdd1cd;--warn:#c9a65f;--run:#3fd37c;--wait:#f5b83d;--done:#7ee2b8;--fail:#f07a70;--add:#1d3025;--addi:#a8d8b3;--del:#3a2427;--deli:#e8aaa3;--mr:#7f9fc9;--merged:#a98fc9;--teal:#6fb3b0;--co:#ecc66b;--mono:"Cascadia Mono","Cascadia Code",Consolas,monospace}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--doc);color:var(--ink);font:14px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;padding-bottom:80px}
+body{margin:0;background:var(--doc);color:var(--ink);font:14px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 a{color:var(--gd)}
 .nav{position:sticky;top:0;z-index:50;background:rgba(14,16,17,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--l2)}
 .nav .in{max-width:1200px;margin:0 auto;padding:8px 28px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -399,7 +399,7 @@ button:focus-visible,.opt:focus-within{outline:2px solid var(--g);outline-offset
 
 <nav class="nav"><div class="in">
 <b>Tily <span>3.0</span></b>
-<a href="#bref">En bref</a><a href="#concepts">Concepts</a><a href="#parcours">Parcours phare</a><a href="#confier">Confier</a><a href="#montrer">Montrer</a><a href="#relire">Relire</a><a href="#chercher">Chercher</a><a href="#equipe">Équipe</a><a href="#flux">Autres parcours</a><a href="#clavier">Clavier</a><a href="#betas">Bêtas</a><a href="#inspirations">Inspirations</a><a href="#questions">Questions</a>
+<a href="#bref">En bref</a><a href="#concepts">Concepts</a><a href="#parcours">Parcours phare</a><a href="#confier">Confier</a><a href="#montrer">Montrer</a><a href="#relire">Relire</a><a href="#chercher">Chercher</a><a href="#equipe">Équipe</a><a href="#flux">Autres parcours</a><a href="#clavier">Clavier</a><a href="#betas">Bêtas</a><a href="#inspirations">Inspirations</a>
 </div></nav>
 
 <div class="wrap">
@@ -433,6 +433,9 @@ button:focus-visible,.opt:focus-within{outline:2px solid var(--g);outline-offset
 <li><b>MR des collègues</b><span>GitLab d’abord, GitHub ensuite.</span></li>
 <li><b>Statuts</b><span>Ils suivent les faits (agent, revue, forge) ; aucune tâche ne se déplace à la main. Trois agents en parallèle par défaut : la revue est le vrai goulot.</span></li>
 <li><b>Garde-fous</b><span>Rien de destructif sans confirmation : abandon, annulation d’un tour, nettoyage. Le focus ne change jamais tout seul.</span></li>
+<li><b>Plan d’abord</b><span>Optionnel : décoché par défaut à la création d’une tâche ; la configuration d’équipe d’un projet peut le cocher par défaut.</span></li>
+<li><b>Annuler un tour</b><span>Les fichiers reviennent à l’état d’avant le tour, la conversation de Claude est gardée et « Rétablir » rend le tour.</span></li>
+<li><b>Première bêta</b><span>Montrer, Relire et Confier ensemble, dans la 3.0.0-beta.1.</span></li>
 </ul>
 </section>
 
@@ -466,7 +469,7 @@ button:focus-visible,.opt:focus-within{outline:2px solid var(--g);outline-offset
 <div class="h">#</div><div class="h">Vous</div><div class="h">Tily</div><div class="h">Claude · forge</div><div class="h">Statut</div>
 <div class="c num">1</div><div class="c"><div class="box you">Atelier → Nouvelle tâche depuis l’issue #142<small>Leader puis D · <a href="#e-new">É2</a></small></div></div><div class="c"></div><div class="c"></div><div class="c"><span class="st prep">Préparation</span></div>
 <div class="c num">2</div><div class="c"></div><div class="c"><div class="box tily">Crée branche et worktree, lance pnpm install et la base, ouvre Claude avec le brief<small>workspace « Pagination dossiers »</small></div></div><div class="c"></div><div class="c"><span class="st run">En cours</span></div>
-<div class="c num">3</div><div class="c"></div><div class="c"></div><div class="c"><div class="box claude">Propose un plan en 5 étapes<small>plan d’abord</small></div></div><div class="c"><span class="st wait">En attente</span></div>
+<div class="c num">3</div><div class="c"></div><div class="c"></div><div class="c"><div class="box claude">Propose un plan en 5 étapes<small>plan d’abord, coché pour cette tâche</small></div></div><div class="c"><span class="st wait">En attente</span></div>
 <div class="c num">4</div><div class="c"><div class="box you">Valide le plan dans le pane<small>il devient les étapes de la tâche</small></div></div><div class="c"></div><div class="c"></div><div class="c"><span class="st run">En cours</span></div>
 <div class="c num">5</div><div class="c"></div><div class="c"></div><div class="c"><div class="box claude">Tour 1 : code, tests, coche ses étapes</div></div><div class="c"><span class="st run">En cours</span></div>
 <div class="c num">6</div><div class="c"></div><div class="c"><div class="box tily">Carte « À relire », compagnon à la pancarte<small><a href="#e-task">É3</a></small></div></div><div class="c"></div><div class="c"><span class="st rev">À relire</span></div>
@@ -560,7 +563,7 @@ button:focus-visible,.opt:focus-within{outline:2px solid var(--g);outline-offset
 <div><div class="fl">Brief — premier message de Claude <span class="co">2</span></div><div class="inp ta">La liste des dossiers charge 5 000 lignes d’un coup (#142).
 Attendu : pagination serveur de 50, filtres conservés dans l’URL, tests à jour.</div></div>
 <div class="g3"><div><div class="fl">Dépôt</div><div class="inp">rachel ▾</div></div><div><div class="fl">Base</div><div class="inp">develop ▾</div></div><div><div class="fl">Branche <span class="co">3</span></div><div class="inp">feat/142-pagination-dossiers ✎</div></div></div>
-<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="cb"><i class="on">✓</i>Plan d’abord</span><span class="co">4</span><span class="cb"><i class="on">✓</i>pnpm install</span><span class="cb"><i class="on">✓</i>Base répliquée</span><span class="cb"><i></i>Navigateur sur le front</span></div>
+<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="cb"><i></i>Plan d’abord</span><span class="co">4</span><span class="cb"><i class="on">✓</i>pnpm install</span><span class="cb"><i class="on">✓</i>Base répliquée</span><span class="cb"><i></i>Navigateur sur le front</span></div>
 <div class="g2"><div><div class="fl">Lot <span class="co">5</span></div><div class="inp">Aucun ▾</div></div><div><div class="fl">Démarrer après</div><div class="inp">— ▾</div></div></div>
 </div>
 <div class="df"><span class="muted small">Agents au travail : 2/3</span><span class="sp"></span><span class="mb">Ajouter à la file <span class="kbd">Maj+Entrée</span></span><span class="mb p">Démarrer <span class="kbd">Entrée</span></span><span class="co">6</span></div>
@@ -571,7 +574,7 @@ Attendu : pagination serveur de 50, filtres conservés dans l’URL, tests à jo
 <li>Depuis une issue assignée (GitLab, GitHub), un texte libre ou un modèle d’équipe.</li>
 <li>Le brief devient le premier message de Claude, avec le lien de l’issue.</li>
 <li>Branche calculée selon la convention du projet, modifiable.</li>
-<li>Plan d’abord : Claude propose un plan à valider ; le plan validé devient les étapes de la tâche.</li>
+<li>Plan d’abord, optionnel et décoché par défaut : Claude propose un plan à valider ; le plan validé devient les étapes de la tâche.</li>
 <li>Ranger dans un lot ; démarrer après une autre tâche.</li>
 <li>Démarrer, ou mettre en file (automatique si la limite d’agents est atteinte).</li>
 </ol>
@@ -1316,11 +1319,9 @@ Already up to date.</div></div>
 <h2><span class="n">12</span>Découpage en bêtas</h2>
 <p class="lead">Chaque bêta se suffit à elle-même ; la suivante s’appuie dessus.</p>
 <div class="betas">
-<div class="beta"><b>3.0.0-beta.1 · Montrer</b><span>Envoyer à Claude partout, blocs de commandes, erreurs du navigateur, pointer un élément ; recherche dans le projet ; intégration Claude tenue à jour.</span></div>
-<div class="beta"><b>beta.2 · Relire</b><span>Revue de branche, remarques envoyées et lues par Claude, depuis ma dernière revue, tours et annulation d’un tour, relecteur Claude, capture annotée.</span></div>
-<div class="beta"><b>beta.3 · Confier</b><span>Tâches, Atelier, vue Tâche (feu vert, preuves), plan d’abord, fin de tâche (MR pré-remplie, CI, nettoyage), modèles, reprise des sessions après redémarrage.</span></div>
-<div class="beta"><b>beta.4 · Lots</b><span>Découper un besoin, vagues et dépendances, limite d’agents, chevauchements, essai d’intégration du lot.</span></div>
-<div class="beta"><b>beta.5 · Équipe</b><span>Premier lancement, configuration d’équipe et confiance, MR des collègues, winget et installeur signé, compagnons de chantier et succès 3.0.</span></div>
+<div class="beta"><b>3.0.0-beta.1 · Montrer, Relire, Confier</b><span>Montrer : envoyer à Claude partout, blocs de commandes, erreurs du navigateur, pointer un élément, capture annotée. Relire : revue de branche, remarques envoyées et lues par Claude, depuis ma dernière revue, tours avec annulation et Rétablir, relecteur Claude. Confier : tâches, Atelier, vue Tâche (feu vert, preuves), plan d’abord optionnel, limite d’agents, fin de tâche (MR pré-remplie, CI, nettoyage), modèles, reprise des sessions après redémarrage. Intégration Claude tenue à jour.</span></div>
+<div class="beta"><b>beta.2 · Chercher et Lots</b><span>Recherche dans le projet et historique d’une ligne ; découper un besoin, vagues et dépendances, chevauchements, essai d’intégration du lot.</span></div>
+<div class="beta"><b>beta.3 · Équipe</b><span>Premier lancement, configuration d’équipe et confiance, MR des collègues, winget et installeur signé, compagnons de chantier et succès 3.0.</span></div>
 <div class="beta"><b>3.0.0</b><span>Finitions, spécification et README à jour, captures de la release.</span></div>
 </div>
 </section>
@@ -1357,79 +1358,7 @@ Already up to date.</div></div>
 </ul>
 </section>
 
-<section id="questions">
-<h2><span class="n">14</span>Questions</h2>
-<p class="lead">Ce que je n’ai pas voulu trancher seul. Coche, précise au besoin, puis « Copier les réponses ».</p>
-<div class="qx" data-q="Nom de la vue d’ensemble"><h4>Nom de la vue d’ensemble des tâches ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="Atelier"><span>Atelier <em>proposé</em></span></label>
-<label class="opt"><input type="checkbox" data-label="Tâches"><span>Tâches</span></label>
-<label class="opt"><input type="checkbox" data-label="Chantier"><span>Chantier</span></label>
-</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
-<div class="qx" data-q="Plan d’abord par défaut"><h4>« Plan d’abord » coché par défaut à la création d’une tâche ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="Oui"><span>Oui <em>proposé</em></span></label>
-<label class="opt"><input type="checkbox" data-label="Non"><span>Non</span></label>
-<label class="opt"><input type="checkbox" data-label="Selon le modèle ou le projet"><span>Selon le modèle ou le projet</span></label>
-</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
-<div class="qx" data-q="Annuler un tour"><h4>« Annuler un tour » (remettre les fichiers d’avant un tour de Claude) ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="Oui, avec Rétablir"><span>Oui, avec Rétablir <em>proposé</em></span></label>
-<label class="opt"><input type="checkbox" data-label="Diff du tour seulement"><span>Diff du tour seulement</span></label>
-</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
-<div class="qx" data-q="Lots et groupes"><h4>Un lot réutilise les groupes de workspaces ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="Oui"><span>Oui <em>proposé</em></span></label>
-<label class="opt"><input type="checkbox" data-label="Non, un concept à part"><span>Non, un concept à part</span></label>
-</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
-<div class="qx" data-q="Première bêta"><h4>Par quoi commencer ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="Montrer"><span>Montrer <em>proposé</em></span></label>
-<label class="opt"><input type="checkbox" data-label="Relire"><span>Relire</span></label>
-<label class="opt"><input type="checkbox" data-label="Confier"><span>Confier</span></label>
-</div><textarea class="free" placeholder="Précision (facultatif)"></textarea></div>
-<div class="qx" data-q="Écrans à revoir"><h4>Écrans à revoir ou à couper ?</h4><div class="opts">
-<label class="opt"><input type="checkbox" data-label="É1 Atelier"><span>É1 Atelier</span></label>
-<label class="opt"><input type="checkbox" data-label="É4 Lot"><span>É4 Lot</span></label>
-<label class="opt"><input type="checkbox" data-label="É6 Blocs"><span>É6 Blocs</span></label>
-<label class="opt"><input type="checkbox" data-label="É8 Capture"><span>É8 Capture</span></label>
-<label class="opt"><input type="checkbox" data-label="É11 Tours"><span>É11 Tours</span></label>
-<label class="opt"><input type="checkbox" data-label="É12 MR collègue"><span>É12 MR collègue</span></label>
-<label class="opt"><input type="checkbox" data-label="É15 Config d’équipe"><span>É15 Config d’équipe</span></label>
-</div><textarea class="free" placeholder="Lesquels et pourquoi (facultatif)"></textarea></div>
-</section>
-
 </div>
 
-<div class="cbar"><div class="in"><span class="msg" id="msg"></span><span class="ok2" id="ok2">Copié dans le presse-papiers</span><button id="copy" type="button">Copier les réponses</button></div></div>
-
-<script>
-const questions=[...document.querySelectorAll('[data-q]')];
-const msg=document.getElementById('msg');
-function refresh(){
-  const n=questions.filter(q=>q.querySelector('input:checked')||q.querySelector('textarea').value.trim()).length;
-  msg.textContent=n+' question'+(n>1?'s':'')+' sur '+questions.length+' renseignée'+(n>1?'s':'');
-}
-function collect(){
-  const lines=['Tily 3.0 — atelier d’agents — mes réponses',''];
-  questions.forEach(q=>{
-    const picked=[...q.querySelectorAll('input:checked')].map(i=>i.dataset.label);
-    const note=q.querySelector('textarea').value.trim();
-    lines.push(q.dataset.q+' : '+(picked.length?picked.join(' ; '):'—'));
-    if(note)lines.push('  Précision : '+note.replace(/\s*\n\s*/g,' / '));
-  });
-  return lines.join('\n');
-}
-async function copy(){
-  const text=collect();
-  try{await navigator.clipboard.writeText(text)}
-  catch(e){
-    const t=document.createElement('textarea');
-    t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();
-  }
-  const ok=document.getElementById('ok2');
-  ok.classList.add('on');
-  setTimeout(()=>ok.classList.remove('on'),1800);
-}
-document.addEventListener('change',refresh);
-document.addEventListener('input',refresh);
-document.getElementById('copy').addEventListener('click',copy);
-refresh();
-</script>
 </body>
 </html>

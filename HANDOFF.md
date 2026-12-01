@@ -4,7 +4,7 @@
 
 Concevoir la version 3.0 de Tily, « L’atelier d’agents » : faire de Tily l’endroit où l’on confie une tâche à Claude Code, où on lui montre ce qu’on voit, où on relit son travail et où on le livre, sans copier-coller.
 
-Phase en cours : conception fonctionnelle (écrans et parcours). Aucune conception technique ni aucun code n’ont encore été produits.
+Phase en cours : implémentation de la 3.0.0-beta.1 (issue #266), en boucle autonome. La conception fonctionnelle est terminée.
 
 ## Progression actuelle
 
@@ -50,9 +50,17 @@ C’est un fichier HTML autonome, à ouvrir dans un navigateur ou dans l’aper�
 - les raccourcis proposés (touches vérifiées libres) ;
 - un découpage en 5 bêtas ;
 - les inspirations, les pièges évités et ce qui a été écarté ;
-- 6 questions ouvertes, avec cases à cocher et un bouton « Copier les réponses ». **L’utilisateur n’y a pas encore répondu.**
+- les réponses de l’utilisateur, intégrées aux « Décisions prises » :
+  - nom de la vue d’ensemble : Atelier ;
+  - « Plan d’abord » optionnel, décoché par défaut ;
+  - « Annuler un tour » avec Rétablir ;
+  - un lot est un groupe de workspaces ;
+  - 3.0.0-beta.1 = Montrer, Relire et Confier ensemble ; beta.2 = Chercher et Lots ; beta.3 = Équipe ;
+  - aucun écran coupé.
 
-Un premier document de pistes (`.claude/plans/tily-3.0-pistes.html`) est resté local, hors Git ; son contenu utile est résumé ici.
+**Backlog : une seule issue, #266**, qui porte toute la 3.0 (concepts, axes, découpage, critères d’acceptation, points à vérifier tôt).
+
+Un premier document de pistes (`.claude/plans/tily-3.0-pistes.html`) n’a jamais été versionné et n’existe plus ; son contenu utile est résumé ici.
 
 **Décisions prises, et pourquoi**
 
@@ -85,20 +93,10 @@ Un premier document de pistes (`.claude/plans/tily-3.0-pistes.html`) est resté 
 
 ## Prochaines étapes
 
-1. **Recueillir les réponses.** Ouvrir le plan et faire répondre l’utilisateur aux 6 questions de la section « Questions » (bouton « Copier les réponses ») :
-   - nom de la vue d’ensemble ;
-   - « Plan d’abord » coché par défaut ;
-   - « Annuler un tour » ;
-   - lots = groupes de workspaces ;
-   - bêta de départ ;
-   - écrans à couper.
-
-   Intégrer ses réponses dans le plan.
-2. **Figer le périmètre de la 3.0.0-beta.1.** Proposé : Montrer et Chercher, plus l’intégration Claude tenue à jour après chaque mise à jour de Tily.
-3. **Créer les issues GitHub de chaque bêta** dans `MaximeRazafinjato/tily` (le backlog vit uniquement là), en français, avec le besoin utilisateur et les critères d’acceptation.
-4. **Mettre à jour la spec `docs/specifications-terminal.md` à chaque livraison.** Elle décrit l’application telle qu’elle est, au présent, sans statut ni historique.
-5. **Seulement ensuite, la conception technique.** Lire `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md` et `docs/TESTING.md` avant tout code.
-6. **Vérifier tôt la faisabilité de ces points :**
+1. **Implémenter la 3.0.0-beta.1** (issue #266) sur la branche `feat/266-atelier`, worktree `D:\Projects\Perso\Worktrees\dock-terminal-266-atelier`, par itérations vérifiées dans l’application. Le journal des itérations est dans `ATELIER_LOG.md` à la racine du worktree.
+2. **Mettre à jour la spec `docs/specifications-terminal.md` à chaque livraison.** Elle décrit l’application telle qu’elle est, au présent, sans statut ni historique.
+3. **Lire `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md` et `docs/TESTING.md` avant tout code.**
+4. **Vérifier tôt la faisabilité de ces points :**
    - écrire dans l’invite de Claude Code pendant qu’il travaille ;
    - laisser Claude lire et marquer les remarques, et joindre ses preuves, par le serveur MCP ;
    - prendre un instantané du dossier à chaque prompt, pour « Tours » et « Annuler un tour » ;
