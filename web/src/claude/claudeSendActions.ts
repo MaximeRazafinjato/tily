@@ -135,7 +135,7 @@ export const sendReviewToClaude = (originPaneId: string | null, root: string, me
     },
   ])
 
-const submitPrompt = (terminal: Terminal, blurAfter: boolean): void => {
+export const submitPrompt = (terminal: Terminal, blurAfter: boolean): void => {
   if (!terminal.modes.sendFocusMode) {
     terminal.input(SUBMIT)
     return

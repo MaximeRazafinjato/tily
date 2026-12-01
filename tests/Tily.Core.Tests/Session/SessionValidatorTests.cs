@@ -268,6 +268,28 @@ public sealed class SessionValidatorTests
     }
 
     [Fact]
+    public void Validate_WhenWorkspaceCarriesTask_ThenAccepted()
+    {
+        var session = SessionFactory.Initial();
+        session.Workspaces[0].Task = new TaskModel { Id = "t1", Title = "Pagination des dossiers", Brief = "Paginer côté serveur.", Branch = "feat/pagination", Repository = @"D:\dépôts\client" };
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void Validate_WhenTaskTitleTooLong_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        session.Workspaces[0].Task = new TaskModel { Id = "t1", Title = new string('a', SessionLimits.MaxTaskTitleChars + 1), Branch = "b", Repository = "r" };
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Tâche du workspace invalide.", result.Error);
+    }
+
+    [Fact]
     public void Validate_WhenClosedTabWorkspaceNoteTooLong_ThenFails()
     {
         var session = SessionFactory.Initial();

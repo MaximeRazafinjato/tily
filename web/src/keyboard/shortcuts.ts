@@ -1,6 +1,8 @@
 import { toggleAmbiance } from '../ambiance/ambianceActions'
 import { openSendToClaude } from '../claude/claudeSendActions'
 import { openReview } from '../review/reviewActions'
+import { toggleAtelier } from '../task/atelierActions'
+import { openNewTask } from '../task/taskActions'
 import { bridge } from '../bridge/bridge'
 import { SettingsSection } from '../components/settingsSections'
 import { BrowserPlacement, openBrowser } from '../browser/browserActions'
@@ -324,6 +326,12 @@ export const runCommand = (command: Command): void => {
       break
     case Command.ReviewBranch:
       openReview()
+      break
+    case Command.Atelier:
+      toggleAtelier()
+      break
+    case Command.NewTask:
+      openNewTask()
       break
     default:
       runContextCommand(command)

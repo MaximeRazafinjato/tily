@@ -1,0 +1,167 @@
+import { bridge } from '../bridge/bridge'
+import type { HostMessageOf } from '../bridge/messages'
+import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
+import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessages'
+import { awaitReadyClaude } from '../claude/claudeLaunch'
+import { submitPrompt } from '../claude/claudeSendActions'
+import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
+import { branchOfTitle, taskPrompt } from '../model/tasks'
+import { StatusLevel, useHostStore } from '../store/hostStore'
+import { useSessionStore } from '../store/sessionStore'
+import { useTaskStore, type TaskDraft } from '../store/taskStore'
+import { terminalRegistry } from '../terminal/terminalRegistry'
+import { queueWorktreeTask } from '../worktree/worktreeActions'
+
+const REPLY_TIMEOUT_MS = 15_000
+const CREATION_TIMEOUT_MS = 590_000
+const BRIEF_TIMEOUT_MS = 15 * 60 * 1000
+const PLAN_MODE = ' --permission-mode plan'
+const NO_PANE = 'Aucun pane actif : ouvrez un terminal dans le dépôt de la tâche.'
+const MISSING_FIELDS = 'Donnez un titre, un brief et une branche à la tâche.'
+const BRIEF_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : le brief de la tâche est copié dans le presse-papiers.'
+
+type Created = HostMessageOf<'worktrees.created'>
+type Failed = HostMessageOf<'worktrees.failed'>
+
+const askHost = <T>(type: string, send: (request: number) => void): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const request = newAgentRequest()
+    const timer = setTimeout(() => {
+      stop()
+      reject(new Error('Tily n’a pas obtenu de réponse de Git à temps.'))
+    }, REPLY_TIMEOUT_MS)
+    const stop = listenReplies(request, (replyType, message) => {
+      if (replyType === type) {
+        clearTimeout(timer)
+        stop()
+        resolve(message as T)
+      }
+    })
+    send(request)
+  })
+
+const activeFolder = (): string | undefined => {
+  const { session } = useSessionStore.getState()
+  const workspace = session ? activeWorkspace(session) : undefined
+  return workspace ? activePane(activeTab(workspace)).path : undefined
+}
+
+export const openNewTask = (): void => {
+  const folder = activeFolder()
+  if (!folder) {
+    useHostStore.getState().setStatus(NO_PANE)
+    return
+  }
+  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true })
+  void askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) => bridge.send({ type: 'worktrees.sources', request, path: folder }))
+    .then(({ sources }) => useTaskStore.getState().changeDraft({ repository: sources.selected ?? sources.project, project: sources.project }))
+    .catch((error: Error) => useTaskStore.getState().setError(error.message))
+}
+
+export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
+  const { draft, changeDraft } = useTaskStore.getState()
+  if (!draft) {
+    return
+  }
+  const branch = patch.title !== undefined && !draft.branchEdited ? { branch: branchOfTitle(patch.title) } : {}
+  changeDraft({ ...patch, ...branch, ...(patch.branch !== undefined ? { branchEdited: true } : {}) })
+}
+
+export const closeNewTask = (): void => useTaskStore.getState().closeDraft()
+
+const deliverBrief = async (paneId: string, title: string, brief: string): Promise<void> => {
+  const ready = await awaitReadyClaude(paneId, BRIEF_TIMEOUT_MS)
+  const terminal = terminalRegistry.get(paneId)?.terminal
+  const prompt = taskPrompt(title, brief)
+  if (ready && terminal) {
+    terminal.paste(prompt)
+    submitPrompt(terminal, document.activeElement?.closest('[data-pane-id]')?.getAttribute('data-pane-id') !== paneId)
+    useHostStore.getState().setStatus(`Brief remis à Claude pour la tâche « ${title} ».`)
+  } else {
+    void navigator.clipboard.writeText(prompt).catch(() => undefined)
+    useHostStore.getState().setStatus(BRIEF_NOT_DELIVERED, StatusLevel.Error)
+  }
+}
+
+const openTaskWorkspace = (created: Created, draft: TaskDraft): void => {
+  const workspace = createWorkspace(draft.title.trim(), created.path, DEFAULT_SHELL)
+  const task: WorkspaceTask = {
+    id: workspace.id,
+    title: draft.title.trim(),
+    brief: draft.brief.trim(),
+    branch: created.branch,
+    repository: draft.repository,
+    worktree: created.path,
+    planFirst: draft.planFirst,
+    createdAtUtc: new Date().toISOString(),
+  }
+  const tab = workspace.tabs[0]
+  const pane = activePane(tab)
+  terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : ''}`)
+  if (created.install) {
+    const installPane = createPane(created.path, DEFAULT_SHELL)
+    tab.tree = splitLeaf(tab.tree, pane.id, SplitAxis.Vertical, installPane)
+    terminalRegistry.runAtStart(installPane.id, created.install)
+  }
+  useSessionStore.getState().change((session) => {
+    session.workspaces.push({ ...workspace, task })
+    session.active = workspace.id
+  })
+  void deliverBrief(pane.id, task.title, task.brief)
+}
+
+const runTaskCreation = (draft: TaskDraft): void => {
+  const request = newAgentRequest()
+  const timer = setTimeout(() => stop(), CREATION_TIMEOUT_MS)
+  const stop = listenReplies(request, (type, message) => {
+    if (type === 'worktrees.created') {
+      openTaskWorkspace(message as Created, draft)
+      return
+    }
+    if (type === 'worktrees.done' || type === 'worktrees.failed') {
+      clearTimeout(timer)
+      stop()
+      if (type === 'worktrees.failed') {
+        useHostStore.getState().setStatus(`Tâche « ${draft.title} » non créée : ${(message as Failed).message}`, StatusLevel.Error)
+      }
+    }
+  })
+  queueWorktreeTask({ request, operation: WorktreeOperation.Create, fromDialog: false }, `Création de la tâche « ${draft.title} »`)
+  bridge.send({ type: 'worktrees.create', request, repository: draft.repository, branch: draft.branch, mode: WorktreeBranchMode.New, base: draft.base || undefined, install: draft.install, claude: true, database: draft.database, project: draft.project, remember: false, rememberFolder: false })
+}
+
+export const startTask = async (): Promise<void> => {
+  const { draft, setError, setStarting, closeDraft } = useTaskStore.getState()
+  if (!draft) {
+    return
+  }
+  if (!draft.title.trim() || !draft.brief.trim() || !draft.branch.trim() || !draft.repository) {
+    setError(MISSING_FIELDS)
+    return
+  }
+  setStarting(true)
+  try {
+    const { plan } = await askHost<HostMessageOf<'worktrees.planned'>>('worktrees.planned', (request) =>
+      bridge.send({ type: 'worktrees.plan', request, repository: draft.repository, branch: draft.branch.trim(), mode: WorktreeBranchMode.New, base: draft.base || undefined, project: draft.project }),
+    )
+    if (plan.error || !plan.path) {
+      setError(plan.error ?? 'Tily n’a pas pu déterminer le dossier du worktree.')
+      return
+    }
+    closeDraft()
+    runTaskCreation({ ...draft, branch: draft.branch.trim() })
+  } catch (error) {
+    setError((error as Error).message)
+  }
+}
+
+export const workspacePaneOf = (workspaceId: string): string | undefined => {
+  const { session } = useSessionStore.getState()
+  const workspace = session?.workspaces.find((candidate) => candidate.id === workspaceId)
+  return workspace ? activeTab(workspace).active : undefined
+}
+
+export const paneExists = (paneId: string): boolean => {
+  const { session } = useSessionStore.getState()
+  return session !== null && findPane(session, paneId) !== undefined
+}

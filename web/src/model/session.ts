@@ -70,6 +70,18 @@ export interface Workspace {
   linkedNote?: boolean
   color?: string
   group?: string
+  task?: WorkspaceTask
+}
+
+export interface WorkspaceTask {
+  id: string
+  title: string
+  brief: string
+  branch: string
+  repository: string
+  worktree?: string
+  planFirst: boolean
+  createdAtUtc: string
 }
 
 export interface WorkspaceGroup {

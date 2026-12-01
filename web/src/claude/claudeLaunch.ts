@@ -19,7 +19,7 @@ const readyToReceive = (paneId: string): boolean => {
   return agent?.reported === true && agent.state !== AgentState.Waiting
 }
 
-const awaitReadyClaude = (paneId: string): Promise<boolean> =>
+export const awaitReadyClaude = (paneId: string, timeoutMs = READY_TIMEOUT_MS): Promise<boolean> =>
   new Promise((resolve) => {
     const started = Date.now()
     let lastOutput = started
@@ -34,7 +34,7 @@ const awaitReadyClaude = (paneId: string): Promise<boolean> =>
       }
       const now = Date.now()
       const ready = terminal !== undefined && readyToReceive(paneId) && now - lastOutput >= QUIET_MS
-      if (ready || now - started > READY_TIMEOUT_MS || !paneExists(paneId)) {
+      if (ready || now - started > timeoutMs || !paneExists(paneId)) {
         window.clearInterval(timer)
         stopWatching?.()
         resolve(ready)

@@ -173,6 +173,11 @@ public static class SessionValidator
             return ValidationResultModel.Fail("Note du workspace trop longue.");
         }
 
+        if (workspace.Task is { } task && (string.IsNullOrEmpty(task.Id) || string.IsNullOrWhiteSpace(task.Title) || task.Title.Length > SessionLimits.MaxTaskTitleChars || task.Brief is null || task.Brief.Length > SessionLimits.MaxTaskBriefChars || task.Branch is null || task.Repository is null))
+        {
+            return ValidationResultModel.Fail("Tâche du workspace invalide.");
+        }
+
         workspace.Color = HexColor.Normalize(workspace.Color);
 
         foreach (var tab in workspace.Tabs)

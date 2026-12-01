@@ -22,8 +22,8 @@ Relire
 - [ ] Relecteur Claude
 
 Confier
-- [ ] Tâche et « Nouvelle tâche » (É2)
-- [ ] Atelier (É1)
+- [x] Tâche et « Nouvelle tâche » (É2), texte libre ; issues GitLab et GitHub à venir
+- [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [ ] Vue « Tâche » (É3)
 - [ ] Livrer (É3b) : MR pré-remplie, CI, nettoyage
 - [ ] Reprise des sessions après redémarrage
@@ -65,3 +65,9 @@ Confier
 - Hôte : sort calculé (traitée, intacte, ligne modifiée) et remarques qui suivent leurs lignes (`ReviewComments.Follow`), Résoudre / Rouvrir / Renvoyer, outils MCP `tily_review_remarks` et `tily_review_reply` traités dans l’hôte (`McpReviewTools`, avant le relais à l’interface), `review.changed` diffusé. 9 tests (`ReviewFollowUpTests`).
 - Web : `ReviewRemarkCard` (statut, réponse de Claude, actions), relecture à `review.changed`.
 - Vérifié dans une instance isolée, par le vrai `tily-mcp.exe` du build : outils déclarés, trois remarques envoyées « Intacte », lues par l’agent avec leurs lignes, réponse affichée aussitôt « Traitée par Claude » sans relire, après une ligne ajoutée au-dessus et une ligne modifiée : remarques déplacées (2→3, 5→6) et « Ligne modifiée, sans réponse », Résoudre / Rouvrir / Renvoyer, identifiant inconnu refusé en français.
+
+### 6 — Tâches et Atelier
+
+- Hôte : `TaskModel` dans le workspace de la session, validé (`SessionValidator`) ; 2 tests. Commandes `atelier` (Ctrl + Maj + Q, Leader puis Q) et `newTask` (Ctrl + Maj + N, Leader puis D).
+- Web : `model/tasks.ts` (statut tiré de l’état de Claude, groupes, branche du titre), `task/taskActions.ts` (dialogue, plan, worktree, workspace de la tâche, brief remis quand Claude est prêt), `atelierActions.ts`, `NewTaskDialog`, `AtelierView`.
+- Vérifié dans une instance isolée avec un faux `claude.cmd` en tête du PATH (il note ses arguments et ce qu’il reçoit, et signale sa session comme le hook) : branche calculée, worktree créé dans le dossier des worktrees réglé, Claude lancé avec `--permission-mode plan` dans le worktree, brief « Tâche : … » remis puis Entrée, Atelier « En cours » puis « À relire » avec le message de Claude, R ouvre la revue de la branche de la tâche contre develop.

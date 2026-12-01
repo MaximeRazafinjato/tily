@@ -23,6 +23,7 @@ import { usePreviewStore } from '../store/previewStore'
 import { useMcpConsentStore } from '../store/mcpConsentStore'
 import { usePasteStore } from '../store/pasteStore'
 import { claudeSendOpen } from '../store/claudeSendStore'
+import { newTaskOpen } from '../store/taskStore'
 import { useAppearanceStore } from '../store/appearanceStore'
 import { mergeRequestFormOpen } from '../store/mergeRequestFormStore'
 import { worktreeModalOpen } from '../store/worktreeStore'
@@ -47,6 +48,8 @@ import { MergeRequestDialog } from './MergeRequestDialog'
 import { PasteConfirmDialog } from './PasteConfirmDialog'
 import { ClaudeSendDialog } from './ClaudeSendDialog'
 import { ReviewView } from './ReviewView'
+import { AtelierView } from './AtelierView'
+import { NewTaskDialog } from './NewTaskDialog'
 import { ColorDialog } from './ColorDialog'
 import { CommandPalette } from './CommandPalette'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
@@ -206,7 +209,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -379,6 +382,7 @@ export function AppShell({ session }: AppShellProps) {
           {filesShown && <LazyFilePreview />}
           {gitShown && <GitContextMenu />}
           <ReviewView />
+          <AtelierView />
         </div>
       </>
     )
@@ -442,6 +446,7 @@ export function AppShell({ session }: AppShellProps) {
       {closeConfirmation && <CloseConfirmDialog confirmation={closeConfirmation} onConfirm={confirmClose} onCancel={handleCancelClose} />}
       <PasteConfirmDialog />
       <ClaudeSendDialog />
+      <NewTaskDialog />
       <ColorDialog />
       <LazyCompanionWardrobe />
       <SeasonLayers />

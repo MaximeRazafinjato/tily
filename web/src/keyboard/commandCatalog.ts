@@ -90,6 +90,8 @@ export const COMMAND_GROUPS: CommandGroup[] = [
   {
     title: 'Atelier',
     entries: [
+      { command: Command.Atelier, label: 'Afficher / masquer l’Atelier', hint: 'atelier' },
+      { command: Command.NewTask, label: 'Nouvelle tâche…', hint: 'nouvelle tâche' },
       { command: Command.SendToClaude, label: 'Envoyer à Claude…', hint: 'envoyer à Claude' },
       { command: Command.ReviewBranch, label: 'Relire la branche du pane actif', hint: 'relire la branche' },
     ],

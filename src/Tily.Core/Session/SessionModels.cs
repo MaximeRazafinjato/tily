@@ -58,6 +58,19 @@ public sealed class WorkspaceModel
     public string? Note { get; set; }
     public string? Color { get; set; }
     public string? Group { get; set; }
+    public TaskModel? Task { get; set; }
+}
+
+public sealed class TaskModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Brief { get; set; } = string.Empty;
+    public string Branch { get; set; } = string.Empty;
+    public string Repository { get; set; } = string.Empty;
+    public string? Worktree { get; set; }
+    public bool PlanFirst { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }
 
 public sealed class TabModel
@@ -99,6 +112,8 @@ public sealed class PaneModel
 public static class SessionLimits
 {
     public const int CurrentVersion = 2;
+    public const int MaxTaskTitleChars = 200;
+    public const int MaxTaskBriefChars = 20000;
     public const int MaxDepth = 30;
     public const int MaxNodes = 1000;
     public const double MinRatio = 0.1;

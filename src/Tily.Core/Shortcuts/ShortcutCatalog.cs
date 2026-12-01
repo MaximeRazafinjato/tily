@@ -32,6 +32,8 @@ public static class ShortcutCatalog
         new("joinWaitingAgent", "Ctrl+Shift+A", "A"),
         new("sendToClaude", "Ctrl+Shift+S", "S"),
         new("reviewBranch", "Ctrl+Shift+R", "R"),
+        new("atelier", "Ctrl+Shift+Q", "Q"),
+        new("newTask", "Ctrl+Shift+N", "D"),
         new("settings", Leader: ","),
         new("focusPaneLeft", "Alt+ArrowLeft", "ArrowLeft"),
         new("focusPaneRight", "Alt+ArrowRight", "ArrowRight"),
