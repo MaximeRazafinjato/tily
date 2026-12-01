@@ -23,6 +23,20 @@ export interface ForgeRemote {
   webUrl: string
 }
 
+export interface ForgeIssue {
+  number: number
+  title: string
+  body: string
+  url: string
+  labels: string[]
+}
+
+export interface ForgeIssueList {
+  forge: ForgeRemote
+  mine: boolean
+  issues: ForgeIssue[]
+}
+
 export interface ForgeUser {
   login: string
   name: string
@@ -133,6 +147,7 @@ export interface MergeRequestFormData {
 
 export type ForgeHostMessage =
   | { type: 'forge.listed'; request: number; path: string; list?: MergeRequestList; error?: string }
+  | { type: 'forge.issues'; request: number; list?: ForgeIssueList; error?: string }
   | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
   | { type: 'forge.compared'; request: number; path: string; branch?: MergeRequestBranchInfo; error?: string }
@@ -140,6 +155,7 @@ export type ForgeHostMessage =
   | { type: 'forge.updated'; request: number; path: string; source?: string; updated?: MergeRequestUpdated; error?: string }
 
 export type ForgeWebMessage =
+  | { type: 'forge.issues'; request: number; path: string; enabled: boolean; body?: string }
   | { type: 'forge.list'; request: number; path: string }
   | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }
   | { type: 'forge.form'; request: number; path: string; branch?: string; target?: string; number?: number }

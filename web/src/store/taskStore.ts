@@ -11,6 +11,8 @@ export interface TaskDraft {
   planFirst: boolean
   install: boolean
   database: boolean
+  fromIssue: boolean
+  issue: number | null
 }
 
 interface TaskState {

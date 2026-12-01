@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useTaskStore, type TaskDraft } from '../store/taskStore'
 import { changeTaskDraft, closeNewTask, startTask } from '../task/taskActions'
 import { keepTabInside } from './focusTrap'
+import { TaskIssuePicker } from './TaskIssuePicker'
 
 const TITLE = 'Nouvelle tâche'
 const BUTTON = 'cursor-pointer rounded border px-3 py-1.5 text-[12px] disabled:cursor-default disabled:opacity-50'
@@ -19,6 +20,9 @@ const handlePlanFirst = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraf
 const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ install: event.target.checked })
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
+const handleTextMode = () => changeTaskDraft({ fromIssue: false })
+const handleIssueMode = () => changeTaskDraft({ fromIssue: true })
+const MODE = 'cursor-pointer rounded px-[10px] py-[2px] text-[12px]'
 
 const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
   if (event.target === event.currentTarget) {
@@ -59,9 +63,20 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
     <div className="absolute inset-0 z-40 flex items-start justify-center bg-tily-paper/60 pt-[8vh]" onPointerDown={handleBackdropPointerDown}>
       <div role="dialog" aria-label={TITLE} className="flex max-h-[84vh] w-[620px] max-w-[94vw] flex-col rounded-lg border border-tily-line bg-tily-panel shadow-xl" onKeyDown={handleKeyDown}>
         <div className="border-b border-tily-line px-4 py-3">
-          <h2 className="text-[15px] font-semibold text-tily-ink">{TITLE}</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-[15px] font-semibold text-tily-ink">{TITLE}</h2>
+            <span role="group" aria-label="Source de la tâche" className="flex items-center gap-[2px] rounded-md border border-tily-line p-[2px]">
+              <button type="button" aria-pressed={!draft.fromIssue} className={`${MODE} ${draft.fromIssue ? 'text-tily-ink-soft hover:bg-tily-green-hover' : 'bg-tily-green-soft text-tily-green-deep'}`} onClick={handleTextMode}>
+                Texte
+              </button>
+              <button type="button" aria-pressed={draft.fromIssue} className={`${MODE} ${draft.fromIssue ? 'bg-tily-green-soft text-tily-green-deep' : 'text-tily-ink-soft hover:bg-tily-green-hover'}`} onClick={handleIssueMode}>
+                Issue
+              </button>
+            </span>
+          </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+          {draft.fromIssue && <TaskIssuePicker repository={draft.repository} chosen={draft.issue} />}
           <div>
             <label className={LABEL} htmlFor="task-title">
               Titre

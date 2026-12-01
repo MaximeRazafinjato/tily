@@ -15,6 +15,7 @@ public sealed class ForgeService
     private readonly Func<string, IMergeRequestGit> _gitOf;
     private readonly Func<string> _baseBranch;
     private readonly IReadOnlyDictionary<ForgeKind, IForgeProvider> _providers;
+    private readonly ForgeIssues _issues;
     private readonly ConcurrentDictionary<string, string> _users = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, (BranchMergeRequestsModel Result, DateTimeOffset Expires)> _branches = new(StringComparer.Ordinal);
 
@@ -37,6 +38,7 @@ public sealed class ForgeService
             [ForgeKind.GitHub] = new GitHubProvider(commands),
             [ForgeKind.GitLab] = new GitLabProvider(commands)
         };
+        _issues = new ForgeIssues(commands);
     }
 
     public ForgeRemoteModel Detect(string path)
@@ -47,6 +49,12 @@ public sealed class ForgeService
     }
 
     public IForgeProvider ProviderFor(ForgeRemoteModel remote) => _providers[remote.Kind];
+
+    public ForgeIssueListModel Issues(string path, bool mine, string? search)
+    {
+        var remote = Detect(path);
+        return new ForgeIssueListModel(remote, mine, _issues.List(remote, path, mine, search));
+    }
 
     public MergeRequestListModel List(string path)
     {

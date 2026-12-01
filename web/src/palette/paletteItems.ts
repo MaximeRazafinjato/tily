@@ -103,6 +103,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('capture-pane', 'Capturer et annoter le pane actif…', Command.CapturePane),
     bound('atelier', 'Afficher / masquer l’Atelier', Command.Atelier),
     bound('new-task', 'Nouvelle tâche…', Command.NewTask),
+    bound('new-task-issue', 'Nouvelle tâche depuis une issue…', Command.NewTaskFromIssue),
     bound('toggle-task', 'Afficher / masquer la vue Tâche', Command.ToggleTask),
     bound('send-to-claude', 'Envoyer à Claude…', Command.SendToClaude),
     bound('review-branch', 'Relire la branche du pane actif', Command.ReviewBranch),

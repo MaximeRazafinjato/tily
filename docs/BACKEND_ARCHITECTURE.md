@@ -123,6 +123,7 @@ Vue Git du panneau de droite (spec, §10) : `GitRunner` lance `git`, `GitStateRe
 
 MR/PR GitHub et GitLab par les CLI `gh` et `glab` (spec, §10), derrière `ForgeService` et `IForgeProvider` (un fournisseur par hébergeur).
 
+- Issues : `ForgeIssues` lit les issues ouvertes (`gh issue list --json …`, `--assignee @me`, `--search` ; `glab api projects/…/issues?scope=assigned_to_me|all&search=…`), 30 au plus, recherche coupée à 100 caractères ; `ForgeService.Issues` les rend avec le remote (`ForgeIssueListModel`), relayées par `forge.issues` (`enabled` : assignées à moi, `body` : recherche).
 - Aucun jeton n'est saisi ni stocké : l'authentification est celle de la CLI. CLI absente : message avec la commande d'installation puis `auth login`.
 - Hébergeur déduit de `origin` : GitHub pour `github.com` ; GitLab pour `gitlab.com`, un hôte `gitlab.*` ou un hôte déclaré dans la configuration de glab ; tout autre hôte est refusé.
 - CLI lancées par `ArgumentList`, sans console ni invite, avec un délai de garde ; un corps JSON passe par l'entrée standard (`--input -`). `ForgeErrors` traduit les échecs : connexion, réseau, droits, limites, refus de l'hébergeur.

@@ -16,6 +16,8 @@ import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
 
+const handleNewTask = () => openNewTask()
+
 const CLOCK_MS = 30_000
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const PRIMARY = 'cursor-pointer rounded border border-tily-green px-[10px] py-[3px] text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
@@ -123,7 +125,7 @@ export function AtelierView() {
         <span className="flex-1 text-[12px] text-tily-muted">
           {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}`}
         </span>
-        <button type="button" className={PRIMARY} data-tip={newTaskKeys ? `Nouvelle tâche (${newTaskKeys})` : 'Nouvelle tâche'} onClick={openNewTask}>
+        <button type="button" className={PRIMARY} data-tip={newTaskKeys ? `Nouvelle tâche (${newTaskKeys})` : 'Nouvelle tâche'} onClick={handleNewTask}>
           Nouvelle tâche
         </button>
         <button type="button" className={PANEL_HEADER_BUTTON} aria-label="Fermer l’Atelier" data-tip="Fermer (Échap)" onClick={closeAtelier}>

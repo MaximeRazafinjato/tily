@@ -119,8 +119,8 @@ export const taskForgeKey = (workspace: Workspace): { path: string; branch: stri
 export const taskEntries = (session: Session, agents: Record<string, PaneAgent>, now: number, forgeOf: (workspace: Workspace) => BranchMergeRequests | undefined): TaskEntry[] =>
   session.workspaces.filter((workspace) => workspace.task).map((workspace) => taskEntry(workspace, agents, now, forgeOf(workspace)))
 
-export const branchOfTitle = (title: string): string => {
-  const slug = title
+const slugOf = (title: string): string =>
+  title
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
@@ -128,7 +128,15 @@ export const branchOfTitle = (title: string): string => {
     .replace(/^-+|-+$/g, '')
     .slice(0, SLUG_LENGTH)
     .replace(/-+$/g, '')
+
+export const branchOfTitle = (title: string): string => {
+  const slug = slugOf(title)
   return slug.length > 0 ? `${BRANCH_PREFIX}${slug}` : ''
+}
+
+export const branchOfIssue = (number: number, title: string): string => {
+  const slug = slugOf(title)
+  return `${BRANCH_PREFIX}${number}${slug.length > 0 ? `-${slug}` : ''}`
 }
 
 export const taskPrompt = (title: string, brief: string): string => `Tâche : ${title.trim()}\n\n${brief.trim()}`

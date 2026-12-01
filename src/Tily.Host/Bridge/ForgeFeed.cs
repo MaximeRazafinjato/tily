@@ -46,6 +46,9 @@ public sealed class ForgeFeed
             case "forge.update":
                 Update(command);
                 break;
+            case "forge.issues":
+                Issues(command);
+                break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -64,6 +67,25 @@ public sealed class ForgeFeed
             catch (Exception exception)
             {
                 _post(new { type = "forge.listed", request, path, error = UserErrorMessage.Of(exception) });
+            }
+        });
+    }
+
+    private void Issues(BridgeCommandModel command)
+    {
+        var path = command.Path ?? throw new InvalidOperationException("Chemin manquant.");
+        var request = command.Request;
+        var mine = command.Enabled;
+        var search = command.Body;
+        _lists.Enqueue(() =>
+        {
+            try
+            {
+                _post(new { type = "forge.issues", request, list = _service.Issues(path, mine, search) });
+            }
+            catch (Exception exception)
+            {
+                _post(new { type = "forge.issues", request, error = UserErrorMessage.Of(exception) });
             }
         });
     }

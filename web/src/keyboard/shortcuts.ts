@@ -335,6 +335,9 @@ export const runCommand = (command: Command): void => {
     case Command.NewTask:
       openNewTask()
       break
+    case Command.NewTaskFromIssue:
+      openNewTask(true)
+      break
     case Command.AtelierScreen:
       toggleAtelierScreen()
       break

@@ -22,7 +22,7 @@ Relire
 - [x] Relecteur Claude (itération 26)
 
 Confier
-- [x] Tâche et « Nouvelle tâche » (É2), texte libre ; issues GitLab et GitHub à venir
+- [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29) ; modèles, lots et file à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b), premier pas : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… » ; CI et description pré-remplie à venir
@@ -246,5 +246,11 @@ Backlog des missions :
 
 - `commandSticky.ts` et `commandAtTop` : en remontant dans un terminal, l’en-tête donne la commande dont on lit la sortie, son état et sa durée ; clic pour remonter à sa ligne, ↑ ↓ pour passer d’une commande à l’autre. L’état « en cours » existait déjà (point pulsé de l’itération 20) et se retrouve dans l’en-tête.
 - Choix : rien quand on suit la sortie en bas du terminal, pour ne pas masquer la première ligne d’un Claude ou d’une commande en direct.
-- Reste de l’É6 : choisir les erreurs à envoyer depuis la liste d’un pane navigateur.
+- L’É6 est complet : le choix des erreurs à envoyer depuis la liste d’un pane navigateur existe depuis l’itération 21 (cases à cocher).
 - Vérifié dans une instance isolée (7 contrôles et capture) : pas d’en-tête en bas ; ✗ et « en échec après » sur la sortie d’une commande en échec ; ↑ vers la commande réussie précédente, qui reste en tête pendant qu’on lit sa sortie ; ↓ puis ↓ jusqu’en bas où il disparaît ; « en cours » pendant une commande lente.
+
+### 29 — Nouvelle tâche depuis une issue (É2)
+
+- `ForgeIssues` (gh et glab, lecture seule), `ForgeService.Issues`, `forge.issues`, `TaskIssuePicker` (bascule « Texte / Issue », recherche, « assignées à moi », étiquettes), `pickTaskIssue` et `branchOfIssue`, entrée de palette « Nouvelle tâche depuis une issue… » ; 4 tests.
+- Vérifié dans une instance isolée avec un faux `gh.exe` en tête du PATH (aucun appel à GitHub ; 6 contrôles et capture) : issues assignées de « equipe/rachel », appel `gh issue list … --assignee @me`, recherche, toutes les issues ouvertes, issue choisie qui remplit titre, brief avec lien et `feat/142-pagination-…`, retour au mode Texte en gardant les champs.
+- Reste de l’É2 : modèles d’équipe (avec la configuration d’équipe, É15), lots et « Démarrer après », file d’attente quand la limite d’agents est atteinte.

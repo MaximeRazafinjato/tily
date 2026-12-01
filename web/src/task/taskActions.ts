@@ -46,13 +46,13 @@ const activeFolder = (): string | undefined => {
   return workspace ? activePane(activeTab(workspace)).path : undefined
 }
 
-export const openNewTask = (): void => {
+export const openNewTask = (fromIssue = false): void => {
   const folder = activeFolder()
   if (!folder) {
     useHostStore.getState().setStatus(NO_PANE)
     return
   }
-  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true })
+  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true, fromIssue, issue: null })
   void askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) => bridge.send({ type: 'worktrees.sources', request, path: folder }))
     .then(({ sources }) => useTaskStore.getState().changeDraft({ repository: sources.selected ?? sources.project, project: sources.project }))
     .catch((error: Error) => useTaskStore.getState().setError(error.message))
