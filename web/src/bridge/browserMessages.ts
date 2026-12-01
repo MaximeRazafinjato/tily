@@ -85,10 +85,21 @@ export interface BrowserTarget {
   y?: number
 }
 
+export interface PointedElement {
+  selector: string
+  tag: string
+  text: string
+  component: string | null
+  width: number
+  height: number
+  html: string
+}
+
 export type BrowserHostMessage =
   | { type: 'browser.state'; state: BrowserState }
   | { type: 'browser.newPane'; pane: string; url: string }
   | { type: 'browser.focused'; pane: string }
+  | { type: 'browser.pointed'; pane: string; element: PointedElement | null }
   | { type: 'browser.key'; pane: string; key: BrowserKey }
   | { type: 'browser.failed'; pane: string; message: string }
   | { type: 'browser.reply'; request: number; result?: unknown; error?: string }
@@ -102,6 +113,7 @@ export type BrowserWebMessage =
   | { type: 'browser.reload'; pane: string; request?: number }
   | { type: 'browser.viewport'; pane: string; viewport: BrowserViewport; request?: number }
   | { type: 'browser.devtools'; pane: string }
+  | { type: 'browser.point'; pane: string; visible: boolean }
   | { type: 'browser.focus'; pane: string }
   | { type: 'browser.close'; pane: string }
   | { type: 'browser.console'; pane: string; request: number; level: BrowserLogLevel; sinceLoad: boolean; limit: number }

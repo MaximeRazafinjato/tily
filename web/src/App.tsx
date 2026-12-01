@@ -65,6 +65,7 @@ import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
 import { trackClaudeSessions } from './claude/claudeSessions'
+import { receivePointed } from './browser/browserPointer'
 import { runMissionAgain } from './atelier/missionRuns'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -287,6 +288,7 @@ export default function App() {
       bridge.on('browser.state', (message) => receiveBrowserState(message.state)),
       bridge.on('browser.newPane', (message) => receiveNewBrowserPane(message.pane, message.url)),
       bridge.on('browser.focused', (message) => receiveBrowserFocused(message.pane)),
+      bridge.on('browser.pointed', (message) => receivePointed(message.pane, message.element)),
       bridge.on('browser.key', (message) => receiveBrowserKey(message.key)),
       bridge.on('browser.failed', (message) => receiveBrowserFailure(message.pane, message.message)),
       bridge.on('browser.reply', (message) => dispatchReply(message.type, message.request, message)),

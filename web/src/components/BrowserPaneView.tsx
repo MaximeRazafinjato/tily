@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { BrowserErrorsPanel } from './BrowserErrorsPanel'
+import { togglePointing, usePointerStore } from '../browser/browserPointer'
 import { beginPaneDrag } from './paneDrag'
 import { goBack, navigateBrowser, openDevTools, reloadBrowser, setBrowserViewport } from '../browser/browserActions'
 import { focusBrowser, snapshotShown } from '../browser/browserLayer'
@@ -60,6 +61,13 @@ const DesktopIcon = () => (
   <svg {...ICON_PROPS} aria-hidden="true">
     <rect x="1.5" y="2" width="9" height="6" rx="1" />
     <path d="M4.5 10h3M6 8v2" />
+  </svg>
+)
+
+const PointIcon = () => (
+  <svg {...ICON_PROPS} aria-hidden="true">
+    <circle cx="6" cy="6" r="3.5" />
+    <path d="M6 1v2M6 9v2M1 6h2M9 6h2" />
   </svg>
 )
 
@@ -138,6 +146,8 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
   const handleReload = () => reloadBrowser(pane.id)
   const handleToggleViewport = () => setBrowserViewport(pane.id, mobile ? BrowserViewport.Desktop : BrowserViewport.Mobile)
   const handleDevTools = () => openDevTools(pane.id)
+  const pointing = usePointerStore((store) => store.pane === pane.id)
+  const handleTogglePointing = () => togglePointing(pane.id)
   const handleBodyMouseDown = () => onFocus(pane.id)
   const handleSnapshotLoad = () => snapshotShown(pane.id)
   const handleSplitSideBySide = () => onSplit(pane.id, SplitAxis.Horizontal)
@@ -181,6 +191,9 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
         )}
         <button type="button" className={`${SECONDARY_BUTTON} ${mobile ? 'text-tily-green' : revealed}`} data-tip={viewportLabel} aria-label={viewportLabel} aria-pressed={mobile} onClick={handleToggleViewport}>
           {mobile ? <DesktopIcon /> : <MobileIcon />}
+        </button>
+        <button type="button" className={`${SECONDARY_BUTTON} ${pointing ? 'text-tily-green' : revealed}`} data-tip={pointing ? 'Annuler le pointage' : 'Pointer un élément de la page pour l’envoyer à Claude'} aria-label="Pointer un élément" aria-pressed={pointing} onClick={handleTogglePointing}>
+          <PointIcon />
         </button>
         <button type="button" className={`${SECONDARY_BUTTON} ${revealed}`} data-tip="Outils de développement" aria-label="Outils de développement" onClick={handleDevTools}>
           <DevToolsIcon />

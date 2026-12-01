@@ -11,7 +11,7 @@ Montrer
 - [x] Autres sources : sélection de l’aperçu, commit du graphe (itération 17), résultat de la recherche dans les terminaux (itération 19)
 - [x] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude » (itération 20 ; en-tête collant et état « en cours » à venir)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
-- [ ] Pointer un élément de la page (É7)
+- [x] Pointer un élément de la page (É7, itération 22)
 - [ ] Capture annotée (É8)
 
 Relire
@@ -205,3 +205,9 @@ Backlog des missions :
 - Blocs de commandes : point gris pulsant sur la commande qui tourne (`onCommandStarted` dans `commandOutput.ts`), remplacé par le point de résultat à la fin.
 - Erreurs d’un pane navigateur : une case par erreur, cochée d’office ; « Envoyer à Claude (n) » n’envoie que les erreurs cochées.
 - Vérifié dans une instance isolée : `Start-Sleep -Seconds 3` montre le point « en cours » puis un seul bloc à la fin, blocs suivants inchangés (7 contrôles) ; favicon décochée, « Envoyer à Claude (2) », pastille « Erreurs de la page · 2 » (6 contrôles).
+
+### 22 — Pointer un élément de la page (É7)
+
+- Bouton « Pointer un élément » des panes navigateur : script injecté (`BrowserPointer`) qui surligne l’élément survolé, avale le clic et rend sa description par `chrome.webview.postMessage`, acceptée par l’hôte seulement pendant un pointage lancé par lui ; « Envoyer à Claude » s’ouvre avec l’élément (pastille `Element`). Échap annule.
+- Écarté en route : `Overlay.setInspectMode` du protocole DevTools démarrait sans erreur, mais ni un clic synthétique d’une autre session ni celui de `tily_browser_click` ne le déclenchaient (il attend un vrai survol) ; simuler la souris au niveau système est exclu.
+- Vérifié dans une instance isolée (page locale, clic synthétique dans la page par le protocole DevTools, 5 contrôles) : pointage actif, élément `button#suivant` 120×40 avec texte et HTML, « Envoyer à Claude » ouvert avec l’adresse, pointage terminé.

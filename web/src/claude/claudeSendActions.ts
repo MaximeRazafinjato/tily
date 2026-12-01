@@ -99,6 +99,8 @@ export const sendPathToClaude = (path: string): void => openWithPieces(activePan
 
 export const sendExtractToClaude = (piece: Omit<ContextPiece, 'id'>): void => openWithPieces(activePaneId(), [{ ...piece, id: nextPieceId() }])
 
+export const sendExtractToClaudeFrom = (paneId: string, piece: Omit<ContextPiece, 'id'>): void => openWithPieces(paneId, [{ ...piece, id: nextPieceId() }])
+
 export const sendTerminalLineToClaude = (paneId: string, location: string, text: string): void =>
   openWithPieces(paneId, [terminalLinePiece(nextPieceId(), location, text)])
 

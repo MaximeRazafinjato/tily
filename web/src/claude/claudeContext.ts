@@ -8,6 +8,7 @@ export enum PieceKind {
   FileExtract = 'fileExtract',
   BrowserErrors = 'browserErrors',
   TerminalLine = 'terminalLine',
+  Element = 'element',
 }
 
 export interface ReviewDelivery {

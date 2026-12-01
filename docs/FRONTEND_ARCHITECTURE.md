@@ -273,6 +273,7 @@ Panes navigateur (section 6 de la spec). Un `Pane` de type `PaneKind.Browser` ga
 - `restoreBrowserFocus` rend le focus à la page du pane actif après un raccourci renvoyé par la page ou la fin du Leader, si rien d'autre ne l'a pris. `browser.key` passe par `handleForwardedKey` (`browserKeys.ts`).
 - `requestBrowser` (`browserRequests.ts`) numérote une commande `browser.*` et attend son `browser.reply`, avec un délai.
 - `browserErrors.ts` lit les erreurs du chargement courant (`browser.console` au niveau erreur, `browser.network` en échec) pour `BrowserErrorsPanel`, ouvert par le compteur de l'en-tête, et en fait la pastille `BrowserErrors` d'« Envoyer à Claude ». Le panneau est du HTML au-dessus de la page : `isCovered` le détecte et le calque affiche la capture de la page à la place de sa WebView2.
+- `browserPointer.ts` : le bouton « Pointer un élément » de l'en-tête bascule le pointage (`browser.point`, un seul pane à la fois, `usePointerStore`) ; `browser.pointed` ouvre « Envoyer à Claude » depuis ce pane avec la pastille `Element`.
 
 ### `src/appearance/`
 

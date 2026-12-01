@@ -20,6 +20,7 @@ internal sealed class BrowserView : IDisposable
     private static readonly string[] ConsoleEvents = [DevToolsConsole.ConsoleApiCalled, DevToolsConsole.ExceptionThrown, DevToolsConsole.EntryAdded];
 
     private readonly BrowserCallbacks _callbacks;
+    private bool _pointing;
     private readonly DevToolsNetwork _network = new();
     private readonly BrowserNavigations _navigations;
     private readonly List<CoreWebView2DevToolsProtocolEventReceiver> _receivers = [];
@@ -153,6 +154,18 @@ internal sealed class BrowserView : IDisposable
     public void Reload() => _core?.Reload();
 
     public void OpenDevTools() => _core?.OpenDevToolsWindow();
+
+    public Task StartPointingAsync()
+    {
+        _pointing = true;
+        return BrowserPointer.StartAsync(Require());
+    }
+
+    public Task StopPointingAsync()
+    {
+        _pointing = false;
+        return BrowserPointer.StopAsync(Require());
+    }
 
     public void Focus()
     {
@@ -322,6 +335,11 @@ internal sealed class BrowserView : IDisposable
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var type) && type.GetString() == BrowserPageScript.KeyMessage)
             {
                 _callbacks.Key(this, root.Clone());
+            }
+            else if (_pointing && root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var pointed) && pointed.GetString() == BrowserPointer.PointedMessage)
+            {
+                _pointing = false;
+                _callbacks.Pointed(this, root.TryGetProperty("element", out var element) && element.ValueKind == JsonValueKind.Object ? element.Clone() : null);
             }
         }
         catch (JsonException)

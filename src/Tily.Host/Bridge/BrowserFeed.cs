@@ -28,7 +28,7 @@ public sealed class BrowserFeed : IDisposable
         _environment = environment;
         _post = post;
         _focusInterface = focusInterface;
-        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused);
+        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused, PostPointed);
     }
 
     public void Receive(string json)
@@ -91,6 +91,9 @@ public sealed class BrowserFeed : IDisposable
                 var view = Require(command);
                 await view.SetViewportAsync(BrowserViewports.Parse(command.Viewport));
                 return view.State();
+            case "browser.point":
+                await (command.Visible ? Require(command).StartPointingAsync() : Require(command).StopPointingAsync());
+                return null;
             case "browser.devtools":
                 Require(command).OpenDevTools();
                 return null;
@@ -202,6 +205,8 @@ public sealed class BrowserFeed : IDisposable
     private void PostNewPane(BrowserView view, string url) => _post(new { type = "browser.newPane", pane = view.PaneId, url });
 
     private void PostFocused(BrowserView view) => _post(new { type = "browser.focused", pane = view.PaneId });
+
+    private void PostPointed(BrowserView view, JsonElement? element) => _post(new { type = "browser.pointed", pane = view.PaneId, element });
 
     private void PostKey(BrowserView view, JsonElement key)
     {
