@@ -15,7 +15,7 @@ const STATE_COLORS: Record<AgentState, string> = {
 }
 const DECOR_COLORS = ['#ff5a5a', '#ffd84a', '#5ab4ff', '#c77dff']
 const SLOTS = 22
-const SAG = 7
+const SAG = 9
 
 const yAt = (share: number): number => 3 + Math.sin(share * Math.PI * 6) ** 2 * SAG
 const WIRE = Array.from({ length: 61 }, (_, index) => `${(index / 60) * 100},${yAt(index / 60)}`).join(' ')
@@ -28,8 +28,8 @@ export function TabGarland() {
   }
   const agentSlots = agents.map((_, index) => Math.round(((index + 0.5) / Math.max(agents.length, 1)) * (SLOTS - 1)))
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-[16px]">
-      <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-x-0 top-0 h-[20px]">
+      <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
         <polyline points={WIRE} fill="none" stroke="#1a1530" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
       {Array.from({ length: SLOTS }, (_, slot) => {
