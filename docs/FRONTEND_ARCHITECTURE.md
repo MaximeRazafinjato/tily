@@ -79,6 +79,7 @@ Suivi des commandes (`commandOutput.ts`, `commandNotices.ts`) :
 - Un repère xterm.js est posé à l'Entrée qui lance une commande. ConPTY sous Windows 10 transmet les séquences OSC avant d'avoir dessiné la fin de la sortie : le repère de fin suit le curseur après l'invite jusqu'à la première frappe, et la plage n'est validée qu'à l'annonce `done`.
 - Ces repères servent la copie de la sortie de la dernière commande, Alt + PgUp / PgDn (`scrollToCommand`) et le serveur MCP (`commandTracking`, `nextOutputRow`, `onCommandFinished`).
 - Une commande longue finie hors de l'onglet affiché est signalée sur son onglet et son workspace (`commandStore`), à défaut d'état d'agent.
+- `commandBlocks.ts` : à chaque commande terminée, une décoration xterm.js de toute la largeur sur la ligne de la commande (`commandRow`), transparente aux clics, porte le point de résultat, ses actions au survol et, pour la dernière commande en échec, la pastille « Envoyer l'erreur à Claude » (`sendFinishedCommandToClaude`). La largeur est remise à 100 % à chaque rendu, ce qui suit les redimensionnements ; `anchor: 'right'` plaçait l'élément à gauche.
 
 Fermetures et dépôts :
 

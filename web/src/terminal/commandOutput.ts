@@ -278,6 +278,11 @@ export const onCommandFinished = (terminal: Terminal, listener: CommandListener)
   return () => listeners?.delete(listener)
 }
 
+export const commandRow = (terminal: Terminal, commandId: number): number | null => {
+  const record = tracks.get(terminal)?.finished.find((finished) => finished.command.id === commandId)
+  return record && isLive(record.range.start.marker) ? Math.max(0, firstOutputRow(terminal.buffer.normal, record.range.start) - 1) : null
+}
+
 export type CommandOutput = { text: string } | { failure: OutputFailure }
 
 export const lastCommandOutput = (terminal: Terminal): CommandOutput => {

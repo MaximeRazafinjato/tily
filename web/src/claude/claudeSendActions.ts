@@ -64,6 +64,17 @@ const lastOutputOf = (paneId: string): ContextPiece | null => {
   return 'text' in output ? commandOutputPiece(nextPieceId(), finished.last.command, output.text, finished.last.success, placeOf(paneId)) : null
 }
 
+export const sendFinishedCommandToClaude = (paneId: string, commandId: number): boolean => {
+  const terminal = terminalRegistry.get(paneId)?.terminal
+  const finished = terminal ? commandTracking(terminal).finished.find((candidate) => candidate.id === commandId) : undefined
+  const output = terminal && finished ? finishedCommandOutput(terminal, commandId) : null
+  if (!finished || !output || !('text' in output)) {
+    return false
+  }
+  openWithPieces(paneId, [commandOutputPiece(nextPieceId(), finished.command, output.text, finished.success, placeOf(paneId))])
+  return true
+}
+
 const lastFailedOutputOf = (paneId: string): ContextPiece | null => (lastFinishedCommand(paneId)?.last.success === false ? lastOutputOf(paneId) : null)
 
 const recipientsFor = (originPaneId: string | null): ClaudeRecipient[] => {

@@ -9,7 +9,7 @@ Montrer
 - [x] « Nouveau Claude à côté » : destinataire proposé d’office quand aucun Claude ne tourne
 - [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
 - [x] Autres sources : sélection de l’aperçu, commit du graphe (itération 17), résultat de la recherche dans les terminaux (itération 19)
-- [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
+- [x] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude » (itération 20 ; en-tête collant et état « en cours » à venir)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [ ] Pointer un élément de la page (É7)
 - [ ] Capture annotée (É8)
@@ -192,3 +192,10 @@ Backlog des missions :
 
 - « Rechercher dans tous les terminaux » : Ctrl + Entrée, ou le bouton « Claude » de la ligne choisie, envoie la ligne avec 5 lignes avant et 10 après, depuis son pane (pastille `TerminalLine`). Clôt le point « Autres sources » du backlog.
 - Vérifié dans une instance isolée (4 contrôles) : bouton sur le résultat choisi, pastille « Ligne trouvée · … » avec le terminal en en-tête, recherche refermée, Ctrl + Entrée équivalent.
+
+### 20 — Blocs de commandes (É6, premier pas)
+
+- Au bout de la ligne de chaque commande PowerShell terminée : point vert ou rouge (durée en infobulle), actions au survol (Copier, Sortie, Relancer, Claude), pastille « ✗ En échec après … · Envoyer l’erreur à Claude » sur la seule dernière commande en échec (`terminal/commandBlocks.ts`, `commandRow`, `sendFinishedCommandToClaude`).
+- Reste de l’É6 : en-tête collant de la commande dont on lit la sortie, état « en cours », choix des erreurs à envoyer depuis la liste d’un pane navigateur.
+- Corrigé en route : une décoration `anchor: 'right'` d’une cellule se plaçait à gauche (point sur le « P » du prompt, pastille hors de l’écran) ; décoration de toute la largeur, transparente aux clics, contenu calé à droite.
+- Vérifié dans une instance isolée (5 contrôles et capture) : réussie puis en échec avec pastille, texte de la pastille, pastille ouvrant « Envoyer à Claude » avec la sortie de `Get-Item`, quatre actions, « Relancer » qui rejoue la commande et retire la pastille.
