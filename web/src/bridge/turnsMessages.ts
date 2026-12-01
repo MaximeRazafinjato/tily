@@ -9,6 +9,8 @@ export interface AgentTurn {
   id: string
   pane: string
   number: number
+  before: string
+  after?: string
   startedAtUtc: string
   endedAtUtc?: string
   undone: boolean

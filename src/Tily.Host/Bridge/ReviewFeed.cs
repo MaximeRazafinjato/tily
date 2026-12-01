@@ -26,7 +26,7 @@ public sealed class ReviewFeed
         switch (command.Type)
         {
             case "review.open":
-                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.Open(Required(command.Path), ScopeOf(command.Scope)) }));
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.Open(Required(command.Path), ScopeOf(command.Scope), TurnOf(command)) }));
                 break;
             case "review.diff":
                 _diffs.Enqueue(() => Reply(command, "review.diffLoaded", () => new { diff = _reviews.Diff(Required(command.Path), Required(command.Commit), Required(command.Reference), Required(command.File), command.OldFile) }));
@@ -79,8 +79,12 @@ public sealed class ReviewFeed
 
     private static string Required(string? value) => string.IsNullOrWhiteSpace(value) ? throw new GitCommandException("Requête de revue incomplète.", string.Empty) : value;
 
+    private static ReviewTurnRangeModel? TurnOf(BridgeCommandModel command) =>
+        command.Scope == "turn" && command.Commit is { } from && command.Reference is { } to ? new ReviewTurnRangeModel(from, to, command.Title ?? "le tour") : null;
+
     private static ReviewScope ScopeOf(string? scope) => scope switch
     {
+        "turn" => ReviewScope.Turn,
         "sinceReview" => ReviewScope.SinceReview,
         "uncommitted" => ReviewScope.Uncommitted,
         _ => ReviewScope.Branch

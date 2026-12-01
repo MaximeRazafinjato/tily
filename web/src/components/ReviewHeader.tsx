@@ -1,4 +1,5 @@
 import { ReviewScope, type ReviewSummary } from '../bridge/reviewMessages'
+import { useReviewStore } from '../store/reviewStore'
 import { closeReview, requestReview } from '../review/reviewActions'
 import { GitToolButton } from './GitToolButton'
 import { Icon } from './Icon'
@@ -37,16 +38,18 @@ function ScopeButton({ scope, label, tip, active }: { scope: ReviewScope; label:
 
 export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
   const branch = summary ? (summary.branch ?? 'HEAD détachée') : '…'
+  const turn = useReviewStore((state) => state.turn)
   return (
     <header className="flex h-[40px] shrink-0 items-center gap-[10px] border-b border-tily-line pr-[6px] pl-[12px]">
       <span className="text-[13px] font-semibold text-tily-ink">Revue</span>
       <span className="min-w-0 truncate text-[12px] text-tily-ink-soft" data-tip={summary?.root}>
-        {branch} → {summary?.baseLabel ?? '…'}
+        {branch} {scope === ReviewScope.Turn ? '·' : '→'} {summary?.baseLabel ?? '…'}
       </span>
       <span role="group" aria-label="Portée de la revue" className="flex shrink-0 items-center gap-[2px] rounded-md border border-tily-line p-[2px]">
         {SCOPES.map((entry) => (
           <ScopeButton key={entry.scope} {...entry} active={entry.scope === scope} />
         ))}
+        {turn && <ScopeButton scope={ReviewScope.Turn} label={turn.label.charAt(0).toUpperCase() + turn.label.slice(1)} tip="Seulement ce que Claude a changé pendant ce tour" active={scope === ReviewScope.Turn} />}
       </span>
       <span className="min-w-0 flex-1 truncate text-[12px] text-tily-muted">{loading ? 'Lecture…' : summary ? progressLabel(summary) : ''}</span>
       <GitToolButton icon={IconName.Refresh} tip="Relire la copie de travail" onClick={handleRefresh(scope)} />

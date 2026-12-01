@@ -18,7 +18,7 @@ Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
 - [x] Revue de branche (É9), remarques : brouillons sur une ligne ou une plage, envoi en un message, « Depuis ma revue »
 - [x] Depuis ma dernière revue (É10) : sort des remarques, réponse de Claude par MCP, Résoudre / Rouvrir / Renvoyer
-- [x] Tours de l’agent (É11) : instantané par prompt, Annuler / Rétablir (itération 24 ; diff du tour à venir)
+- [x] Tours de l’agent (É11) : instantané par prompt, Annuler / Rétablir, diff du tour (itérations 24 et 25)
 - [ ] Relecteur Claude
 
 Confier
@@ -223,3 +223,8 @@ Backlog des missions :
 - `Tily.Core/Turns` (`TurnRecorder`, 5 tests), `TurnsFeed`, `task/agentTurns.ts`, `TaskTurns` dans la vue Tâche : un tour par prompt dans un workspace de tâche (instantanés de la copie de travail au début et à la fin), résumé, fichiers et lignes, « Annuler ce tour… » avec « Prévenir Claude », « Rétablir ».
 - Reste : « Diff du tour » (la revue limitée au tour) et la portée « Tour » de la revue.
 - Vérifié dans une instance isolée (dépôt jetable, faux `claude`, états simulés, 4 contrôles et capture) : tour 1 avec « Pagination faite. », +3 −1 et 2 fichiers ; annulation qui remet `app.ts` et supprime `nouveau.ts` ; Claude prévenu ; rétablissement.
+
+### 25 — Diff du tour (É11)
+
+- Portée `Turn` de la revue (`ReviewTurnRangeModel`, 2 tests), « Diff du tour » dans chaque tour de la vue Tâche, quatrième portée « Tour n » dans l’en-tête de la revue (« main · tour 1 »).
+- Vérifié dans une instance isolée (6 contrôles et capture) : la revue du tour ne montre que `app.ts` et `nouveau.ts`, pas un fichier modifié après le tour ; « Toute la branche » le montre ; annuler, prévenir et rétablir fonctionnent toujours.

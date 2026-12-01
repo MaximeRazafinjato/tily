@@ -20,13 +20,13 @@ public sealed class ReviewService
         _defaultBase = defaultBase;
     }
 
-    public ReviewSummaryModel Open(string folder, ReviewScope scope)
+    public ReviewSummaryModel Open(string folder, ReviewScope scope, ReviewTurnRangeModel? turn = null)
     {
         var repository = GitRepository.Open(_runner, folder);
         var branch = repository.CurrentBranch();
         var state = _states.Load(repository.Root, branch);
-        var to = WorkingTreeSnapshot.Take(_runner, repository);
-        var (from, label, effective) = RangeStart(repository, branch, state, scope);
+        var to = scope == ReviewScope.Turn ? ObjectId(RequireTurn(turn).To) : WorkingTreeSnapshot.Take(_runner, repository);
+        var (from, label, effective) = scope == ReviewScope.Turn ? (ObjectId(turn!.From), turn.Label, ReviewScope.Turn) : RangeStart(repository, branch, state, scope);
         var followed = state.Comments.Select(comment => ReviewComments.Follow(comment, repository.Root)).ToList();
         if (followed.Zip(state.Comments).Any(pair => pair.First.Line != pair.Second.Line))
         {
@@ -140,6 +140,11 @@ public sealed class ReviewService
             return updated;
         }
     }
+
+    private static ReviewTurnRangeModel RequireTurn(ReviewTurnRangeModel? turn) => turn ?? throw new GitCommandException("Tour à relire non précisé.", string.Empty);
+
+    private static string ObjectId(string value) =>
+        value.Length == 40 && value.All(Uri.IsHexDigit) ? value.ToLowerInvariant() : throw new GitCommandException("Identifiant d’arbre du tour invalide.", string.Empty);
 
     private (string From, string Label, ReviewScope Scope) RangeStart(GitRepository repository, string? branch, ReviewStateModel state, ReviewScope scope)
     {

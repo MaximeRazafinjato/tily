@@ -4,6 +4,13 @@ export enum ReviewScope {
   Branch = 'branch',
   SinceReview = 'sinceReview',
   Uncommitted = 'uncommitted',
+  Turn = 'turn',
+}
+
+export interface ReviewTurn {
+  from: string
+  to: string
+  label: string
 }
 
 export interface ReviewFile {
@@ -74,7 +81,7 @@ export type ReviewHostMessage =
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
-  | { type: 'review.open'; request: number; path: string; scope: ReviewScope }
+  | { type: 'review.open'; request: number; path: string; scope: ReviewScope; commit?: string; reference?: string; title?: string }
   | { type: 'review.diff'; request: number; path: string; commit: string; reference: string; file: string; oldFile?: string }
   | { type: 'review.seen'; request: number; path: string; file: string; enabled: boolean }
   | { type: 'review.comment'; request: number; path: string; file: string; line: number; endLine: number; body: string; id?: string }

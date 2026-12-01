@@ -241,7 +241,7 @@ Capture annotée (spec, « Envoyer à Claude »). `captureActions.ts` capture un
 
 ### `src/task/agentTurns.ts`
 
-`trackAgentTurns` (abonnement à `useAgentStore`, monté par `App`) ouvre un tour (`turns.begin`) quand un pane d'un workspace de tâche passe « au travail », et le ferme (`turns.end`, avec le dernier texte de Claude) à la fin de son tour, à son erreur ou quand Claude disparaît ; une attente au milieu du tour ne le coupe pas. `useTurnsStore` garde les tours par dossier, rechargés sur `turns.changed` ; `TaskTurns` les affiche dans la vue Tâche, avec la confirmation d'« Annuler ce tour… » et « Prévenir Claude » (`typeToClaude`).
+`trackAgentTurns` (abonnement à `useAgentStore`, monté par `App`) ouvre un tour (`turns.begin`) quand un pane d'un workspace de tâche passe « au travail », et le ferme (`turns.end`, avec le dernier texte de Claude) à la fin de son tour, à son erreur ou quand Claude disparaît ; une attente au milieu du tour ne le coupe pas. `useTurnsStore` garde les tours par dossier, rechargés sur `turns.changed` ; `TaskTurns` les affiche dans la vue Tâche, avec « Diff du tour » (`openTurnReview` : la revue garde le tour dans `useReviewStore.turn` et l'offre comme quatrième portée), la confirmation d'« Annuler ce tour… » et « Prévenir Claude » (`typeToClaude`).
 
 ### `src/task/`
 

@@ -36,6 +36,26 @@ public sealed class ReviewServiceTests : IDisposable
     }
 
     [Fact]
+    public void Open_WhenTurnScope_ThenListsOnlyTheTurnFilesWithItsLabel()
+    {
+        var before = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+        _sandbox.Write("d.txt", "écrit pendant le tour\n");
+        var after = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+
+        var summary = _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel(before, after, "tour 3"));
+
+        Assert.Equal(("d.txt", "tour 3", ReviewScope.Turn), (string.Join(",", summary.Files.Select(file => file.Path)), summary.BaseLabel, summary.Scope));
+    }
+
+    [Fact]
+    public void Open_WhenTurnTreeNotAnObjectId_ThenRefusedInFrench()
+    {
+        var exception = Assert.Throws<GitCommandException>(() => _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel("HEAD; calc", "HEAD", "tour 1")));
+
+        Assert.Contains("invalide", exception.Message);
+    }
+
+    [Fact]
     public void Open_WhenBaseFound_ThenLabelNamesIt()
     {
         var label = _service.Open(_sandbox.Work, ReviewScope.Branch).BaseLabel;

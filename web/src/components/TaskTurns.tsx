@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AgentTurn } from '../bridge/turnsMessages'
 import { loadTurns, redoTurn, undoTurn, useTurnsStore } from '../task/agentTurns'
+import { openTurnReview } from '../review/reviewActions'
 
 interface TaskTurnsProps {
   path: string
@@ -62,6 +63,11 @@ function TurnRow({ turn, path, agentPane }: { turn: AgentTurn; path: string; age
       )}
       {ended && turn.files.length > 0 && !confirming && (
         <div className="mt-[6px] flex gap-2">
+          {turn.after && (
+            <button type="button" className={`${SMALL} border-tily-line text-tily-ink hover:bg-tily-green-hover`} data-tip="La revue limitée à ce tour" onClick={() => openTurnReview(agentPane, path, { from: turn.before, to: turn.after!, label: `tour ${turn.number}` })}>
+              Diff du tour
+            </button>
+          )}
           {turn.undone ? (
             <button type="button" className={`${SMALL} border-tily-green text-tily-green-deep hover:bg-tily-green-soft`} disabled={busy} onClick={() => void handleRedo()}>
               Rétablir

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { GitDiff } from '../bridge/gitMessages'
-import { ReviewScope, type ReviewSummary } from '../bridge/reviewMessages'
+import { ReviewScope, type ReviewSummary, type ReviewTurn } from '../bridge/reviewMessages'
 
 export interface ReviewLines {
   anchor: number
@@ -22,6 +22,8 @@ interface ReviewState {
   originPaneId: string | null
   folder: string | null
   scope: ReviewScope
+  turn: ReviewTurn | null
+  setTurn: (turn: ReviewTurn | null) => void
   request: number
   loading: boolean
   summary: ReviewSummary | null
@@ -53,6 +55,7 @@ const closed = {
   originPaneId: null,
   folder: null,
   scope: ReviewScope.Branch,
+  turn: null,
   loading: false,
   summary: null,
   error: null,
@@ -68,6 +71,7 @@ export const useReviewStore = create<ReviewState>()((set, get) => ({
   request: 0,
   diffRequest: FIRST_DIFF_REQUEST,
   start: (folder, originPaneId) => set({ ...closed, open: true, folder, originPaneId }),
+  setTurn: (turn) => set({ turn }),
   requestSummary: (scope) => {
     const request = get().request + 1
     set({ request, scope, loading: true, error: null })
