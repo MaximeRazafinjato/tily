@@ -9,6 +9,7 @@ import { useTerminalSearchStore } from '../store/terminalSearchStore'
 import { copyPaneBranch, copyPanePath, gitSummary, openPaneFolder, queryContext } from '../terminal/contextActions'
 import { clearPaneScrollback, copyLastCommandOutput, copyPaneSelection, focusPane, hasPaneSelection, pasteIntoPane, selectAllInPane, setPaneTerminalTabbable } from '../terminal/terminalActions'
 import { movePaneToNewTab } from '../terminal/tabLifecycle'
+import { openSendToClaude } from '../claude/claudeSendActions'
 import { TerminalPane } from '../terminal/TerminalPane'
 import { AgentBadge } from './AgentBadge'
 import { beginPaneDrag } from './paneDrag'
@@ -162,6 +163,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
   const menuActions: TerminalMenuActions = {
     copy: () => copyPaneSelection(pane.id),
     copyLastOutput: () => copyLastCommandOutput(pane.id),
+    sendToClaude: () => openSendToClaude(pane.id),
     paste: () => pasteIntoPane(pane.id),
     selectAll: () => selectAllInPane(pane.id),
     clearScrollback: () => clearPaneScrollback(pane.id),

@@ -43,7 +43,7 @@ Stores Zustand. Seule la session est persistée.
 - Reçu de l'hôte : `hostStore` (shells, projets, contextes Git par pane, réglages, statut, Leader, « Non enregistré »), `appearanceStore` (thème, préréglages, projet et couleur de projet par dossier, cible de la fenêtre « Couleur »), `shortcutStore`, `agentStore`, `statusLogStore`, `browserStore`, `updateStore`, `seasonStore` (état de la saison de Noël : `season.state` et `app.hello`).
 - Fenêtre : `windowStore` (fenêtre détachée ou non, workspaces de la fenêtre principale pour « Rattacher », onglets détachés pour la confirmation de fermeture).
 - Garde-robe des compagnons : `wardrobeStore` (compagnon ciblé, catégorie, cosmétique essayé), `achievementStore` (statistiques et succès reçus, notifications de déblocage).
-- Interface : `uiStore` (renommages et leur origine, dont celui d'un groupe, note de groupe à déplier, texte du filtre du panneau, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
+- Interface : `uiStore` (renommages et leur origine, dont celui d'un groupe, note de groupe à déplier, texte du filtre du panneau, palette, sélecteur de projets et Paramètres mutuellement exclusifs, glisser et ses cibles, pane agrandi, confirmation de fermeture), `paneStore`, `pasteStore`, `claudeSendStore`, `commandStore`, `terminalSearchStore` (texte et options partagés par la barre d'un pane et la recherche globale).
 - Fonctions : `explorerStore`, `gitStore`, `forgeStore`, `mergeRequestFormStore`, `worktreeStore`, `cloneStore`, `previewStore`, `projectOpenStore`, `filePickerStore`, `commitPickerStore`, `tabMergePickerStore`, `mcpConsentStore`.
 
 Invariants :
@@ -307,6 +307,14 @@ Saison de Noël (section 3 de la spec, « Ambiance ») : l'hôte décide des dat
 - `longestWaitingFirst` (`agentSummary.ts`) classe les attentes de la plus ancienne à la plus récente : même ordre dans la palette, les cartes d'attention et le passage au pane en attente suivant.
 - `attentionNotifier.ts` envoie `attention.raise` une seule fois par état-message, pour une attente nouvelle et non acquittée, et pour un passage à « Terminé », sauf un agent interrompu. Un pane qui apparaît dans `agentStore` (lancement, onglet reçu d’une autre fenêtre) n’apporte que son état de départ : seule une transition observée ensuite dans la fenêtre est signalée. L'hôte décide de la notification selon l'activation de la fenêtre et les réglages.
 - Rejoindre un pane acquitte l'état de son agent. Aucune prise de focus ni changement de workspace automatique : la saisie n'est jamais interrompue.
+
+### `src/claude/`
+
+« Envoyer à Claude » (section 11 de la spec, « Envoyer à Claude »). `claudeContext.ts` (pur) : pastilles de contexte (sélection, sortie de commande, fichier), extrait borné et débarrassé des caractères de contrôle et invisibles, texte composé (en-tête, extrait entre des clôtures plus longues que toute suite d'accents graves qu'il contient, puis message). `claudeRecipients.ts` : panes de Claude Code, ceux de l'onglet d'origine, puis du workspace, puis les autres. `claudeSendActions.ts` ouvre le dialogue (`claudeSendStore`, `ClaudeSendDialog`) et livre le texte.
+
+- Le texte part par `terminal.paste`, en collage délimité puisque Claude Code l'active. Rien ne part vers un Claude en attente, dont la question ou l'autorisation prendrait les touches.
+- Envoyer : Claude Code ignore une Entrée tant que le terminal ne lui a pas signalé le focus. `ESC [ I`, Entrée, puis `ESC [ O` quand le pane de Claude n'est pas celui qui reprend le focus, partent en trois écritures espacées de 80 ms : regroupées, Claude les lit comme du texte et les retire. Sans signalement du focus demandé par le programme, seule l'Entrée part.
+- Insérer rejoint le pane de Claude (`joinPane`) ; Envoyer rend le focus au pane d'origine.
 
 ### `src/mcp/`
 

@@ -1,0 +1,41 @@
+# Journal de l’atelier (issue #266)
+
+Boucle autonome d’implémentation de la 3.0.0-beta.1 (Montrer, Relire, Confier). Une entrée par itération : ce qui a été fait, comment c’est vérifié, ce qui reste.
+
+## Backlog de la beta.1
+
+Montrer
+- [x] Envoyer à Claude : dialogue, sélection ou sortie en échec, destinataires, Insérer / Envoyer
+- [ ] « Ouvrir Claude à côté et envoyer » quand aucun Claude ne tourne
+- [ ] Autres sources : fichier de l’arbre, lignes du diff Git, sélection de l’aperçu, résultat de la recherche dans les terminaux, commit du graphe
+- [ ] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude »
+- [ ] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse
+- [ ] Pointer un élément de la page (É7)
+- [ ] Capture annotée (É8)
+
+Relire
+- [ ] Revue de branche (É9) : diff contre la base, fichiers vus, remarques en brouillon, envoi en un message
+- [ ] Depuis ma dernière revue (É10)
+- [ ] Tours de l’agent (É11) : instantané par prompt, diff du tour, Annuler / Rétablir
+- [ ] Relecteur Claude
+
+Confier
+- [ ] Tâche et « Nouvelle tâche » (É2)
+- [ ] Atelier (É1)
+- [ ] Vue « Tâche » (É3)
+- [ ] Livrer (É3b) : MR pré-remplie, CI, nettoyage
+- [ ] Reprise des sessions après redémarrage
+- [ ] Intégration Claude tenue à jour après chaque mise à jour
+
+## Constats hors périmètre
+
+- Un split fait juste après l’ouverture d’un pane réaffiche, dans le pane d’origine, la ligne de commande encodée du shell (`-EncodedCommand`, base64) par-dessus la sortie : ConPTY la redessine au redimensionnement. « Copier la sortie de la dernière commande » et « Envoyer à Claude » la reprennent alors. Vu sur Windows 10 19045, présent avant la 3.0.
+
+## Itérations
+
+### 1 — Envoyer à Claude
+
+- `web/src/claude/` (contexte, destinataires, actions), `claudeSendStore`, `ClaudeSendDialog`, commande `sendToClaude` (Ctrl + Maj + S, Leader puis S), palette et menu du terminal.
+- Vérifié dans une instance isolée : sortie en échec préremplie, sélection préremplie, Envoyer (texte puis Entrée), Insérer (sans Entrée, pane de Claude rejoint), refus vers un Claude en attente, Échap, menu, palette.
+- Vérifié avec un vrai Claude Code 2.1.333 : le collage de plusieurs lignes reste dans le prompt (Insérer) ; Envoyer est soumis et Claude répond. Sans `ESC [ I`, l’Entrée est ignorée ; regroupées dans une seule écriture, les séquences de focus sont lues comme du texte. D’où trois écritures espacées de 80 ms.
+- Les caractères invisibles d’une sortie de terminal font afficher « Removed N invisible characters » par Claude : les extraits en sont nettoyés.

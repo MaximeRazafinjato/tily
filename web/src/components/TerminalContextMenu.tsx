@@ -12,6 +12,7 @@ export interface TerminalMenuRequest {
 export interface TerminalMenuActions {
   copy: () => void
   copyLastOutput: () => void
+  sendToClaude: () => void
   paste: () => void
   selectAll: () => void
   clearScrollback: () => void
@@ -38,6 +39,7 @@ const shortcutDetail = (command: Command) => {
 const itemsFor = (canCopy: boolean, zoomed: boolean, actions: TerminalMenuActions): ActionMenuItem[] => [
   { id: 'copy', label: 'Copier', detail: <MenuShortcut keys="Ctrl+Maj+C" />, disabled: !canCopy, run: actions.copy },
   { id: 'copy-last-output', label: 'Copier la sortie de la dernière commande', run: actions.copyLastOutput },
+  { id: 'send-to-claude', label: canCopy ? 'Envoyer la sélection à Claude…' : 'Envoyer à Claude…', detail: shortcutDetail(Command.SendToClaude), run: actions.sendToClaude },
   { id: 'paste', label: 'Coller', detail: <MenuShortcut keys="Ctrl+Maj+V" />, run: actions.paste },
   { id: 'select-all', label: 'Tout sélectionner', run: actions.selectAll },
   { id: 'clear-scrollback', label: 'Effacer l’historique de défilement', run: actions.clearScrollback },

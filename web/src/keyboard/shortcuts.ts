@@ -1,4 +1,5 @@
 import { toggleAmbiance } from '../ambiance/ambianceActions'
+import { openSendToClaude } from '../claude/claudeSendActions'
 import { bridge } from '../bridge/bridge'
 import { SettingsSection } from '../components/settingsSections'
 import { BrowserPlacement, openBrowser } from '../browser/browserActions'
@@ -316,6 +317,9 @@ export const runCommand = (command: Command): void => {
       break
     case Command.SearchTerminals:
       openGlobalSearch()
+      break
+    case Command.SendToClaude:
+      openSendToClaude()
       break
     default:
       runContextCommand(command)

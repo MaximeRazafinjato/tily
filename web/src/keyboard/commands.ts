@@ -77,4 +77,5 @@ export enum Command {
   SettingsImport = 'settingsImport',
   SearchPane = 'searchPane',
   SearchTerminals = 'searchTerminals',
+  SendToClaude = 'sendToClaude',
 }

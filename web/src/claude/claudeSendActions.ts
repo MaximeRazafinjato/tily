@@ -1,0 +1,148 @@
+import type { Terminal } from '@xterm/xterm'
+import { AgentState } from '../bridge/messages'
+import { activeTab, activeWorkspace, findPane, folderName } from '../model/session'
+import { useAgentStore } from '../store/agentStore'
+import { useClaudeSendStore } from '../store/claudeSendStore'
+import { StatusLevel, useHostStore } from '../store/hostStore'
+import { useSessionStore } from '../store/sessionStore'
+import { commandTracking, finishedCommandOutput } from '../terminal/commandOutput'
+import { focusPane, joinPane } from '../terminal/terminalActions'
+import { terminalRegistry } from '../terminal/terminalRegistry'
+import { commandOutputPiece, composeForClaude, PieceKind, selectionPiece, type ContextPiece } from './claudeContext'
+import { claudeRecipients, type ClaudeRecipient } from './claudeRecipients'
+
+const SUBMIT = '\r'
+const FOCUS_IN = '\x1b[I'
+const FOCUS_OUT = '\x1b[O'
+const KEY_SPACING_MS = 80
+const NOTHING_TO_SEND = 'Rien à envoyer : ajoutez un contexte ou un message.'
+const NO_RECIPIENT = 'Aucun Claude Code choisi : lancez-en un (Leader puis C), puis renvoyez.'
+const NOT_STARTED = 'Le terminal de ce Claude n’est pas démarré : affichez son onglet, puis réessayez.'
+const SEND_CANCELLED = 'Envoi à Claude annulé.'
+
+let pieceCounter = 0
+const nextPieceId = (): string => `piece-${++pieceCounter}`
+
+const activePaneId = (): string | null => {
+  const { session } = useSessionStore.getState()
+  const workspace = session ? activeWorkspace(session) : undefined
+  return workspace ? activeTab(workspace).active : null
+}
+
+const placeOf = (paneId: string): string => {
+  const { session } = useSessionStore.getState()
+  const pane = session ? findPane(session, paneId) : undefined
+  return pane ? `« ${folderName(pane.path)} » (${pane.path})` : ''
+}
+
+const selectionOf = (paneId: string): ContextPiece | null => {
+  const terminal = terminalRegistry.get(paneId)?.terminal
+  const text = terminal?.hasSelection() ? terminal.getSelection() : ''
+  return text.trim().length > 0 ? selectionPiece(nextPieceId(), text, placeOf(paneId)) : null
+}
+
+const lastFinishedCommand = (paneId: string) => {
+  const terminal = terminalRegistry.get(paneId)?.terminal
+  const last = terminal ? commandTracking(terminal).finished.at(-1) : undefined
+  return terminal && last ? { terminal, last } : null
+}
+
+const lastOutputOf = (paneId: string): ContextPiece | null => {
+  const finished = lastFinishedCommand(paneId)
+  if (!finished) {
+    return null
+  }
+  const output = finishedCommandOutput(finished.terminal, finished.last.id)
+  return 'text' in output ? commandOutputPiece(nextPieceId(), finished.last.command, output.text, finished.last.success, placeOf(paneId)) : null
+}
+
+const lastFailedOutputOf = (paneId: string): ContextPiece | null => (lastFinishedCommand(paneId)?.last.success === false ? lastOutputOf(paneId) : null)
+
+const recipientsFor = (originPaneId: string | null): ClaudeRecipient[] => {
+  const { session } = useSessionStore.getState()
+  return session ? claudeRecipients(session, useAgentStore.getState().agents, originPaneId) : []
+}
+
+export const openSendToClaude = (paneId: string | null = activePaneId()): void => {
+  const piece = paneId ? (selectionOf(paneId) ?? lastFailedOutputOf(paneId)) : null
+  useClaudeSendStore.getState().open({
+    originPaneId: paneId,
+    pieces: piece ? [piece] : [],
+    recipientId: recipientsFor(paneId)[0]?.paneId ?? null,
+    message: '',
+  })
+}
+
+export const canAddLastOutput = (originPaneId: string | null, pieces: ContextPiece[]): boolean =>
+  originPaneId !== null && !pieces.some((piece) => piece.kind === PieceKind.CommandOutput) && lastFinishedCommand(originPaneId) !== null
+
+export const addLastOutput = (): void => {
+  const { request, addPiece } = useClaudeSendStore.getState()
+  const piece = request?.originPaneId ? lastOutputOf(request.originPaneId) : null
+  if (piece) {
+    addPiece(piece)
+  } else {
+    useHostStore.getState().setStatus('La sortie de la dernière commande n’est plus dans l’historique du terminal.', StatusLevel.Error)
+  }
+}
+
+export const waitingRefusal = (recipient: ClaudeRecipient): string =>
+  `Claude « ${recipient.tabName} » attend une réponse : répondez-lui dans son pane avant de lui envoyer autre chose.`
+
+const returnFocus = (originPaneId: string | null): void => {
+  if (originPaneId) {
+    focusPane(originPaneId)
+  }
+}
+
+const submitPrompt = (terminal: Terminal, blurAfter: boolean): void => {
+  if (!terminal.modes.sendFocusMode) {
+    terminal.input(SUBMIT)
+    return
+  }
+  terminal.input(FOCUS_IN)
+  window.setTimeout(() => {
+    terminal.input(SUBMIT)
+    if (blurAfter) {
+      window.setTimeout(() => terminal.input(FOCUS_OUT), KEY_SPACING_MS)
+    }
+  }, KEY_SPACING_MS)
+}
+
+export const cancelSendToClaude = (): void => {
+  const { request, close } = useClaudeSendStore.getState()
+  close()
+  useHostStore.getState().setStatus(SEND_CANCELLED)
+  returnFocus(request?.originPaneId ?? null)
+}
+
+export const deliverToClaude = (submit: boolean): void => {
+  const { request, close } = useClaudeSendStore.getState()
+  const { setStatus } = useHostStore.getState()
+  if (!request) {
+    return
+  }
+  const text = composeForClaude(request.pieces, request.message)
+  const recipient = recipientsFor(request.originPaneId).find((candidate) => candidate.paneId === request.recipientId)
+  const terminal = recipient ? terminalRegistry.get(recipient.paneId)?.terminal : undefined
+  if (text.length === 0) {
+    setStatus(NOTHING_TO_SEND, StatusLevel.Error)
+  } else if (!recipient) {
+    setStatus(NO_RECIPIENT, StatusLevel.Error)
+  } else if (recipient.state === AgentState.Waiting) {
+    setStatus(waitingRefusal(recipient), StatusLevel.Error)
+  } else if (!terminal) {
+    setStatus(NOT_STARTED, StatusLevel.Error)
+  } else {
+    close()
+    terminal.paste(text)
+    if (submit) {
+      submitPrompt(terminal, recipient.paneId !== request.originPaneId)
+      setStatus(`Envoyé à Claude « ${recipient.tabName} ».`)
+      returnFocus(request.originPaneId)
+    } else {
+      setStatus(`Inséré dans le prompt de Claude « ${recipient.tabName} » : complétez, puis Entrée.`)
+      joinPane(recipient.paneId)
+    }
+  }
+}

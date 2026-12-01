@@ -30,6 +30,7 @@ public static class ShortcutCatalog
         new("mergeTab", Leader: "J"),
         new("restoreTab", "Ctrl+Shift+Z", "Z"),
         new("joinWaitingAgent", "Ctrl+Shift+A", "A"),
+        new("sendToClaude", "Ctrl+Shift+S", "S"),
         new("settings", Leader: ","),
         new("focusPaneLeft", "Alt+ArrowLeft", "ArrowLeft"),
         new("focusPaneRight", "Alt+ArrowRight", "ArrowRight"),

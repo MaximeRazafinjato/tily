@@ -550,6 +550,15 @@ Les états, cartes d’attention, notifications et entrées « Rejoindre » d’
 
 Claude Code est suivi par ses hooks, que Tily installe depuis les Paramètres (section « Agents et MCP »). Tant que l’état d’un agent ne peut pas être établi, afficher « État inconnu » plutôt que d’inférer une activité depuis le seul processus.
 
+### Envoyer à Claude
+
+« Envoyer à Claude… » (Leader puis S, Ctrl + Maj + S, palette, menu contextuel du terminal) ouvre un dialogue qui fait arriver dans le prompt d’un Claude Code ce que l’on voit, sans passer par le presse-papiers.
+
+- Contexte : la sélection du terminal (« Sélection · 3 lignes ») ; sans sélection, la sortie de la dernière commande du pane si elle a échoué (Windows PowerShell et PowerShell 7). « ＋ Sortie de la dernière commande » l’ajoute à la demande. Chaque pastille se retire par sa croix et montre en infobulle l’en-tête que Claude recevra.
+- Destinataire : les panes où tourne Claude Code, ceux de l’onglet d’origine d’abord (« · cet onglet »), puis ceux du workspace, puis les autres (« workspace › onglet »), chacun avec son état. Un Claude en attente d’une réponse ne reçoit rien : le dialogue le dit et désactive l’envoi, pour qu’aucune touche ne tombe dans une question ou une autorisation. Sans Claude ouvert, le dialogue le dit.
+- Message facultatif. Claude reçoit, pour chaque pastille, un en-tête (« Sortie de « pnpm test » (en échec), terminal « client » (D:\Projets\client) : ») suivi de l’extrait en bloc de code, puis le message. Un extrait garde au plus 300 lignes (les dernières d’une sortie, les premières d’une sélection), sans caractères de contrôle ni caractères invisibles.
+- « Insérer » (Entrée dans le message) colle le texte dans le prompt de Claude sans l’envoyer et rejoint son pane pour le compléter. « Envoyer » (Ctrl + Entrée) le soumet aussitôt et rend le focus au pane d’origine ; si Claude travaille, il met le message en file et le traite dans le même tour. Maj + Entrée passe à la ligne ; Échap ou un clic hors du dialogue annule.
+
 ### Pilotage par Claude Code (MCP)
 
 L’utilisateur n’a plus à servir de presse-papier entre ses terminaux et Claude Code : un agent lancé dans un pane lit la sortie de n’importe quel pane, retrouve les commandes en échec, attend qu’un serveur soit prêt et organise lui-même workspaces, onglets, panes et worktrees.

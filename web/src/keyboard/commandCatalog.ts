@@ -88,6 +88,10 @@ export const COMMAND_GROUPS: CommandGroup[] = [
     ],
   },
   {
+    title: 'Claude',
+    entries: [{ command: Command.SendToClaude, label: 'Envoyer à Claude…', hint: 'envoyer à Claude' }],
+  },
+  {
     title: 'Terminal du pane actif',
     entries: [
       { command: Command.PreviousCommand, label: 'Remonter à la commande précédente', hint: 'commande précédente' },
