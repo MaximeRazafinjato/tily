@@ -266,5 +266,5 @@ Backlog des missions :
 
 - « Créer la MR » de la vue Tâche ouvre le formulaire avec le titre de la tâche et une description faite du brief, de « Fait avec Claude » (tours terminés et non annulés) et de « Closes #n » pour une tâche née d’une issue (numéro gardé dans `TaskModel.Issue`). Le chargement du formulaire respecte désormais un titre ou une description déjà renseignés.
 - Vérifié dans une instance isolée (faux `gh.exe` sans PR, faux `claude`, 2 contrôles et capture) : titre « Général » et « - Tour 1 : Pagination serveur de 50 en place. (app.ts, nouveau.ts) » toujours là après le chargement ; aucune PR créée.
-- Pas vérifié dans l’application : « Closes #n », la tâche adoptée du test n’ayant pas d’issue.
+- Pas vérifié dans l’application : « Closes #n », la tâche adoptée du test n’ayant pas d’issue. Le numéro d’issue de la session est couvert par `SessionValidatorTests` (positif gardé, sinon retiré).
 - Reste de l’É3b : rédaction de la description par Claude, reviewers par défaut de l’équipe (É15), approbations et discussions, fusion automatique.

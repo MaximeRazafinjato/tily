@@ -278,6 +278,20 @@ public sealed class SessionValidatorTests
         Assert.True(result.IsValid);
     }
 
+    [Theory]
+    [InlineData(142, 142)]
+    [InlineData(0, null)]
+    [InlineData(-3, null)]
+    public void Validate_WhenTaskHasIssue_ThenOnlyPositiveNumberKept(int issue, int? kept)
+    {
+        var session = SessionFactory.Initial();
+        session.Workspaces[0].Task = new TaskModel { Id = "t1", Title = "Pagination", Brief = string.Empty, Branch = "feat/142-pagination", Repository = "r", Issue = issue };
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal((true, kept), (result.IsValid, session.Workspaces[0].Task!.Issue));
+    }
+
     [Fact]
     public void Validate_WhenTaskTitleTooLong_ThenFails()
     {
