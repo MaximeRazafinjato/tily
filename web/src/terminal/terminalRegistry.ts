@@ -13,6 +13,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { COMMAND_DONE_OSC, receiveCommandDone } from './commandNotices'
 import { trackCommandOutput } from './commandOutput'
 import { trackCommandBlocks } from './commandBlocks'
+import { trackStickyCommand } from './commandSticky'
 import { registerFileLinks } from './fileLinks'
 
 const ACK_THRESHOLD = 256 * 1024
@@ -210,6 +211,7 @@ const createHandle = (pane: Pane, size?: { cols: number; rows: number }): Termin
   })
   trackCommandOutput(terminal, () => currentPath(pane))
   trackCommandBlocks(terminal, pane.id)
+  trackStickyCommand(terminal)
   registerFileLinks(terminal, pane.id)
   terminal.buffer.onBufferChange(() => forgetChunks(handle))
   terminal.onResize(({ cols, rows }) => {

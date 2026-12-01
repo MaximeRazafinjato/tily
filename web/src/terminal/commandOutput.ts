@@ -173,6 +173,40 @@ export const scrollToCommand = (terminal: Terminal, direction: CommandDirection)
   return true
 }
 
+export interface ReadCommand {
+  command: string
+  row: number
+  running: boolean
+  finished: FinishedCommand | null
+  previous: number | null
+  next: number | null
+}
+
+export const commandAtTop = (terminal: Terminal): ReadCommand | null => {
+  const track = tracks.get(terminal)
+  if (!track || terminal.buffer.active.type === ALTERNATE_BUFFER) {
+    return null
+  }
+  const buffer = terminal.buffer.normal
+  const top = buffer.viewportY
+  const running = track.running && track.outputStart && isLive(track.outputStart.marker) ? [track.outputStart] : []
+  const rows = [...track.commands.filter((command) => isLive(command.marker)), ...running].map((start) => ({ start, row: firstOutputRow(buffer, start) - 1 }))
+  const reached = rows.filter((entry) => entry.row <= top)
+  const current = reached.at(-1)
+  if (!current) {
+    return null
+  }
+  const record = track.finished.find((finished) => finished.range.start.startedAt === current.start.startedAt)
+  return {
+    command: current.start.command,
+    row: current.row,
+    running: running[0]?.startedAt === current.start.startedAt,
+    finished: record?.command ?? null,
+    previous: reached.at(-2)?.row ?? null,
+    next: rows[reached.length]?.row ?? null,
+  }
+}
+
 export const trackCommandOutput = (terminal: Terminal, cwdOf: () => string): void => {
   const track: CommandTrack = {
     announcesExecution: false,

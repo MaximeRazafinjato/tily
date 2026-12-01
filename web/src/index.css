@@ -86,6 +86,75 @@ body,
   height: 100%;
 }
 
+.tily-command-sticky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  border-bottom: 1px solid var(--color-tily-line);
+  background: var(--color-tily-panel);
+  color: var(--color-tily-ink-soft);
+  font: 12px/1 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+.tily-sticky-mark {
+  width: 10px;
+  text-align: center;
+  color: var(--color-tily-muted);
+}
+
+.tily-command-sticky.is-success .tily-sticky-mark {
+  color: var(--color-tily-green);
+}
+
+.tily-command-sticky.is-failure .tily-sticky-mark,
+.tily-command-sticky.is-failure .tily-sticky-outcome {
+  color: var(--color-tily-error);
+}
+
+.tily-command-sticky.is-running .tily-sticky-mark {
+  animation: tily-block-pulse 1.2s ease-in-out infinite;
+}
+
+.tily-sticky-command {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-tily-ink);
+  font: 12px/1 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tily-sticky-command:hover {
+  text-decoration: underline;
+}
+
+.tily-sticky-outcome {
+  flex: 1;
+  white-space: nowrap;
+  color: var(--color-tily-muted);
+}
+
+.tily-sticky-step {
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--color-tily-ink-soft);
+  cursor: pointer;
+}
+
+.tily-sticky-step:hover {
+  background: var(--color-tily-green-hover);
+  color: var(--color-tily-ink);
+}
+
 .tily-command-block {
   overflow: visible !important;
   pointer-events: none;

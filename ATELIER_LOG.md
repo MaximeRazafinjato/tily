@@ -9,7 +9,7 @@ Montrer
 - [x] « Nouveau Claude à côté » : destinataire proposé d’office quand aucun Claude ne tourne
 - [x] Fichier ou dossier de l’arbre, lignes choisies du diff Git
 - [x] Autres sources : sélection de l’aperçu, commit du graphe (itération 17), résultat de la recherche dans les terminaux (itération 19)
-- [x] Blocs de commandes (É6) : marge par statut, actions au survol, « Envoyer l’erreur à Claude » (itération 20 ; en-tête collant et état « en cours » à venir)
+- [x] Blocs de commandes (É6) : marge par statut, état « en cours », actions au survol, « Envoyer l’erreur à Claude », en-tête collant (itérations 20 et 28)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [x] Pointer un élément de la page (É7, itération 22)
 - [x] Capture annotée (É8, itérations 23 et 27 : repères, cadre, flèche, texte, couleur, masque ; zone de Tily et captures gardées avec la tâche à venir)
@@ -241,3 +241,10 @@ Backlog des missions :
 - Outils « Flèche » (glisser) et « Texte » (clic, champ sur l’image, Entrée pose, Échap abandonne), palette de quatre couleurs pour cadre, flèche et texte ; rendu SVG (`CaptureShapeView`) et canvas (`drawShapes`) de la même géométrie.
 - Reste de l’É8 : capture d’une zone de Tily ou de l’aperçu, captures gardées avec la tâche.
 - Vérifié dans une instance isolée (7 contrôles et capture) : flèche bleue, texte posé en bleu, Échap qui abandonne le texte sans fermer l’éditeur, cadre jaune, Ctrl + Z, PNG enregistré où la flèche et le texte sont bien dessinés (pixels de la couleur choisie dans l’image envoyée).
+
+### 28 — En-tête collant des commandes (É6)
+
+- `commandSticky.ts` et `commandAtTop` : en remontant dans un terminal, l’en-tête donne la commande dont on lit la sortie, son état et sa durée ; clic pour remonter à sa ligne, ↑ ↓ pour passer d’une commande à l’autre. L’état « en cours » existait déjà (point pulsé de l’itération 20) et se retrouve dans l’en-tête.
+- Choix : rien quand on suit la sortie en bas du terminal, pour ne pas masquer la première ligne d’un Claude ou d’une commande en direct.
+- Reste de l’É6 : choisir les erreurs à envoyer depuis la liste d’un pane navigateur.
+- Vérifié dans une instance isolée (7 contrôles et capture) : pas d’en-tête en bas ; ✗ et « en échec après » sur la sortie d’une commande en échec ; ↑ vers la commande réussie précédente, qui reste en tête pendant qu’on lit sa sortie ; ↓ puis ↓ jusqu’en bas où il disparaît ; « en cours » pendant une commande lente.
