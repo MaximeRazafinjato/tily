@@ -1,12 +1,10 @@
-import { ParticleKind, type Blob, type Particle, type World } from '../blobModel'
-import { densify, drawClayParts, puff, ring, type ClayPart } from '../cosmetics/clayShapes'
+import { ParticleKind, type Particle, type World } from '../blobModel'
+import { drawClayParts, puff, ring } from '../cosmetics/clayShapes'
 
 const SNOW = '#ffffff'
 const SNOW_SHADE = '#dfe8f5'
 const PUDDLE = '#cfe3f7'
 const GLITTER = ['#ffd84a', '#ffffff', '#ff8aa8', '#8ad8ff']
-const COAL = '#2a2633'
-const CARROT = '#ff8a3a'
 
 const flake = (context: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void => {
   context.save()
@@ -115,26 +113,6 @@ export const drawWinterStain = (context: CanvasRenderingContext2D, world: World,
   })
   context.fill()
   return true
-}
-
-export const drawMeltedSnowman = (context: CanvasRenderingContext2D, blob: Blob): void => {
-  if (!blob.tomb) {
-    return
-  }
-  const size = Math.max(14, blob.radius * 0.8)
-  const { x, y, alpha } = blob.tomb
-  context.save()
-  context.globalAlpha = Math.max(0, Math.min(1, alpha))
-  context.translate(x, y)
-  const parts: ClayPart[] = [
-    { points: puff(0, -0.12, 1.25, 0.28, 9, 0.12), fill: PUDDLE },
-    { points: puff(0, -0.42, 0.72, 0.42, 7, 0.1), fill: SNOW },
-    { points: puff(0.1, -0.92, 0.4, 0.3, 6, 0.1), fill: SNOW_SHADE },
-    { points: densify([[0.18, -0.92], [0.62, -0.78], [0.2, -0.82]]), fill: CARROT, lineScale: 0.6 },
-    ...[[-0.4, -0.3], [0.2, -0.36], [-0.05, -0.15]].map(([px, py]): ClayPart => ({ points: ring(px, py, 0.08, 0.08, 8), fill: COAL, lineScale: 0.4 })),
-  ]
-  drawClayParts(context, parts, 0, size)
-  context.restore()
 }
 
 export const drawSnowball = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number): void => {

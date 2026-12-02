@@ -129,7 +129,7 @@ public sealed record AmbianceCompanionsModel(bool Enabled = false, int Size = 26
     public const int MaxSpeed = 200;
 }
 
-public sealed record AmbianceSeasonModel(bool Enabled = true, SnowIntensity Snow = SnowIntensity.VeryLight, bool JingleSound = false);
+public sealed record AmbianceSeasonModel(bool Enabled = true, SnowIntensity Snow = SnowIntensity.VeryLight, bool JingleSound = false, bool Garland = true, bool WinterCompanions = true);
 
 public sealed record AmbianceSettingsModel
 {

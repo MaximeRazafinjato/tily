@@ -4,6 +4,7 @@ import { STATE_LABELS } from '../agents/agentSummary'
 import { AgentState } from '../bridge/messages'
 import { joinPane } from '../terminal/terminalActions'
 import { useAgentStore } from '../store/agentStore'
+import { useAppearanceStore } from '../store/appearanceStore'
 import { useSeasonStore } from '../store/seasonStore'
 
 const STATE_COLORS: Record<AgentState, string> = {
@@ -15,29 +16,30 @@ const STATE_COLORS: Record<AgentState, string> = {
 }
 const DECOR_COLORS = ['#ff5a5a', '#ffd84a', '#5ab4ff', '#c77dff']
 const SLOTS = 22
-const SAG = 7
+const SAG = 9
 
 const yAt = (share: number): number => 3 + Math.sin(share * Math.PI * 6) ** 2 * SAG
+const WIRE = Array.from({ length: 61 }, (_, index) => `${(index / 60) * 100},${yAt(index / 60)}`).join(' ')
 
-export function TabGarland() {
+export function HeaderGarland() {
   const active = useSeasonStore((store) => store.season?.active ?? false)
+  const shown = useAppearanceStore((store) => store.ambiance?.season.garland ?? true)
   const agents = useAgentStore(useShallow((store) => Object.values(store.agents).map((agent) => `${agent.paneId}|${agent.state}`)))
-  if (!active) {
+  if (!active || !shown) {
     return null
   }
-  const wire = Array.from({ length: 61 }, (_, index) => `${(index / 60) * 100},${yAt(index / 60)}`).join(' ')
   const agentSlots = agents.map((_, index) => Math.round(((index + 0.5) / Math.max(agents.length, 1)) * (SLOTS - 1)))
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-[16px]">
-      <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points={wire} fill="none" stroke="#1a1530" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+    <div className="pointer-events-none relative h-[20px] min-w-0 flex-1 self-start">
+      <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={WIRE} fill="none" stroke="#1a1530" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
       {Array.from({ length: SLOTS }, (_, slot) => {
         const share = slot / (SLOTS - 1)
         const agentIndex = agentSlots.indexOf(slot)
         const style = { left: `${share * 100}%`, top: `${yAt(share) - 1}px` }
         if (agentIndex < 0) {
-          return <span key={slot} aria-hidden="true" className="tily-garland-bulb tily-garland-decor" style={{ ...style, '--tily-bulb': DECOR_COLORS[slot % DECOR_COLORS.length], '--tily-bulb-delay': `${(slot % 5) * 0.4}s` } as CSSProperties} />
+          return <span key={slot} aria-hidden="true" className="tily-garland-bulb tily-garland-decor" style={{ ...style, '--tily-bulb': DECOR_COLORS[slot % DECOR_COLORS.length] } as CSSProperties} />
         }
         const [paneId, state] = agents[agentIndex].split('|') as [string, AgentState]
         const handleJoin = () => joinPane(paneId)

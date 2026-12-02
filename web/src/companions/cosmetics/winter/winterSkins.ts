@@ -1,6 +1,7 @@
 import { CompanionSkin } from '../cosmeticCatalog'
 import { clayLine, densify, drawClayParts, drawClayShape, hashUnit, INK, puff, ring, roundedBox, star, TAU, type ClayPart, type Point } from '../clayShapes'
 import { fillBody, insideBody, radialFill, strokeBody, type SkinStyle } from '../skinPaint'
+import { cachedGradient, drawGlow } from '../glowSprite'
 
 const SNOW = '#ffffff'
 const SNOW_SHADE = '#d8e6f5'
@@ -134,7 +135,7 @@ const uglySweater: SkinStyle = {
 
 const bauble: SkinStyle = {
   paint: (context, { points, radius, line, time }) => {
-    fillBody(context, points, radialFill(context, -radius * 0.35, -radius * 0.4, radius * 0.1, radius * 1.4, [[0, BAUBLE_LIGHT], [0.5, '#e0303a'], [1, BAUBLE_DARK]]))
+    fillBody(context, points, cachedGradient(context, 'bauble', radius, () => radialFill(context, -radius * 0.35, -radius * 0.4, radius * 0.1, radius * 1.4, [[0, BAUBLE_LIGHT], [0.5, '#e0303a'], [1, BAUBLE_DARK]])))
     insideBody(context, points, () => {
       context.fillStyle = 'rgba(255, 255, 255, 0.75)'
       context.beginPath()
@@ -174,11 +175,8 @@ const iceCrystal: SkinStyle = {
       context.fillRect((glint * 2 - 1) * radius * 1.4, -radius * 2, radius * 0.18, radius * 4)
       context.restore()
     })
-    context.save()
-    context.shadowColor = '#bfe6ff'
-    context.shadowBlur = radius * 0.4
+    strokeBody(context, points, 'rgba(191, 230, 255, 0.45)', line * 3)
     strokeBody(context, points, '#5aa0d8', line)
-    context.restore()
   },
   eyeColor: () => '#1a3a6a',
 }
@@ -217,11 +215,9 @@ const giftWrap: SkinStyle = {
 
 const christmasSpirit: SkinStyle = {
   paint: (context, { points, radius, time }) => {
-    context.save()
-    context.shadowColor = '#ffe58a'
-    context.shadowBlur = radius * (0.7 + 0.2 * Math.sin(time * 2))
-    fillBody(context, points, radialFill(context, 0, 0, radius * 0.1, radius * 1.3, [[0, 'rgba(255, 250, 220, 0.95)'], [0.6, 'rgba(255, 216, 74, 0.7)'], [1, 'rgba(255, 180, 40, 0.35)']]))
-    context.restore()
+    const halo = radius * (1.7 + 0.2 * Math.sin(time * 2))
+    drawGlow(context, '255, 229, 138', 0, 0, halo, halo, 0, 0.7)
+    fillBody(context, points, cachedGradient(context, 'spirit', radius, () => radialFill(context, 0, 0, radius * 0.1, radius * 1.3, [[0, 'rgba(255, 250, 220, 0.95)'], [0.6, 'rgba(255, 216, 74, 0.7)'], [1, 'rgba(255, 180, 40, 0.35)']])))
     insideBody(context, points, () => {
       for (let index = 0; index < 10; index++) {
         const rise = (time * 0.3 + hashUnit(index, 1, 3)) % 1

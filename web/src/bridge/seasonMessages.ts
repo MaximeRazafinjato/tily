@@ -13,6 +13,8 @@ export interface AmbianceSeason {
   enabled: boolean
   snow: SnowIntensity
   jingleSound: boolean
+  garland: boolean
+  winterCompanions: boolean
 }
 
 export interface SeasonEvent {

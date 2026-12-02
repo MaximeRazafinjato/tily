@@ -199,7 +199,7 @@ const paintFigure = (context: CanvasRenderingContext2D, world: World, blob: Blob
     step(() => style.back?.(context, painting))
   }
   step(() => style.paint(context, painting))
-  step(() => drawWinterBody(context, world, blob, radius, time, points))
+  step(() => drawWinterBody(context, world, blob, radius, points))
   if (blob.shiny) {
     step(() => {
       tracePath(context, points, true, true)

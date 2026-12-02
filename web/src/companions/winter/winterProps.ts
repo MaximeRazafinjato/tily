@@ -6,10 +6,7 @@ const GOLD = '#ffd84a'
 const WHITE = '#ffffff'
 const PAPER = '#5ab4ff'
 const PAPER_STRIPE = '#a8d8ff'
-const BAUBLE = '#e0404a'
 const BAUBLE_SHINE = 'rgba(255, 255, 255, 0.7)'
-const EYE_WHITE = '#fffdf5'
-const INK = '#1a1530'
 const TREE = '#3fae5a'
 const TREE_DARK = '#2c8a45'
 const TRUNK = '#9a6a3a'
@@ -74,20 +71,30 @@ const wrap = (time: number, color: string): ClayPart[] => {
   return parts
 }
 
-const gaze = (time: number, color: string, look: number): ClayPart[] => {
+const GLASS = '#cfe8ff'
+
+const FLAKES = [0, 1.3, 2.4, 3.6, 4.9]
+
+const globe = (time: number, color: string): ClayPart[] => {
   const x = 0.08
-  const y = 0.62
-  const size = 0.5
-  return [
-    { points: roundedBox(x - 0.1, y - size - 0.14, x + 0.1, y - size + 0.02, 0.03), fill: GOLD, lineScale: 0.6 },
-    { points: ring(x, y, size, size, 22), fill: BAUBLE },
-    { points: ring(x, y + 0.02, size * 0.58, size * 0.62, 18), fill: EYE_WHITE, lineScale: 0.6 },
-    { points: ring(x + look * 0.1, y + 0.04, size * 0.26, size * 0.3, 14), fill: INK, noLine: true },
-    { points: ring(x + look * 0.1 - 0.05, y - 0.04, 0.05, 0.05, 8), fill: WHITE, noLine: true },
-    { stroke: [[x - size * 0.6, y - size * 0.35], [x - size * 0.38, y - size * 0.62]], color: BAUBLE_SHINE, width: 0.06, bare: true },
-    hand(x - size - 0.04, y + 0.08 + Math.sin(time * 2) * 0.03, color),
-    hand(x + size + 0.04, y + 0.08 - Math.sin(time * 2) * 0.03, color),
+  const y = 0.5
+  const size = 0.42
+  const parts: ClayPart[] = [
+    { points: roundedBox(x - 0.34, y + size - 0.06, x + 0.34, y + size + 0.16, 0.05), fill: GOLD },
+    { points: ring(x, y, size, size, 22), fill: GLASS },
+    { points: densify([[x - 0.18, y + 0.26], [x, y - 0.1], [x + 0.18, y + 0.26]]), fill: TREE, lineScale: 0.6 },
+    { points: ring(x, y + size * 0.72, size * 0.62, size * 0.14, 14), fill: WHITE, noLine: true },
   ]
+  FLAKES.forEach((seed) => {
+    const angle = time * 1.6 + seed
+    parts.push({ points: ring(x + Math.cos(angle) * size * 0.6, y + Math.sin(angle * 0.7) * size * 0.55, 0.035, 0.035, 6), fill: WHITE, noLine: true })
+  })
+  parts.push(
+    { stroke: [[x - size * 0.6, y - size * 0.35], [x - size * 0.38, y - size * 0.62]], color: BAUBLE_SHINE, width: 0.06, bare: true },
+    hand(x - size - 0.04, y + 0.2 + Math.sin(time * 2) * 0.03, color),
+    hand(x + size + 0.04, y + 0.2 - Math.sin(time * 2) * 0.03, color),
+  )
+  return parts
 }
 
 const TREE_SPOTS: Point[] = [[1.0, -0.3], [1.22, 0.16], [0.86, 0.22], [1.1, 0.58], [0.82, 0.62], [1.32, 0.66]]
@@ -140,7 +147,7 @@ export const drawWinterProps = (context: CanvasRenderingContext2D, blob: Blob, r
     action === WinterAction.Wrap
       ? wrap(blob.clock, color)
       : action === WinterAction.Gaze
-        ? gaze(blob.clock, color, blob.lookX)
+        ? globe(blob.clock, color)
         : action === WinterAction.Decorate
           ? decorate(blob.clock, color)
           : action === WinterAction.Rummage

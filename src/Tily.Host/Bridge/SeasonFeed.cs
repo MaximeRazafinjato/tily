@@ -94,15 +94,14 @@ public sealed class SeasonFeed : IDisposable
     {
         lock (_publishLock)
         {
-            var season = Tracker.Snapshot();
-            var key = $"{Tracker.Revision}|{season.Today}|{season.Enabled}|{season.Active}";
+            var key = Tracker.StateKey;
             if (!force && key == _publishedKey)
             {
                 return;
             }
 
             _publishedKey = key;
-            _broadcast(new { type = "season.state", season });
+            _broadcast(new { type = "season.state", season = Tracker.Snapshot() });
         }
     }
 

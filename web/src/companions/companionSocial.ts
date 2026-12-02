@@ -1,5 +1,6 @@
 import { recordStat } from '../achievements/achievementActions'
 import { StatKind } from '../bridge/achievementMessages'
+import { isFrozen } from './winter/winterPhysics'
 import { BlobMood, impulse, jump, NIGHT_SLEEP_AFTER_S, ParticleKind, PETTED, randomBetween, SLEEP_AFTER_S, type Blob, type World } from './blobModel'
 
 const PET_FULL_RADII = 6
@@ -132,7 +133,7 @@ const clap = (world: World, blob: Blob, dt: number): void => {
 }
 
 const reactToPointer = (world: World, blob: Blob, dt: number): void => {
-  if (blob.mood !== BlobMood.Idle || !blob.perch || world.sniper) {
+  if (blob.mood !== BlobMood.Idle || !blob.perch || world.sniper || isFrozen(blob)) {
     blob.nearPointer = 0
     return
   }

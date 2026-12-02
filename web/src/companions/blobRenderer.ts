@@ -5,7 +5,8 @@ import { animationPose, drawAnimationBehind, drawAnimationFront } from './cosmet
 import type { FigurePose } from './cosmetics/cosmeticState'
 import { drawFocusBehind, drawFocusFront, focusPose, focusScale, isFocused, outfitOf } from './wardrobeFocus'
 import { drawShinyParticle } from './shinyEffects'
-import { drawMeltedSnowman, drawSnowball, drawWinterParticle, drawWinterStain } from './winter/winterRender'
+import { drawBeard, markBeardRoot } from './winter/beardRope'
+import { drawSnowball, drawWinterParticle, drawWinterStain } from './winter/winterRender'
 
 const INK = '#1a1530'
 
@@ -83,6 +84,7 @@ export const drawBlob = (context: CanvasRenderingContext2D, world: World, blob: 
   if (radius <= 0.5 || blob.exploded > 0) {
     return
   }
+  markBeardRoot(context)
   const outfit = outfitOf(world, blob)
   const pose = focusPose(world, blob, animationPose(blob, outfit, radius), radius)
   const figure = (target: CanvasRenderingContext2D, figurePose: FigurePose): void => drawFigure(target, world, blob, radius, outfit, figurePose)
@@ -92,6 +94,9 @@ export const drawBlob = (context: CanvasRenderingContext2D, world: World, blob: 
   context.translate(blob.x + blob.shake * Math.sin(blob.clock * 60) * 6 + pose.dx, blob.y + pose.dy)
   figure(context, pose)
   context.restore()
+  if (!isFocused(world, blob)) {
+    drawBeard(context, blob, world.clock)
+  }
   drawAnimationFront(context, blob, outfit, pose, radius)
   drawFocusFront(context, world, blob, radius)
   if (isFocused(world, blob)) {
@@ -190,7 +195,6 @@ export const drawTombs = (context: CanvasRenderingContext2D, world: World): void
       return
     }
     if (world.winter) {
-      drawMeltedSnowman(context, blob)
       return
     }
     const width = Math.max(16, blob.radius * 0.9)
@@ -270,6 +274,20 @@ export const drawBasket = (context: CanvasRenderingContext2D, world: World): voi
     context.fillStyle = colorOf(blob)
     context.beginPath()
     context.arc(basket.x + Math.cos(angle) * ring, basket.y + Math.sin(angle) * ring, dot, 0, Math.PI * 2)
+    context.fill()
+  })
+}
+
+export const drawStoreSparks = (context: CanvasRenderingContext2D, world: World): void => {
+  world.storeSparks.forEach((spark) => {
+    context.fillStyle = spark.color
+    context.globalAlpha = 0.3
+    context.beginPath()
+    context.arc(spark.x, spark.y, 7, 0, Math.PI * 2)
+    context.fill()
+    context.globalAlpha = 1
+    context.beginPath()
+    context.arc(spark.x, spark.y, 3.5, 0, Math.PI * 2)
     context.fill()
   })
 }

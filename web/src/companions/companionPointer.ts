@@ -3,13 +3,14 @@ import { StatKind } from '../bridge/achievementMessages'
 import { joinPane } from '../terminal/terminalActions'
 import { clamp, impulse, type Blob, type World } from './blobModel'
 import { ballAt, grabBall, releaseBall, spawnBall, vanishBall } from './companionBall'
-import { insideBasket, releaseStored, storeBlob } from './companionBasket'
+import { insideBasket, recallAll, releaseStored, storeBlob } from './companionBasket'
 import { countBasketClick, registerShake, shoot } from './goreEffects'
 import { petBlob } from './companionSocial'
 import { isFocused } from './wardrobeFocus'
 import { openWardrobeFor } from './wardrobeLink'
 
 const HISTORY_LENGTH = 6
+const DOUBLE_CLICK_MS = 350
 const CLICK_DISTANCE = 3
 const THROW_LIMIT = 1400
 const THROWN_SPEED = 600
@@ -149,10 +150,18 @@ export const startCompanionPointer = (world: World): (() => void) => {
     if (world.basket.pressed) {
       world.basket.pressed = false
       if (insideBasket(world, event.clientX, event.clientY)) {
-        vanishBall(world)
-        countBasketClick(world, performance.now())
-        document.documentElement.classList.toggle(SNIPER_CLASS, world.sniper)
-        releaseStored(world)
+        const now = performance.now()
+        if (event.ctrlKey) {
+          countBasketClick(world, now)
+          document.documentElement.classList.toggle(SNIPER_CLASS, world.sniper)
+        } else if (now - world.basketClickedAt < DOUBLE_CLICK_MS) {
+          world.basketClickedAt = 0
+          recallAll(world)
+        } else {
+          world.basketClickedAt = now
+          vanishBall(world)
+          releaseStored(world)
+        }
       }
       return
     }
