@@ -338,3 +338,10 @@ Backlog des missions :
 - Défaut trouvé au premier passage et corrigé : le groupe créé au démarrage de la vague était retiré par la validation (groupe vide), et un workspace ajouté en fin de liste aurait pu casser la contiguïté des groupes et faire refuser la session.
 - Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 16 contrôles et capture) : cartes de la vague 1 « En cours », groupe « Lot · … » contenant les deux workspaces, « Page profil » qui attend puis devient démarrable quand « Rôle superviseur » est à relire, « Documentation » qui attend encore, « Page profil » démarrée et partie de la branche de « Rôle superviseur » (son commit est dans l’historique).
 - Reste de l’É4 : modifier une carte, essai d’intégration du lot, carte de suite dans « Vous attendent ».
+
+### 42 — Modifier les cartes d’un lot (É4)
+
+- `BatchTaskEditor` : « Modifier » sur une carte non démarrée (titre, brief, zones, dépendances parmi les tâches précédentes), « Retirer du lot » (la suite reprend ses dépendances), « Ajouter une tâche » en fin de lot ; erreurs en français (titre ou brief vide, zone trop longue). `readyTasksOf` unifie les tâches prêtes (carte, en-tête du lot, liste des lots) et l’en-tête de l’Atelier compte les tâches de lot prêtes à démarrer.
+- Une tâche ajoutée sans dépendance après le démarrage du lot devient démarrable comme les autres (auparavant seules les tâches avec dépendances l’étaient après la vague 1).
+- Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 19 contrôles et capture) : éditeur prérempli, modification enregistrée et vagues recalculées, retrait avec reprise des dépendances, ajout, refus en français, Échap qui ne ferme que l’éditeur, lot modifié dans `session.json`, plus de « Modifier » après démarrage, en-tête « 1 tâche de lot prête à démarrer ».
+- Reste de l’É4 : essai d’intégration du lot.

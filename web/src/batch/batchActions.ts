@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { textArgument, type McpArguments } from '../mcp/mcpArguments'
-import { batchGroupId, batchTitleOf, parseProposal, plannerPrompt, wavesOf } from '../model/batches'
+import { batchGroupId, batchTitleOf, parseProposal, plannerPrompt, wavesOf, withAddedTask, withEditedTask, withoutTask, type BatchTaskEdit } from '../model/batches'
 import { activeWorkspace, type Batch, type BatchTask } from '../model/session'
 import { branchOfTitle } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -50,6 +50,16 @@ const changeBatch = (id: string, change: (batch: Batch) => void): void =>
     if (batch) {
       change(batch)
     }
+  })
+
+export const saveBatchTask = (batchId: string, taskId: string | null, edit: BatchTaskEdit): void =>
+  changeBatch(batchId, (batch) => {
+    batch.tasks = taskId === null ? withAddedTask(batch.tasks, newId(), edit) : withEditedTask(batch.tasks, taskId, edit)
+  })
+
+export const removeBatchTask = (batchId: string, taskId: string): void =>
+  changeBatch(batchId, (batch) => {
+    batch.tasks = withoutTask(batch.tasks, taskId)
   })
 
 export const openSplitNeed = (): void => {

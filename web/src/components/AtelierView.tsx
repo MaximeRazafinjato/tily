@@ -14,6 +14,7 @@ import { openNewTask } from '../task/taskActions'
 import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { AgentStateIcon } from './AgentStateIcon'
 import { AtelierMissionList } from './AtelierMissionList'
+import { readyTasksOf } from '../model/batches'
 import { BatchList } from './BatchList'
 import { BatchView } from './BatchView'
 import { Icon } from './Icon'
@@ -104,6 +105,7 @@ export function AtelierView() {
   const selectedBatch = session?.batches?.find((batch) => batch.id === selectedBatchId)
   const selected = ordered[Math.min(cursor, ordered.length - 1)]
   const waiting = entries.filter((entry) => taskGroup(entry.status) === TASK_GROUPS[0].group).length
+  const readyInBatches = (session?.batches ?? []).reduce((count, batch) => count + readyTasksOf(batch, entries).length, 0)
   const newTaskKeys = shortcutText(Command.NewTask)
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -130,7 +132,7 @@ export function AtelierView() {
       <header className="flex h-[40px] shrink-0 items-center gap-[10px] border-b border-tily-line pr-[6px] pl-[14px]">
         <span className="text-[13px] font-semibold text-tily-ink">Atelier</span>
         <span className="flex-1 text-[12px] text-tily-muted">
-          {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}`}
+          {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}${readyInBatches > 0 ? ` · ${readyInBatches} tâche${readyInBatches > 1 ? 's' : ''} de lot prête${readyInBatches > 1 ? 's' : ''} à démarrer` : ''}`}
         </span>
         <button type="button" className={ACTION} data-tip="Un Claude planificateur découpe un besoin en tâches et dépendances, à relire avant tout démarrage" onClick={openSplitNeed}>
           Découper un besoin

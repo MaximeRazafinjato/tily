@@ -1,5 +1,5 @@
 import { useBatchStore } from '../batch/batchActions'
-import { batchStates, wavesOf } from '../model/batches'
+import { readyTasksOf, wavesOf } from '../model/batches'
 import type { Batch } from '../model/session'
 import type { TaskEntry } from '../model/tasks'
 
@@ -11,8 +11,7 @@ const statusOf = (batch: Batch, entries: TaskEntry[]): string => {
   }
   const waves = Math.max(...wavesOf(batch.tasks))
   const started = batch.tasks.filter((task) => task.started).length
-  const states = batchStates(batch, entries)
-  const ready = batch.tasks.filter((task) => task.after.length > 0 && states.get(task.id)?.startable).length
+  const ready = readyTasksOf(batch, entries).length
   return `${batch.tasks.length} tâches · ${waves} vague${waves > 1 ? 's' : ''}${started > 0 ? ` · ${started} démarrée${started > 1 ? 's' : ''}` : ' · à relire'}${ready > 0 ? ` · ${ready} prête${ready > 1 ? 's' : ''} à démarrer` : ''}`
 }
 

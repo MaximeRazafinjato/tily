@@ -96,6 +96,58 @@ export const batchStates = (batch: Batch, entries: TaskEntry[]): Map<string, Bat
   return states
 }
 
+export const readyTasksOf = (batch: Batch, entries: TaskEntry[]): { taskId: string; base: string }[] => {
+  if (!batch.tasks.some((task) => task.started)) {
+    return []
+  }
+  const states = batchStates(batch, entries)
+  return batch.tasks.flatMap((task) => {
+    const state = states.get(task.id)
+    return state?.startable ? [{ taskId: task.id, base: state.base }] : []
+  })
+}
+
+export interface BatchTaskEdit {
+  title: string
+  brief: string
+  zones: string[]
+  after: string[]
+}
+
+export const parseZones = (text: string): { zones: string[] } | { error: string } => {
+  const zones = [...new Set(text.split(/[,·]/).map((zone) => zone.trim()).filter(Boolean))]
+  if (zones.length > MAX_ZONES) {
+    return failure(`${MAX_ZONES} zones au plus par tâche.`)
+  }
+  const long = zones.find((zone) => zone.length > MAX_ZONE_CHARS)
+  return long ? failure(`La zone « ${long.slice(0, 20)}… » dépasse ${MAX_ZONE_CHARS} caractères.`) : { zones }
+}
+
+const edited = (edit: BatchTaskEdit, earlier: Set<string>) => ({
+  title: edit.title.trim().slice(0, TASK_TITLE_MAX),
+  brief: edit.brief.trim().slice(0, TASK_BRIEF_MAX),
+  zones: edit.zones,
+  after: [...new Set(edit.after)].filter((id) => earlier.has(id)),
+})
+
+export const withEditedTask = (tasks: BatchTask[], id: string, edit: BatchTaskEdit): BatchTask[] => {
+  const earlier = new Set(tasks.slice(0, tasks.findIndex((task) => task.id === id)).map((task) => task.id))
+  return tasks.map((task) => (task.id === id && !task.started ? { ...task, ...edited(edit, earlier) } : task))
+}
+
+export const withAddedTask = (tasks: BatchTask[], id: string, edit: BatchTaskEdit): BatchTask[] =>
+  tasks.length >= MAX_BATCH_TASKS ? tasks : [...tasks, { id, ...edited(edit, new Set(tasks.map((task) => task.id))), started: false }]
+
+export const withoutTask = (tasks: BatchTask[], id: string): BatchTask[] => {
+  const removed = tasks.find((task) => task.id === id)
+  if (!removed || removed.started || tasks.length <= 1) {
+    return tasks
+  }
+  return tasks
+    .filter((task) => task.id !== id)
+    .map((task) => (task.after.includes(id) ? { ...task, after: [...new Set([...task.after.filter((dependency) => dependency !== id), ...removed.after])] } : task))
+}
+
 export const batchGroupId = (batch: Batch): string => `lot-${batch.id}`
 
 export const placeInBatchGroup = (session: Session, workspace: Workspace, group: string | undefined): void => {

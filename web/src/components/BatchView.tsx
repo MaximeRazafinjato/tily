@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
-import { batchStates, overlapsOf, wavesOf, type BatchTaskState } from '../model/batches'
+import { batchStates, MAX_BATCH_TASKS, overlapsOf, readyTasksOf, wavesOf, type BatchTaskState } from '../model/batches'
 import type { Batch, BatchTask } from '../model/session'
 import { TASK_STATUS_LABELS, type TaskEntry } from '../model/tasks'
+import { BatchTaskEditor } from './BatchTaskEditor'
 
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
+const SMALL = 'shrink-0 cursor-pointer rounded px-[4px] text-[11px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink'
+const NEW_TASK = 'nouvelle'
 const PRIMARY = 'shrink-0 cursor-pointer rounded border border-tily-green px-[10px] py-[3px] text-[12px] text-tily-green-deep hover:bg-tily-green-soft'
 
 interface BatchViewProps {
@@ -11,11 +15,11 @@ interface BatchViewProps {
   entries: TaskEntry[]
 }
 
-function TaskProgress({ batch, task, state }: { batch: Batch; task: BatchTask; state: BatchTaskState }) {
+function TaskProgress({ batch, task, state, ready }: { batch: Batch; task: BatchTask; state: BatchTaskState; ready: boolean }) {
   if (task.started) {
     return <span className="shrink-0 text-[10px] text-tily-green-deep">{state.status ? TASK_STATUS_LABELS[state.status] : 'en file'}</span>
   }
-  if (state.startable && task.after.length > 0) {
+  if (ready) {
     const from = batch.tasks.find((candidate) => candidate.branch === state.base)?.title
     return (
       <button type="button" className={PRIMARY} data-tip={from ? `Partira de la branche de « ${from} »` : 'Partira de la base'} onClick={() => startReadyBatchTasks(batch.id, [{ taskId: task.id, base: state.base }])}>
@@ -33,7 +37,11 @@ export function BatchView({ batch, entries }: BatchViewProps) {
   const count = batch.tasks.length > 0 ? Math.max(...waves) : 0
   const titleOf = (id: string) => batch.tasks.find((task) => task.id === id)?.title ?? '?'
   const begun = batch.tasks.some((task) => task.started)
-  const ready = batch.tasks.filter((task) => task.after.length > 0 && states.get(task.id)?.startable).map((task) => ({ taskId: task.id, base: states.get(task.id)?.base ?? '' }))
+  const ready = readyTasksOf(batch, entries)
+  const isReady = (id: string) => ready.some((entry) => entry.taskId === id)
+  const [editing, setEditing] = useState<string | null>(null)
+  const handleEditorClose = () => setEditing(null)
+  const handleAddTask = () => setEditing(NEW_TASK)
 
   return (
     <div data-batch={batch.id} className="flex flex-col gap-3 px-[14px] py-[10px]">
@@ -67,12 +75,20 @@ export function BatchView({ batch, entries }: BatchViewProps) {
               if (waves[index] !== wave || !state) {
                 return null
               }
+              if (editing === task.id) {
+                return <BatchTaskEditor key={task.id} batch={batch} task={task} onClose={handleEditorClose} />
+              }
               return (
-                <div key={task.id} data-batch-task={task.title} data-startable={state.startable && task.after.length > 0 ? '' : undefined} className="rounded border border-tily-line px-2 py-[6px]">
+                <div key={task.id} data-batch-task={task.title} data-startable={isReady(task.id) ? '' : undefined} className="rounded border border-tily-line px-2 py-[6px]">
                   {task.after.length > 0 && <div className="text-[11px] text-tily-muted">↳ après {task.after.map((id) => `« ${titleOf(id)} »`).join(', ')}</div>}
                   <div className="flex items-baseline gap-2">
                     <span className="min-w-0 flex-1 text-[12px] font-semibold text-tily-ink">{task.title}</span>
-                    <TaskProgress batch={batch} task={task} state={state} />
+                    {!task.started && (
+                      <button type="button" className={SMALL} data-tip="Modifier le titre, le brief, les zones ou les dépendances" onClick={() => setEditing(task.id)}>
+                        Modifier
+                      </button>
+                    )}
+                    <TaskProgress batch={batch} task={task} state={state} ready={isReady(task.id)} />
                   </div>
                   <p className="mt-1 line-clamp-3 text-[11px] text-tily-ink-soft" data-tip={task.brief}>
                     {task.brief}
@@ -90,6 +106,12 @@ export function BatchView({ batch, entries }: BatchViewProps) {
           </div>
         </div>
       ))}
+      {editing === NEW_TASK && <BatchTaskEditor batch={batch} onClose={handleEditorClose} />}
+      {editing !== NEW_TASK && batch.tasks.length > 0 && batch.tasks.length < MAX_BATCH_TASKS && (
+        <button type="button" className={`${ACTION} self-start`} data-tip="Ajoute une tâche à la fin du lot ; elle peut suivre n’importe quelle tâche existante" onClick={handleAddTask}>
+          Ajouter une tâche
+        </button>
+      )}
     </div>
   )
 }
