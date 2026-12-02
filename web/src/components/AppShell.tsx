@@ -286,7 +286,7 @@ export function AppShell({ session }: AppShellProps) {
   const tab = workspace ? activeTab(workspace) : undefined
   const panelView = tab?.panel ?? RightPanelView.Files
   const gitShown = Boolean(tab?.explorer) && panelView === RightPanelView.Git
-  const filesShown = Boolean(tab?.explorer) && panelView === RightPanelView.Files
+  const previewShown = Boolean(tab?.explorer) && (panelView === RightPanelView.Files || panelView === RightPanelView.Search)
   const graphShown = gitShown && gitGraphReady
   const tabId = tab?.id
   const activePaneId = tab?.active
@@ -392,7 +392,7 @@ export function AppShell({ session }: AppShellProps) {
           {graphShown && <GitGraphView layout={session.gitGraph} />}
           {gitShown && <GitDiffDrawer />}
           {gitShown && <GitConflictDrawer />}
-          {filesShown && <LazyFilePreview />}
+          {previewShown && <LazyFilePreview />}
           {gitShown && <GitContextMenu />}
           <ReviewView />
           <AtelierView />

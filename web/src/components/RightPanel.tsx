@@ -4,6 +4,7 @@ import { GitPanel } from './GitPanel'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON, SECTION_TITLE } from './rightPanelStyles'
+import { SearchPanel } from './SearchPanel'
 import { TaskPanel } from './TaskPanel'
 import { WorkspaceNotes } from './WorkspaceNotes'
 
@@ -20,6 +21,7 @@ const VIEW_LABELS: Record<RightPanelView, string> = {
   [RightPanelView.Git]: 'Git',
   [RightPanelView.Notes]: 'Notes',
   [RightPanelView.Task]: 'Tâche',
+  [RightPanelView.Search]: 'Recherche',
 }
 
 const viewContent = (view: RightPanelView, root: string, onOpenTerminal: (path: string) => void) => {
@@ -28,6 +30,9 @@ const viewContent = (view: RightPanelView, root: string, onOpenTerminal: (path: 
   }
   if (view === RightPanelView.Task) {
     return <TaskPanel />
+  }
+  if (view === RightPanelView.Search) {
+    return <SearchPanel root={root} />
   }
   if (view === RightPanelView.Notes) {
     return <WorkspaceNotes />

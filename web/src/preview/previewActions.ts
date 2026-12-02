@@ -5,6 +5,15 @@ import { useHostStore } from '../store/hostStore'
 import { usePreviewStore } from '../store/previewStore'
 import { useSessionStore } from '../store/sessionStore'
 import { guardEdits } from './previewEdit'
+import { lineAnchor } from './previewLines'
+
+let pendingLine: { path: string; anchor: string } | null = null
+
+const takePendingLine = (path: string): string | null => {
+  const pending = pendingLine
+  pendingLine = null
+  return pending && pending.path.toLowerCase() === path.toLowerCase() ? pending.anchor : null
+}
 
 const showPreview = (path: string): void => {
   usePreviewStore.getState().open(path)
@@ -17,6 +26,16 @@ export const openPreview = (path: string): void => {
   } else {
     guardEdits(() => showPreview(path))
   }
+}
+
+export const openPreviewAtLine = (path: string, line: number): void => {
+  const { path: current, preview, jumpTo } = usePreviewStore.getState()
+  if (current === path && preview?.path === path) {
+    jumpTo(lineAnchor(line))
+    return
+  }
+  pendingLine = { path, anchor: lineAnchor(line) }
+  openPreview(path)
 }
 
 export const closePreview = (onClosed?: () => void): void => {
@@ -55,7 +74,7 @@ export const openPreviewInEditor = (): void => {
 }
 
 export const receivePreview = (message: HostMessageOf<'preview.loaded'>): void =>
-  usePreviewStore.getState().receive(message.preview, message.anchor ?? null, message.reload)
+  usePreviewStore.getState().receive(message.preview, message.anchor ?? (message.reload ? null : takePendingLine(message.preview.path)), message.reload)
 
 export const openPreviewInBrowser = (): void => {
   const { path } = usePreviewStore.getState()

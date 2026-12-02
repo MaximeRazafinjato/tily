@@ -34,6 +34,7 @@ public static class ShortcutCatalog
         new("reviewBranch", "Ctrl+Shift+R", "R"),
         new("atelier", "Ctrl+Shift+Q", "Q"),
         new("toggleTask", Leader: "K"),
+        new("toggleSearch", Leader: "/"),
         new("atelierScreen", Leader: "I"),
         new("newMission", Leader: "Y"),
         new("capturePane"),

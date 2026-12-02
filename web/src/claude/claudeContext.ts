@@ -12,6 +12,7 @@ export enum PieceKind {
   Capture = 'capture',
   CiJob = 'ciJob',
   Discussion = 'discussion',
+  SearchResults = 'searchResults',
 }
 
 export interface ReviewDelivery {
@@ -125,6 +126,14 @@ export const fileExtractPiece = (id: string, path: string, name: string, text: s
   label: `Extrait de ${name} · ${linesLabel(lineCount(text))}`,
   heading: `Extrait de ${path} :`,
   body: boundedExtract(text, KeptLines.First),
+})
+
+export const searchResultsPiece = (id: string, pattern: string, root: string, lines: string[], total: number): ContextPiece => ({
+  id,
+  kind: PieceKind.SearchResults,
+  label: `Recherche « ${pattern} » · ${total} résultat${total > 1 ? 's' : ''}`,
+  heading: `Résultats de la recherche « ${pattern} » dans ${root} (fichier:ligne: texte) :`,
+  body: boundedExtract(lines.join(String.fromCharCode(10)), KeptLines.First),
 })
 
 export const terminalLinePiece = (id: string, location: string, text: string): ContextPiece => ({

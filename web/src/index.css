@@ -812,3 +812,7 @@ html[data-git-dragging] * {
     background-position: 40px 508px, 0 332px, 30px 236px, 80px 556px;
   }
 }
+
+::highlight(tily-preview-line) {
+  background-color: color-mix(in srgb, var(--color-tily-green) 28%, transparent);
+}

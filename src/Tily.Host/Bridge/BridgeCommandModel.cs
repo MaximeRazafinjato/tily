@@ -101,6 +101,10 @@ public sealed class BridgeCommandModel
     public bool DropDatabase { get; init; }
     public bool AtCursor { get; init; }
     public bool Single { get; init; }
+    public string? Pattern { get; init; }
+    public bool MatchCase { get; init; }
+    public bool WholeWord { get; init; }
+    public bool Regex { get; init; }
     public JsonElement? Session { get; init; }
     public JsonElement? Text { get; init; }
     public JsonElement? Settings { get; init; }

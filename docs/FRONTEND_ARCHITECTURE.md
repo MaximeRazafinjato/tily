@@ -178,6 +178,7 @@ Vue Fichiers et sélecteur de fichiers du projet (section 3 de la spec), sans Re
 - Un clic ou Entrée sur un fichier prévisualisable ouvre l'aperçu ; un double-clic ou Entrée ouvre dans l'éditeur un fichier sans aperçu. L'hôte décide quels fichiers ont un aperçu.
 - `gitMarks.ts` indexe les marques Git par chemin en minuscules ; chaque dossier ancêtre d'une modification, jusqu'à la racine du dépôt, porte une marque.
 - `projectFileActions.ts` : « Ouvrir un fichier du projet… » (`files.search`), fichiers modifiés puis derniers choisis en tête.
+- `search/searchActions.ts` et `searchStore` : vue Recherche du panneau (`SearchPanel`), requête relancée 250 ms après la frappe, réponses périmées ignorées, résultat ouvert par `openPreviewAtLine` (ancre `L<n>` gardée jusqu'au chargement de l'aperçu, puis `preview/previewLines.ts` : défilement et surlignage par l'API CSS Custom Highlight), envoi à Claude par l'extrait `searchResultsPiece`.
 
 ### `src/preview/`
 

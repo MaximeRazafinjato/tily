@@ -19,7 +19,8 @@ public static class FilePreview
     {
         FileExplorer.RequireFullPath(path);
         var name = System.IO.Path.GetFileName(path);
-        var kind = PreviewTypes.KindOf(path);
+        var code = PreviewTypes.IsCode(path);
+        var kind = PreviewTypes.KindOf(path) ?? (code ? PreviewKind.Text : null);
         if (kind is null)
         {
             return new FilePreviewModel(path, name, PreviewKind.Text, null, string.Empty, false, PreviewAddress.BaseUrlOf(path), $"Aperçu indisponible pour ce type de fichier : {name}. « Ouvrir dans l’éditeur » l’ouvre dans l’éditeur.");
@@ -40,7 +41,7 @@ public static class FilePreview
             var content = Decode(bytes, truncated);
             return content is null
                 ? empty with { Error = "Fichier binaire : aperçu impossible." }
-                : empty with { Content = content, Truncated = truncated, Url = kind == PreviewKind.Html ? AddressOf(path) : null, Version = version };
+                : empty with { Content = content, Truncated = truncated, Url = kind == PreviewKind.Html ? AddressOf(path) : null, Version = code ? null : version };
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

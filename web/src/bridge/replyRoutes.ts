@@ -6,6 +6,8 @@ const REPLY_TYPES: HostMessageType[] = [
   'window.transferred',
   'terminal.held',
   'forge.issues',
+  'search.results',
+  'search.failed',
   'forge.checks',
   'forge.discussions',
   'forge.checkLog',

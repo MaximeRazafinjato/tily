@@ -107,6 +107,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('new-task-issue', 'Nouvelle tâche depuis une issue…', Command.NewTaskFromIssue),
     bound('split-need', 'Découper un besoin en lot…', Command.SplitNeed),
     bound('toggle-task', 'Afficher / masquer la vue Tâche', Command.ToggleTask),
+    bound('toggle-search', 'Rechercher dans le projet', Command.ToggleSearch),
     bound('send-to-claude', 'Envoyer à Claude…', Command.SendToClaude),
     bound('review-branch', 'Relire la branche du pane actif', Command.ReviewBranch),
     bound('next-tab', 'Onglet suivant', Command.NextTab),

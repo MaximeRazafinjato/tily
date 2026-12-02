@@ -353,3 +353,12 @@ Backlog des missions :
 - Tests : 9 tests `BatchTrialTests` (fusion, conflit, déjà dans la base, introuvable, option déguisée en branche, nouvel essai depuis la base, refus sur la copie principale, sur une autre branche, avec modifications, base inconnue) et 2 tests de validation de session.
 - Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 21 contrôles et captures) : pas d’essai avant que les tâches soient prêtes, worktree d’essai créé sur develop avec les deux branches fusionnées, consigne remise au Claude de l’essai, workspace dans le groupe du lot, dépôt principal intact, nouvel essai avec conflit sur `app.txt` signalé, worktree propre, consigne renvoyée avec le conflit.
 - L’É4 est complète pour la bêta 2. Reste de la bêta 2 : recherche dans le projet et historique d’une ligne.
+
+### 44 — Recherche dans le projet (bêta 2, É13)
+
+- `ProjectSearch` (Core, `git grep`) et `SearchFeed` : casse, mot entier, expression régulière Perl, fichiers non suivis inclus, ignorés et binaires exclus, résultats bornés, erreurs en français ; 8 tests.
+- Vue « Recherche » du panneau de droite (loupe, Leader puis /, palette) : résultats par fichier, repliables, clic ou Entrée → aperçu à la ligne, défilée et surlignée ; Ctrl + Entrée → éditeur ; « Envoyer à Claude » joint les résultats.
+- L’aperçu affiche désormais le code en lecture seule, coloré (il refusait les `.ts`, `.cs`…), sans changer l’arbre, qui ouvre toujours le code dans l’éditeur ; l’aperçu est aussi monté avec la vue Recherche.
+- Leader puis Maj+F, prévu au plan, était pris (le Leader ignore la casse : F = « projects ») : la recherche est sur Leader puis /.
+- Vérifié dans une instance isolée (vrai dépôt, 13 contrôles et captures) : Leader puis /, recherche sans casse limitée aux fichiers suivis, casse respectée, « Aucun résultat », expression régulière, expression invalide, aperçu à la ligne 42 surlignée, lecture seule colorée, changement de ligne, repli, « Envoyer à Claude », bouton de la barre d’onglets, palette.
+- Reste de la bêta 2 : historique d’une ligne, « # » dans la palette, portée « tous les worktrees du projet ».

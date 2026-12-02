@@ -8,6 +8,7 @@ import { folderName } from '../model/session'
 import { closePreview, followPreviewLink, openPreviewInBrowser, openPreviewInEditor } from '../preview/previewActions'
 import { overwritePreview, reloadPreviewFromDisk, savePreview, startPreviewEdit, stopPreviewEdit } from '../preview/previewEdit'
 import { anchorTarget, highlightText, renderMarkdown } from '../preview/renderPreview'
+import { clearLineHighlight, lineOfAnchor, showLine } from '../preview/previewLines'
 import { editable, editDirty, usePreviewStore } from '../store/previewStore'
 import { CaptureButton } from './CaptureButton'
 import { GitToolButton } from './GitToolButton'
@@ -97,6 +98,11 @@ export function FilePreviewDrawer() {
   useEffect(() => {
     const body = bodyRef.current
     if (!body) {
+      return
+    }
+    const line = lineOfAnchor(anchor)
+    clearLineHighlight()
+    if (line !== null && showLine(body, line)) {
       return
     }
     const target = anchor ? anchorTarget(body, anchor) : null

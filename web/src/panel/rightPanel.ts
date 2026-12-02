@@ -12,6 +12,7 @@ import { useSessionStore } from '../store/sessionStore'
 const PANEL_SELECTOR = '[data-right-panel], [data-git-graph]'
 const NOTE_SELECTOR = '[data-workspace-note]'
 const TASK_SELECTOR = '[data-task-panel]'
+const SEARCH_SELECTOR = '[data-search-input]'
 const BACKSLASH = '\\'
 const TRAILING_SEPARATORS = /\\+$/
 
@@ -24,6 +25,8 @@ const focusView = (view: RightPanelView): void => {
     focusGit()
   } else if (view === RightPanelView.Notes) {
     focusNotes()
+  } else if (view === RightPanelView.Search) {
+    document.querySelector<HTMLInputElement>(SEARCH_SELECTOR)?.select()
   } else if (view === RightPanelView.Task) {
     document.querySelector<HTMLElement>(TASK_SELECTOR)?.focus()
   } else {

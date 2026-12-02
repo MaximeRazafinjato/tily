@@ -21,6 +21,17 @@ public sealed class FilePreviewTests : IDisposable
     }
 
     [Fact]
+    public void Read_WhenCodeFile_ThenColoredTextWithoutVersion()
+    {
+        var path = Write("useDossiers.ts", Encoding.UTF8.GetBytes("const pageSize = 50"));
+
+        var preview = FilePreview.Read(path);
+
+        Assert.Equal((PreviewKind.Text, "typescript", "const pageSize = 50", (string?)null, (string?)null), (preview.Kind, preview.Language, preview.Content, preview.Version, preview.Error));
+        Assert.Null(PreviewTypes.KindOf(path));
+    }
+
+    [Fact]
     public void Read_WhenHtmlFile_ThenReturnsSourceAndVersionedAddress()
     {
         var path = Write("plan de relecture.html", Encoding.UTF8.GetBytes("<h1>Été</h1>"));
@@ -115,11 +126,11 @@ public sealed class FilePreviewTests : IDisposable
     [Fact]
     public void Read_WhenTypeNotPreviewable_ThenExplainsInFrenchWithoutContent()
     {
-        var path = Write("Program.cs", Encoding.UTF8.GetBytes("class A {}"));
+        var path = Write("archive.zip", Encoding.UTF8.GetBytes("PK"));
 
         var preview = FilePreview.Read(path);
 
-        Assert.Equal("Aperçu indisponible pour ce type de fichier : Program.cs. « Ouvrir dans l’éditeur » l’ouvre dans l’éditeur.", preview.Error);
+        Assert.Equal("Aperçu indisponible pour ce type de fichier : archive.zip. « Ouvrir dans l’éditeur » l’ouvre dans l’éditeur.", preview.Error);
         Assert.Empty(preview.Content);
     }
 

@@ -358,6 +358,9 @@ export const runCommand = (command: Command): void => {
     case Command.ToggleTask:
       togglePanelView(RightPanelView.Task, true)
       break
+    case Command.ToggleSearch:
+      togglePanelView(RightPanelView.Search, true)
+      break
     default:
       runContextCommand(command)
   }

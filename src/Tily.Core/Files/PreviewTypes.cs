@@ -43,6 +43,53 @@ public static class PreviewTypes
         [".npmrc"] = "ini"
     };
 
+    private static readonly Dictionary<string, string?> CodeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".ts"] = "typescript",
+        [".tsx"] = "typescript",
+        [".mts"] = "typescript",
+        [".cts"] = "typescript",
+        [".js"] = "javascript",
+        [".jsx"] = "javascript",
+        [".mjs"] = "javascript",
+        [".cjs"] = "javascript",
+        [".cs"] = "csharp",
+        [".csx"] = "csharp",
+        [".razor"] = "xml",
+        [".cshtml"] = "xml",
+        [".vue"] = "xml",
+        [".svelte"] = "xml",
+        [".csproj"] = "xml",
+        [".props"] = "xml",
+        [".targets"] = "xml",
+        [".slnx"] = "xml",
+        [".sln"] = null,
+        [".css"] = "css",
+        [".scss"] = "scss",
+        [".less"] = "less",
+        [".py"] = "python",
+        [".java"] = "java",
+        [".kt"] = "kotlin",
+        [".go"] = "go",
+        [".rs"] = "rust",
+        [".rb"] = "ruby",
+        [".php"] = "php",
+        [".swift"] = "swift",
+        [".c"] = "c",
+        [".h"] = "c",
+        [".cpp"] = "cpp",
+        [".hpp"] = "cpp",
+        [".sql"] = "sql",
+        [".graphql"] = "graphql",
+        [".sh"] = "bash",
+        [".bash"] = "bash",
+        [".ps1"] = "powershell",
+        [".psm1"] = "powershell",
+        [".psd1"] = "powershell",
+        [".bat"] = "dos",
+        [".cmd"] = "dos"
+    };
+
     private static readonly HashSet<string> TextFileNames = new(StringComparer.OrdinalIgnoreCase) { "LICENSE", "LICENCE", "README", "CHANGELOG", "AUTHORS", "NOTICE", "COPYING" };
 
     private static readonly Dictionary<string, string> ImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -95,8 +142,10 @@ public static class PreviewTypes
     public static string? LanguageOf(string path)
     {
         var extension = Path.GetExtension(path);
-        return HtmlExtensions.Contains(extension) ? HtmlLanguage : TextExtensions.GetValueOrDefault(extension);
+        return HtmlExtensions.Contains(extension) ? HtmlLanguage : TextExtensions.GetValueOrDefault(extension) ?? CodeExtensions.GetValueOrDefault(extension);
     }
+
+    public static bool IsCode(string path) => CodeExtensions.ContainsKey(Path.GetExtension(path));
 
     public static string? ImageContentType(string path) =>
         ImageContentTypes.GetValueOrDefault(Path.GetExtension(path));

@@ -53,6 +53,7 @@ const PANEL_VIEWS: { view: RightPanelView; label: string; icon: IconName; comman
   { view: RightPanelView.Git, label: 'Git', icon: IconName.Branch, command: Command.ToggleGit },
   { view: RightPanelView.Notes, label: 'Notes', icon: IconName.Note, command: Command.ToggleNotes },
   { view: RightPanelView.Task, label: 'Tâche', icon: IconName.Check, command: Command.ToggleTask },
+  { view: RightPanelView.Search, label: 'Recherche', icon: IconName.Search, command: Command.ToggleSearch },
 ]
 
 const tabSelector = (tabId: string): string => `[data-drop-tab="${tabId}"]`
