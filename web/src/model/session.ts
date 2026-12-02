@@ -124,7 +124,13 @@ export interface WorkspaceTask {
   planFirst: boolean
   issue?: number
   captures?: TaskCapture[]
+  steps?: TaskStep[]
   createdAtUtc: string
+}
+
+export interface TaskStep {
+  text: string
+  done: boolean
 }
 
 export interface TaskCapture {

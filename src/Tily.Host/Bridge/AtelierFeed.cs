@@ -8,15 +8,17 @@ namespace Tily.Host.Bridge;
 public sealed class AtelierFeed
 {
     private readonly Action<object> _post;
+    private readonly string _dataDirectory;
     private readonly Func<SettingsModel> _settings;
     private readonly BackgroundQueue _queue;
     private readonly ClaudeFolderTrust _trust = new();
     private readonly ClaudeConversations _conversations = new();
     private readonly Dictionary<string, DateTime?> _fired = new();
 
-    public AtelierFeed(Action<object> post, Func<SettingsModel> settings, Action<Exception> onError)
+    public AtelierFeed(Action<object> post, Func<SettingsModel> settings, string dataDirectory, Action<Exception> onError)
     {
         _post = post;
+        _dataDirectory = dataDirectory;
         _settings = settings;
         _queue = new BackgroundQueue(onError);
     }
@@ -41,6 +43,9 @@ public sealed class AtelierFeed
                 break;
             case "atelier.journal":
                 _queue.Enqueue(() => MissionFolders.AppendJournal(command.Path ?? string.Empty, DateTime.Now, command.Message ?? string.Empty));
+                break;
+            case "atelier.plan":
+                _queue.Enqueue(() => Reply(command, () => new { type = "atelier.plan", request = command.Request, steps = TaskPlan.ApprovedSteps(TaskPlan.TranscriptOf(_dataDirectory, command.Pane)) }));
                 break;
             case "atelier.templates":
                 _queue.Enqueue(() => Reply(command, () => new { type = "atelier.templates", request = command.Request, templates = TaskTemplates.For(command.Path) }));

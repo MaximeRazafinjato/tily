@@ -71,9 +71,9 @@ export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
 
 export const closeNewTask = (): void => useTaskStore.getState().closeDraft()
 
-const deliverBrief = async (paneId: string, title: string, brief: string): Promise<void> => {
+const deliverBrief = async (paneId: string, title: string, brief: string, planFirst: boolean): Promise<void> => {
   const ready = await awaitReadyClaude(paneId, BRIEF_TIMEOUT_MS)
-  const prompt = taskPrompt(title, brief)
+  const prompt = taskPrompt(title, brief, planFirst)
   if (ready && typeToClaude(paneId, prompt)) {
     useHostStore.getState().setStatus(`Brief remis à Claude pour la tâche « ${title} ».`)
   } else {
@@ -112,7 +112,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   if (!focus) {
     panesOf(tab.tree).forEach((started) => terminalRegistry.startDetached(started))
   }
-  void deliverBrief(pane.id, task.title, task.brief)
+  void deliverBrief(pane.id, task.title, task.brief, task.planFirst)
 }
 
 const runTaskCreation = (draft: TaskDraft, focus: boolean, onFailed?: (message: string) => void): void => {

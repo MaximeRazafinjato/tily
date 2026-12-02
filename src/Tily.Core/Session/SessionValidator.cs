@@ -202,6 +202,10 @@ public static class SessionValidator
                 .Where(capture => CaptureFiles.IsName(capture.File) && capture.Source is { Length: <= CaptureFiles.MaxSourceChars })
                 .TakeLast(CaptureFiles.MaxPerTask)
                 .ToList();
+            withCaptures.Steps = (withCaptures.Steps ?? [])
+                .Where(step => !string.IsNullOrWhiteSpace(step.Text) && step.Text.Length <= TaskPlan.MaxStepChars)
+                .Take(TaskPlan.MaxSteps)
+                .ToList();
         }
 
         if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))

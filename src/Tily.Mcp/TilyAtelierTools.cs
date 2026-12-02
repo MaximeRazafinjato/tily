@@ -40,6 +40,10 @@ internal static class TilyAtelierTools
         Scope + "Déclare la mission terminée avec un résumé de ce qu’elle a produit et où le trouver. "
         + "Tily l’affiche dans l’écran Atelier, le note au journal et prévient l’utilisateur. Les terminaux restent ouverts.";
 
+    private const string TaskStepDescription =
+        "Coche (ou décoche) une étape de la tâche de votre workspace : les étapes sont celles de votre plan validé, numérotées à partir de 1. "
+        + "Cochez chaque étape dès qu’elle est terminée ; l’utilisateur suit l’avancement dans la vue Tâche et son feu vert.";
+
     public static IEnumerable<McpServerTool> Tools() =>
     [
         McpServerTool.Create((Func<CancellationToken, Task<CallToolResult>>)MissionAsync, Options("tily_mission", "Mission de l’Atelier", MissionDescription, readOnly: true)),
@@ -48,7 +52,8 @@ internal static class TilyAtelierTools
         McpServerTool.Create((Func<string, string, CancellationToken, Task<CallToolResult>>)AgentMessageAsync, Options("tily_agent_message", "Écrire à un agent", AgentMessageDescription, readOnly: false)),
         McpServerTool.Create((Func<string?, bool, int, CancellationToken, Task<CallToolResult>>)AgentWaitAsync, Options("tily_agent_wait", "Attendre des agents", AgentWaitDescription, readOnly: true)),
         McpServerTool.Create((Func<string, CancellationToken, Task<CallToolResult>>)AgentStopAsync, Options("tily_agent_stop", "Arrêter un agent", AgentStopDescription, readOnly: false)),
-        McpServerTool.Create((Func<string, CancellationToken, Task<CallToolResult>>)MissionDoneAsync, Options("tily_mission_done", "Terminer la mission", MissionDoneDescription, readOnly: false))
+        McpServerTool.Create((Func<string, CancellationToken, Task<CallToolResult>>)MissionDoneAsync, Options("tily_mission_done", "Terminer la mission", MissionDoneDescription, readOnly: false)),
+        McpServerTool.Create((Func<int, bool, CancellationToken, Task<CallToolResult>>)TaskStepAsync, Options("tily_task_step", "Cocher une étape de la tâche", TaskStepDescription, readOnly: false))
     ];
 
     private static McpServerToolCreateOptions Options(string name, string title, string description, bool readOnly) => new()
@@ -102,6 +107,12 @@ internal static class TilyAtelierTools
         [Description(AgentName)] string agent,
         CancellationToken token = default) =>
         TilyConnection.CallCheckedAsync(McpAtelier.AgentStop, () => new JsonObject { ["agent"] = Required(agent, "Indiquez l’agent à arrêter.") }, token);
+
+    private static Task<CallToolResult> TaskStepAsync(
+        [Description("Numéro de l’étape dans le plan validé, à partir de 1.")] int step,
+        [Description("true pour cocher l’étape terminée, false pour la décocher.")] bool done = true,
+        CancellationToken token = default) =>
+        TilyConnection.CallCheckedAsync(McpAtelier.TaskStep, () => new JsonObject { ["step"] = step, ["done"] = done }, token);
 
     private static Task<CallToolResult> MissionDoneAsync(
         [Description("Résumé de ce que la mission a produit et où le trouver.")] string summary,

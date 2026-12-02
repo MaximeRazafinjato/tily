@@ -11,6 +11,7 @@ public static class McpAtelier
     public const string AgentWait = "atelierAgentWait";
     public const string AgentStop = "atelierAgentStop";
     public const string MissionDone = "atelierMissionDone";
+    public const string TaskStep = "atelierTaskStep";
     public const string TimeoutArgument = "timeoutSeconds";
     public const int DefaultWaitSeconds = 600;
     public const int MaxWaitSeconds = 1800;

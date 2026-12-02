@@ -16,6 +16,7 @@ import { focusElement, newTab, openWorkspace, renameElement, splitPane } from '.
 import { requireSession } from './mcpPanes'
 import { readPane } from './mcpReadPane'
 import { interruptPane, runCommand } from './mcpRun'
+import { taskStep } from './mcpTaskStep'
 import { waitFor } from './mcpWaitFor'
 import { createWorktree, listWorktrees, removeWorktree } from './mcpWorktrees'
 
@@ -93,6 +94,8 @@ const answer = async (request: McpRequest): Promise<unknown> => {
       return stopAgent(argumentsOf(request.arguments), request.pane)
     case McpTool.AtelierMissionDone:
       return finishMission(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierTaskStep:
+      return taskStep(argumentsOf(request.arguments), request.pane)
     default:
       throw new Error(`Outil Tily inconnu : ${request.tool}. Mettez Tily à jour.`)
   }

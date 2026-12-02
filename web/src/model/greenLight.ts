@@ -1,5 +1,6 @@
 import { ForgeCheckState, MergeRequestReview, MergeRequestState, type ForgeChecks, type MergeRequest } from '../bridge/forgeMessages'
 import type { ReviewStatus } from '../bridge/reviewMessages'
+import type { TaskStep } from './session'
 
 export enum LightState {
   Ok = 'ok',
@@ -8,6 +9,7 @@ export enum LightState {
 }
 
 export enum LightKey {
+  Steps = 'steps',
   Review = 'review',
   MergeRequest = 'mergeRequest',
   Ci = 'ci',
@@ -68,11 +70,19 @@ const approvalItem = (review: MergeRequestReview): LightItem | null => {
   return review === MergeRequestReview.ReviewRequired ? item(LightState.Wait, 'Approbation attendue') : null
 }
 
-export const greenLightItems = (review: ReviewStatus | null, mergeRequest: MergeRequest | undefined, checks: ForgeChecks | null): LightItem[] => {
+const stepsItem = (steps: TaskStep[]): LightItem[] => {
+  if (steps.length === 0) {
+    return []
+  }
+  const done = steps.filter((step) => step.done).length
+  return [{ key: LightKey.Steps, state: done === steps.length ? LightState.Ok : LightState.Wait, label: `Étapes ${done}/${steps.length}` }]
+}
+
+export const greenLightItems = (review: ReviewStatus | null, mergeRequest: MergeRequest | undefined, checks: ForgeChecks | null, steps: TaskStep[] = []): LightItem[] => {
   if (mergeRequest?.state === MergeRequestState.Merged) {
     return [{ key: LightKey.MergeRequest, state: LightState.Ok, label: `${mergeRequest.reference} fusionnée` }]
   }
-  const items = [reviewItem(review)]
+  const items = [...stepsItem(steps), reviewItem(review)]
   if (!mergeRequest || mergeRequest.state !== MergeRequestState.Open) {
     return [...items, { key: LightKey.MergeRequest, state: LightState.Wait, label: 'Pas encore de MR' }]
   }

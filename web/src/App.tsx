@@ -67,6 +67,7 @@ import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutos
 import { trackClaudeSessions } from './claude/claudeSessions'
 import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
 import { trackTaskQueue } from './task/taskQueue'
+import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
 import { runMissionAgain } from './atelier/missionRuns'
 
@@ -283,6 +284,7 @@ export default function App() {
       bridge.on('atelier.agentCreated', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.rooted', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.templates', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.plan', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),
@@ -347,6 +349,8 @@ export default function App() {
   useEffect(() => trackAgentTurns(), [])
 
   useEffect(() => trackTaskQueue(), [])
+
+  useEffect(() => trackTaskSteps(), [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined

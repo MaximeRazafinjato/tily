@@ -17,6 +17,7 @@ import { MergeRequestPill } from './MergeRequestPill'
 import { TaskCaptures } from './TaskCaptures'
 import { TaskChecks } from './TaskChecks'
 import { TaskGreenLight } from './TaskGreenLight'
+import { TaskSteps } from './TaskSteps'
 import { TaskTurns } from './TaskTurns'
 
 const ACTION = 'cursor-pointer rounded border border-tily-line px-[8px] py-[3px] text-left text-[12px] text-tily-ink hover:bg-tily-green-hover'
@@ -93,7 +94,8 @@ export function TaskPanel() {
           <MergeRequestPill path={path} branch={task.branch} />
         </div>
       </div>
-      <TaskGreenLight path={path} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} />
+      <TaskGreenLight path={path} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
+      <TaskSteps workspaceId={workspace.id} steps={task.steps ?? []} />
       {summary && (
         <div>
           <div className={SECTION}>Claude</div>

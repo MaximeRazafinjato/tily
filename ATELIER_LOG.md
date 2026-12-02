@@ -24,7 +24,7 @@ Relire
 Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre, issues GitHub ou GitLab (itération 29), limite d’agents et file (itération 34), modèles (itération 35) ; lots à venir (bêta 2)
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
-- [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions, feu vert (itération 36) ; « Faire de ce workspace une tâche »
+- [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions, feu vert (itération 36), étapes du plan validé (itération 38) ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30), MR pré-remplie depuis la tâche (itération 31)
 - [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
 - [x] Intégration Claude tenue à jour après chaque mise à jour (itération 16)
@@ -313,3 +313,9 @@ Backlog des missions :
 - CI GitLab (défaut 6) : identifiants lus en 64 bits. 1 test. Recadrage (défaut 7) borné à l’image, masques à leur place. Section CI remise à zéro quand la MR change.
 - Vérifié dans l’application : tests des itérations 24, 25, 26, 29, 32 et 34 de nouveau verts ; nouveau test (3 contrôles) du recadrage débordant (masque resté à x = 768) et du lien « Délier ».
 - Un passage de `dotnet test` a échoué sur un test, puis cinq passages complets sont verts ; le test en cause n’a pas pu être rattrapé (échec rare, sans doute les verrous de fichiers de `GitSandbox`).
+
+### 38 — Étapes du plan validé (É3)
+
+- `TaskPlan` (plan `ExitPlanMode` approuvé lu dans le transcript), `atelier.plan`, `TaskModel.Steps`, outil MCP `tily_task_step`, `taskSteps.ts`, `TaskSteps` dans la vue Tâche, « Étapes n/m » dans le feu vert, consigne de cocher les étapes dans le brief d’une tâche en plan d’abord ; 6 tests.
+- Vérifié dans une instance isolée (faux `claude`, transcript avec un plan approuvé, vrai `tily-mcp.exe` de dev, 5 contrôles et capture) : brief avec la consigne, trois étapes lues, étape 2 cochée par `tily_task_step`, feu vert « Étapes 1/3 », numéro hors plan refusé en français.
+- Pas vérifié avec le vrai Claude Code : la forme exacte du résultat d’`ExitPlanMode` approuvé (supposée sans `is_error`, d’après la forme des refus notée en mémoire).

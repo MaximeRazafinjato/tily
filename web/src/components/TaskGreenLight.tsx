@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { MergeRequest } from '../bridge/forgeMessages'
 import type { ReviewStatus } from '../bridge/reviewMessages'
+import type { TaskStep } from '../model/session'
 import { greenLightItems, greenLightSummary, LightKey, LightState } from '../model/greenLight'
 import { useReviewStore } from '../store/reviewStore'
 import { reviewTask } from '../task/atelierActions'
@@ -12,6 +13,7 @@ interface TaskGreenLightProps {
   workspaceId: string
   agentPane?: string
   mergeRequest?: MergeRequest
+  steps: TaskStep[]
 }
 
 const REFRESH_MS = 60_000
@@ -21,7 +23,7 @@ const MARKS: Record<LightState, { mark: string; className: string }> = {
   [LightState.Ko]: { mark: '✗', className: 'text-tily-error' },
 }
 
-export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest }: TaskGreenLightProps) {
+export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest, steps }: TaskGreenLightProps) {
   const [review, setReview] = useState<ReviewStatus | null>(null)
   const reviewOpen = useReviewStore((state) => state.open)
   const checks = useChecksStore((state) => (mergeRequest ? state.byKey[checksKey(path, mergeRequest.number)] : undefined))
@@ -40,7 +42,7 @@ export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest }: T
     }
   }, [path, reviewOpen])
 
-  const items = greenLightItems(review, mergeRequest, checks ?? null)
+  const items = greenLightItems(review, mergeRequest, checks ?? null, steps)
   const summary = greenLightSummary(items)
   const handleReview = () => reviewTask(workspaceId, agentPane)
 

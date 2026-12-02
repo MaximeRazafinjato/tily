@@ -92,7 +92,7 @@ public sealed class HostBridge : IDisposable
         _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
         _reviews = new ReviewFeed(Post, () => Settings.Worktrees.DefaultBase, dataDirectory, PostError);
-        _atelier = new AtelierFeed(Post, () => Settings, PostError);
+        _atelier = new AtelierFeed(Post, () => Settings, dataDirectory, PostError);
         _captures = new CaptureFeed(Post, () => _core, dispatcher, dataDirectory);
         _turns = new TurnsFeed(Post, dataDirectory, PostError);
         _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));

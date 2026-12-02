@@ -113,7 +113,14 @@ public sealed class TaskModel
     public bool PlanFirst { get; set; }
     public int? Issue { get; set; }
     public List<TaskCaptureModel> Captures { get; set; } = [];
+    public List<TaskStepModel> Steps { get; set; } = [];
     public DateTime CreatedAtUtc { get; set; }
+}
+
+public sealed class TaskStepModel
+{
+    public string Text { get; set; } = string.Empty;
+    public bool Done { get; set; }
 }
 
 public sealed class TaskCaptureModel

@@ -168,4 +168,7 @@ export const taskMergeRequestDescription = (brief: string, turns: DeliveredTurn[
   return [brief.trim(), kept.length > 0 ? ['## Fait avec Claude', ...kept.map(turnLine)].join('\n') : '', issue ? `Closes #${issue}` : ''].filter(Boolean).join('\n\n')
 }
 
-export const taskPrompt = (title: string, brief: string): string => `Tâche : ${title.trim()}\n\n${brief.trim()}`
+const STEPS_HINT = 'Une fois ton plan validé, coche chaque étape dès qu’elle est terminée avec l’outil tily_task_step (numéro de l’étape dans ton plan).'
+
+export const taskPrompt = (title: string, brief: string, planFirst = false): string =>
+  [`Tâche : ${title.trim()}`, brief.trim(), ...(planFirst ? [STEPS_HINT] : [])].join('\n\n')
