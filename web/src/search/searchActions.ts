@@ -43,6 +43,7 @@ export const changeSearch = (folder: string, patch: Partial<SearchQuery>): void 
     useSearchStore.getState().clear()
     return
   }
+  useSearchStore.setState({ running: true, error: null })
   timer = window.setTimeout(() => run(folder), SEARCH_DELAY_MS)
 }
 

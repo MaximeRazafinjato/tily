@@ -24,8 +24,9 @@ import { closeGroupKeepingText } from '../terminal/tabLifecycle'
 import { openWorkspaceFilter } from '../groups/workspaceFilterActions'
 import { createGroupWith, dissolveGroup, joinGroup, leaveGroup, openGroupColor, openGroupNotes, setGroupsCollapsed, startRenameGroup } from '../groups/workspaceGroupActions'
 
-enum PaletteKind {
+export enum PaletteKind {
   Command = 'command',
+  Content = 'content',
   Attention = 'attention',
   Workspace = 'workspace',
   Tab = 'tab',

@@ -370,3 +370,10 @@ Backlog des missions :
 - Défauts trouvés en essai et corrigés : la tâche d’origine s’affichait aussi sur les commits plus anciens que la tâche (sa branche les contient) ; le graphe ouvert à froid perdait le commit à révéler ; la ligne surlignée passait sous le panneau d’historique.
 - Vérifié dans une instance isolée (vrai dépôt à deux auteurs, workspace devenu tâche, 8 contrôles et captures) ; la recherche (it44, 13 contrôles) repasse.
 - Reste de la bêta 2 : « # » dans la palette, portée « tous les worktrees du projet », historique depuis le diff.
+
+### 46 — « # » dans la palette (bêta 2, É13)
+
+- La palette cherche dans le contenu quand la saisie commence par « # » : 8 premiers résultats puis « Ouvrir dans la vue Recherche · n résultats », même recherche et mêmes options que la vue Recherche ; `SearchDialog` accepte des éléments non filtrés et signale la saisie (`unfiltered`, `onQueryChange`).
+- La recherche se dit « en cours » dès la frappe (pendant les 250 ms d’attente), pour ne plus montrer un instant les résultats de la requête précédente.
+- Vérifié dans une instance isolée (vrai dépôt, 8 contrôles et capture) : commandes toujours filtrées, « # » seul, résultats et texte de ligne, ouverture à la ligne 42 avec vue Recherche, aucun résultat, « Ouvrir dans la vue Recherche ».
+- Reste de la bêta 2 : portée « tous les worktrees du projet », historique depuis le diff.

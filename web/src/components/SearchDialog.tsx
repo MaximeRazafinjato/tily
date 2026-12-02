@@ -27,16 +27,18 @@ interface SearchDialogProps<T extends SearchItem> {
   maxResults?: number
   action?: SearchDialogAction
   lastItem?: T
+  unfiltered?: boolean
+  onQueryChange?: (query: string) => void
 }
 
 const RESULT_ID_PREFIX = 'search-result-'
 const LISTBOX_ID = 'search-results'
 
-export function SearchDialog<T extends SearchItem>({ label, placeholder, emptyMessage, items, onClose, onRun, onRunAlternate, onRunControl, onRunAlt, footer, onToggleFavorite, notice, maxResults, action, lastItem }: SearchDialogProps<T>) {
+export function SearchDialog<T extends SearchItem>({ label, placeholder, emptyMessage, items, onClose, onRun, onRunAlternate, onRunControl, onRunAlt, footer, onToggleFavorite, notice, maxResults, action, lastItem, unfiltered, onQueryChange }: SearchDialogProps<T>) {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const matching = useMemo(() => filterSearchItems(items, query), [items, query])
+  const matching = useMemo(() => (unfiltered ? items : filterSearchItems(items, query)), [items, query, unfiltered])
   const shown = useMemo(() => (maxResults === undefined ? matching : matching.slice(0, maxResults)), [matching, maxResults])
   const filtered = useMemo(() => (lastItem ? [...shown, lastItem] : shown), [shown, lastItem])
   const hidden = matching.length - shown.length
@@ -55,6 +57,7 @@ export function SearchDialog<T extends SearchItem>({ label, placeholder, emptyMe
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value)
     setSelectedId(null)
+    onQueryChange?.(event.target.value)
   }
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) {
