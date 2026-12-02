@@ -281,6 +281,7 @@ export default function App() {
       bridge.on('atelier.created', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.agentCreated', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.rooted', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('atelier.templates', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),

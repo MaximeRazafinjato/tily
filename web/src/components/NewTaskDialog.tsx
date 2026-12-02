@@ -2,11 +2,12 @@ import { useEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEv
 import { useShallow } from 'zustand/react/shallow'
 import { useAgentStore } from '../store/agentStore'
 import { useSessionStore } from '../store/sessionStore'
-import { useTaskStore, type TaskDraft } from '../store/taskStore'
+import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
 import { changeTaskDraft, closeNewTask, queueNewTask, startTask } from '../task/taskActions'
 import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { keepTabInside } from './focusTrap'
 import { TaskIssuePicker } from './TaskIssuePicker'
+import { TaskTemplatePicker } from './TaskTemplatePicker'
 
 const TITLE = 'Nouvelle tâche'
 const BUTTON = 'cursor-pointer rounded border px-3 py-1.5 text-[12px] disabled:cursor-default disabled:opacity-50'
@@ -24,8 +25,11 @@ const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft(
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
 const handleQueue = () => queueNewTask()
-const handleTextMode = () => changeTaskDraft({ fromIssue: false })
-const handleIssueMode = () => changeTaskDraft({ fromIssue: true })
+const SOURCES: { source: TaskSource; label: string }[] = [
+  { source: TaskSource.Text, label: 'Texte' },
+  { source: TaskSource.Issue, label: 'Issue' },
+  { source: TaskSource.Template, label: 'Modèle' },
+]
 const MODE = 'cursor-pointer rounded px-[10px] py-[2px] text-[12px]'
 
 const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -78,17 +82,17 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
           <div className="flex items-center gap-3">
             <h2 className="text-[15px] font-semibold text-tily-ink">{TITLE}</h2>
             <span role="group" aria-label="Source de la tâche" className="flex items-center gap-[2px] rounded-md border border-tily-line p-[2px]">
-              <button type="button" aria-pressed={!draft.fromIssue} className={`${MODE} ${draft.fromIssue ? 'text-tily-ink-soft hover:bg-tily-green-hover' : 'bg-tily-green-soft text-tily-green-deep'}`} onClick={handleTextMode}>
-                Texte
-              </button>
-              <button type="button" aria-pressed={draft.fromIssue} className={`${MODE} ${draft.fromIssue ? 'bg-tily-green-soft text-tily-green-deep' : 'text-tily-ink-soft hover:bg-tily-green-hover'}`} onClick={handleIssueMode}>
-                Issue
-              </button>
+              {SOURCES.map((entry) => (
+                <button key={entry.source} type="button" aria-pressed={draft.source === entry.source} className={`${MODE} ${draft.source === entry.source ? 'bg-tily-green-soft text-tily-green-deep' : 'text-tily-ink-soft hover:bg-tily-green-hover'}`} onClick={() => changeTaskDraft({ source: entry.source })}>
+                  {entry.label}
+                </button>
+              ))}
             </span>
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
-          {draft.fromIssue && <TaskIssuePicker repository={draft.repository} chosen={draft.issue} />}
+          {draft.source === TaskSource.Issue && <TaskIssuePicker repository={draft.repository} chosen={draft.issue} />}
+          {draft.source === TaskSource.Template && <TaskTemplatePicker repository={draft.repository} chosen={draft.template} />}
           <div>
             <label className={LABEL} htmlFor="task-title">
               Titre

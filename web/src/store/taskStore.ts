@@ -1,5 +1,11 @@
 import { create } from 'zustand'
 
+export enum TaskSource {
+  Text = 'text',
+  Issue = 'issue',
+  Template = 'template',
+}
+
 export interface TaskDraft {
   title: string
   brief: string
@@ -11,8 +17,9 @@ export interface TaskDraft {
   planFirst: boolean
   install: boolean
   database: boolean
-  fromIssue: boolean
+  source: TaskSource
   issue: number | null
+  template: string | null
 }
 
 interface TaskState {

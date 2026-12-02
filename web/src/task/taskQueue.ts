@@ -4,7 +4,7 @@ import { panesOf, type QueuedTask, type Session } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
-import type { TaskDraft } from '../store/taskStore'
+import { TaskSource, type TaskDraft } from '../store/taskStore'
 import { launchTask } from './taskActions'
 
 const DEFAULT_LIMIT = 3
@@ -51,8 +51,9 @@ const draftOf = (queued: QueuedTask): TaskDraft => ({
   planFirst: queued.planFirst,
   install: queued.install,
   database: queued.database,
-  fromIssue: queued.issue !== undefined,
+  source: queued.issue !== undefined ? TaskSource.Issue : TaskSource.Text,
   issue: queued.issue ?? null,
+  template: null,
 })
 
 export const queueTaskDraft = (draft: TaskDraft): void => {
@@ -67,7 +68,7 @@ export const queueTaskDraft = (draft: TaskDraft): void => {
     planFirst: draft.planFirst,
     install: draft.install,
     database: draft.database,
-    ...(draft.fromIssue && draft.issue ? { issue: draft.issue } : {}),
+    ...(draft.issue ? { issue: draft.issue } : {}),
     queuedAtUtc: new Date().toISOString(),
   }
   useSessionStore.getState().change((session) => {

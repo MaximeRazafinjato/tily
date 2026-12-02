@@ -42,6 +42,9 @@ public sealed class AtelierFeed
             case "atelier.journal":
                 _queue.Enqueue(() => MissionFolders.AppendJournal(command.Path ?? string.Empty, DateTime.Now, command.Message ?? string.Empty));
                 break;
+            case "atelier.templates":
+                _queue.Enqueue(() => Reply(command, () => new { type = "atelier.templates", request = command.Request, templates = TaskTemplates.For(command.Path) }));
+                break;
             case "atelier.root":
                 _queue.Enqueue(() => Reply(command, () =>
                 {

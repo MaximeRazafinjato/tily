@@ -22,7 +22,7 @@ Relire
 - [x] Relecteur Claude (itération 26)
 
 Confier
-- [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29), limite d’agents et file (itération 34) ; modèles et lots à venir
+- [x] Tâche et « Nouvelle tâche » (É2), texte libre, issues GitHub ou GitLab (itération 29), limite d’agents et file (itération 34), modèles (itération 35) ; lots à venir (bêta 2)
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30), MR pré-remplie depuis la tâche (itération 31)
@@ -287,3 +287,10 @@ Backlog des missions :
 - Réglage « Agents au travail en même temps » (`MaxAgents`, `AgentLimit`), file dans la session (`TaskQueue`), `taskQueue.ts` (compte, mise en file, départ automatique sans focus), pied du dialogue « Agents au travail : n/max », « Ajouter à la file » (Ctrl + Maj + Entrée), section « En file » de l’Atelier ; 7 tests.
 - Défauts trouvés et corrigés : l’interface ne demandait pas les réglages au démarrage (la limite valait toujours 3), et un brief remis à un terminal jamais affiché passait par `terminal.paste`, qui échoue sans zone de saisie (`typeToClaude` désormais).
 - Vérifié dans une instance isolée avec une limite à 1 (7 contrôles et capture) : 0/1 puis 1/1 annoncés, Beta mise en file, file visible dans l’Atelier, Beta démarre seule quand Alpha finit et reçoit son brief en arrière-plan, file vidée, écran resté sur Alpha.
+
+### 35 — Modèles de tâche (É2)
+
+- `TaskTemplates` (fichiers `.tily/modeles/*.md` du dépôt et trois modèles de Tily), `atelier.templates`, mode « Modèle » de « Nouvelle tâche » (`TaskTemplatePicker`), source du brouillon (`TaskSource`) à la place de `fromIssue` ; 5 tests.
+- Vérifié dans une instance isolée (4 contrôles et capture) : modèle du projet puis ceux de Tily, « Migration de base » qui remplit titre, brief, branche et « Plan d’abord », « Corriger une erreur » qui le remplace, retour au mode Texte ; test des issues (itération 29) toujours vert.
+- Reste de l’É2 : lots et « Démarrer après » (bêta 2).
+- Un passage de `dotnet test` a échoué sur un test, puis deux passages complets sont verts : échec intermittent, comme ceux déjà vus avec les verrous de fichiers de `GitSandbox`.

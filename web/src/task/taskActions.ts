@@ -8,7 +8,7 @@ import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DE
 import { branchOfTitle, taskPrompt } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
-import { useTaskStore, type TaskDraft } from '../store/taskStore'
+import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { queueWorktreeTask } from '../worktree/worktreeActions'
 import { agentSlotsFull, queueTaskDraft } from './taskQueue'
@@ -47,14 +47,14 @@ const activeFolder = (): string | undefined => {
   return workspace ? activePane(activeTab(workspace)).path : undefined
 }
 
-export const openNewTask = (fromIssue = false): void => {
+export const openNewTask = (source = TaskSource.Text): void => {
   const folder = activeFolder()
   if (!folder) {
     useHostStore.getState().setStatus(NO_PANE)
     return
   }
   bridge.send({ type: 'settings.get' })
-  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true, fromIssue, issue: null })
+  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true, source, issue: null, template: null })
   void askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) => bridge.send({ type: 'worktrees.sources', request, path: folder }))
     .then(({ sources }) => useTaskStore.getState().changeDraft({ repository: sources.selected ?? sources.project, project: sources.project }))
     .catch((error: Error) => useTaskStore.getState().setError(error.message))
@@ -92,7 +92,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
     repository: draft.repository,
     worktree: created.path,
     planFirst: draft.planFirst,
-    ...(draft.fromIssue && draft.issue ? { issue: draft.issue } : {}),
+    ...(draft.issue ? { issue: draft.issue } : {}),
     createdAtUtc: new Date().toISOString(),
   }
   const tab = workspace.tabs[0]

@@ -14,6 +14,6 @@ export const briefOfIssue = (issue: ForgeIssue): string => [issue.body.trim(), `
 export const pickTaskIssue = (issue: ForgeIssue): void => {
   const { draft, changeDraft } = useTaskStore.getState()
   if (draft) {
-    changeDraft({ title: issue.title, brief: briefOfIssue(issue), issue: issue.number, ...(draft.branchEdited ? {} : { branch: branchOfIssue(issue.number, issue.title) }) })
+    changeDraft({ title: issue.title, brief: briefOfIssue(issue), issue: issue.number, template: null, ...(draft.branchEdited ? {} : { branch: branchOfIssue(issue.number, issue.title) }) })
   }
 }
