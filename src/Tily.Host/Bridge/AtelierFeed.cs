@@ -1,4 +1,5 @@
 using Tily.Core.Atelier;
+using Tily.Core.Git;
 using Tily.Core.Session;
 using Tily.Core.Settings;
 using Tily.Core.StatusLog;
@@ -13,6 +14,7 @@ public sealed class AtelierFeed
     private readonly BackgroundQueue _queue;
     private readonly ClaudeFolderTrust _trust = new();
     private readonly ClaudeConversations _conversations = new();
+    private readonly BatchTrial _trial = new(new GitRunner());
     private readonly Dictionary<string, DateTime?> _fired = new();
 
     public AtelierFeed(Action<object> post, Func<SettingsModel> settings, string dataDirectory, Action<Exception> onError)
@@ -46,6 +48,9 @@ public sealed class AtelierFeed
                 break;
             case "atelier.plan":
                 _queue.Enqueue(() => Reply(command, () => new { type = "atelier.plan", request = command.Request, steps = TaskPlan.ApprovedSteps(TaskPlan.TranscriptOf(_dataDirectory, command.Pane)) }));
+                break;
+            case "atelier.trial":
+                _queue.Enqueue(() => Reply(command, () => new { type = "atelier.trialRan", request = command.Request, trial = _trial.Run(command.Path ?? string.Empty, command.Branch ?? string.Empty, command.Base ?? string.Empty, command.Branches ?? []) }));
                 break;
             case "atelier.templates":
                 _queue.Enqueue(() => Reply(command, () => new { type = "atelier.templates", request = command.Request, templates = TaskTemplates.For(command.Path) }));
@@ -127,7 +132,7 @@ public sealed class AtelierFeed
         {
             _post(run());
         }
-        catch (Exception exception) when (exception is MissionException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is MissionException or BatchTrialException or GitCommandException or IOException or UnauthorizedAccessException)
         {
             _post(new { type = "atelier.failed", request = command.Request, message = UserErrorMessage.Of(exception) });
         }

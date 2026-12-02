@@ -27,7 +27,26 @@ public sealed class BatchModel
     public string Project { get; set; } = string.Empty;
     public string? Planner { get; set; }
     public List<BatchTaskModel> Tasks { get; set; } = new();
+    public BatchTrialStateModel? Trial { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+}
+
+public sealed class BatchTrialStateModel
+{
+    public string Path { get; set; } = string.Empty;
+    public string Branch { get; set; } = string.Empty;
+    public string Base { get; set; } = string.Empty;
+    public string? Workspace { get; set; }
+    public DateTime? RanAtUtc { get; set; }
+    public List<BatchTrialResultModel> Results { get; set; } = new();
+}
+
+public sealed class BatchTrialResultModel
+{
+    public string Branch { get; set; } = string.Empty;
+    public string Outcome { get; set; } = string.Empty;
+    public List<string> Files { get; set; } = new();
+    public string? Message { get; set; }
 }
 
 public sealed class BatchTaskModel
@@ -205,6 +224,8 @@ public static class SessionLimits
     public const int MaxBatchTasks = 12;
     public const int MaxZones = 10;
     public const int MaxZoneChars = 60;
+    public const int MaxTrialFiles = 20;
+    public const int MaxTrialMessageChars = 300;
     public const int MaxQueuedErrorChars = 500;
     public const int MaxDepth = 30;
     public const int MaxNodes = 1000;

@@ -23,13 +23,13 @@ const PASTE_END = `${ESCAPE}[201~`
 const CARRIAGE_RETURN = String.fromCharCode(13)
 const LINE_BREAKS = /\r?\n/g
 
-export const askAtelier = <T>(expected: string, send: (request: number) => void): Promise<T> =>
+export const askAtelier = <T>(expected: string, send: (request: number) => void, timeoutMs = REPLY_TIMEOUT_MS): Promise<T> =>
   new Promise((resolve, reject) => {
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
       reject(new Error('Tily n’a pas pu préparer le dossier à temps.'))
-    }, REPLY_TIMEOUT_MS)
+    }, timeoutMs)
     const stop = listenReplies(request, (type, message) => {
       if (type !== expected && type !== 'atelier.failed') {
         return

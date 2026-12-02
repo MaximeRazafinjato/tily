@@ -320,5 +320,29 @@ public static class SessionValidator
             task.After = (task.After ?? []).Where(earlier.Contains).Distinct().ToList();
             task.Zones = (task.Zones ?? []).Where(zone => !string.IsNullOrWhiteSpace(zone) && zone.Length <= SessionLimits.MaxZoneChars).Take(SessionLimits.MaxZones).ToList();
         }
+
+        batch.Trial = ValidTrial(batch.Trial);
+    }
+
+    private static readonly HashSet<string> TrialOutcomes = ["merged", "included", "conflict", "missing", "failed"];
+
+    private static BatchTrialStateModel? ValidTrial(BatchTrialStateModel? trial)
+    {
+        if (trial is null || string.IsNullOrWhiteSpace(trial.Path) || string.IsNullOrWhiteSpace(trial.Branch) || string.IsNullOrWhiteSpace(trial.Base))
+        {
+            return null;
+        }
+
+        trial.Results = (trial.Results ?? [])
+            .Where(result => !string.IsNullOrWhiteSpace(result.Branch) && TrialOutcomes.Contains(result.Outcome))
+            .Take(SessionLimits.MaxBatchTasks)
+            .ToList();
+        foreach (var result in trial.Results)
+        {
+            result.Files = (result.Files ?? []).Where(file => !string.IsNullOrWhiteSpace(file)).Take(SessionLimits.MaxTrialFiles).ToList();
+            result.Message = result.Message?.Length > SessionLimits.MaxTrialMessageChars ? result.Message[..SessionLimits.MaxTrialMessageChars] : result.Message;
+        }
+
+        return trial;
     }
 }

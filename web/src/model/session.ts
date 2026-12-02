@@ -192,6 +192,30 @@ export interface BatchTask {
   branch?: string
 }
 
+export enum TrialOutcome {
+  Merged = 'merged',
+  Included = 'included',
+  Conflict = 'conflict',
+  Missing = 'missing',
+  Failed = 'failed',
+}
+
+export interface BatchTrialResult {
+  branch: string
+  outcome: TrialOutcome
+  files: string[]
+  message?: string
+}
+
+export interface BatchTrial {
+  path: string
+  branch: string
+  base: string
+  workspace?: string
+  ranAtUtc?: string
+  results: BatchTrialResult[]
+}
+
 export interface Batch {
   id: string
   title: string
@@ -200,6 +224,7 @@ export interface Batch {
   project: string
   planner?: string
   tasks: BatchTask[]
+  trial?: BatchTrial
   createdAtUtc: string
 }
 

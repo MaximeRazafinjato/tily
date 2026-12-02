@@ -345,3 +345,11 @@ Backlog des missions :
 - Une tâche ajoutée sans dépendance après le démarrage du lot devient démarrable comme les autres (auparavant seules les tâches avec dépendances l’étaient après la vague 1).
 - Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 19 contrôles et capture) : éditeur prérempli, modification enregistrée et vagues recalculées, retrait avec reprise des dépendances, ajout, refus en français, Échap qui ne ferme que l’éditeur, lot modifié dans `session.json`, plus de « Modifier » après démarrage, en-tête « 1 tâche de lot prête à démarrer ».
 - Reste de l’É4 : essai d’intégration du lot.
+
+### 43 — Essai d’intégration du lot (É4)
+
+- `BatchTrial` (Core) : remet le worktree d’essai sur la base et fusionne les branches prêtes du lot dans l’ordre (`merged`, `included`, `conflict` avec fichiers puis fusion annulée, `missing`, `failed`) ; refuse tout dossier qui n’est pas un worktree lié sur la branche d’essai, ou qui a des modifications suivies. `atelier.trial` dans `AtelierFeed`, essai gardé dans la session (`BatchTrialStateModel`, validé et borné).
+- Web : « Essayer ensemble (n) » dès deux tâches prêtes non fusionnées ; création du worktree d’essai comme une tâche (ports, base répliquée, sans installation pendant la fusion), workspace « Essai · … » dans le groupe du lot, rapport `BatchTrialReport`, consigne à un Claude qui installe, construit et teste sans rien modifier ; « Refaire l’essai » repart de la base ; « Ouvrir l’essai ».
+- Tests : 9 tests `BatchTrialTests` (fusion, conflit, déjà dans la base, introuvable, option déguisée en branche, nouvel essai depuis la base, refus sur la copie principale, sur une autre branche, avec modifications, base inconnue) et 2 tests de validation de session.
+- Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 21 contrôles et captures) : pas d’essai avant que les tâches soient prêtes, worktree d’essai créé sur develop avec les deux branches fusionnées, consigne remise au Claude de l’essai, workspace dans le groupe du lot, dépôt principal intact, nouvel essai avec conflit sur `app.txt` signalé, worktree propre, consigne renvoyée avec le conflit.
+- L’É4 est complète pour la bêta 2. Reste de la bêta 2 : recherche dans le projet et historique d’une ligne.

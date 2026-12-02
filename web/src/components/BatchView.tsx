@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
+import { tryBatchTogether } from '../batch/batchTrial'
+import { MIN_TRIAL_BRANCHES, trialBranches } from '../model/batchTrial'
 import { batchStates, MAX_BATCH_TASKS, overlapsOf, readyTasksOf, wavesOf, type BatchTaskState } from '../model/batches'
 import type { Batch, BatchTask } from '../model/session'
 import { TASK_STATUS_LABELS, type TaskEntry } from '../model/tasks'
 import { BatchTaskEditor } from './BatchTaskEditor'
+import { BatchTrialReport } from './BatchTrialReport'
 
 const ACTION = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover'
 const SMALL = 'shrink-0 cursor-pointer rounded px-[4px] text-[11px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink'
@@ -42,6 +45,8 @@ export function BatchView({ batch, entries }: BatchViewProps) {
   const [editing, setEditing] = useState<string | null>(null)
   const handleEditorClose = () => setEditing(null)
   const handleAddTask = () => setEditing(NEW_TASK)
+  const trialCount = trialBranches(batch, entries).length
+  const handleTry = () => void tryBatchTogether(batch.id, entries)
 
   return (
     <div data-batch={batch.id} className="flex flex-col gap-3 px-[14px] py-[10px]">
@@ -60,11 +65,17 @@ export function BatchView({ batch, entries }: BatchViewProps) {
             Démarrer les prêtes ({ready.length})
           </button>
         )}
+        {trialCount >= MIN_TRIAL_BRANCHES && (
+          <button type="button" className={ACTION} data-tip="Réunit les branches prêtes dans un worktree d’essai, signale les conflits et fait construire et tester l’ensemble par Claude" onClick={handleTry}>
+            {batch.trial?.results.length ? 'Refaire l’essai' : 'Essayer ensemble'} ({trialCount})
+          </button>
+        )}
         <button type="button" className={ACTION} data-tip="Retire le lot de l’Atelier ; les tâches déjà démarrées restent" onClick={() => removeBatch(batch.id)}>
           Supprimer le lot
         </button>
       </div>
       <p className="text-[12px] whitespace-pre-wrap text-tily-ink-soft">Besoin : {batch.need}</p>
+      <BatchTrialReport batch={batch} />
       {batch.tasks.length === 0 && <p className="text-[12px] text-tily-muted">Le planificateur lit le code et prépare le lot, dans l’onglet « Planificateur » du workspace où il a été lancé.</p>}
       {Array.from({ length: count }, (_, waveIndex) => waveIndex + 1).map((wave) => (
         <div key={wave} data-wave={wave}>

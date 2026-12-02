@@ -17,6 +17,7 @@ const REPLY_TYPES: HostMessageType[] = [
   'atelier.rooted',
   'atelier.templates',
   'atelier.plan',
+  'atelier.trialRan',
   'atelier.failed',
   'atelier.resumed',
   'atelier.trusted',

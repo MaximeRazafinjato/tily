@@ -25,7 +25,7 @@ const BRIEF_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : le
 type Created = HostMessageOf<'worktrees.created'>
 type Failed = HostMessageOf<'worktrees.failed'>
 
-const askHost = <T>(type: string, send: (request: number) => void): Promise<T> =>
+export const askHost = <T>(type: string, send: (request: number) => void): Promise<T> =>
   new Promise((resolve, reject) => {
     const request = newAgentRequest()
     const timer = setTimeout(() => {
