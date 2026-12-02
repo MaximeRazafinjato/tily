@@ -325,3 +325,9 @@ Backlog des missions :
 - `ForgeDiscussions` (fils de revue GitHub par GraphQL, discussions GitLab ; lecture seule), `forge.discussions`, `TaskDiscussions` dans la vue Tâche avec « Envoyer à Claude » (pastille `Discussion`), « n discussions ouvertes » dans le feu vert ; 3 tests.
 - Vérifié dans une instance isolée (faux `gh.exe` avec un fil ouvert et un résolu, faux `claude`, 7 contrôles et capture) : fil ouvert affiché et fil résolu caché, feu vert « 1 discussion ouverte », appel `gh api graphql … number=58`, Claude reçoit le fil, aucune écriture vers GitHub.
 - Reste de l’É3b : répondre et résoudre depuis Tily (écritures vers la forge), fusion automatique.
+
+### 40 — Découper un besoin en lot (É4, premier pas)
+
+- « Découper un besoin » : planificateur Claude dans un onglet « Planificateur » sans focus, outil MCP `tily_lot_propose` (tâches en JSON, réservé au planificateur), lots gardés dans la session (`Batches`), vue du lot en vagues avec dépendances, zones et chevauchements, « Démarrer la vague n » par la file ; `backgroundClaude.ts` partagé avec le relecteur ; 2 tests.
+- Vérifié dans une instance isolée (faux `claude`, vrai `tily-mcp.exe` de dev, worktrees réels dans le scratchpad, 10 contrôles et capture) : planificateur briefé et limité à la lecture, onglet en arrière-plan, proposition refusée depuis un autre pane et quand une tâche dépend d’une suivante, lot de 4 tâches en 3 vagues, chevauchement « users » signalé, vague 1 démarrée (deux tâches briefées), vague 2 proposée.
+- Reste de l’É4 : suite « sur proposition » quand une dépendance est prête (carte « Démarrer »), branche tirée de la dépendance, groupe « Lot · … », modifier une carte, essai d’intégration du lot.

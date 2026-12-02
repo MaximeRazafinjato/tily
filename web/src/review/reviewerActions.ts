@@ -3,12 +3,12 @@ import { launchInPane } from '../atelier/missionLifecycle'
 import { bridge } from '../bridge/bridge'
 import { AgentState, type HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
-import { activeWorkspace, createPane, DEFAULT_SHELL, panesOf, tabOfPane, type Pane, type Workspace } from '../model/session'
+import { activeWorkspace, panesOf, type Pane, type Workspace } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useReviewStore } from '../store/reviewStore'
 import { useSessionStore } from '../store/sessionStore'
-import { terminalRegistry } from '../terminal/terminalRegistry'
+import { startBackgroundClaude } from '../terminal/backgroundClaude'
 
 const REPLY_TIMEOUT_MS = 30_000
 const LAUNCHED = 'Relecteur lancé dans un onglet de ce workspace : ses suggestions arrivent dans les remarques.'
@@ -48,11 +48,6 @@ const workspaceOf = (paneId: string | null): Workspace | undefined => {
 const reviewerPane = (workspace: Workspace, label: string): Pane | undefined =>
   workspace.tabs.flatMap((tab) => panesOf(tab.tree)).find((pane) => pane.label === label)
 
-const openBackgroundTab = (workspaceId: string, pane: Pane): void =>
-  useSessionStore.getState().change((draft) => {
-    draft.workspaces.find((workspace) => workspace.id === workspaceId)?.tabs.push({ ...tabOfPane(pane), name: pane.label ?? '', manual: true })
-  })
-
 const relaunch = (pane: Pane, reviewer: Reviewer): void => {
   const agent = useAgentStore.getState().agents[pane.id]
   if (agent?.state === AgentState.Working) {
@@ -86,11 +81,7 @@ export const askClaudeReviewer = async (): Promise<void> => {
       relaunch(existing, reviewer)
       return
     }
-    const pane: Pane = { ...createPane(summary.root, DEFAULT_SHELL), label: reviewer.label }
-    openBackgroundTab(workspace.id, pane)
-    terminalRegistry.runAtStart(pane.id, reviewer.command)
-    terminalRegistry.startDetached(pane)
-    void deliverPrompt(pane.id, reviewer.prompt, reviewer.label)
+    startBackgroundClaude(workspace.id, summary.root, reviewer.label, reviewer.command, reviewer.prompt)
     useHostStore.getState().setStatus(LAUNCHED)
   } catch (error) {
     useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)

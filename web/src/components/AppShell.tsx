@@ -55,6 +55,7 @@ import { captureOpen } from '../capture/captureActions'
 import { newMissionOpen, useAtelierStore } from '../store/atelierStore'
 import { AtelierView } from './AtelierView'
 import { NewTaskDialog } from './NewTaskDialog'
+import { SplitNeedDialog } from './SplitNeedDialog'
 import { ColorDialog } from './ColorDialog'
 import { CommandPalette } from './CommandPalette'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
@@ -464,6 +465,7 @@ export function AppShell({ session }: AppShellProps) {
       <PasteConfirmDialog />
       <ClaudeSendDialog />
       <NewTaskDialog />
+      <SplitNeedDialog />
       <NewMissionDialog />
       <CaptureEditor />
       <ColorDialog />

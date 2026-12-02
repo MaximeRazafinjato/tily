@@ -47,6 +47,14 @@ const activeFolder = (): string | undefined => {
   return workspace ? activePane(activeTab(workspace)).path : undefined
 }
 
+export const repositoryOf = (folder: string): Promise<{ repository: string; project: string }> =>
+  askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) => bridge.send({ type: 'worktrees.sources', request, path: folder })).then(({ sources }) => ({
+    repository: sources.selected ?? sources.project,
+    project: sources.project,
+  }))
+
+export const activeTaskFolder = (): string | undefined => activeFolder()
+
 export const openNewTask = (source = TaskSource.Text): void => {
   const folder = activeFolder()
   if (!folder) {
@@ -55,8 +63,8 @@ export const openNewTask = (source = TaskSource.Text): void => {
   }
   bridge.send({ type: 'settings.get' })
   useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true, source, issue: null, template: null })
-  void askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) => bridge.send({ type: 'worktrees.sources', request, path: folder }))
-    .then(({ sources }) => useTaskStore.getState().changeDraft({ repository: sources.selected ?? sources.project, project: sources.project }))
+  void repositoryOf(folder)
+    .then((found) => useTaskStore.getState().changeDraft(found))
     .catch((error: Error) => useTaskStore.getState().setError(error.message))
 }
 

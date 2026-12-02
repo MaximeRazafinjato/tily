@@ -35,6 +35,7 @@ export enum McpTool {
   AtelierAgentStop = 'atelierAgentStop',
   AtelierMissionDone = 'atelierMissionDone',
   AtelierTaskStep = 'atelierTaskStep',
+  AtelierLotPropose = 'atelierLotPropose',
 }
 
 export interface McpServerInfo {

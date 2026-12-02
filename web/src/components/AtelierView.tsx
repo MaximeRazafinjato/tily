@@ -9,10 +9,13 @@ import { useAgentStore } from '../store/agentStore'
 import { useSessionStore } from '../store/sessionStore'
 import { useTaskStore } from '../store/taskStore'
 import { cleanTask, closeAtelier, joinTask, openTaskMergeRequest, requestTaskMergeRequests, reviewTask } from '../task/atelierActions'
+import { openSplitNeed, useBatchStore } from '../batch/batchActions'
 import { openNewTask } from '../task/taskActions'
 import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { AgentStateIcon } from './AgentStateIcon'
 import { AtelierMissionList } from './AtelierMissionList'
+import { BatchList } from './BatchList'
+import { BatchView } from './BatchView'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
@@ -68,6 +71,7 @@ function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
 }
 
 export function AtelierView() {
+  const selectedBatchId = useBatchStore((state) => state.selected)
   const { open, cursor, setCursor } = useTaskStore(useShallow((state) => ({ open: state.atelierOpen, cursor: state.cursor, setCursor: state.setCursor })))
   const session = useSessionStore((state) => state.session)
   const agents = useAgentStore((state) => state.agents)
@@ -97,6 +101,7 @@ export function AtelierView() {
     return null
   }
 
+  const selectedBatch = session?.batches?.find((batch) => batch.id === selectedBatchId)
   const selected = ordered[Math.min(cursor, ordered.length - 1)]
   const waiting = entries.filter((entry) => taskGroup(entry.status) === TASK_GROUPS[0].group).length
   const newTaskKeys = shortcutText(Command.NewTask)
@@ -127,6 +132,9 @@ export function AtelierView() {
         <span className="flex-1 text-[12px] text-tily-muted">
           {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}`}
         </span>
+        <button type="button" className={ACTION} data-tip="Un Claude planificateur découpe un besoin en tâches et dépendances, à relire avant tout démarrage" onClick={openSplitNeed}>
+          Découper un besoin
+        </button>
         <button type="button" className={PRIMARY} data-tip={newTaskKeys ? `Nouvelle tâche (${newTaskKeys})` : 'Nouvelle tâche'} onClick={handleNewTask}>
           Nouvelle tâche
         </button>
@@ -135,10 +143,12 @@ export function AtelierView() {
         </button>
       </header>
       <div role="listbox" aria-label="Tâches" className="min-h-0 flex-1 overflow-y-auto py-[6px]">
-        {session && <AtelierMissionList session={session} agents={agents} now={now} />}
-        <TaskQueueList queue={session?.taskQueue ?? []} atWork={agentsAtWork(session, agents)} limit={agentLimit()} />
-        {entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted">Confiez un travail à Claude : une tâche crée son worktree, son workspace et lance Claude avec votre brief.</p>}
-        {TASK_GROUPS.map(({ group, title, empty }) => {
+        {selectedBatch && <BatchView batch={selectedBatch} />}
+        {!selectedBatch && session && <AtelierMissionList session={session} agents={agents} now={now} />}
+        {!selectedBatch && <BatchList batches={session?.batches ?? []} />}
+        {!selectedBatch && <TaskQueueList queue={session?.taskQueue ?? []} atWork={agentsAtWork(session, agents)} limit={agentLimit()} />}
+        {!selectedBatch && entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted">Confiez un travail à Claude : une tâche crée son worktree, son workspace et lance Claude avec votre brief.</p>}
+        {!selectedBatch && TASK_GROUPS.map(({ group, title, empty }) => {
           const rows = ordered.filter((entry) => taskGroup(entry.status) === group)
           if (rows.length === 0 && (!empty || entries.length === 0)) {
             return null

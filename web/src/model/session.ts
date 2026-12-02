@@ -179,6 +179,27 @@ export interface Session {
   closed: ClosedTab[]
   favorites: string[]
   taskQueue?: QueuedTask[]
+  batches?: Batch[]
+}
+
+export interface BatchTask {
+  id: string
+  title: string
+  brief: string
+  after: string[]
+  zones: string[]
+  started: boolean
+}
+
+export interface Batch {
+  id: string
+  title: string
+  need: string
+  repository: string
+  project: string
+  planner?: string
+  tasks: BatchTask[]
+  createdAtUtc: string
 }
 
 export interface QueuedTask {

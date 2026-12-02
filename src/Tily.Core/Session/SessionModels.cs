@@ -15,6 +15,29 @@ public sealed class SessionModel
     public List<ClosedTabModel> Closed { get; set; } = new();
     public List<string> Favorites { get; set; } = new();
     public List<QueuedTaskModel> TaskQueue { get; set; } = new();
+    public List<BatchModel> Batches { get; set; } = new();
+}
+
+public sealed class BatchModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Need { get; set; } = string.Empty;
+    public string Repository { get; set; } = string.Empty;
+    public string Project { get; set; } = string.Empty;
+    public string? Planner { get; set; }
+    public List<BatchTaskModel> Tasks { get; set; } = new();
+    public DateTime CreatedAtUtc { get; set; }
+}
+
+public sealed class BatchTaskModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Brief { get; set; } = string.Empty;
+    public List<string> After { get; set; } = new();
+    public List<string> Zones { get; set; } = new();
+    public bool Started { get; set; }
 }
 
 public sealed class QueuedTaskModel
@@ -176,6 +199,10 @@ public static class SessionLimits
     public const int MaxTaskTitleChars = 200;
     public const int MaxTaskBriefChars = 20000;
     public const int MaxQueuedTasks = 20;
+    public const int MaxBatches = 10;
+    public const int MaxBatchTasks = 12;
+    public const int MaxZones = 10;
+    public const int MaxZoneChars = 60;
     public const int MaxQueuedErrorChars = 500;
     public const int MaxDepth = 30;
     public const int MaxNodes = 1000;

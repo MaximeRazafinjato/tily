@@ -82,6 +82,7 @@ export enum Command {
   Atelier = 'atelier',
   NewTask = 'newTask',
   NewTaskFromIssue = 'newTaskFromIssue',
+  SplitNeed = 'splitNeed',
   ToggleTask = 'toggleTask',
   AtelierScreen = 'atelierScreen',
   NewMission = 'newMission',

@@ -4,6 +4,7 @@ import { openReview } from '../review/reviewActions'
 import { toggleAtelier } from '../task/atelierActions'
 import { openNewMission, toggleAtelierScreen } from '../atelier/missionActions'
 import { captureActivePane, captureWindow } from '../capture/captureActions'
+import { openSplitNeed } from '../batch/batchActions'
 import { TaskSource } from '../store/taskStore'
 import { openNewTask } from '../task/taskActions'
 import { bridge } from '../bridge/bridge'
@@ -338,6 +339,9 @@ export const runCommand = (command: Command): void => {
       break
     case Command.NewTaskFromIssue:
       openNewTask(TaskSource.Issue)
+      break
+    case Command.SplitNeed:
+      openSplitNeed()
       break
     case Command.AtelierScreen:
       toggleAtelierScreen()

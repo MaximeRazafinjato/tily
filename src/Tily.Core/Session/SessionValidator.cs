@@ -36,6 +36,12 @@ public static class SessionValidator
             .ToList();
         session.TaskQueue.Where(queued => queued.Error?.Length > SessionLimits.MaxQueuedErrorChars).ToList().ForEach(queued => queued.Error = queued.Error![..SessionLimits.MaxQueuedErrorChars]);
 
+        session.Batches = (session.Batches ?? [])
+            .Where(batch => !string.IsNullOrEmpty(batch.Id) && !string.IsNullOrWhiteSpace(batch.Title) && batch.Title.Length <= SessionLimits.MaxTaskTitleChars && batch.Need is { Length: <= SessionLimits.MaxTaskBriefChars } && !string.IsNullOrWhiteSpace(batch.Repository))
+            .Take(SessionLimits.MaxBatches)
+            .ToList();
+        session.Batches.ForEach(ValidateBatchTasks);
+
         var groupsResult = ValidateGroups(session);
         if (!groupsResult.IsValid)
         {
@@ -297,5 +303,21 @@ public static class SessionValidator
 
         pane.Url = pane.Url is { Length: <= BrowserAddress.MaxLength } url && BrowserAddress.IsAllowed(url) ? url : BrowserAddress.Blank;
         pane.Viewport = pane.Viewport is BrowserViewports.Desktop or BrowserViewports.Mobile ? pane.Viewport : null;
+    }
+
+    private static void ValidateBatchTasks(BatchModel batch)
+    {
+        batch.Tasks = (batch.Tasks ?? [])
+            .Where(task => !string.IsNullOrEmpty(task.Id) && !string.IsNullOrWhiteSpace(task.Title) && task.Title.Length <= SessionLimits.MaxTaskTitleChars && task.Brief is { Length: <= SessionLimits.MaxTaskBriefChars })
+            .Take(SessionLimits.MaxBatchTasks)
+            .ToList();
+        var ids = batch.Tasks.Select(task => task.Id).ToList();
+        for (var index = 0; index < batch.Tasks.Count; index++)
+        {
+            var earlier = ids.Take(index).ToHashSet();
+            var task = batch.Tasks[index];
+            task.After = (task.After ?? []).Where(earlier.Contains).Distinct().ToList();
+            task.Zones = (task.Zones ?? []).Where(zone => !string.IsNullOrWhiteSpace(zone) && zone.Length <= SessionLimits.MaxZoneChars).Take(SessionLimits.MaxZones).ToList();
+        }
     }
 }

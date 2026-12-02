@@ -1,3 +1,4 @@
+import { proposeLot } from '../batch/batchActions'
 import { bridge } from '../bridge/bridge'
 import { McpTool } from '../bridge/mcpMessages'
 import type { HostMessageOf } from '../bridge/messages'
@@ -96,6 +97,8 @@ const answer = async (request: McpRequest): Promise<unknown> => {
       return finishMission(argumentsOf(request.arguments), request.pane)
     case McpTool.AtelierTaskStep:
       return taskStep(argumentsOf(request.arguments), request.pane)
+    case McpTool.AtelierLotPropose:
+      return proposeLot(argumentsOf(request.arguments), request.pane)
     default:
       throw new Error(`Outil Tily inconnu : ${request.tool}. Mettez Tily à jour.`)
   }
