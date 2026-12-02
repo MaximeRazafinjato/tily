@@ -39,7 +39,7 @@ public sealed class SearchFeed
 
         try
         {
-            var query = new ProjectSearchQueryModel(command.Pattern ?? string.Empty, command.MatchCase, command.WholeWord, command.Regex);
+            var query = new ProjectSearchQueryModel(command.Pattern ?? string.Empty, command.MatchCase, command.WholeWord, command.Regex, command.AllWorktrees);
             var result = _search.Search(command.Path ?? string.Empty, query);
             _post(new { type = "search.results", request = command.Request, root = result.Root, files = result.Files, total = result.Total, truncated = result.Truncated });
         }

@@ -105,6 +105,7 @@ public sealed class BridgeCommandModel
     public bool MatchCase { get; init; }
     public bool WholeWord { get; init; }
     public bool Regex { get; init; }
+    public bool AllWorktrees { get; init; }
     public JsonElement? Session { get; init; }
     public JsonElement? Text { get; init; }
     public JsonElement? Settings { get; init; }

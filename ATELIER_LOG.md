@@ -377,3 +377,10 @@ Backlog des missions :
 - La recherche se dit « en cours » dès la frappe (pendant les 250 ms d’attente), pour ne plus montrer un instant les résultats de la requête précédente.
 - Vérifié dans une instance isolée (vrai dépôt, 8 contrôles et capture) : commandes toujours filtrées, « # » seul, résultats et texte de ligne, ouverture à la ligne 42 avec vue Recherche, aucun résultat, « Ouvrir dans la vue Recherche ».
 - Reste de la bêta 2 : portée « tous les worktrees du projet », historique depuis le diff.
+
+### 47 — Portée de la recherche : tous les worktrees (bêta 2, É13)
+
+- `ProjectSearch` cherche dans chaque worktree du dépôt (`WorktreeLister`, 20 au plus, le courant en premier, plafond de 2 000 résultats partagé), chaque fichier étiqueté par sa branche ; 1 test de plus.
+- Vue Recherche : « Ce worktree » / « Tous les worktrees » ; étiquette de branche devant le fichier ; résultats, clés de repli, palette « # » et extrait envoyé à Claude préfixés du worktree (`search/searchFiles.ts`).
+- Vérifié dans une instance isolée (dépôt et second worktree au contenu différent, 5 contrôles et capture) ; it44 (13) et it46 (8) repassent.
+- Reste de la bêta 2 : historique depuis le diff.

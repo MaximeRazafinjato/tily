@@ -2,6 +2,7 @@ import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import type { SearchQuery } from '../bridge/searchMessages'
+import { searchFileLabel } from './searchFiles'
 import { sendExtractToClaude } from '../claude/claudeSendActions'
 import { searchResultsPiece } from '../claude/claudeContext'
 import { openPreviewAtLine } from '../preview/previewActions'
@@ -15,7 +16,7 @@ let timer: number | undefined
 let stopListening: (() => void) | null = null
 
 const run = (folder: string): void => {
-  const { pattern, matchCase, wholeWord, regex, start } = useSearchStore.getState()
+  const { pattern, matchCase, wholeWord, regex, allWorktrees, start } = useSearchStore.getState()
   stopListening?.()
   const request = newAgentRequest()
   start(request)
@@ -31,7 +32,7 @@ const run = (folder: string): void => {
     stopListening?.()
     stopListening = null
   })
-  bridge.send({ type: 'search.run', request, path: folder, pattern, matchCase, wholeWord, regex })
+  bridge.send({ type: 'search.run', request, path: folder, pattern, matchCase, wholeWord, regex, allWorktrees })
 }
 
 export const changeSearch = (folder: string, patch: Partial<SearchQuery>): void => {
@@ -67,6 +68,6 @@ export const sendSearchToClaude = (): void => {
     useHostStore.getState().setStatus('Aucun résultat à envoyer à Claude.', StatusLevel.Error)
     return
   }
-  const lines = result.files.flatMap((file) => file.matches.map((match) => `${file.relative}:${match.line}: ${match.text}`)).slice(0, MAX_SENT_LINES)
+  const lines = result.files.flatMap((file) => file.matches.map((match) => `${searchFileLabel(file)}:${match.line}: ${match.text}`)).slice(0, MAX_SENT_LINES)
   sendExtractToClaude(searchResultsPiece('', pattern, result.root, lines, result.total))
 }

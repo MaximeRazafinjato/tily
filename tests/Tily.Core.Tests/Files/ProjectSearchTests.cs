@@ -89,6 +89,22 @@ public sealed class ProjectSearchTests : IDisposable
         Assert.Equal((ProjectSearch.MaxMatches, true, ProjectSearch.MaxLineChars + 1), (result.Total, result.Truncated, result.Files[0].Matches[0].Text.Length));
     }
 
+    [Fact]
+    public void Search_WhenAllWorktrees_ThenEachWorktreeLabelledCurrentFirst()
+    {
+        var other = Path.Combine(_sandbox.Root, "worktree pagination");
+        _sandbox.Git("worktree", "add", "-q", "-b", "feat/pagination", other);
+        File.WriteAllText(Path.Combine(other, "src", "dossiers.ts"), "const pageSize = 25\n");
+
+        var current = new ProjectSearch(_sandbox.Runner).Search(_sandbox.Work, Query("pageSize = ") with { MatchCase = true });
+        var all = new ProjectSearch(_sandbox.Runner).Search(_sandbox.Work, Query("pageSize = ") with { MatchCase = true, AllWorktrees = true });
+
+        Assert.Equal("src/dossiers.ts:1", Summary(current));
+        Assert.Null(current.Files[0].Worktree);
+        Assert.Equal("main:src/dossiers.ts:1,feat/pagination:src/dossiers.ts:1", string.Join(',', all.Files.Select(file => $"{file.Worktree}:{file.Relative}:{file.Matches.Count}")));
+        Assert.Equal(("const pageSize = 25", Path.Combine(other, "src", "dossiers.ts")), (all.Files[1].Matches[0].Text, all.Files[1].Path));
+    }
+
     public void Dispose() => _sandbox.Dispose();
 
     private static ProjectSearchQueryModel Query(string pattern) => new(pattern, false, false, false);

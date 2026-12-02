@@ -1,6 +1,7 @@
 import { RightPanelView } from '../model/session'
 import { openPanelView } from '../panel/rightPanel'
 import { openSearchResult } from '../search/searchActions'
+import { searchFileKey, searchFileLabel } from '../search/searchFiles'
 import type { SearchResult } from '../store/searchStore'
 import { PaletteKind, type PaletteItem } from './paletteItems'
 
@@ -25,9 +26,9 @@ export const contentSearchItems = (result: SearchResult | null): PaletteItem[] =
     .flatMap((file) => file.matches.map((match) => ({ file, match })))
     .slice(0, MAX_SHOWN)
     .map(({ file, match }) => ({
-      id: `content-${file.relative}:${match.line}:${match.column}`,
+      id: `content-${searchFileKey(file)}:${match.line}:${match.column}`,
       kind: PaletteKind.Content,
-      label: `${file.relative}:${match.line}`,
+      label: `${searchFileLabel(file)}:${match.line}`,
       hint: match.text,
       run: () => openContentResult(file.path, match.line),
     }))

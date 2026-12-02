@@ -8,6 +8,7 @@ export interface SearchFile {
   path: string
   relative: string
   matches: SearchMatch[]
+  worktree?: string | null
 }
 
 export interface SearchQuery {
@@ -15,6 +16,7 @@ export interface SearchQuery {
   matchCase: boolean
   wholeWord: boolean
   regex: boolean
+  allWorktrees: boolean
 }
 
 export type SearchHostMessage =

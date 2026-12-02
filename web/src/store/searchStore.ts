@@ -27,6 +27,7 @@ export const useSearchStore = create<SearchState>()((set, get) => ({
   matchCase: false,
   wholeWord: false,
   regex: false,
+  allWorktrees: false,
   request: null,
   running: false,
   result: null,
