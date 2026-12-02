@@ -1,10 +1,12 @@
-import { useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { bridge } from '../bridge/bridge'
 import { GitDiffLineKind, GitDiffSource, type GitDiff } from '../bridge/gitMessages'
 import { applyDiffSelection, clearDiffSelection, DiffLineAction, DiffPick, moveDiffCursor, moveDiffHunk, pickDiffRow, selectAllDiffLines, toggleStageDiffSelection } from '../git/gitDiffActions'
+import { diffLineItems, type DiffLineMenu } from '../git/diffLineMenu'
 import { diffRowsOf, DiffRowKind, hunkHeaderRow, isChangeRow, type DiffRow } from '../git/gitDiffRows'
 import { absolutePath } from '../git/gitLabels'
 import { useGitStore, type GitDiffSelection } from '../store/gitStore'
+import { FloatingMenu } from './FloatingMenu'
 import { GitDiffCode } from './GitDiffCode'
 import { GitDiffHunkActions } from './GitDiffHunkActions'
 import { GitDiffLineAction } from './GitDiffLineAction'
@@ -17,6 +19,7 @@ interface GitDiffViewProps {
   error: string | null
   placeholder: string
   selectable: GitDiffSource | null
+  commit?: string
 }
 
 const LINE_HEIGHT = 18
@@ -95,13 +98,14 @@ const renderRow = (row: DiffRow, index: number, selection: GitDiffSelection, sel
   )
 }
 
-export function GitDiffView({ diff, error, placeholder, selectable }: GitDiffViewProps) {
+export function GitDiffView({ diff, error, placeholder, selectable, commit }: GitDiffViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const draggedRow = useRef<number | null>(null)
   const selection = useGitStore((store) => store.diffSelection)
   const rows = useMemo(() => (diff ? diffRowsOf(diff) : []), [diff])
   const highlighted = useDiffHighlight(diff, rows)
   const { range, handleScroll } = useVirtualRows(containerRef, rows.length, LINE_HEIGHT)
+  const [lineMenu, setLineMenu] = useState<DiffLineMenu | null>(null)
 
   if (error || !diff) {
     return <p className={`px-[12px] py-[10px] text-[12px] ${error ? 'text-tily-error' : 'text-tily-muted italic'}`}>{error ?? placeholder}</p>
@@ -164,6 +168,17 @@ export function GitDiffView({ diff, error, placeholder, selectable }: GitDiffVie
     const shifted = selectable === GitDiffSource.Staged && state.unstaged.some((change) => change.path === diff.path)
     bridge.send({ type: 'files.openAt', path: absolutePath(state.root, diff.path), line: shifted ? 0 : line.new, column: shifted ? 0 : 1 })
   }
+
+  const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    const line = rows[rowAt(event.clientY)]?.line
+    const root = useGitStore.getState().state?.root
+    const items = line && root ? diffLineItems(root, diff, line, commit) : []
+    if (items.length > 0) {
+      event.preventDefault()
+      setLineMenu({ x: event.clientX, y: event.clientY, items })
+    }
+  }
+  const handleLineMenuClose = () => setLineMenu(null)
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     if (draggedRow.current === null) {
@@ -245,12 +260,14 @@ export function GitDiffView({ diff, error, placeholder, selectable }: GitDiffVie
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
+        onContextMenu={handleContextMenu}
       >
         <div className="relative" style={{ height: rows.length * LINE_HEIGHT }}>
           {rows.slice(range.start, range.end).map((row, offset) => renderRow(row, range.start + offset, selection, selectable, highlighted?.[range.start + offset]))}
         </div>
       </div>
       {selectable && selection.rows.size > 0 && <GitDiffSelectionBar count={selection.rows.size} source={selectable} />}
+      {lineMenu && <FloatingMenu x={lineMenu.x} y={lineMenu.y} label="Ligne du diff" items={lineMenu.items.map((item) => ({ ...item, run: () => { setLineMenu(null); item.run() } }))} onClose={handleLineMenuClose} />}
     </div>
   )
 }

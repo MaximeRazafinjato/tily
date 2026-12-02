@@ -57,6 +57,23 @@ public sealed class GitLineHistoryTests : IDisposable
         Assert.Equal("La ligne 5 n’existe pas dans a.txt.", Assert.Throws<GitCommandException>(() => history.Of(Path.Combine(_sandbox.Work, "a.txt"), 5)).Message);
     }
 
+    [Fact]
+    public void Of_WhenRevision_ThenLineReadInThatRevisionEvenIfFileDeleted()
+    {
+        var first = _sandbox.Commit("création", ("a.txt", "un\ndeux\n"));
+        _sandbox.Commit("deux corrigé", ("a.txt", "un\nDEUX\n"));
+        File.Delete(Path.Combine(_sandbox.Work, "a.txt"));
+        var history = new GitLineHistory(_sandbox.Runner);
+
+        var atFirst = history.Of(Path.Combine(_sandbox.Work, "a.txt"), 2, first);
+        var atHead = history.Of(Path.Combine(_sandbox.Work, "a.txt"), 2, "HEAD");
+
+        Assert.Equal(("deux", "création"), (atFirst.Text, string.Join('|', atFirst.Commits.Select(commit => commit.Subject))));
+        Assert.Equal(("DEUX", "deux corrigé|création"), (atHead.Text, string.Join('|', atHead.Commits.Select(commit => commit.Subject))));
+        Assert.Equal("b.txt n’existe pas dans " + GitRepository.Short(first) + ".", Assert.Throws<GitCommandException>(() => history.Of(Path.Combine(_sandbox.Work, "b.txt"), 1, first)).Message);
+        Assert.Equal("Révision invalide.", Assert.Throws<GitCommandException>(() => history.Of(Path.Combine(_sandbox.Work, "a.txt"), 1, "--output=x")).Message);
+    }
+
     [Theory]
     [InlineData("Merge pull request #264 from moi/branche", "#264")]
     [InlineData("✨ Rechercher dans le projet (#266)", "#266")]

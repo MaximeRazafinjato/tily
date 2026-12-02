@@ -4,10 +4,11 @@ import { GitChangeKind, GitDiffSource, type GitFileChange } from '../bridge/gitM
 import { isDiffSelectable } from '../git/gitDiffActions'
 import { canCopyDiff, copyDiff, copyDiffTip } from '../git/gitDiffText'
 import { focusGitPanel } from '../git/gitFocus'
-import { shortSha } from '../git/gitLabels'
+import { absolutePath, shortSha } from '../git/gitLabels'
 import { closeDrawer, discardChanges, openInEditor, stageChanges, unstageChanges } from '../git/gitRequests'
 import { useGitStore, type GitFileTarget } from '../store/gitStore'
 import { GitDiffView } from './GitDiffView'
+import { LineHistoryPanel } from './LineHistoryPanel'
 import { GitToolButton } from './GitToolButton'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
@@ -35,7 +36,7 @@ const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 }
 
 export function GitDiffDrawer() {
-  const { file, diff, diffError, stashes } = useGitStore(useShallow((store) => ({ file: store.file, diff: store.diff, diffError: store.diffError, stashes: store.state?.stashes })))
+  const { file, diff, diffError, stashes, root } = useGitStore(useShallow((store) => ({ file: store.file, diff: store.diff, diffError: store.diffError, stashes: store.state?.stashes, root: store.state?.root })))
   if (!file) {
     return null
   }
@@ -73,7 +74,8 @@ export function GitDiffDrawer() {
           <Icon name={IconName.Close} />
         </button>
       </header>
-      <GitDiffView key={`${file.source}\n${file.path}\n${file.commit ?? ''}`} diff={diff} error={diffError} placeholder="Chargement du diff…" selectable={isDiffSelectable(diff, file) ? file.source : null} />
+      <GitDiffView key={`${file.source}\n${file.path}\n${file.commit ?? ''}`} diff={diff} error={diffError} placeholder="Chargement du diff…" selectable={isDiffSelectable(diff, file) ? file.source : null} commit={file.commit} />
+      {root && <LineHistoryPanel paths={[absolutePath(root, file.path), ...(file.oldPath ? [absolutePath(root, file.oldPath)] : [])]} />}
     </aside>
   )
 }

@@ -21,4 +21,4 @@ export interface LineHistory {
 
 export type LineHistoryHostMessage = { type: 'lines.read'; request: number; history: LineHistory } | { type: 'lines.failed'; request: number; message: string }
 
-export type LineHistoryWebMessage = { type: 'lines.history'; request: number; path: string; line: number }
+export type LineHistoryWebMessage = { type: 'lines.history'; request: number; path: string; line: number; commit?: string }

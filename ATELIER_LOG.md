@@ -384,3 +384,10 @@ Backlog des missions :
 - Vue Recherche : « Ce worktree » / « Tous les worktrees » ; étiquette de branche devant le fichier ; résultats, clés de repli, palette « # » et extrait envoyé à Claude préfixés du worktree (`search/searchFiles.ts`).
 - Vérifié dans une instance isolée (dépôt et second worktree au contenu différent, 5 contrôles et capture) ; it44 (13) et it46 (8) repassent.
 - Reste de la bêta 2 : historique depuis le diff.
+
+### 48 — Historique d’une ligne depuis le diff (bêta 2, É13)
+
+- `GitLineHistory.Of` accepte une révision (blame dans cette révision, fichier absent de la copie de travail admis, révision validée) ; 1 test de plus.
+- Diff Git : clic droit sur une ligne → « Historique de la ligne n » (copie de travail ou commit du diff) ou « … supprimée » (HEAD ou parent du commit) ; panneau d’historique sous le diff, révision lue dans l’en-tête ; le panneau accepte l’ancien chemin d’un fichier renommé.
+- Vérifié dans une instance isolée (dépôt à deux commits et modification non validée, 7 contrôles et capture) : ligne ajoutée non validée, ligne de contexte et ses deux commits, ligne supprimée lue dans HEAD, ligne du diff d’un commit lue dans ce commit ; it45 (8) repasse.
+- La bêta 2 (« Chercher et Lots ») est complète.

@@ -12,6 +12,7 @@ public sealed partial class GitLineHistory
     public const int MaxCommits = 20;
     public const int MaxBranches = 30;
     public const int MaxTextChars = 300;
+    public const int MaxRevisionChars = 200;
 
     private const char RecordSeparator = '\u001e';
     private const char FieldSeparator = '\u001f';
@@ -22,11 +23,16 @@ public sealed partial class GitLineHistory
 
     public GitLineHistory(GitRunner runner) => _runner = runner;
 
-    public LineHistoryModel Of(string path, int line)
+    public LineHistoryModel Of(string path, int line, string? revision = null)
     {
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || !File.Exists(path))
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || (revision is null && !File.Exists(path)))
         {
             throw new GitCommandException($"Fichier introuvable : {path}", string.Empty);
+        }
+
+        if (revision is not null && (revision.Length is 0 or > MaxRevisionChars || revision.StartsWith('-') || revision.Any(char.IsWhiteSpace)))
+        {
+            throw new GitCommandException("Révision invalide.", string.Empty);
         }
 
         if (line < 1)
@@ -34,13 +40,15 @@ public sealed partial class GitLineHistory
             throw new GitCommandException("Numéro de ligne invalide.", string.Empty);
         }
 
-        var repository = GitRepository.Open(_runner, Path.GetDirectoryName(path)!);
+        var repository = GitRepository.Open(_runner, ExistingFolderOf(path));
         var relative = Path.GetRelativePath(repository.Root, path).Replace('\\', '/');
         var options = new GitRunOptionsModel(Timeout: Timeout);
-        var blame = repository.Run(options, "blame", "--porcelain", "-L", $"{line},{line}", "--", relative);
+        var blame = revision is null
+            ? repository.Run(options, "blame", "--porcelain", "-L", $"{line},{line}", "--", relative)
+            : repository.Run(options, "blame", "--porcelain", "-L", $"{line},{line}", revision, "--", relative);
         if (!blame.Succeeded)
         {
-            throw new GitCommandException(BlameFailure(blame.Details, relative, line), blame.Details);
+            throw new GitCommandException(BlameFailure(blame.Details, relative, line, revision), blame.Details);
         }
 
         var origin = ParseBlame(blame.Output);
@@ -87,8 +95,20 @@ public sealed partial class GitLineHistory
             .Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
-    private static string BlameFailure(string details, string relative, int line) => details switch
+    private static string ExistingFolderOf(string path)
     {
+        var folder = Path.GetDirectoryName(path);
+        while (folder is not null && !Directory.Exists(folder))
+        {
+            folder = Path.GetDirectoryName(folder);
+        }
+
+        return folder ?? throw new GitCommandException($"Fichier introuvable : {path}", string.Empty);
+    }
+
+    private static string BlameFailure(string details, string relative, int line, string? revision) => details switch
+    {
+        _ when revision is not null && details.Contains("no such path", StringComparison.OrdinalIgnoreCase) => $"{relative} n’existe pas dans {GitRepository.Short(revision)}.",
         _ when details.Contains("no such path", StringComparison.OrdinalIgnoreCase) => $"{relative} n’est pas suivi par Git : la ligne n’a pas d’historique.",
         _ when details.Contains("has only", StringComparison.OrdinalIgnoreCase) => $"La ligne {line} n’existe pas dans {relative}.",
         _ => $"Impossible de lire l’origine de la ligne {line} de {relative}."

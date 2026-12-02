@@ -15,10 +15,11 @@ import { lineAnchor } from './previewLines'
 interface LineHistoryState {
   path: string | null
   line: number
+  revision: string | null
   request: number | null
   history: LineHistory | null
   error: string | null
-  show: (path: string, line: number, request: number) => void
+  show: (path: string, line: number, revision: string | null, request: number) => void
   receive: (request: number, history: LineHistory) => void
   fail: (request: number, error: string) => void
   close: () => void
@@ -27,10 +28,11 @@ interface LineHistoryState {
 export const useLineHistoryStore = create<LineHistoryState>()((set, get) => ({
   path: null,
   line: 0,
+  revision: null,
   request: null,
   history: null,
   error: null,
-  show: (path, line, request) => set({ path, line, request, history: null, error: null }),
+  show: (path, line, revision, request) => set({ path, line, revision, request, history: null, error: null }),
   receive: (request, history) => {
     if (get().request === request) {
       set({ history })
@@ -44,9 +46,9 @@ export const useLineHistoryStore = create<LineHistoryState>()((set, get) => ({
   close: () => set({ path: null, request: null, history: null, error: null }),
 }))
 
-export const showLineHistory = (path: string, line: number): void => {
+export const showLineHistory = (path: string, line: number, revision?: string): void => {
   const request = newAgentRequest()
-  useLineHistoryStore.getState().show(path, line, request)
+  useLineHistoryStore.getState().show(path, line, revision ?? null, request)
   const stop = listenReplies(request, (type, message) => {
     if (type === 'lines.read') {
       useLineHistoryStore.getState().receive(request, (message as HostMessageOf<'lines.read'>).history)
@@ -60,7 +62,7 @@ export const showLineHistory = (path: string, line: number): void => {
       usePreviewStore.getState().jumpTo(lineAnchor(line))
     }
   })
-  bridge.send({ type: 'lines.history', request, path, line })
+  bridge.send({ type: 'lines.history', request, path, line, ...(revision ? { commit: revision } : {}) })
 }
 
 export const closeLineHistory = (): void => useLineHistoryStore.getState().close()

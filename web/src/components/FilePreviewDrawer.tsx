@@ -204,7 +204,7 @@ export function FilePreviewDrawer() {
           )}
         </div>
       )}
-      {!edit && <LineHistoryPanel path={path} />}
+      {!edit && <LineHistoryPanel paths={[path]} />}
       {lineMenu && <FloatingMenu x={lineMenu.x} y={lineMenu.y} label={`Ligne ${lineMenu.line}`} items={previewLineItems(path, lineMenu).map((item) => ({ ...item, run: () => { setLineMenu(null); item.run() } }))} onClose={handleLineMenuClose} />}
     </aside>
   )

@@ -29,9 +29,21 @@ function CommitRow({ commit }: { commit: LineCommit }) {
   )
 }
 
-export function LineHistoryPanel({ path }: { path: string }) {
-  const { shownPath, line, history, error } = useLineHistoryStore(useShallow((state) => ({ shownPath: state.path, line: state.line, history: state.history, error: state.error })))
-  if (shownPath !== path) {
+const FULL_SHA = /^([0-9a-f]{40})(\^?)$/
+
+const revisionLabel = (revision: string | null): string => {
+  if (!revision) {
+    return ''
+  }
+  const sha = FULL_SHA.exec(revision)
+  return ` · dans ${sha ? `${sha[1].slice(0, 7)}${sha[2]}` : revision}`
+}
+
+export function LineHistoryPanel({ paths }: { paths: string[] }) {
+  const { shownPath, line, revision, history, error } = useLineHistoryStore(
+    useShallow((state) => ({ shownPath: state.path, line: state.line, revision: state.revision, history: state.history, error: state.error })),
+  )
+  if (shownPath === null || !paths.includes(shownPath)) {
     return null
   }
   const count = history && !history.uncommitted ? ` · ${history.commits.length}${history.truncated ? '+' : ''} commit${history.commits.length > 1 ? 's' : ''}` : ''
@@ -41,6 +53,7 @@ export function LineHistoryPanel({ path }: { path: string }) {
       <div className="flex h-[32px] shrink-0 items-center gap-[8px] pr-[8px] pl-[16px]">
         <span className="flex-1 text-[12px] font-semibold text-tily-ink">
           Historique de la ligne {line}
+          {revisionLabel(revision)}
           {count && <span className="font-normal text-tily-muted">{count}</span>}
         </span>
         <button type="button" aria-label="Fermer l’historique" className="cursor-pointer rounded px-[6px] text-[12px] text-tily-muted hover:bg-tily-green-hover hover:text-tily-ink" data-tip="Fermer" onClick={closeLineHistory}>

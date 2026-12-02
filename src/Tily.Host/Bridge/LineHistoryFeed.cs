@@ -31,7 +31,7 @@ public sealed class LineHistoryFeed
     {
         try
         {
-            _post(new { type = "lines.read", request = command.Request, history = _history.Of(command.Path ?? string.Empty, command.Line) });
+            _post(new { type = "lines.read", request = command.Request, history = _history.Of(command.Path ?? string.Empty, command.Line, string.IsNullOrEmpty(command.Commit) ? null : command.Commit) });
         }
         catch (Exception exception) when (exception is GitCommandException or IOException or UnauthorizedAccessException)
         {
