@@ -64,6 +64,10 @@ public sealed class ForgeService
 
     public IReadOnlyList<ForgeDiscussionModel> Discussions(string path, int number) => _discussions.List(Detect(path), path, number);
 
+    public void ReplyToDiscussion(string path, int number, string discussion, string body) => _discussions.Reply(Detect(path), path, number, discussion, body);
+
+    public void ResolveDiscussion(string path, int number, string discussion) => _discussions.Resolve(Detect(path), path, number, discussion);
+
     public ForgeCheckLogModel CheckLog(string path, string? job, string name, string url) => _checks.Log(Detect(path), path, job, name, url);
 
     public MergeRequestListModel List(string path)

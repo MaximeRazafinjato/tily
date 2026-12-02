@@ -189,6 +189,8 @@ export type ForgeHostMessage =
   | { type: 'forge.issues'; request: number; list?: ForgeIssueList; error?: string }
   | { type: 'forge.checks'; request: number; checks?: ForgeChecks; error?: string }
   | { type: 'forge.discussions'; request: number; discussions?: ForgeDiscussion[]; error?: string }
+  | { type: 'forge.replied'; request: number; done?: boolean; error?: string }
+  | { type: 'forge.resolved'; request: number; done?: boolean; error?: string }
   | { type: 'forge.checkLog'; request: number; log?: ForgeCheckLog; error?: string }
   | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
@@ -200,6 +202,8 @@ export type ForgeWebMessage =
   | { type: 'forge.issues'; request: number; path: string; enabled: boolean; body?: string }
   | { type: 'forge.checks'; request: number; path: string; number: number }
   | { type: 'forge.discussions'; request: number; path: string; number: number }
+  | { type: 'forge.reply'; request: number; path: string; number: number; id: string; body: string }
+  | { type: 'forge.resolve'; request: number; path: string; number: number; id: string }
   | { type: 'forge.checkLog'; request: number; path: string; id?: string; name: string; url: string }
   | { type: 'forge.list'; request: number; path: string }
   | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }

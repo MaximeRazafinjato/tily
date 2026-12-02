@@ -49,4 +49,50 @@ public sealed class ForgeDiscussionsTests
 
         Assert.Contains("illisible", exception.Message);
     }
+    [Fact]
+    public void Reply_WhenGitHub_ThenGraphQlMutationWithRawFields()
+    {
+        var runner = FakeForgeRunner.Answering("{\"data\":{}}");
+
+        new ForgeDiscussions(runner).Reply(GitHub, ".", 58, "T1", "  @camille Fait : plafonné à 200.\n  ");
+
+        var arguments = runner.Calls.Single().Arguments.ToList();
+        Assert.Contains(arguments, argument => argument.StartsWith("query=mutation", StringComparison.Ordinal) && argument.Contains("addPullRequestReviewThreadReply"));
+        Assert.Equal(("thread=T1", "body=@camille Fait : plafonné à 200."), (arguments[arguments.IndexOf("thread=T1")], arguments.Single(argument => argument.StartsWith("body=", StringComparison.Ordinal))));
+        Assert.Equal("-f", arguments[arguments.IndexOf("thread=T1") - 1]);
+    }
+
+    [Fact]
+    public void Resolve_WhenGitLab_ThenPutResolvedOnDiscussion()
+    {
+        var runner = FakeForgeRunner.Answering("{}");
+
+        new ForgeDiscussions(runner).Resolve(GitLab, ".", 12, "d1");
+
+        Assert.Equal("api projects/equipe%2Frachel/merge_requests/12/discussions/d1 --hostname gitlab.com --method PUT -F resolved=true", string.Join(" ", runner.Calls.Single().Arguments));
+    }
+
+    [Fact]
+    public void Reply_WhenGitLab_ThenPostNote()
+    {
+        var runner = FakeForgeRunner.Answering("{}");
+
+        new ForgeDiscussions(runner).Reply(GitLab, ".", 12, "d1", "Test ajouté.");
+
+        Assert.Equal("api projects/equipe%2Frachel/merge_requests/12/discussions/d1/notes --hostname gitlab.com --method POST -f body=Test ajouté.", string.Join(" ", runner.Calls.Single().Arguments));
+    }
+
+    [Theory]
+    [InlineData(58, "T1", "  ", "Écrivez une réponse")]
+    [InlineData(0, "T1", "ok", "Numéro de MR invalide")]
+    [InlineData(58, "--jq", "ok", "Discussion invalide")]
+    [InlineData(58, "T 1", "ok", "Discussion invalide")]
+    public void Reply_WhenInvalid_ThenRefusedInFrenchWithoutCall(int number, string discussion, string body, string expected)
+    {
+        var runner = FakeForgeRunner.Answering("{}");
+
+        var exception = Assert.Throws<ForgeException>(() => new ForgeDiscussions(runner).Reply(GitHub, ".", number, discussion, body));
+
+        Assert.Equal((true, 0), (exception.Message.StartsWith(expected, StringComparison.Ordinal), runner.Calls.Count));
+    }
 }

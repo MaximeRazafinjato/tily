@@ -399,3 +399,11 @@ Backlog des missions :
 - Vérifié dans une instance isolée (vraie tâche et vrai worktree, faux `claude`, 10 contrôles et capture) : conversation retenue, worktree supprimé par le menu du workspace, tâche archivée, ligne « Terminées », reprise refusée quand la conversation n’existe plus, reprise par `--resume` dans le dépôt, Atelier fermé, « Oublier ».
 - Reste de l’É3b : répondre et résoudre les discussions de MR/PR, fusionner quand tout est vert.
 - Tests : `GitSandbox.Dispose` réessaie la suppression du dossier (10 fois, 200 ms) quand un processus le tient encore ; l’échec intermittent observé depuis plusieurs itérations (dossier « utilisé par un autre processus ») venait de là. Deux passages complets verts ensuite.
+
+### 50 — Répondre aux discussions et les résoudre (É3b)
+
+- `ForgeDiscussions.Reply` et `Resolve` (GitHub par mutations GraphQL, GitLab par `glab api`), validations en français ; 6 tests (arguments exacts GitHub et GitLab, refus sans appel). `forge.reply` et `forge.resolve` dans `ForgeFeed`.
+- Vue Tâche : `DiscussionItem` avec « Répondre » (champ, Ctrl + Entrée, Échap) et « Résoudre », dernière réponse affichée, rechargement après action, erreur sous le fil.
+- Vérifié dans une instance isolée avec un faux `gh` à état (aucune écriture sur un vrai GitHub, 8 contrôles et capture) : boutons, réponse vide refusée, Échap, mutation de réponse avec le texte exact, fil rechargé avec la réponse, mutation de résolution, fil retiré, aucune autre écriture.
+- Non vérifié avec un vrai `gh`/`glab` : la forme exacte des mutations contre une vraie PR/MR.
+- Reste de l’É3b : fusionner quand tout est vert.

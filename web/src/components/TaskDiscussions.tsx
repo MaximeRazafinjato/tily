@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { MergeRequest } from '../bridge/forgeMessages'
-import { discussionsKey, loadTaskDiscussions, placeOf, sendDiscussionToClaude, useDiscussionsStore } from '../task/taskDiscussions'
+import { discussionsKey, loadTaskDiscussions, useDiscussionsStore } from '../task/taskDiscussions'
+import { DiscussionItem } from './DiscussionItem'
 
 interface TaskDiscussionsProps {
   path: string
@@ -10,7 +11,6 @@ interface TaskDiscussionsProps {
 
 const REFRESH_MS = 60_000
 const SECTION = 'text-[11px] font-semibold text-tily-muted uppercase'
-const SMALL = 'shrink-0 cursor-pointer rounded border border-tily-line px-[6px] py-[1px] text-[11px] text-tily-ink hover:bg-tily-green-hover'
 
 export function TaskDiscussions({ path, mergeRequest, claudePane }: TaskDiscussionsProps) {
   const discussions = useDiscussionsStore((state) => state.byKey[discussionsKey(path, mergeRequest.number)])
@@ -37,20 +37,7 @@ export function TaskDiscussions({ path, mergeRequest, claudePane }: TaskDiscussi
       {error && <p className="mt-1 text-[12px] text-tily-error">{error}</p>}
       <ul className="mt-1 flex flex-col gap-[6px]">
         {open.map((discussion) => (
-          <li key={discussion.id} data-discussion={discussion.id} className="rounded border border-tily-line px-2 py-[6px]">
-            <div className="flex items-center gap-2 text-[11px] text-tily-muted">
-              <span className="min-w-0 flex-1 truncate" data-tip={placeOf(discussion)}>
-                {discussion.notes[0]?.author || 'anonyme'} · {placeOf(discussion)}
-                {discussion.notes.length > 1 ? ` · ${discussion.notes.length - 1} réponse${discussion.notes.length > 2 ? 's' : ''}` : ''}
-              </span>
-              <button type="button" className={SMALL} data-tip="La discussion et ses réponses, dans « Envoyer à Claude »" onClick={() => sendDiscussionToClaude(claudePane, mergeRequest, discussion)}>
-                Envoyer à Claude
-              </button>
-            </div>
-            <p className="mt-1 line-clamp-3 text-[12px] whitespace-pre-wrap text-tily-ink" data-tip={discussion.notes[0]?.body}>
-              {discussion.notes[0]?.body}
-            </p>
-          </li>
+          <DiscussionItem key={discussion.id} path={path} mergeRequest={mergeRequest} discussion={discussion} claudePane={claudePane} />
         ))}
       </ul>
     </div>

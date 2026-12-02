@@ -10,6 +10,10 @@ public sealed record ForgeDiscussionModel(string Id, string? Path, int? Line, bo
 public sealed class ForgeDiscussions(IForgeCommandRunner runner)
 {
     private const int MaxNoteChars = 4000;
+    public const int MaxReplyChars = 10000;
+    private const int MaxDiscussionIdChars = 200;
+    private const string GitHubReply = "mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $thread, body: $body }) { comment { id } } }";
+    private const string GitHubResolve = "mutation($thread: ID!) { resolveReviewThread(input: { threadId: $thread }) { thread { isResolved } } }";
     private const string GitHubQuery =
         "query($owner: String!, $repo: String!, $number: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $number) { reviewThreads(first: 100) { nodes { id isResolved path line comments(first: 30) { nodes { author { login } body url } } } } } } }";
 
@@ -74,6 +78,52 @@ public sealed class ForgeDiscussions(IForgeCommandRunner runner)
                     .ToList()
                 : throw new ForgeException($"Réponse de {remote.Host} illisible."));
     }
+
+    public void Reply(ForgeRemoteModel remote, string directory, int number, string discussion, string body)
+    {
+        RequireTarget(number, discussion);
+        var text = body?.Trim() ?? string.Empty;
+        if (text.Length is 0 or > MaxReplyChars)
+        {
+            throw new ForgeException($"Écrivez une réponse ({MaxReplyChars} caractères au plus).");
+        }
+
+        var output = remote.Kind == ForgeKind.GitHub
+            ? runner.Run(ForgeKind.GitHub, directory, ["api", "graphql", "--hostname", remote.Host, "-f", $"query={GitHubReply}", "-f", $"thread={discussion}", "-f", $"body={text}"])
+            : runner.Run(ForgeKind.GitLab, directory, ["api", $"{GitLabDiscussion(remote, number, discussion)}/notes", "--hostname", remote.Host, "--method", "POST", "-f", $"body={text}"]);
+        if (!output.Succeeded)
+        {
+            throw new ForgeException(ForgeErrors.Describe(remote, output));
+        }
+    }
+
+    public void Resolve(ForgeRemoteModel remote, string directory, int number, string discussion)
+    {
+        RequireTarget(number, discussion);
+        var output = remote.Kind == ForgeKind.GitHub
+            ? runner.Run(ForgeKind.GitHub, directory, ["api", "graphql", "--hostname", remote.Host, "-f", $"query={GitHubResolve}", "-f", $"thread={discussion}"])
+            : runner.Run(ForgeKind.GitLab, directory, ["api", GitLabDiscussion(remote, number, discussion), "--hostname", remote.Host, "--method", "PUT", "-F", "resolved=true"]);
+        if (!output.Succeeded)
+        {
+            throw new ForgeException(ForgeErrors.Describe(remote, output));
+        }
+    }
+
+    private static void RequireTarget(int number, string discussion)
+    {
+        if (number <= 0)
+        {
+            throw new ForgeException("Numéro de MR invalide.");
+        }
+
+        if (string.IsNullOrWhiteSpace(discussion) || discussion.Length > MaxDiscussionIdChars || discussion.Any(char.IsWhiteSpace) || discussion.StartsWith('-'))
+        {
+            throw new ForgeException("Discussion invalide.");
+        }
+    }
+
+    private static string GitLabDiscussion(ForgeRemoteModel remote, int number, string discussion) =>
+        $"projects/{Uri.EscapeDataString(remote.Project)}/merge_requests/{number.ToString(CultureInfo.InvariantCulture)}/discussions/{Uri.EscapeDataString(discussion)}";
 
     private static List<ForgeDiscussionModel> Parse(string json, ForgeRemoteModel remote, Func<JsonElement, List<ForgeDiscussionModel>> read)
     {

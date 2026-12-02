@@ -23,6 +23,16 @@ export const loadTaskDiscussions = (path: string, number: number): Promise<Forge
     return reply.discussions
   })
 
+export const replyToDiscussion = async (path: string, number: number, id: string, body: string): Promise<void> => {
+  await askForge('forge.replied', (request) => bridge.send({ type: 'forge.reply', request, path, number, id, body }))
+  await loadTaskDiscussions(path, number)
+}
+
+export const resolveDiscussion = async (path: string, number: number, id: string): Promise<void> => {
+  await askForge('forge.resolved', (request) => bridge.send({ type: 'forge.resolve', request, path, number, id }))
+  await loadTaskDiscussions(path, number)
+}
+
 export const placeOf = (discussion: ForgeDiscussion): string =>
   discussion.path ? `${discussion.path}${discussion.line ? `:${discussion.line}` : ''}` : 'la MR'
 
