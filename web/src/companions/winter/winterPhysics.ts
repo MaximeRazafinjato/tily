@@ -1,3 +1,4 @@
+import { updateBeard } from './beardRope'
 import { BlobMood, clamp, GRAVITY, impulse, jump, ParticleKind, randomBetween, type Blob, type World } from '../blobModel'
 
 const FREEZE_START_S = 120
@@ -66,6 +67,7 @@ export const slideOnIce = (world: World, blob: Blob, dt: number, x1: number, x2:
 }
 
 export const updateWinterBlob = (world: World, blob: Blob, dt: number): void => {
+  updateBeard(world, blob, dt)
   blob.seated = Math.max(0, blob.seated - dt)
   if (blob.seated > 0) {
     blob.squash = Math.max(blob.squash, 0.22 * Math.min(1, blob.seated * 3))

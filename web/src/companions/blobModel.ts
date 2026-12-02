@@ -1,4 +1,5 @@
 import type { CompanionOutfit } from '../bridge/appearanceMessages'
+import type { BeardRope } from './winter/beardRope'
 import { createEffectState, type EffectState, type TracePoint, type TrailParticle, type WardrobeFocus } from './cosmetics/cosmeticState'
 
 export enum BlobMood {
@@ -110,6 +111,8 @@ export interface Blob {
   cheers: number
   retaliate: Blob | null
   retaliateTimer: number
+  beard: BeardRope | null
+  storing: number | null
 }
 
 export interface Tomb {
@@ -160,6 +163,16 @@ export interface Basket {
   scale: number
   hover: boolean
   pressed: boolean
+  color: string
+  pulse: number
+}
+
+export interface StoreSpark {
+  x: number
+  y: number
+  fromX: number
+  fromY: number
+  progress: number
   color: string
 }
 
@@ -219,6 +232,7 @@ export interface World {
   width: number
   height: number
   trails: TrailParticle[]
+  storeSparks: StoreSpark[]
   focus: WardrobeFocus | null
 }
 
@@ -230,7 +244,7 @@ export const createWorld = (size: number, speed: number, gore: boolean): World =
   particles: [],
   perches: [],
   pointer: { x: -1, y: -1, history: [] },
-  basket: { x: 0, y: 0, radius: 9, scale: 1, hover: false, pressed: false, color: '#ffffff' },
+  basket: { x: 0, y: 0, radius: 9, scale: 1, hover: false, pressed: false, color: '#ffffff', pulse: 0 },
   dragged: null,
   hovered: null,
   size,
@@ -248,6 +262,7 @@ export const createWorld = (size: number, speed: number, gore: boolean): World =
   width: innerWidth,
   height: innerHeight,
   trails: [],
+  storeSparks: [],
   focus: null,
 })
 
@@ -328,6 +343,8 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     cheers: 0,
     retaliate: null,
     retaliateTimer: 0,
+    beard: null,
+    storing: null,
   }
 }
 

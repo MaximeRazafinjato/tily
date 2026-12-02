@@ -8,7 +8,7 @@ import { projectKey, useAppearanceStore } from '../store/appearanceStore'
 import { useSessionStore } from '../store/sessionStore'
 import { BlobMood, contextScaleOf, createBlob, hashOf, removeBlob, setMood, type Blob, type World } from './blobModel'
 import { setShiny } from './shinyEffects'
-import { BEARD_CONTEXT } from './winter/winterFigure'
+import { BEARD_CONTEXT } from './winter/beardRope'
 
 const MOODS: Record<AgentState, BlobMood> = {
   [AgentState.Working]: BlobMood.Working,

@@ -12,6 +12,7 @@ const moodSelect = document.getElementById('mood') as HTMLSelectElement
 const zoomInput = document.getElementById('zoom') as HTMLInputElement
 const sizeInput = document.getElementById('size') as HTMLInputElement
 const movingInput = document.getElementById('moving') as HTMLInputElement
+const winterInput = document.getElementById('winter') as HTMLInputElement
 
 const world = createWorld(Number(sizeInput.value), 1, false)
 const homes = new Map<Blob, number>()
@@ -75,6 +76,7 @@ const tick = (now: number): void => {
   const dt = Math.min(MAX_STEP_S, (now - previous) / 1000)
   previous = now
   world.clock += dt
+  world.winter = winterInput.checked
   world.blobs.forEach((blob) => {
     if (movingInput.checked) {
       updateBlob(world, blob, dt)

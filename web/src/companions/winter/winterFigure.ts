@@ -1,16 +1,13 @@
 import { BlobMood, clamp, type Blob, type World } from '../blobModel'
 import { elfHatParts } from '../cosmetics/winter/winterHats'
+import { anchorBeard } from './beardRope'
 import { densify, drawClayParts, mirror, puff, ring, roundedBox, star, tracePath, type ClayPart, type Point } from '../cosmetics/clayShapes'
 
-export const BEARD_CONTEXT = 500_000
-const BEARD_FULL_CONTEXT = 1_000_000
-const BEARD_GROUND = 0.8
 const DONE_GIFT_S = 1.6
 const SNOWMAN_SNOW = 0.55
 
 const RED = '#e0404a'
 const FUR = '#ffffff'
-const FUR_SHADE = '#e6ecf5'
 const DARK_GREEN = '#2c8a45'
 const GOLD = '#ffd84a'
 const SACK = '#c28a52'
@@ -90,35 +87,12 @@ const mug = (side: number, color: string): ClayPart[] => {
   ]
 }
 
-const beard = (growth: number, faceX: number): ClayPart[] => {
-  const drop = Math.min(growth, BEARD_GROUND) / BEARD_GROUND
-  const trail = Math.max(0, growth - BEARD_GROUND) / (1 - BEARD_GROUND)
-  const bottom = 0.5 + drop * 0.5
-  const width = 0.3 + drop * 0.12
-  const behind = faceX >= 0 ? -1 : 1
-  const parts: ClayPart[] = [
-    { points: densify([[faceX - width, 0.36], [faceX + width, 0.36], [faceX + width * 0.85, 0.36 + (bottom - 0.36) * 0.6], [faceX + 0.06, bottom], [faceX - 0.06, bottom], [faceX - width * 0.85, 0.36 + (bottom - 0.36) * 0.6]]), fill: FUR },
-    { points: puff(faceX - 0.18, 0.36, 0.2, 0.08, 4, 0.1), fill: FUR_SHADE, lineScale: 0.5 },
-    { points: puff(faceX + 0.18, 0.36, 0.2, 0.08, 4, 0.1), fill: FUR_SHADE, lineScale: 0.5 },
-  ]
-  if (trail > 0) {
-    const reach = 0.15 + trail * 0.9
-    parts.unshift({ points: puff(faceX + behind * reach * 0.5, 0.9, reach * 0.5 + 0.12, 0.12, 6, 0.12), fill: FUR })
-  }
-  return parts
-}
-
 const snowCap = (snow: number): ClayPart[] => [{ points: puff(0, -0.9 - snow * 0.12, 0.3 + snow * 0.5, 0.1 + snow * 0.24, 6, 0.1), fill: FUR }]
 
 const snowmanDetails = (faceX: number): ClayPart[] => [
   ...[0.36, 0.64].map((y): ClayPart => ({ points: ring(0, y, 0.07, 0.07, 8), fill: COAL, lineScale: 0.4 })),
   { points: densify([[faceX - 0.02, 0.06], [faceX + 0.34, 0.16], [faceX - 0.02, 0.24]]), fill: CARROT, lineScale: 0.6 },
 ]
-
-const beardGrowth = (blob: Blob): number | null => {
-  const tokens = blob.context ?? 0
-  return tokens < BEARD_CONTEXT ? null : clamp((tokens - BEARD_CONTEXT) / (BEARD_FULL_CONTEXT - BEARD_CONTEXT), 0, 1)
-}
 
 export const winterHatOf = (world: World, blob: Blob, night: boolean): ((time: number) => ClayPart[]) | null => {
   if (!world.winter) {
@@ -183,10 +157,7 @@ export const drawWinterFace = (context: CanvasRenderingContext2D, world: World, 
   if (!world.winter) {
     return
   }
-  const growth = beardGrowth(blob)
-  if (!blob.parent && growth !== null) {
-    drawParts(context, beard(growth, faceX / radius), time, radius)
-  }
+  anchorBeard(context, blob, faceX, radius)
   if (blob.snow > 0.85) {
     drawParts(context, snowmanDetails(faceX / radius), time, radius)
   }
