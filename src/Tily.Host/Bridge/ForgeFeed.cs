@@ -54,6 +54,9 @@ public sealed class ForgeFeed
             case "forge.checks":
                 Reply(command, "forge.checks", path => new { checks = _service.Checks(path, command.Number) });
                 break;
+            case "forge.discussions":
+                Reply(command, "forge.discussions", path => new { discussions = _service.Discussions(path, command.Number) });
+                break;
             case "forge.checkLog":
                 Reply(command, "forge.checkLog", path => new { log = _service.CheckLog(path, command.Id, command.Name ?? string.Empty, command.Url ?? string.Empty) });
                 break;

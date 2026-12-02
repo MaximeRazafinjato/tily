@@ -48,6 +48,20 @@ export interface ForgeCheckLog {
   log: string
 }
 
+export interface ForgeNote {
+  author: string
+  body: string
+}
+
+export interface ForgeDiscussion {
+  id: string
+  path?: string | null
+  line?: number | null
+  resolved: boolean
+  url: string
+  notes: ForgeNote[]
+}
+
 export interface ForgeIssue {
   number: number
   title: string
@@ -174,6 +188,7 @@ export type ForgeHostMessage =
   | { type: 'forge.listed'; request: number; path: string; list?: MergeRequestList; error?: string }
   | { type: 'forge.issues'; request: number; list?: ForgeIssueList; error?: string }
   | { type: 'forge.checks'; request: number; checks?: ForgeChecks; error?: string }
+  | { type: 'forge.discussions'; request: number; discussions?: ForgeDiscussion[]; error?: string }
   | { type: 'forge.checkLog'; request: number; log?: ForgeCheckLog; error?: string }
   | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
@@ -184,6 +199,7 @@ export type ForgeHostMessage =
 export type ForgeWebMessage =
   | { type: 'forge.issues'; request: number; path: string; enabled: boolean; body?: string }
   | { type: 'forge.checks'; request: number; path: string; number: number }
+  | { type: 'forge.discussions'; request: number; path: string; number: number }
   | { type: 'forge.checkLog'; request: number; path: string; id?: string; name: string; url: string }
   | { type: 'forge.list'; request: number; path: string }
   | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }

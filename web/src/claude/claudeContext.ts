@@ -11,6 +11,7 @@ export enum PieceKind {
   Element = 'element',
   Capture = 'capture',
   CiJob = 'ciJob',
+  Discussion = 'discussion',
 }
 
 export interface ReviewDelivery {

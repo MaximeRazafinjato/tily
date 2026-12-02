@@ -319,3 +319,9 @@ Backlog des missions :
 - `TaskPlan` (plan `ExitPlanMode` approuvé lu dans le transcript), `atelier.plan`, `TaskModel.Steps`, outil MCP `tily_task_step`, `taskSteps.ts`, `TaskSteps` dans la vue Tâche, « Étapes n/m » dans le feu vert, consigne de cocher les étapes dans le brief d’une tâche en plan d’abord ; 6 tests.
 - Vérifié dans une instance isolée (faux `claude`, transcript avec un plan approuvé, vrai `tily-mcp.exe` de dev, 5 contrôles et capture) : brief avec la consigne, trois étapes lues, étape 2 cochée par `tily_task_step`, feu vert « Étapes 1/3 », numéro hors plan refusé en français.
 - Pas vérifié avec le vrai Claude Code : la forme exacte du résultat d’`ExitPlanMode` approuvé (supposée sans `is_error`, d’après la forme des refus notée en mémoire).
+
+### 39 — Discussions de la MR (É3b)
+
+- `ForgeDiscussions` (fils de revue GitHub par GraphQL, discussions GitLab ; lecture seule), `forge.discussions`, `TaskDiscussions` dans la vue Tâche avec « Envoyer à Claude » (pastille `Discussion`), « n discussions ouvertes » dans le feu vert ; 3 tests.
+- Vérifié dans une instance isolée (faux `gh.exe` avec un fil ouvert et un résolu, faux `claude`, 7 contrôles et capture) : fil ouvert affiché et fil résolu caché, feu vert « 1 discussion ouverte », appel `gh api graphql … number=58`, Claude reçoit le fil, aucune écriture vers GitHub.
+- Reste de l’É3b : répondre et résoudre depuis Tily (écritures vers la forge), fusion automatique.

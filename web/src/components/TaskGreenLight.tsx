@@ -6,6 +6,7 @@ import { greenLightItems, greenLightSummary, LightKey, LightState } from '../mod
 import { useReviewStore } from '../store/reviewStore'
 import { reviewTask } from '../task/atelierActions'
 import { checksKey, useChecksStore } from '../task/taskChecks'
+import { discussionsKey, useDiscussionsStore } from '../task/taskDiscussions'
 import { loadReviewStatus } from '../task/taskGreenLight'
 
 interface TaskGreenLightProps {
@@ -42,7 +43,8 @@ export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest, ste
     }
   }, [path, reviewOpen])
 
-  const items = greenLightItems(review, mergeRequest, checks ?? null, steps)
+  const discussions = useDiscussionsStore((state) => (mergeRequest ? state.byKey[discussionsKey(path, mergeRequest.number)] : undefined))
+  const items = greenLightItems(review, mergeRequest, checks ?? null, steps, discussions)
   const summary = greenLightSummary(items)
   const handleReview = () => reviewTask(workspaceId, agentPane)
 

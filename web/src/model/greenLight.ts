@@ -1,4 +1,4 @@
-import { ForgeCheckState, MergeRequestReview, MergeRequestState, type ForgeChecks, type MergeRequest } from '../bridge/forgeMessages'
+import { ForgeCheckState, MergeRequestReview, MergeRequestState, type ForgeChecks, type ForgeDiscussion, type MergeRequest } from '../bridge/forgeMessages'
 import type { ReviewStatus } from '../bridge/reviewMessages'
 import type { TaskStep } from './session'
 
@@ -14,6 +14,7 @@ export enum LightKey {
   MergeRequest = 'mergeRequest',
   Ci = 'ci',
   Approval = 'approval',
+  Discussions = 'discussions',
 }
 
 export interface LightItem {
@@ -78,7 +79,18 @@ const stepsItem = (steps: TaskStep[]): LightItem[] => {
   return [{ key: LightKey.Steps, state: done === steps.length ? LightState.Ok : LightState.Wait, label: `Étapes ${done}/${steps.length}` }]
 }
 
-export const greenLightItems = (review: ReviewStatus | null, mergeRequest: MergeRequest | undefined, checks: ForgeChecks | null, steps: TaskStep[] = []): LightItem[] => {
+const discussionsItem = (discussions: ForgeDiscussion[] | undefined): LightItem[] => {
+  const open = (discussions ?? []).filter((discussion) => !discussion.resolved).length
+  return open > 0 ? [{ key: LightKey.Discussions, state: LightState.Wait, label: plural(open, 'discussion ouverte', 'discussions ouvertes') }] : []
+}
+
+export const greenLightItems = (
+  review: ReviewStatus | null,
+  mergeRequest: MergeRequest | undefined,
+  checks: ForgeChecks | null,
+  steps: TaskStep[] = [],
+  discussions?: ForgeDiscussion[],
+): LightItem[] => {
   if (mergeRequest?.state === MergeRequestState.Merged) {
     return [{ key: LightKey.MergeRequest, state: LightState.Ok, label: `${mergeRequest.reference} fusionnée` }]
   }
@@ -92,6 +104,7 @@ export const greenLightItems = (review: ReviewStatus | null, mergeRequest: Merge
     { key: LightKey.MergeRequest, state: mergeRequest.draft ? LightState.Wait : LightState.Ok, label: mergeRequest.draft ? `${mergeRequest.reference} en brouillon` : mergeRequest.reference },
     ciItem(checks),
     ...(approval ? [approval] : []),
+    ...discussionsItem(discussions),
   ]
 }
 

@@ -16,6 +16,7 @@ import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
 import { TaskCaptures } from './TaskCaptures'
 import { TaskChecks } from './TaskChecks'
+import { TaskDiscussions } from './TaskDiscussions'
 import { TaskGreenLight } from './TaskGreenLight'
 import { TaskSteps } from './TaskSteps'
 import { TaskTurns } from './TaskTurns'
@@ -103,6 +104,7 @@ export function TaskPanel() {
         </div>
       )}
       {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Open && <TaskChecks key={`${path}#${entry.mergeRequest.number}`} path={path} mergeRequest={entry.mergeRequest} claudePane={entry.agentPane ?? activeTab(workspace).active} />}
+      {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Open && <TaskDiscussions key={`${path}#${entry.mergeRequest.number}`} path={path} mergeRequest={entry.mergeRequest} claudePane={entry.agentPane ?? activeTab(workspace).active} />}
       <div className="flex flex-col gap-[6px]">
         <button type="button" className={entry.agentPane ? PRIMARY : ACTION} onClick={handleJoin}>
           Rejoindre {entry.agentPane ? 'Claude' : 'le workspace'}

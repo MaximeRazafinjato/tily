@@ -17,6 +17,7 @@ public sealed class ForgeService
     private readonly IReadOnlyDictionary<ForgeKind, IForgeProvider> _providers;
     private readonly ForgeIssues _issues;
     private readonly ForgeChecks _checks;
+    private readonly ForgeDiscussions _discussions;
     private readonly ConcurrentDictionary<string, string> _users = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, (BranchMergeRequestsModel Result, DateTimeOffset Expires)> _branches = new(StringComparer.Ordinal);
 
@@ -41,6 +42,7 @@ public sealed class ForgeService
         };
         _issues = new ForgeIssues(commands);
         _checks = new ForgeChecks(commands);
+        _discussions = new ForgeDiscussions(commands);
     }
 
     public ForgeRemoteModel Detect(string path)
@@ -59,6 +61,8 @@ public sealed class ForgeService
     }
 
     public ForgeChecksModel Checks(string path, int number) => _checks.List(Detect(path), path, number);
+
+    public IReadOnlyList<ForgeDiscussionModel> Discussions(string path, int number) => _discussions.List(Detect(path), path, number);
 
     public ForgeCheckLogModel CheckLog(string path, string? job, string name, string url) => _checks.Log(Detect(path), path, job, name, url);
 
