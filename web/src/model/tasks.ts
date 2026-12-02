@@ -101,7 +101,7 @@ const claudeOf = (workspace: Workspace, agents: Record<string, PaneAgent>): Pane
     .filter((agent): agent is PaneAgent => agent?.agent === CLAUDE_AGENT)
     .sort((a, b) => AGENT_PRIORITY.indexOf(a.state) - AGENT_PRIORITY.indexOf(b.state))[0]
 
-const mergeRequestOf = (forge: BranchMergeRequests | undefined): MergeRequest | undefined =>
+export const mergeRequestOf = (forge: BranchMergeRequests | undefined): MergeRequest | undefined =>
   forge?.items.find((item) => item.state === MergeRequestState.Open) ?? forge?.items.find((item) => item.state === MergeRequestState.Merged)
 
 const BUSY = new Set([TaskStatus.Waiting, TaskStatus.Failed, TaskStatus.Working])

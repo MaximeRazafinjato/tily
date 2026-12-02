@@ -126,7 +126,25 @@ export interface WorkspaceTask {
   issue?: number
   captures?: TaskCapture[]
   steps?: TaskStep[]
+  conversation?: string
   createdAtUtc: string
+}
+
+export interface DoneTask {
+  id: string
+  title: string
+  brief: string
+  branch: string
+  repository: string
+  issue?: number
+  mergeRequest?: string
+  mergeRequestUrl?: string
+  merged: boolean
+  conversation?: string
+  steps: number
+  stepsDone: number
+  createdAtUtc: string
+  finishedAtUtc: string
 }
 
 export interface TaskStep {
@@ -181,6 +199,7 @@ export interface Session {
   favorites: string[]
   taskQueue?: QueuedTask[]
   batches?: Batch[]
+  doneTasks?: DoneTask[]
 }
 
 export interface BatchTask {

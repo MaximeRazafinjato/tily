@@ -1,3 +1,4 @@
+import { archiveTasksOf } from '../task/taskArchive'
 import { bridge } from '../bridge/bridge'
 import { CANCELLED_REPLY, dispatchReply, newAgentRequest } from '../bridge/requestListeners'
 import { PickTarget } from '../bridge/messages'
@@ -223,6 +224,7 @@ export const confirmWorktreeRemoval = (): void => {
     `Supprimer le worktree « ${removal.name} » ?`,
     paneIds,
     () => {
+      archiveTasksOf(removal.path)
       closePanesNow(paneIds)
       const request = removal.request ?? newAgentRequest()
       const pending = { ...removal, panes: removal.closePanes ? [] : removal.panes, failure: null }

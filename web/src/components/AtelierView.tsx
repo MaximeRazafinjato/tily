@@ -16,6 +16,7 @@ import { AgentStateIcon } from './AgentStateIcon'
 import { AtelierMissionList } from './AtelierMissionList'
 import { readyTasksOf } from '../model/batches'
 import { BatchList } from './BatchList'
+import { DoneTaskList } from './DoneTaskList'
 import { BatchView } from './BatchView'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
@@ -164,6 +165,7 @@ export function AtelierView() {
             </div>
           )
         })}
+        {!selectedBatch && <DoneTaskList tasks={session?.doneTasks ?? []} />}
       </div>
     </section>
   )

@@ -42,6 +42,7 @@ public static class SessionValidator
             .Take(SessionLimits.MaxBatches)
             .ToList();
         session.Batches.ForEach(ValidateBatchTasks);
+        session.DoneTasks = ValidDoneTasks(session.DoneTasks);
 
         var groupsResult = ValidateGroups(session);
         if (!groupsResult.IsValid)
@@ -213,6 +214,7 @@ public static class SessionValidator
                 .Where(step => !string.IsNullOrWhiteSpace(step.Text) && step.Text.Length <= TaskPlan.MaxStepChars)
                 .Take(TaskPlan.MaxSteps)
                 .ToList();
+            withCaptures.Conversation = ConversationOrNull(withCaptures.Conversation);
         }
 
         if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))
@@ -322,6 +324,27 @@ public static class SessionValidator
         }
 
         batch.Trial = ValidTrial(batch.Trial);
+    }
+
+    private static string? ConversationOrNull(string? conversation) => Guid.TryParseExact(conversation, "D", out _) ? conversation : null;
+
+    private static List<DoneTaskModel> ValidDoneTasks(List<DoneTaskModel>? done)
+    {
+        var kept = (done ?? [])
+            .Where(task => !string.IsNullOrEmpty(task.Id) && !string.IsNullOrWhiteSpace(task.Title) && task.Title.Length <= SessionLimits.MaxTaskTitleChars && task.Brief is { Length: <= SessionLimits.MaxTaskBriefChars } && task.Branch is not null && task.Repository is not null)
+            .Take(SessionLimits.MaxDoneTasks)
+            .ToList();
+        foreach (var task in kept)
+        {
+            task.Conversation = ConversationOrNull(task.Conversation);
+            task.Issue = task.Issue > 0 ? task.Issue : null;
+            task.MergeRequest = task.MergeRequest?.Length <= SessionLimits.MaxReferenceChars ? task.MergeRequest : null;
+            task.MergeRequestUrl = Uri.TryCreate(task.MergeRequestUrl, UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp) ? task.MergeRequestUrl : null;
+            task.Steps = Math.Clamp(task.Steps, 0, TaskPlan.MaxSteps);
+            task.StepsDone = Math.Clamp(task.StepsDone, 0, task.Steps);
+        }
+
+        return kept;
     }
 
     private static readonly HashSet<string> TrialOutcomes = ["merged", "included", "conflict", "missing", "failed"];

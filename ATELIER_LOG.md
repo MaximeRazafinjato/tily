@@ -391,3 +391,11 @@ Backlog des missions :
 - Diff Git : clic droit sur une ligne → « Historique de la ligne n » (copie de travail ou commit du diff) ou « … supprimée » (HEAD ou parent du commit) ; panneau d’historique sous le diff, révision lue dans l’en-tête ; le panneau accepte l’ancien chemin d’un fichier renommé.
 - Vérifié dans une instance isolée (dépôt à deux commits et modification non validée, 7 contrôles et capture) : ligne ajoutée non validée, ligne de contexte et ses deux commits, ligne supprimée lue dans HEAD, ligne du diff d’un commit lue dans ce commit ; it45 (8) repasse.
 - La bêta 2 (« Chercher et Lots ») est complète.
+
+### 49 — Tâches terminées (É3b)
+
+- Session : `TaskModel.Conversation` et `DoneTasks` (`DoneTaskModel` : titre, brief, branche, dépôt, issue, MR et lien, fusionnée, conversation, étapes, dates), validés (50 au plus, GUID, lien http(s), bornes) ; 2 tests.
+- Web : la dernière conversation du Claude d’une tâche est retenue ; à la suppression de son worktree (quel que soit le chemin), la tâche passe dans « Terminées » en bas de l’Atelier, avec « Reprendre la conversation » (`claude --resume` dans un nouveau workspace sur le dépôt, Atelier fermé), « Ouvrir la MR » et « Oublier ».
+- Vérifié dans une instance isolée (vraie tâche et vrai worktree, faux `claude`, 10 contrôles et capture) : conversation retenue, worktree supprimé par le menu du workspace, tâche archivée, ligne « Terminées », reprise refusée quand la conversation n’existe plus, reprise par `--resume` dans le dépôt, Atelier fermé, « Oublier ».
+- Reste de l’É3b : répondre et résoudre les discussions de MR/PR, fusionner quand tout est vert.
+- Tests : `GitSandbox.Dispose` réessaie la suppression du dossier (10 fois, 200 ms) quand un processus le tient encore ; l’échec intermittent observé depuis plusieurs itérations (dossier « utilisé par un autre processus ») venait de là. Deux passages complets verts ensuite.

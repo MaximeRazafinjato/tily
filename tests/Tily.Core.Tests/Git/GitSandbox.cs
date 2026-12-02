@@ -4,6 +4,9 @@ namespace Tily.Core.Tests.Git;
 
 public sealed class GitSandbox : IDisposable
 {
+    private const int MaxDeleteAttempts = 10;
+    private static readonly TimeSpan DeleteRetryDelay = TimeSpan.FromMilliseconds(200);
+
     private const string Configuration = "[user]\n\tname = Tily Tests\n\temail = tests@tily.local\n[commit]\n\tgpgsign = false\n[tag]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n[core]\n\tautocrlf = false\n\thooksPath = aucun-hook\n";
 
     public GitSandbox()
@@ -79,16 +82,21 @@ public sealed class GitSandbox : IDisposable
 
     public void Dispose()
     {
-        if (!Directory.Exists(Root))
+        for (var attempt = 1; Directory.Exists(Root); attempt++)
         {
-            return;
-        }
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
 
-        foreach (var file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
-        {
-            File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(Root, true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < MaxDeleteAttempts)
+            {
+                Thread.Sleep(DeleteRetryDelay);
+            }
         }
-
-        Directory.Delete(Root, true);
     }
 }

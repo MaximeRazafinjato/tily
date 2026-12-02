@@ -16,6 +16,7 @@ public sealed class SessionModel
     public List<string> Favorites { get; set; } = new();
     public List<QueuedTaskModel> TaskQueue { get; set; } = new();
     public List<BatchModel> Batches { get; set; } = new();
+    public List<DoneTaskModel> DoneTasks { get; set; } = new();
 }
 
 public sealed class BatchModel
@@ -158,7 +159,26 @@ public sealed class TaskModel
     public int? Issue { get; set; }
     public List<TaskCaptureModel> Captures { get; set; } = [];
     public List<TaskStepModel> Steps { get; set; } = [];
+    public string? Conversation { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+}
+
+public sealed class DoneTaskModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Brief { get; set; } = string.Empty;
+    public string Branch { get; set; } = string.Empty;
+    public string Repository { get; set; } = string.Empty;
+    public int? Issue { get; set; }
+    public string? MergeRequest { get; set; }
+    public string? MergeRequestUrl { get; set; }
+    public bool Merged { get; set; }
+    public string? Conversation { get; set; }
+    public int Steps { get; set; }
+    public int StepsDone { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime FinishedAtUtc { get; set; }
 }
 
 public sealed class TaskStepModel
@@ -221,6 +241,8 @@ public static class SessionLimits
     public const int MaxTaskBriefChars = 20000;
     public const int MaxQueuedTasks = 20;
     public const int MaxBatches = 10;
+    public const int MaxDoneTasks = 50;
+    public const int MaxReferenceChars = 40;
     public const int MaxBatchTasks = 12;
     public const int MaxZones = 10;
     public const int MaxZoneChars = 60;

@@ -1,3 +1,4 @@
+import { trackTaskConversations } from './task/taskArchive'
 import { useEffect } from 'react'
 import { routeReplies } from './bridge/replyRoutes'
 import { clearSeenCommandNotices } from './terminal/commandNotices'
@@ -326,6 +327,7 @@ export default function App() {
   useEffect(() => trackAgentTurns(), [])
 
   useEffect(() => trackTaskQueue(), [])
+  useEffect(() => trackTaskConversations(), [])
 
   useEffect(() => trackTaskSteps(), [])
 
