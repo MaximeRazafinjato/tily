@@ -301,3 +301,8 @@ Backlog des missions :
 - Vérifié dans une instance isolée (faux `gh.exe` avec une PR #58 et une CI en échec, 2 contrôles et capture) : « ✗ Pas encore : CI · e2e », « Revue 0/1 fichiers vus », « #58 » ; après avoir vu le fichier dans la revue et l’avoir fermée, « Revue faite » et la CI bloque toujours.
 - Défaut trouvé au premier passage et corrigé : la synthèse mettait « CI » en minuscule (« cI · e2e »).
 - Reste de l’É3 : les étapes du plan validé et les discussions des collègues.
+
+### 37 — Relecture indépendante des itérations 24 à 36, et corrections
+
+- Un agent a relu le diff des itérations 24 à 36 et signalé 12 défauts ; chacun est vérifié dans le code avant d’être corrigé.
+- Tours (défauts 1, 2 et 10) : les instantanés sont retenus par `refs/tily/tours/…` (sans eux, un `git gc` les effaçait et « Annuler » supprimait les fichiers du tour) ; Annuler et Rétablir refusent quand les fichiers du tour ont changé depuis, quand un tour est en cours ou quand un instantané manque, et remettent tout comme avant sur une erreur en cours de route ; les tours d’un worktree recréé au même chemin sont oubliés. 6 tests.

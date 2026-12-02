@@ -6,6 +6,7 @@ public sealed class AgentTurnModel
 {
     public string Id { get; set; } = string.Empty;
     public string Pane { get; set; } = string.Empty;
+    public string? Origin { get; set; }
     public int Number { get; set; }
     public DateTime StartedAtUtc { get; set; }
     public DateTime? EndedAtUtc { get; set; }

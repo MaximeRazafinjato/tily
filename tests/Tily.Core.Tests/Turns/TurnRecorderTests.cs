@@ -81,6 +81,76 @@ public sealed class TurnRecorderTests : IDisposable
         Assert.Equal((2, 2), (_turns.List(_git.Work).Count, second.Number));
     }
 
+    [Fact]
+    public void Undo_WhenFileChangedSinceTurn_ThenRefusedAndFileKept()
+    {
+        var turn = RecordTurn();
+        _git.Write("app.ts", "modifié après le tour\n");
+
+        var exception = Assert.Throws<TurnException>(() => _turns.Undo(_git.Work, turn.Id));
+
+        Assert.Equal((true, "modifié après le tour\n", false), (exception.Message.Contains("app.ts"), _git.Read("app.ts"), _turns.List(_git.Work).Single().Undone));
+    }
+
+    [Fact]
+    public void Redo_WhenFileChangedSinceUndo_ThenRefusedAndFileKept()
+    {
+        var turn = RecordTurn();
+        _turns.Undo(_git.Work, turn.Id);
+        _git.Write("app.ts", "réécrit après l’annulation\n");
+
+        var exception = Assert.Throws<TurnException>(() => _turns.Redo(_git.Work, turn.Id));
+
+        Assert.Equal((true, "réécrit après l’annulation\n"), (exception.Message.Contains("depuis l’annulation"), _git.Read("app.ts")));
+    }
+
+    [Fact]
+    public void Undo_WhenGarbageCollected_ThenSnapshotsKeptByTheirRefs()
+    {
+        var turn = RecordTurn();
+        _git.Git("gc", "--prune=now", "-q");
+
+        _turns.Undo(_git.Work, turn.Id);
+
+        Assert.Equal(("un\ndeux\n", true), (_git.Read("app.ts"), _git.Exists("vieux.ts")));
+    }
+
+    [Fact]
+    public void Undo_WhenSnapshotsGone_ThenRefusedWithoutTouchingFiles()
+    {
+        var turn = RecordTurn();
+        foreach (var name in new[] { "avant", "apres" })
+        {
+            _git.Git("update-ref", "-d", $"refs/tily/tours/{turn.Id}/{name}");
+        }
+
+        _git.Git("gc", "--prune=now", "-q");
+
+        var exception = Assert.Throws<TurnException>(() => _turns.Undo(_git.Work, turn.Id));
+
+        Assert.Equal((true, "un\ndeux modifié\ntrois\n", true), (exception.Message.Contains("instantanés"), _git.Read("app.ts"), _git.Exists("nouveau.ts")));
+    }
+
+    [Fact]
+    public void Undo_WhenAnotherTurnRunning_ThenRefused()
+    {
+        var turn = RecordTurn();
+        _turns.Begin(_git.Work, "pane-b", Start.AddMinutes(5));
+
+        var exception = Assert.Throws<TurnException>(() => _turns.Undo(_git.Work, turn.Id));
+
+        Assert.Contains("en cours", exception.Message);
+    }
+
+    [Fact]
+    public void List_WhenWorktreeRecreatedAtSamePath_ThenOldTurnsDropped()
+    {
+        RecordTurn();
+        Directory.SetCreationTimeUtc(Path.Combine(_git.Work, ".git"), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Empty(_turns.List(_git.Work));
+    }
+
     public void Dispose()
     {
         _git.Dispose();
