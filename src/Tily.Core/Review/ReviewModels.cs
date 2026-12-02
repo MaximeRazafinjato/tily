@@ -44,6 +44,8 @@ public sealed record ReviewCommentModel(string Id, string Path, int Line, int En
     public ReviewCommentFate Fate { get; init; }
 }
 
+public sealed record ReviewStatusModel(int Files, int Seen, int Drafts, int Sent, int Suggestions);
+
 public sealed record ReviewTurnRangeModel(string From, string To, string Label);
 
 public sealed record ReviewSummaryModel(string Root, string? Branch, string BaseLabel, ReviewScope Scope, string From, string To, IReadOnlyList<ReviewFileModel> Files, DateTime? LastSentAtUtc)

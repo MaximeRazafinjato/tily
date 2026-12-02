@@ -276,6 +276,7 @@ export default function App() {
         dispatchReply(message.type, message.request, message)
       }),
       bridge.on('review.reviewer', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('review.status', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('review.composed', (message) => receiveReviewComposed(message.request, message.message)),
       bridge.on('review.changed', (message) => receiveReviewChanged(message.root)),
       bridge.on('atelier.created', (message) => dispatchReply(message.type, message.request, message)),

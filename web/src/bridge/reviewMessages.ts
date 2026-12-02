@@ -7,6 +7,14 @@ export enum ReviewScope {
   Turn = 'turn',
 }
 
+export interface ReviewStatus {
+  files: number
+  seen: number
+  drafts: number
+  sent: number
+  suggestions: number
+}
+
 export interface ReviewTurn {
   from: string
   to: string
@@ -80,6 +88,7 @@ export type ReviewHostMessage =
   | { type: 'review.composed'; request: number; message: ReviewMessage }
   | { type: 'review.changed'; root: string }
   | { type: 'review.reviewer'; request: number; command: string; prompt: string; label: string }
+  | { type: 'review.status'; request: number; status: ReviewStatus }
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
@@ -92,4 +101,5 @@ export type ReviewWebMessage =
   | { type: 'review.resend'; request: number; path: string; id: string }
   | { type: 'review.compose'; request: number; path: string }
   | { type: 'review.reviewer'; request: number; path: string }
+  | { type: 'review.status'; request: number; path: string }
   | { type: 'review.sent'; request: number; path: string; ids: string[]; reference: string }

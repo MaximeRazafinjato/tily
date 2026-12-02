@@ -74,6 +74,21 @@ public sealed class ReviewService
             Comments = state.Comments.Select(comment => comment.Id == id ? comment with { Status = ReviewCommentStatus.Draft, Reply = null, RepliedAtUtc = null } : comment).ToList()
         });
 
+    public ReviewStatusModel Status(string folder)
+    {
+        var repository = GitRepository.Open(_runner, folder);
+        var branch = repository.CurrentBranch();
+        var state = _states.Load(repository.Root, branch);
+        var (from, _, _) = RangeStart(repository, branch, state, ReviewScope.Branch);
+        var files = BranchReviewReader.Files(repository, from, WorkingTreeSnapshot.Take(_runner, repository), state.Seen);
+        return new ReviewStatusModel(
+            files.Count,
+            files.Count(file => file.Seen),
+            state.Comments.Count(comment => comment.Status == ReviewCommentStatus.Draft),
+            state.Comments.Count(comment => comment.Status == ReviewCommentStatus.Sent),
+            state.Comments.Count(comment => comment.Status == ReviewCommentStatus.Suggested));
+    }
+
     public ReviewReviewerModel Reviewer(string root)
     {
         lock (_sync)

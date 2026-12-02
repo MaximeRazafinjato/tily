@@ -24,7 +24,7 @@ Relire
 Confier
 - [x] Tâche et « Nouvelle tâche » (É2), texte libre, issues GitHub ou GitLab (itération 29), limite d’agents et file (itération 34), modèles (itération 35) ; lots à venir (bêta 2)
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
-- [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
+- [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions, feu vert (itération 36) ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30), MR pré-remplie depuis la tâche (itération 31)
 - [x] Reprise des sessions après redémarrage (itération 15 : « Reprendre Claude » dans tout pane)
 - [x] Intégration Claude tenue à jour après chaque mise à jour (itération 16)
@@ -294,3 +294,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée (4 contrôles et capture) : modèle du projet puis ceux de Tily, « Migration de base » qui remplit titre, brief, branche et « Plan d’abord », « Corriger une erreur » qui le remplace, retour au mode Texte ; test des issues (itération 29) toujours vert.
 - Reste de l’É2 : lots et « Démarrer après » (bêta 2).
 - Un passage de `dotnet test` a échoué sur un test, puis deux passages complets sont verts : échec intermittent, comme ceux déjà vus avec les verrous de fichiers de `GitSandbox`.
+
+### 36 — Feu vert de la vue Tâche (É3)
+
+- `ReviewService.Status` et `review.status`, `model/greenLight.ts`, `useChecksStore`, `TaskGreenLight` en tête de la vue Tâche : revue, MR, CI et approbation, avec la ligne « Prête à fusionner » ou « Pas encore : … » ; 1 test.
+- Vérifié dans une instance isolée (faux `gh.exe` avec une PR #58 et une CI en échec, 2 contrôles et capture) : « ✗ Pas encore : CI · e2e », « Revue 0/1 fichiers vus », « #58 » ; après avoir vu le fichier dans la revue et l’avoir fermée, « Revue faite » et la CI bloque toujours.
+- Défaut trouvé au premier passage et corrigé : la synthèse mettait « CI » en minuscule (« cI · e2e »).
+- Reste de l’É3 : les étapes du plan validé et les discussions des collègues.

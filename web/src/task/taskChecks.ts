@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { askForge } from '../bridge/askForge'
 import { bridge } from '../bridge/bridge'
 import type { ForgeCheck, ForgeCheckLog, ForgeChecks, MergeRequest } from '../bridge/forgeMessages'
@@ -5,8 +6,23 @@ import { boundedExtract, KeptLines, PieceKind } from '../claude/claudeContext'
 import { sendExtractToClaudeFrom } from '../claude/claudeSendActions'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 
+interface ChecksState {
+  byKey: Record<string, ForgeChecks>
+  setChecks: (key: string, checks: ForgeChecks) => void
+}
+
+export const useChecksStore = create<ChecksState>()((set) => ({
+  byKey: {},
+  setChecks: (key, checks) => set((state) => ({ byKey: { ...state.byKey, [key]: checks } })),
+}))
+
+export const checksKey = (path: string, number: number): string => `${path}#${number}`
+
 export const loadTaskChecks = (path: string, number: number): Promise<ForgeChecks> =>
-  askForge<{ checks: ForgeChecks }>('forge.checks', (request) => bridge.send({ type: 'forge.checks', request, path, number })).then((reply) => reply.checks)
+  askForge<{ checks: ForgeChecks }>('forge.checks', (request) => bridge.send({ type: 'forge.checks', request, path, number })).then((reply) => {
+    useChecksStore.getState().setChecks(checksKey(path, number), reply.checks)
+    return reply.checks
+  })
 
 export const sendCheckToClaude = async (paneId: string, path: string, mergeRequest: MergeRequest, check: ForgeCheck): Promise<void> => {
   try {

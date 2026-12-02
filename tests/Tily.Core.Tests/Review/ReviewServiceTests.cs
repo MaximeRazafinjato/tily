@@ -48,6 +48,18 @@ public sealed class ReviewServiceTests : IDisposable
     }
 
     [Fact]
+    public void Status_WhenFileSeenAndDraftAdded_ThenCountsWithoutReplacingOpenReview()
+    {
+        var turn = _service.Open(_sandbox.Work, ReviewScope.Uncommitted);
+        _service.MarkSeen(turn.Root, "a.txt", true);
+        _service.AddComment(turn.Root, "a.txt", 2, 0, "Renommer.");
+
+        var status = _service.Status(_sandbox.Work);
+
+        Assert.Equal((new ReviewStatusModel(3, 1, 1, 0, 0), 1), (status, _service.Compose(turn.Root).Ids.Count));
+    }
+
+    [Fact]
     public void Open_WhenTurnTreeNotAnObjectId_ThenRefusedInFrench()
     {
         var exception = Assert.Throws<GitCommandException>(() => _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel("HEAD; calc", "HEAD", "tour 1")));
