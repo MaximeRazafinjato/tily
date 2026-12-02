@@ -8,6 +8,8 @@ const REPLY_TYPES: HostMessageType[] = [
   'forge.issues',
   'search.results',
   'search.failed',
+  'lines.read',
+  'lines.failed',
   'forge.checks',
   'forge.discussions',
   'forge.checkLog',

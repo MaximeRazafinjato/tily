@@ -179,6 +179,7 @@ Vue Fichiers et sélecteur de fichiers du projet (section 3 de la spec), sans Re
 - `gitMarks.ts` indexe les marques Git par chemin en minuscules ; chaque dossier ancêtre d'une modification, jusqu'à la racine du dépôt, porte une marque.
 - `projectFileActions.ts` : « Ouvrir un fichier du projet… » (`files.search`), fichiers modifiés puis derniers choisis en tête.
 - `search/searchActions.ts` et `searchStore` : vue Recherche du panneau (`SearchPanel`), requête relancée 250 ms après la frappe, réponses périmées ignorées, résultat ouvert par `openPreviewAtLine` (ancre `L<n>` gardée jusqu'au chargement de l'aperçu, puis `preview/previewLines.ts` : défilement et surlignage par l'API CSS Custom Highlight), envoi à Claude par l'extrait `searchResultsPiece`.
+- `preview/lineHistoryActions.ts` (store de l’historique d’une ligne, tâche d’origine, envoi de la ligne à Claude, ouverture dans l’éditeur), `preview/previewLineMenu.ts` (ligne sous le pointeur par `caretRangeFromPoint`, menu de ligne de l’aperçu), `LineHistoryPanel` sous l’aperçu ; `goToCommitWhenReady` attend que le graphe soit chargé avant de révéler le commit (le chargement d’un dépôt efface une révélation en attente).
 
 ### `src/preview/`
 

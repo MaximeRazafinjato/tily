@@ -9,6 +9,7 @@ import type { AtelierHostMessage, AtelierWebMessage } from './atelierMessages'
 import type { CaptureHostMessage, CaptureWebMessage } from './captureMessages'
 import type { TurnsHostMessage, TurnsWebMessage } from './turnsMessages'
 import type { SearchHostMessage, SearchWebMessage } from './searchMessages'
+import type { LineHistoryHostMessage, LineHistoryWebMessage } from './lineHistoryMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
 import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages'
@@ -269,6 +270,7 @@ export type HostToWebMessage =
   | CaptureHostMessage
   | TurnsHostMessage
   | SearchHostMessage
+  | LineHistoryHostMessage
   | UpdateHostMessage
   | StatusLogHostMessage
   | ActivityHostMessage
@@ -331,6 +333,7 @@ export type WebToHostMessage =
   | CaptureWebMessage
   | TurnsWebMessage
   | SearchWebMessage
+  | LineHistoryWebMessage
   | UpdateWebMessage
   | StatusLogWebMessage
   | ActivityWebMessage

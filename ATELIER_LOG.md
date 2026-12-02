@@ -362,3 +362,11 @@ Backlog des missions :
 - Leader puis Maj+F, prévu au plan, était pris (le Leader ignore la casse : F = « projects ») : la recherche est sur Leader puis /.
 - Vérifié dans une instance isolée (vrai dépôt, 13 contrôles et captures) : Leader puis /, recherche sans casse limitée aux fichiers suivis, casse respectée, « Aucun résultat », expression régulière, expression invalide, aperçu à la ligne 42 surlignée, lecture seule colorée, changement de ligne, repli, « Envoyer à Claude », bouton de la barre d’onglets, palette.
 - Reste de la bêta 2 : historique d’une ligne, « # » dans la palette, portée « tous les worktrees du projet ».
+
+### 45 — Historique d’une ligne (bêta 2, É13)
+
+- `GitLineHistory` (Core) : `blame` sur la copie de travail puis `log -L` depuis le commit d’origine, branches contenant chaque commit, référence de MR/PR tirée du message, erreurs en français ; 8 tests. `LineHistoryFeed` (`lines.history`).
+- Aperçu : clic droit sur une ligne → « Historique de la ligne n », « Envoyer la ligne n à Claude », « Ouvrir dans l’éditeur à la ligne n » ; panneau d’historique sous l’aperçu (auteur, message, SHA, date, tâche d’origine, #MR) ; clic sur un commit → graphe Git, commit sélectionné.
+- Défauts trouvés en essai et corrigés : la tâche d’origine s’affichait aussi sur les commits plus anciens que la tâche (sa branche les contient) ; le graphe ouvert à froid perdait le commit à révéler ; la ligne surlignée passait sous le panneau d’historique.
+- Vérifié dans une instance isolée (vrai dépôt à deux auteurs, workspace devenu tâche, 8 contrôles et captures) ; la recherche (it44, 13 contrôles) repasse.
+- Reste de la bêta 2 : « # » dans la palette, portée « tous les worktrees du projet », historique depuis le diff.

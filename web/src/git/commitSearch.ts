@@ -25,3 +25,22 @@ export const goToCommit = (sha: string): void => {
   openPanelView(RightPanelView.Git)
   revealCommit(sha)
 }
+
+const REVEAL_WAIT_MS = 15_000
+
+export const goToCommitWhenReady = (sha: string): void => {
+  openPanelView(RightPanelView.Git)
+  if (canSearchCommits()) {
+    revealCommit(sha)
+    return
+  }
+  let timer = 0
+  const stop = useGitStore.subscribe(() => {
+    if (canSearchCommits()) {
+      window.clearTimeout(timer)
+      stop()
+      revealCommit(sha)
+    }
+  })
+  timer = window.setTimeout(stop, REVEAL_WAIT_MS)
+}

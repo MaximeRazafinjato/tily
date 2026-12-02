@@ -9,6 +9,9 @@ import { closePreview, followPreviewLink, openPreviewInBrowser, openPreviewInEdi
 import { overwritePreview, reloadPreviewFromDisk, savePreview, startPreviewEdit, stopPreviewEdit } from '../preview/previewEdit'
 import { anchorTarget, highlightText, renderMarkdown } from '../preview/renderPreview'
 import { clearLineHighlight, lineOfAnchor, showLine } from '../preview/previewLines'
+import { lineAtPoint, previewLineItems, type PreviewLineMenu } from '../preview/previewLineMenu'
+import { FloatingMenu } from './FloatingMenu'
+import { LineHistoryPanel } from './LineHistoryPanel'
 import { editable, editDirty, usePreviewStore } from '../store/previewStore'
 import { CaptureButton } from './CaptureButton'
 import { GitToolButton } from './GitToolButton'
@@ -94,6 +97,15 @@ export function FilePreviewDrawer() {
   const actualSize = actualSource !== null && actualSource === preview?.content
   const handleToggleActualSize = () => setActualSource(actualSize ? null : (preview?.content ?? null))
   const imageSize = image && image.src === preview?.content ? image.size : null
+  const [lineMenu, setLineMenu] = useState<PreviewLineMenu | null>(null)
+  const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    const found = bodyRef.current && !edit ? lineAtPoint(bodyRef.current, event.clientX, event.clientY) : null
+    if (found) {
+      event.preventDefault()
+      setLineMenu({ x: event.clientX, y: event.clientY, ...found })
+    }
+  }
+  const handleLineMenuClose = () => setLineMenu(null)
 
   useEffect(() => {
     const body = bodyRef.current
@@ -169,7 +181,7 @@ export function FilePreviewDrawer() {
       ) : page !== null ? (
         <iframe src={page} title={`Rendu de ${name}`} sandbox={PAGE_SANDBOX} allow={PAGE_PERMISSIONS} referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0 bg-tily-page" />
       ) : (
-        <div ref={bodyRef} tabIndex={0} aria-label={`Contenu de ${name}`} className="min-h-0 flex-1 overflow-auto px-[24px] py-[18px] select-text" onClick={handleContentClick} onAuxClick={preventAuxiliaryOpen}>
+        <div ref={bodyRef} tabIndex={0} aria-label={`Contenu de ${name}`} className="min-h-0 flex-1 overflow-auto px-[24px] py-[18px] select-text" onClick={handleContentClick} onAuxClick={preventAuxiliaryOpen} onContextMenu={handleContextMenu}>
           {!preview ? (
             <p className="text-[12px] text-tily-muted">Chargement de l’aperçu…</p>
           ) : preview.error ? (
@@ -192,6 +204,8 @@ export function FilePreviewDrawer() {
           )}
         </div>
       )}
+      {!edit && <LineHistoryPanel path={path} />}
+      {lineMenu && <FloatingMenu x={lineMenu.x} y={lineMenu.y} label={`Ligne ${lineMenu.line}`} items={previewLineItems(path, lineMenu).map((item) => ({ ...item, run: () => { setLineMenu(null); item.run() } }))} onClose={handleLineMenuClose} />}
     </aside>
   )
 }
