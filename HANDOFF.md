@@ -2,105 +2,129 @@
 
 ## Objectif
 
-Concevoir la version 3.0 de Tily, « L’atelier d’agents » : faire de Tily l’endroit où l’on confie une tâche à Claude Code, où on lui montre ce qu’on voit, où on relit son travail et où on le livre, sans copier-coller.
+Livrer Tily 3.0 « L’atelier d’agents » : faire de Tily l’endroit où l’on confie une tâche à Claude Code, où on lui montre ce qu’on voit, où on relit son travail et où on le livre, sans copier-coller.
 
-Phase en cours : implémentation de la 3.0.0-beta.1 (issue #266), en boucle autonome. La conception fonctionnelle est terminée.
+- Issue unique : **#266** (`MaximeRazafinjato/tily`).
+- Branche : **`feat/266-atelier`**, poussée, non fusionnée.
+- Worktree : **`D:\Projects\Perso\Worktrees\dock-terminal-266-atelier`**.
+- Plan fonctionnel (15 écrans É1 à É15, 5 bêtas) : `.claude/plans/tily-3.0-atelier-plan-fonctionnel.html`, versionné.
+- État détaillé de l’implémentation : **`ATELIER_LOG.md`** à la racine du worktree, une entrée par itération avec ce qui a été fait, comment c’est vérifié et ce qui reste. **À lire en premier.**
+
+Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier soit parfait`). L’utilisateur a demandé l’arrêt après l’itération 50.
 
 ## Progression actuelle
 
-**Cadrage avec l’utilisateur (1ᵉʳ décembre 2026)**
+50 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `3bf1e83`.
 
-- Public de la 3.0 : son équipe. Des collègues installent Tily sans son profil PowerShell ni sa stack.
-- Irritants prioritaires :
-  - relire le travail des agents ;
-  - montrer des choses à Claude sans copier-coller.
-- Exclusions de la spec rouvertes : orchestration d’agents, recherche dans le contenu des fichiers.
-- Exclusions maintenues : processus qui survivent à la fermeture de Tily, thèmes (l’ambiance suffit).
-- Cap retenu, « L’atelier d’agents » :
-  - Confier : une tâche devient un worktree avec son Claude, jusqu’à la MR.
-  - Montrer et Relire.
-  - Chercher, en appui.
-  - Un socle Équipe.
-- L’utilisateur a laissé carte blanche sur le contenu.
+- **Lint, build et tests** passent : 1515 tests xUnit.
+- **Spécification** (`docs/specifications-terminal.md`) et architectures (`docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md`) sont à jour à chaque itération.
 
-**Livrable : `.claude/plans/tily-3.0-atelier-plan-fonctionnel.html`**
+**Bêta 1 (Montrer, Relire, Confier) : terminée** (itérations 1 à 39)
 
-C’est un fichier HTML autonome, à ouvrir dans un navigateur ou dans l’aperçu de Tily. Il contient :
+- **Montrer** : Envoyer à Claude, blocs de commandes, erreurs du navigateur, pointer un élément, capture annotée.
+- **Relire** : revue de branche, remarques, « Depuis ma revue », tours de l’agent avec annulation, relecteur Claude.
+- **Confier** : Atelier, tâches, nouvelle tâche (texte, issue, modèles), limite d’agents et file, vue Tâche, feu vert, étapes du plan, CI, MR pré-remplie, discussions.
+- **Écran Atelier** : missions d’agents, chef d’orchestre, missions récurrentes (itérations 9 à 16).
 
-- les décisions prises ;
-- six concepts (Tâche, Atelier, Lot, Tour, Revue/remarque, Montrer) et le cycle de vie d’une tâche ;
-- le parcours phare « de l’issue à la fusion » et quatre autres parcours ;
-- 15 écrans maquettés aux couleurs réelles de Tily :
-  - É1 Atelier
-  - É2 Nouvelle tâche
-  - É3 Workspace de tâche et vue « Tâche »
-  - É3b Livrer (MR, CI, nettoyage)
-  - É4 Lot en vagues
-  - É5 Envoyer à Claude
-  - É6 Blocs de commandes et erreurs du navigateur
-  - É7 Pointer un élément de la page
-  - É8 Capture annotée
-  - É9 Revue de branche
-  - É10 Depuis ma dernière revue
-  - É11 Tours de l’agent
-  - É12 MR d’un collègue
-  - É13 Recherche et historique d’une ligne
-  - É14 Premier lancement
-  - É15 Configuration d’équipe
-- les raccourcis proposés (touches vérifiées libres) ;
-- un découpage en 5 bêtas ;
-- les inspirations, les pièges évités et ce qui a été écarté ;
-- les réponses de l’utilisateur, intégrées aux « Décisions prises » :
-  - nom de la vue d’ensemble : Atelier ;
-  - « Plan d’abord » optionnel, décoché par défaut ;
-  - « Annuler un tour » avec Rétablir ;
-  - un lot est un groupe de workspaces ;
-  - 3.0.0-beta.1 = Montrer, Relire et Confier ensemble ; beta.2 = Chercher et Lots ; beta.3 = Équipe ;
-  - aucun écran coupé.
+**Bêta 2 (Chercher et Lots) : terminée** (itérations 40 à 48)
 
-**Backlog : une seule issue, #266**, qui porte toute la 3.0 (concepts, axes, découpage, critères d’acceptation, points à vérifier tôt).
+- **Lots (É4)**
+  - « Découper un besoin » : un Claude planificateur propose les tâches par l’outil MCP `tily_lot_propose`.
+  - Vagues et chevauchements de zones.
+  - « Démarrer la vague 1 », puis suite proposée quand les dépendances sont prêtes. La branche d’une tâche part de celle de sa dépendance non fusionnée.
+  - Groupe de workspaces « Lot · titre ».
+  - Cartes modifiables avant démarrage.
+  - « Essayer ensemble » : les branches prêtes sont fusionnées dans un worktree d’essai, puis un Claude construit et teste l’ensemble.
+- **Chercher (É13)**
+  - Vue « Recherche » du panneau de droite, par `git grep` : casse, mot entier, regex Perl, portée « ce worktree » ou « tous les worktrees ».
+  - Un résultat s’ouvre dans l’aperçu, à la ligne surlignée. L’aperçu affiche désormais le code en lecture seule.
+  - `#` dans la palette cherche dans le contenu.
+  - Historique d’une ligne par clic droit dans l’aperçu ou le diff Git : commits, référence MR/PR, tâche d’origine, ouverture dans le graphe.
 
-Un premier document de pistes (`.claude/plans/tily-3.0-pistes.html`) n’a jamais été versionné et n’existe plus ; son contenu utile est résumé ici.
+**É3b (Livrer) : presque terminée** (itérations 49 et 50)
 
-**Décisions prises, et pourquoi**
+- **« Terminées »** : une tâche dont on supprime le worktree y est archivée, avec « Reprendre la conversation » (`claude --resume`), « Ouvrir la MR » et « Oublier ».
+- **Discussions de MR/PR** : « Répondre » et « Résoudre », par une mutation GraphQL avec `gh`, par `glab api` avec GitLab.
 
-- **Une tâche = un workspace sur son worktree.** Le panneau des workspaces reste la navigation ; une « vue Agents » séparée dans le panneau de gauche (issue #118) a été abandonnée par l’utilisateur. L’Atelier est une vue d’ensemble à la demande, comme le graphe Git. Le détail vit dans une nouvelle vue « Tâche » du panneau de droite.
-- **Un lot = un groupe de workspaces.** Il réutilise la couleur, la note et le repli.
-- **Les statuts suivent les faits** (agent, revue, forge) et ne se déplacent jamais à la main : cela évite les statuts qui oscillent, reprochés aux kanbans d’agents.
-- **Trois agents en parallèle par défaut** : au-delà, la revue devient le goulot (retours d’utilisateurs d’outils similaires).
-- **Une tâche qui en attend une autre démarre sur proposition**, avec une option par lot « démarrer la suite sans me demander ». C’est cohérent avec la règle de la spec : jamais d’ouverture automatique.
-- **Sources de tâches** : texte libre, issues GitLab et GitHub (par `glab` et `gh`, déjà utilisés), modèles d’équipe. Jira plus tard. Pour les MR des collègues : GitLab d’abord.
-- **Rien de destructif sans confirmation.** « Annuler un tour » garde la conversation de Claude et peut se rétablir.
-- **Écartés** : variantes (plusieurs Claude sur la même tâche), notifications mobiles.
-- **À ne pas rouvrir** (`CLAUDE.md`) : Leader Ctrl+Espace, palette Ctrl+P, shell par défaut Windows PowerShell 5.1, agent suivi = Claude Code, Ctrl+Maj+F = recherche dans les terminaux.
+**Décisions techniques des itérations 41 à 50, et pourquoi**
+
+- **Worktree d’essai d’un lot** : `BatchTrial` ne le remet à zéro (`reset --hard`) que s’il s’agit d’un worktree lié, sur la branche d’essai, sans modification suivie. La copie de travail de l’utilisateur ne peut donc jamais être écrasée.
+- **Recherche par `git grep`** : avec `--untracked`, elle respecte `.gitignore` et ignore les binaires. `-P` sert pour les regex, `-F` sinon.
+- **Raccourci de la recherche** : **Leader puis `/`**. Leader puis Maj+F, prévu au plan, était impossible : le Leader ignore la casse et F ouvre déjà les projets.
+- **Code dans l’aperçu** : `FilePreview.Read` lit le code sans version, donc en lecture seule. `PreviewTypes.KindOf` est inchangé ; l’arbre ouvre donc toujours le code dans l’éditeur, comme le veut la spécification.
+- **Historique d’une ligne** : `blame` sur la copie de travail, ou sur une révision depuis le diff d’un commit, puis `log -L` depuis le commit d’origine.
+  - La tâche d’origine n’est affichée que si seuls des branches de tâches contiennent le commit. C’est une approximation : une fois la tâche fusionnée, l’attribution disparaît.
+- **Archivage** : il se fait à la confirmation de la suppression du worktree (`confirmWorktreeRemoval`), car les panes et le workspace sont fermés avant même l’appel au backend.
+  - La conversation retenue est la dernière annoncée par le Claude de la tâche.
+  - `claude --resume` fonctionne depuis n’importe quel dossier ; la reprise se fait dans le dépôt.
 
 ## Ce qui a fonctionné
 
-- **Lire toute la spec (`docs/specifications-terminal.md`) avant de proposer.** Les idées s’appuient sur l’existant : worktrees natifs, hooks Claude déjà installés (`UserPromptSubmit`, `Stop`, `PermissionRequest`…), serveur MCP, navigateur intégré, vue Git, MR/PR.
-- **Poser quelques questions de cadrage courtes avant de rédiger.**
-- **Recherche Mobbin** (écrans de Devin, Graphite, Cursor, Linear, Lovable, Base44, Magnific, Figma), complétée par une recherche web sur les outils d’agents (Conductor, Codex, Antigravity, Orca, Warp, GitHub Copilot…). Les liens sont dans la section « Inspirations » du plan.
-- **Maquettes en HTML/CSS** avec les vrais jetons de couleur de `web/src/index.css` (`--color-tily-*`).
-- **Vérification du rendu par captures d’Edge sans fenêtre** (`msedge --headless=new --screenshot`), sur une copie temporaire qui n’affiche que la section visée (CSS `:target`). Cela évite d’ouvrir quoi que ce soit dans le Tily de l’utilisateur.
+- **Tester chaque itération dans une instance isolée de Tily**, jamais dans celle de l’utilisateur :
+  - lancer le build (`src/Tily.Host/bin/Debug/net10.0-windows10.0.26100.0/win-x64/Tily.exe`), après avoir copié `web/dist` dans `wwwroot` ;
+  - données isolées par `TILY_DATA_DIR`, et `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` ;
+  - piloter l’interface par le protocole DevTools, puis capturer l’écran.
+- **Le banc de test** vit dans le scratchpad de la session :
+  `C:\Users\maxim\AppData\Local\Temp\claude\b0e68bb0e5e954ce\7f80b3e7-433f-4a7c-a884-5957af2aab04\scratchpad\e2e`
+  - `tily.mjs` : `startTily(nom, port, { prepare, extraEnv })`, `writeAgent` (simule un état d’agent, avec `transcript` pour donner un `sessionId`), `readLog`, `paneIds`.
+  - `mcp-client.mjs` : client MCP stdio vers `tily-mcp.exe`.
+  - `fake-claude-task.mjs` et `bin\claude.cmd` : faux `claude`, qui journalise ses arguments, son dossier et ce qu’on lui tape.
+  - `..\fakegh` : faux `gh` en .NET, publié dans `bin-gh\gh.exe`. Variables : `FAKE_GH_LOG`, `FAKE_GH_STATE` (état des réponses et résolutions de discussions), `FAKE_GH_NO_PR`.
+  - `itNN-test.mjs` : un test par itération.
+  - Le dépôt contient la partie commune : `tests/e2e/lib.mjs` et `tests/e2e/helpers.mjs` (`s.palette`, `s.run`, `s.focusPane`, `c.eval`, `c.key`, `c.insert`, `c.mouse`, `c.shot`, `c.waitFor`).
+  - **Ce dossier peut être effacé** (redémarrage, nettoyage). S’il a disparu, recréer le faux `claude` et le faux `gh` à partir de cette description.
+- **Règles de sûreté des tests**, à respecter absolument :
+  - `CLAUDE_CONFIG_DIR` vers un dossier jetable.
+  - Les dossiers des faux binaires dans `PATH_PREFIX`, séparés par `;`, avant de taper `claude`, `gh` ou `glab` dans un pane de test.
+  - Aucune écriture sur un vrai GitHub ou GitLab.
+  - Ne jamais lancer `C:\Program Files\Tily\Tily.exe`.
+  - Ne jamais pousser sur `main` ni `develop`.
+- **Les captures d’écran** ont révélé des défauts que les contrôles textuels laissaient passer : ligne cachée sous un panneau, groupe absent du panneau des workspaces, Atelier resté ouvert sur une reprise.
+- **Une relecture indépendante par un sous-agent** (itération 37) a trouvé 12 défauts, tous corrigés.
+- **Avant de commiter** : `pnpm lint`, `pnpm build` (qui lance `tsc -b`) et `dotnet test Tily.slnx`. Messages de commit avec gitmoji, en français, suffixés `(#266)`.
 
 ## Ce qui n’a pas fonctionné
 
-- **Capturer une section par son ancre (`fichier.html#section`)** : la page ne défile pas avant la capture, qui montre le haut de page ou une page vide. Il faut masquer les autres sections plutôt que faire défiler.
-- **Pièges CSS dans les maquettes, déjà corrigés dans le fichier** :
-  - une classe générique partagée entre deux usages ;
-  - des sélecteurs descendants qui déformaient les pastilles numérotées ;
-  - des légendes en grille cassées par des liens.
-- **Cadres d’invite de Claude dessinés en caractères de boîte** : ils se désalignent dès que les lignes n’ont pas la même longueur. Utiliser un cadre CSS.
+- **Générer du C#, du TS ou du JS par `node -e` ou un heredoc** : les `\\` et `\n` se perdent régulièrement. Résultat : du code cassé, ou des fichiers créés à un chemin littéral faux. Utiliser les outils Edit et Write. Edit exige une lecture préalable du fichier (Read) dans la session ; un `cat` ou un `sed` ne suffit pas.
+- **Pièges des tests DevTools**
+  - Une expression de `c.waitFor` doit renvoyer un booléen. Un élément DOM provoque « Object reference chain is too long » ; ajouter `!!`.
+  - La classe CSS `uppercase` change `innerText` : comparer sans tenir compte de la casse.
+  - `SCRATCH` désigne déjà le dossier `e2e` : ne pas lui rajouter `\e2e`.
+- **Pièges de l’application, déjà contournés dans le code**
+  - L’aperçu n’est monté qu’avec les vues Fichiers et Recherche.
+  - Le chargement d’un dépôt dans la vue Git efface une révélation de commit en attente ; d’où `goToCommitWhenReady`.
+  - Le premier groupe de lot était créé vide, et la validation de session le supprimait ; il est maintenant créé avec le premier workspace.
+- **Tests instables** : le nettoyage de `GitSandbox` échouait parfois sur un dossier encore tenu par un processus. Corrigé à l’itération 49 par des essais répétés.
+- **Jamais vérifié avec les vrais outils** :
+  - les `--allowedTools` du relecteur et du planificateur avec un vrai Claude ;
+  - la forme d’un `ExitPlanMode` approuvé ;
+  - les mutations de discussions et `pr checks` sur un vrai `gh` ou `glab` ;
+  - « Closes #n » dans l’application ;
+  - la construction et les tests par un vrai Claude dans le worktree d’essai.
 
 ## Prochaines étapes
 
-1. **Implémenter la 3.0.0-beta.1** (issue #266) sur la branche `feat/266-atelier`, worktree `D:\Projects\Perso\Worktrees\dock-terminal-266-atelier`, par itérations vérifiées dans l’application. Le journal des itérations est dans `ATELIER_LOG.md` à la racine du worktree.
-2. **Mettre à jour la spec `docs/specifications-terminal.md` à chaque livraison.** Elle décrit l’application telle qu’elle est, au présent, sans statut ni historique.
-3. **Lire `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md` et `docs/TESTING.md` avant tout code.**
-4. **Vérifier tôt la faisabilité de ces points :**
-   - écrire dans l’invite de Claude Code pendant qu’il travaille ;
-   - laisser Claude lire et marquer les remarques, et joindre ses preuves, par le serveur MCP ;
-   - prendre un instantané du dossier à chaque prompt, pour « Tours » et « Annuler un tour » ;
-   - sélectionner un élément dans un pane navigateur ;
-   - lire et publier les fils de discussion GitLab par `glab api`.
+1. **Question en attente de l’utilisateur** : la case « Approuver le dossier de l’Atelier dans Claude Code » doit-elle rester cochée par défaut ? Elle l’est aujourd’hui.
+2. **Fin de l’É3b**
+   - « Fusionner quand tout est vert » : `gh pr merge --auto` ou `glab mr merge --when-pipeline-succeeds`, en option et seulement si le projet l’autorise.
+   - « Clore l’issue » dans le nettoyage.
+   - Pour les lots : l’option « démarrer la suite sans me demander ».
+3. **É12, relire la MR d’un collègue** : la même revue, avec les fils de discussion, GitLab d’abord.
+4. **Bêta 3 (Équipe)**
+   - É14 Premier lancement.
+   - É15 Configuration d’équipe et confiance.
+   - winget et installeur signé.
+   - Compagnons de chantier et succès 3.0.
+5. **Vérifier avec les vrais outils** les points listés plus haut, sur un dépôt jetable, avant une bêta publique.
+6. **Publier** : fusion dans `develop` puis bêta `3.0.0-beta.n` par `scripts/build-installer.cmd beta …`, **uniquement avec l’accord explicite de l’utilisateur**.
 
-**Fichiers** : `.claude/plans/tily-3.0-atelier-plan-fonctionnel.html` (le plan) et ce `HANDOFF.md`, sur la branche `docs/plan-3.0-atelier`, partie de `develop`.
+**Avant de coder** : lire `CLAUDE.md`, `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/TESTING.md`, les modules de `~/.claude/modules/` et `ATELIER_LOG.md`.
+
+**Règles du code** : pas de commentaires, messages d’erreur en français, `pnpm`, fichiers de moins de 400 lignes, gestionnaires nommés, jetons `tily-*`. La spécification se met à jour dans le même changement et décrit l’application au présent.
+
+**Commande à donner à l’utilisateur pour tester à la main** (PowerShell) :
+
+```powershell
+pnpm --dir D:\Projects\Perso\Worktrees\dock-terminal-266-atelier\web build
+$env:TILY_DATA_DIR = "$env:TEMP\tily-dock-terminal-266-atelier"; dotnet run --project D:\Projects\Perso\Worktrees\dock-terminal-266-atelier\src\Tily.Host
+```
