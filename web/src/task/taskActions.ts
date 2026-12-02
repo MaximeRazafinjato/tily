@@ -5,6 +5,7 @@ import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessage
 import { typeToClaude } from '../atelier/missionActions'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
+import { placeInBatchGroup } from '../model/batches'
 import { branchOfTitle, clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX, taskPrompt } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -112,7 +113,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
     terminalRegistry.runAtStart(installPane.id, created.install)
   }
   useSessionStore.getState().change((session) => {
-    session.workspaces.push({ ...workspace, task })
+    placeInBatchGroup(session, { ...workspace, task }, draft.group)
     if (focus) {
       session.active = workspace.id
     }

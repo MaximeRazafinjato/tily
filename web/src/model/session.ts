@@ -189,6 +189,7 @@ export interface BatchTask {
   after: string[]
   zones: string[]
   started: boolean
+  branch?: string
 }
 
 export interface Batch {
@@ -215,6 +216,7 @@ export interface QueuedTask {
   database: boolean
   issue?: number
   error?: string
+  group?: string
   queuedAtUtc: string
 }
 

@@ -1,5 +1,5 @@
-import type { BatchTask } from './session'
-import { TASK_BRIEF_MAX, TASK_TITLE_MAX } from './tasks'
+import type { Batch, BatchTask, Session, Workspace } from './session'
+import { TASK_BRIEF_MAX, TASK_TITLE_MAX, TaskStatus, type TaskEntry } from './tasks'
 
 export const MIN_BATCH_TASKS = 2
 export const MAX_BATCH_TASKS = 12
@@ -61,6 +61,54 @@ export const overlapsOf = (tasks: BatchTask[], waves: number[]): Map<string, { t
     }
   })
   return overlaps
+}
+
+const READY = new Set([TaskStatus.ToReview, TaskStatus.InMergeRequest, TaskStatus.Merged])
+
+export interface BatchTaskState {
+  status?: TaskStatus
+  ready: boolean
+  merged: boolean
+  startable: boolean
+  base: string
+  waiting: string[]
+}
+
+export const batchStates = (batch: Batch, entries: TaskEntry[]): Map<string, BatchTaskState> => {
+  const states = new Map<string, BatchTaskState>()
+  for (const task of batch.tasks) {
+    const status = task.branch ? entries.find((entry) => entry.workspace.task?.branch === task.branch && entry.workspace.task?.repository === batch.repository)?.status : undefined
+    const dependencies = task.after.flatMap((id) => {
+      const dependency = batch.tasks.find((candidate) => candidate.id === id)
+      return dependency ? [{ task: dependency, state: states.get(id) }] : []
+    })
+    const notReady = dependencies.filter((dependency) => !dependency.state?.ready).map((dependency) => dependency.task.title)
+    const unmerged = dependencies.filter((dependency) => dependency.state?.ready && !dependency.state.merged)
+    states.set(task.id, {
+      status,
+      ready: status !== undefined && READY.has(status),
+      merged: status === TaskStatus.Merged,
+      startable: !task.started && notReady.length === 0 && unmerged.length <= 1,
+      base: unmerged[0]?.task.branch ?? '',
+      waiting: notReady.length > 0 ? notReady : unmerged.length > 1 ? unmerged.map((dependency) => dependency.task.title) : [],
+    })
+  }
+  return states
+}
+
+export const batchGroupId = (batch: Batch): string => `lot-${batch.id}`
+
+export const placeInBatchGroup = (session: Session, workspace: Workspace, group: string | undefined): void => {
+  const batch = group ? session.batches?.find((candidate) => batchGroupId(candidate) === group) : undefined
+  if (!group || !batch) {
+    session.workspaces.push(workspace)
+    return
+  }
+  if (!session.groups.some((candidate) => candidate.id === group)) {
+    session.groups.push({ id: group, name: `Lot · ${batch.title}`, collapsed: false })
+  }
+  const last = session.workspaces.map((candidate) => candidate.group).lastIndexOf(group)
+  session.workspaces.splice(last < 0 ? session.workspaces.length : last + 1, 0, { ...workspace, group })
 }
 
 export const batchTitleOf = (need: string): string => {

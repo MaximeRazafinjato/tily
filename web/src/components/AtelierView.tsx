@@ -143,9 +143,9 @@ export function AtelierView() {
         </button>
       </header>
       <div role="listbox" aria-label="Tâches" className="min-h-0 flex-1 overflow-y-auto py-[6px]">
-        {selectedBatch && <BatchView batch={selectedBatch} />}
+        {selectedBatch && <BatchView batch={selectedBatch} entries={entries} />}
         {!selectedBatch && session && <AtelierMissionList session={session} agents={agents} now={now} />}
-        {!selectedBatch && <BatchList batches={session?.batches ?? []} />}
+        {!selectedBatch && <BatchList batches={session?.batches ?? []} entries={entries} />}
         {!selectedBatch && <TaskQueueList queue={session?.taskQueue ?? []} atWork={agentsAtWork(session, agents)} limit={agentLimit()} />}
         {!selectedBatch && entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted">Confiez un travail à Claude : une tâche crée son worktree, son workspace et lance Claude avec votre brief.</p>}
         {!selectedBatch && TASK_GROUPS.map(({ group, title, empty }) => {

@@ -34,6 +34,7 @@ public static class SessionValidator
             .Where(queued => !string.IsNullOrEmpty(queued.Id) && !string.IsNullOrWhiteSpace(queued.Title) && queued.Title.Length <= SessionLimits.MaxTaskTitleChars && queued.Brief is { Length: <= SessionLimits.MaxTaskBriefChars } && !string.IsNullOrWhiteSpace(queued.Branch) && !string.IsNullOrWhiteSpace(queued.Repository))
             .Take(SessionLimits.MaxQueuedTasks)
             .ToList();
+        session.TaskQueue.Where(queued => queued.Group?.Length > SessionLimits.MaxQueuedErrorChars).ToList().ForEach(queued => queued.Group = null);
         session.TaskQueue.Where(queued => queued.Error?.Length > SessionLimits.MaxQueuedErrorChars).ToList().ForEach(queued => queued.Error = queued.Error![..SessionLimits.MaxQueuedErrorChars]);
 
         session.Batches = (session.Batches ?? [])

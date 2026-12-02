@@ -331,3 +331,10 @@ Backlog des missions :
 - « Découper un besoin » : planificateur Claude dans un onglet « Planificateur » sans focus, outil MCP `tily_lot_propose` (tâches en JSON, réservé au planificateur), lots gardés dans la session (`Batches`), vue du lot en vagues avec dépendances, zones et chevauchements, « Démarrer la vague n » par la file ; `backgroundClaude.ts` partagé avec le relecteur ; 2 tests.
 - Vérifié dans une instance isolée (faux `claude`, vrai `tily-mcp.exe` de dev, worktrees réels dans le scratchpad, 10 contrôles et capture) : planificateur briefé et limité à la lecture, onglet en arrière-plan, proposition refusée depuis un autre pane et quand une tâche dépend d’une suivante, lot de 4 tâches en 3 vagues, chevauchement « users » signalé, vague 1 démarrée (deux tâches briefées), vague 2 proposée.
 - Reste de l’É4 : suite « sur proposition » quand une dépendance est prête (carte « Démarrer »), branche tirée de la dépendance, groupe « Lot · … », modifier une carte, essai d’intégration du lot.
+
+### 41 — Suite du lot sur proposition (É4)
+
+- `batchStates` (état de chaque tâche du lot par sa branche, prête, fusionnée, démarrable, branche de départ, attentes), « Démarrer » sur une carte prête et « Démarrer les prêtes (n) », départ depuis la branche de la dépendance non fusionnée, groupe « Lot · … » créé avec le premier workspace et tenu contigu (`placeInBatchGroup`).
+- Défaut trouvé au premier passage et corrigé : le groupe créé au démarrage de la vague était retiré par la validation (groupe vide), et un workspace ajouté en fin de liste aurait pu casser la contiguïté des groupes et faire refuser la session.
+- Vérifié dans une instance isolée (faux `claude`, vrais worktrees, 16 contrôles et capture) : cartes de la vague 1 « En cours », groupe « Lot · … » contenant les deux workspaces, « Page profil » qui attend puis devient démarrable quand « Rôle superviseur » est à relire, « Documentation » qui attend encore, « Page profil » démarrée et partie de la branche de « Rôle superviseur » (son commit est dans l’historique).
+- Reste de l’É4 : modifier une carte, essai d’intégration du lot, carte de suite dans « Vous attendent ».

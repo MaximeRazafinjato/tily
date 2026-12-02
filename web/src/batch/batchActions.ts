@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { textArgument, type McpArguments } from '../mcp/mcpArguments'
-import { batchTitleOf, parseProposal, plannerPrompt, wavesOf } from '../model/batches'
+import { batchGroupId, batchTitleOf, parseProposal, plannerPrompt, wavesOf } from '../model/batches'
 import { activeWorkspace, type Batch, type BatchTask } from '../model/session'
 import { branchOfTitle } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -113,7 +113,7 @@ export const proposeLot = (values: McpArguments, caller: string | undefined): un
   return { message: `Lot proposé : ${parsed.tasks.length} tâches en ${waves} vague${waves > 1 ? 's' : ''}. L’utilisateur le relit dans l’Atelier avant tout démarrage.` }
 }
 
-const draftOf = (batch: Batch, task: BatchTask): TaskDraft => {
+const draftOf = (batch: Batch, task: BatchTask, base: string, group: string): TaskDraft => {
   const after = task.after.map((id) => batch.tasks.find((candidate) => candidate.id === id)?.title).filter(Boolean)
   const context = [`Tâche du lot « ${batch.title} ».`, ...(after.length > 0 ? [`Elle suit : ${after.map((title) => `« ${title} »`).join(', ')}.`] : [])].join(' ')
   return {
@@ -123,44 +123,71 @@ const draftOf = (batch: Batch, task: BatchTask): TaskDraft => {
     branchEdited: true,
     repository: batch.repository,
     project: batch.project,
-    base: '',
+    base,
     planFirst: false,
     install: true,
     database: true,
     source: TaskSource.Text,
     issue: null,
     template: null,
+    group,
   }
 }
 
-export const nextWave = (batch: Batch): number | null => {
-  const waves = wavesOf(batch.tasks)
-  const pending = batch.tasks.map((task, index) => (task.started ? Infinity : waves[index]))
-  const wave = Math.min(...pending)
-  return Number.isFinite(wave) ? wave : null
+const startTasks = (batch: Batch, starts: { task: BatchTask; base: string }[]): number => {
+  const group = batchGroupId(batch)
+  const started: { id: string; branch: string }[] = []
+  for (const { task, base } of starts) {
+    const draft = draftOf(batch, task, base, group)
+    if (!queueTaskDraft(draft)) {
+      break
+    }
+    started.push({ id: task.id, branch: draft.branch })
+  }
+  changeBatch(batch.id, (current) =>
+    current.tasks.forEach((task) => {
+      const entry = started.find((candidate) => candidate.id === task.id)
+      if (entry) {
+        task.started = true
+        task.branch = entry.branch
+      }
+    }),
+  )
+  return started.length
 }
+
+const batchOf = (id: string): Batch | undefined => useSessionStore.getState().session?.batches?.find((candidate) => candidate.id === id)
+
+const plural = (count: number): string => (count > 1 ? `${count} tâches` : '1 tâche')
 
 export const startBatchWave = (id: string): void => {
-  const batch = useSessionStore.getState().session?.batches?.find((candidate) => candidate.id === id)
-  const wave = batch ? nextWave(batch) : null
-  if (!batch || wave === null) {
+  const batch = batchOf(id)
+  if (!batch) {
     return
   }
-  const waves = wavesOf(batch.tasks)
-  const started: string[] = []
-  for (const [index, task] of batch.tasks.entries()) {
-    if (waves[index] === wave && !task.started) {
-      if (!queueTaskDraft(draftOf(batch, task))) {
-        break
-      }
-      started.push(task.id)
-    }
-  }
-  changeBatch(id, (current) => current.tasks.forEach((task) => (task.started ||= started.includes(task.id))))
-  useHostStore.getState().setStatus(
-    started.length > 0 ? `Vague ${wave} du lot « ${batch.title} » : ${started.length} tâche${started.length > 1 ? 's' : ''} dans la file, démarrées selon la limite d’agents.` : 'Aucune tâche de cette vague n’a pu entrer dans la file.',
-    started.length > 0 ? StatusLevel.Info : StatusLevel.Error,
+  const count = startTasks(
+    batch,
+    batch.tasks.filter((task) => task.after.length === 0 && !task.started).map((task) => ({ task, base: '' })),
   )
+  useHostStore.getState().setStatus(
+    count > 0 ? `Vague 1 du lot « ${batch.title} » : ${plural(count)} dans la file, démarrées selon la limite d’agents.` : 'Aucune tâche de la vague 1 n’a pu entrer dans la file.',
+    count > 0 ? StatusLevel.Info : StatusLevel.Error,
+  )
+}
+
+export const startReadyBatchTasks = (id: string, ready: { taskId: string; base: string }[]): void => {
+  const batch = batchOf(id)
+  if (!batch) {
+    return
+  }
+  const starts = ready.flatMap(({ taskId, base }) => {
+    const task = batch.tasks.find((candidate) => candidate.id === taskId && !candidate.started)
+    return task ? [{ task, base }] : []
+  })
+  const count = startTasks(batch, starts)
+  if (count > 0) {
+    useHostStore.getState().setStatus(`Lot « ${batch.title} » : ${plural(count)} prête${count > 1 ? 's' : ''} mise${count > 1 ? 's' : ''} dans la file.`)
+  }
 }
 
 export const removeBatch = (id: string): void => {

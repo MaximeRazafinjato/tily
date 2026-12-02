@@ -67,6 +67,7 @@ const draftOf = (queued: QueuedTask): TaskDraft => ({
   source: queued.issue !== undefined ? TaskSource.Issue : TaskSource.Text,
   issue: queued.issue ?? null,
   template: null,
+  ...(queued.group ? { group: queued.group } : {}),
 })
 
 const changeQueue = (change: (queue: QueuedTask[]) => QueuedTask[]): void =>
@@ -91,6 +92,7 @@ export const queueTaskDraft = (draft: TaskDraft): boolean => {
     install: draft.install,
     database: draft.database,
     ...(draft.issue ? { issue: draft.issue } : {}),
+    ...(draft.group ? { group: draft.group } : {}),
     queuedAtUtc: new Date().toISOString(),
   }
   changeQueue((queue) => [...queue, queued])

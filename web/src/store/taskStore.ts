@@ -20,6 +20,7 @@ export interface TaskDraft {
   source: TaskSource
   issue: number | null
   template: string | null
+  group?: string
 }
 
 interface TaskState {

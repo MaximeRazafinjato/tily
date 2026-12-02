@@ -38,6 +38,7 @@ public sealed class BatchTaskModel
     public List<string> After { get; set; } = new();
     public List<string> Zones { get; set; } = new();
     public bool Started { get; set; }
+    public string? Branch { get; set; }
 }
 
 public sealed class QueuedTaskModel
@@ -54,6 +55,7 @@ public sealed class QueuedTaskModel
     public bool Database { get; set; }
     public int? Issue { get; set; }
     public string? Error { get; set; }
+    public string? Group { get; set; }
     public DateTime QueuedAtUtc { get; set; }
 }
 
