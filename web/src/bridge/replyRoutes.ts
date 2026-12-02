@@ -1,0 +1,35 @@
+import { bridge } from './bridge'
+import type { HostMessageType } from './messages'
+import { dispatchReply } from './requestListeners'
+
+const REPLY_TYPES: HostMessageType[] = [
+  'window.transferred',
+  'terminal.held',
+  'forge.issues',
+  'forge.checks',
+  'forge.discussions',
+  'forge.checkLog',
+  'worktrees.listed',
+  'review.reviewer',
+  'review.status',
+  'atelier.created',
+  'atelier.agentCreated',
+  'atelier.rooted',
+  'atelier.templates',
+  'atelier.plan',
+  'atelier.failed',
+  'atelier.resumed',
+  'atelier.trusted',
+  'atelier.reran',
+  'atelier.claudeResumed',
+  'capture.taken',
+  'capture.saved',
+  'capture.read',
+  'capture.failed',
+  'turns.listed',
+  'turns.failed',
+  'browser.reply',
+]
+
+export const routeReplies = (): (() => void)[] =>
+  REPLY_TYPES.map((type) => bridge.on(type, (message) => dispatchReply(message.type, (message as { request?: number }).request, message)))

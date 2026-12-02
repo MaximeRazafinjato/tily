@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { routeReplies } from './bridge/replyRoutes'
 import { clearSeenCommandNotices } from './terminal/commandNotices'
 import { startAttentionNotifier } from './agents/attentionNotifier'
 import { startCompanions } from './companions/companionLoader'
@@ -95,6 +96,7 @@ export default function App() {
     const stopLinkedNoteSync = startLinkedNoteSync()
     const { markFailed, markExited, markPathMissing, markAlive } = usePaneStore.getState()
     const subscriptions = [
+      ...routeReplies(),
       bridge.on('app.hello', (message) => {
         useWindowStore.getState().setWindow(message.window)
         const session = message.session ?? emptySession()
@@ -187,8 +189,6 @@ export default function App() {
       }),
       bridge.on('app.closing', (message) => receiveApplicationClosing(message.activity, message.detached)),
       bridge.on('window.receive', receiveTransfer),
-      bridge.on('window.transferred', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('terminal.held', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('window.detached', (message) => useWindowStore.getState().setDetachedTabs(message.tabs)),
       bridge.on('window.mainWorkspaces', (message) => useWindowStore.getState().setMainWorkspaces(message.workspaces)),
       bridge.on('window.showNote', (message) => showWorkspaceNote(message.workspace)),
@@ -231,10 +231,6 @@ export default function App() {
       bridge.on('preview.saved', receivePreviewSaved),
       bridge.on('preview.saveFailed', receivePreviewSaveFailed),
       bridge.on('forge.listed', (message) => receiveMergeRequestList(message.request, message.list, message.error)),
-      bridge.on('forge.issues', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('forge.checks', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('forge.discussions', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('forge.checkLog', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('forge.branchListed', (message) => receiveBranchMergeRequests(message.path, message.branch, message.result, message.merged === true)),
       bridge.on('forge.formLoaded', (message) => receiveMergeRequestForm(message.request, message.form, message.error)),
       bridge.on('forge.compared', (message) => receiveMergeRequestComparison(message.request, message.branch, message.error)),
@@ -253,7 +249,6 @@ export default function App() {
       bridge.on('git.autoFetchEnded', receiveGitAutoFetchEnded),
       bridge.on('worktrees.sourcesFound', (message) => dispatchReply(message.type, message.request, message) || receiveWorktreeSources(message.request, message.sources)),
       bridge.on('worktrees.planned', (message) => dispatchReply(message.type, message.request, message) || receiveWorktreePlan(message.request, message.plan)),
-      bridge.on('worktrees.listed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('worktrees.progress', (message) => receiveWorktreeProgress(message.message)),
       bridge.on('worktrees.created', (message) => dispatchReply(message.type, message.request, message) || receiveWorktreeCreated(message.path, message.name, message.install, message.claude)),
       bridge.on('worktrees.done', (message) => {
@@ -277,26 +272,8 @@ export default function App() {
         receiveReviewFailed(message.request, message.message)
         dispatchReply(message.type, message.request, message)
       }),
-      bridge.on('review.reviewer', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('review.status', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('review.composed', (message) => receiveReviewComposed(message.request, message.message)),
       bridge.on('review.changed', (message) => receiveReviewChanged(message.root)),
-      bridge.on('atelier.created', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.agentCreated', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.rooted', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.templates', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.plan', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.failed', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.resumed', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.trusted', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.reran', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('atelier.claudeResumed', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('capture.taken', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('capture.saved', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('capture.read', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('capture.failed', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('turns.listed', (message) => dispatchReply(message.type, message.request, message)),
-      bridge.on('turns.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('turns.changed', (message) => receiveTurnsChanged(message.path)),
       bridge.on('atelier.due', (message) => void runMissionAgain(message.mission, true)),
       bridge.on('update.state', (message) => receiveUpdateState(message)),
@@ -312,7 +289,6 @@ export default function App() {
       bridge.on('browser.pointed', (message) => receivePointed(message.pane, message.element)),
       bridge.on('browser.key', (message) => receiveBrowserKey(message.key)),
       bridge.on('browser.failed', (message) => receiveBrowserFailure(message.pane, message.message)),
-      bridge.on('browser.reply', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('terminal.exit', (message) => {
         terminalRegistry.markExited(message.pane, message.code)
         markExited(message.pane, message.code)
