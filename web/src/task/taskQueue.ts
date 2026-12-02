@@ -1,6 +1,7 @@
 import { bridge } from '../bridge/bridge'
 import { AgentState, type PaneAgent } from '../bridge/messages'
 import { panesOf, type QueuedTask, type Session } from '../model/session'
+import { clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX } from '../model/tasks'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -8,37 +9,49 @@ import { TaskSource, type TaskDraft } from '../store/taskStore'
 import { launchTask } from './taskActions'
 
 const DEFAULT_LIMIT = 3
-const LAUNCH_GRACE_MS = 120_000
+const LAUNCH_GRACE_MS = 10 * 60 * 1000
 const MAX_QUEUED = 20
+const MAX_ERROR_CHARS = 500
 const BUSY = new Set([AgentState.Working, AgentState.Waiting])
+const QUEUE_FULL = `La file est pleine (${MAX_QUEUED} tâches) : démarrez ou retirez une tâche de la file avant d’en ajouter une.`
 
 const launching = new Map<string, { branch: string; at: number }>()
 let pumping = false
 
 export const agentLimit = (): number => useHostStore.getState().settingsSnapshot?.settings.maxAgents ?? DEFAULT_LIMIT
 
-const busyTask = (session: Session, agents: Record<string, PaneAgent>, branch: string): boolean =>
-  session.workspaces.some((workspace) => workspace.task?.branch === branch && workspace.tabs.some((tab) => panesOf(tab.tree).some((pane) => agents[pane.id])))
+const busy = (agents: Record<string, PaneAgent>, paneIds: string[]): boolean => paneIds.some((paneId) => BUSY.has(agents[paneId]?.state as AgentState))
+
+const taskPanes = (session: Session, branch?: string): string[][] =>
+  session.workspaces
+    .filter((workspace) => workspace.task && (branch === undefined || workspace.task.branch === branch))
+    .map((workspace) => workspace.tabs.flatMap((tab) => panesOf(tab.tree).map((pane) => pane.id)))
 
 export const agentsAtWork = (session: Session | null, agents: Record<string, PaneAgent>): number => {
   if (!session) {
     return 0
   }
-  const working = session.workspaces.filter(
-    (workspace) => workspace.task && workspace.tabs.some((tab) => panesOf(tab.tree).some((pane) => BUSY.has(agents[pane.id]?.state as AgentState))),
-  ).length
+  const working = taskPanes(session).filter((paneIds) => busy(agents, paneIds)).length
   const now = Date.now()
-  const starting = [...launching.entries()].filter(([id, launch]) => {
-    const pending = now - launch.at < LAUNCH_GRACE_MS && !busyTask(session, agents, launch.branch)
-    if (!pending) {
+  for (const [id, launch] of launching) {
+    if (now - launch.at >= LAUNCH_GRACE_MS || taskPanes(session, launch.branch).some((paneIds) => busy(agents, paneIds))) {
       launching.delete(id)
     }
-    return pending
-  }).length
-  return working + starting
+  }
+  return working + launching.size
 }
 
 export const agentSlotsFull = (): boolean => agentsAtWork(useSessionStore.getState().session, useAgentStore.getState().agents) >= agentLimit()
+
+export const noteTaskLaunch = (branch: string): string => {
+  const id = crypto.randomUUID()
+  launching.set(id, { branch, at: Date.now() })
+  return id
+}
+
+export const forgetTaskLaunch = (id: string): void => {
+  launching.delete(id)
+}
 
 const draftOf = (queued: QueuedTask): TaskDraft => ({
   title: queued.title,
@@ -56,11 +69,20 @@ const draftOf = (queued: QueuedTask): TaskDraft => ({
   template: null,
 })
 
-export const queueTaskDraft = (draft: TaskDraft): void => {
+const changeQueue = (change: (queue: QueuedTask[]) => QueuedTask[]): void =>
+  useSessionStore.getState().change((session) => {
+    session.taskQueue = change(session.taskQueue ?? [])
+  })
+
+export const queueTaskDraft = (draft: TaskDraft): boolean => {
+  if ((useSessionStore.getState().session?.taskQueue ?? []).length >= MAX_QUEUED) {
+    useHostStore.getState().setStatus(QUEUE_FULL, StatusLevel.Error)
+    return false
+  }
   const queued: QueuedTask = {
     id: crypto.randomUUID().replace(/-/g, ''),
-    title: draft.title.trim(),
-    brief: draft.brief.trim(),
+    title: clampText(draft.title.trim(), TASK_TITLE_MAX),
+    brief: clampText(draft.brief.trim(), TASK_BRIEF_MAX),
     branch: draft.branch.trim(),
     repository: draft.repository,
     project: draft.project,
@@ -71,32 +93,37 @@ export const queueTaskDraft = (draft: TaskDraft): void => {
     ...(draft.issue ? { issue: draft.issue } : {}),
     queuedAtUtc: new Date().toISOString(),
   }
-  useSessionStore.getState().change((session) => {
-    session.taskQueue = [...(session.taskQueue ?? []), queued].slice(0, MAX_QUEUED)
-  })
+  changeQueue((queue) => [...queue, queued])
   useHostStore.getState().setStatus(`« ${queued.title} » attend dans la file de l’Atelier : elle démarrera dès qu’un agent finit son tour (${agentLimit()} au travail au plus).`)
   pumpTaskQueue()
+  return true
 }
 
-export const removeQueuedTask = (id: string): void =>
-  useSessionStore.getState().change((session) => {
-    session.taskQueue = (session.taskQueue ?? []).filter((queued) => queued.id !== id)
-  })
+export const removeQueuedTask = (id: string): void => changeQueue((queue) => queue.filter((queued) => queued.id !== id))
+
+const putBack = (queued: QueuedTask, index: number, error: string): void => {
+  changeQueue((queue) => [...queue.slice(0, index), { ...queued, error: clampText(error, MAX_ERROR_CHARS) }, ...queue.slice(index)].slice(0, MAX_QUEUED))
+  useHostStore.getState().setStatus(`Tâche « ${queued.title} » non démarrée, gardée dans la file : ${error}`, StatusLevel.Error)
+}
 
 const startQueued = async (queued: QueuedTask, focus: boolean): Promise<void> => {
+  const index = Math.max(0, (useSessionStore.getState().session?.taskQueue ?? []).findIndex((candidate) => candidate.id === queued.id))
+  const ready: QueuedTask = { ...queued, error: undefined }
   removeQueuedTask(queued.id)
-  launching.set(queued.id, { branch: queued.branch, at: Date.now() })
+  const launch = noteTaskLaunch(queued.branch)
+  const failed = (error: string) => {
+    forgetTaskLaunch(launch)
+    putBack(ready, index, error)
+  }
   try {
-    const error = await launchTask(draftOf(queued), focus)
+    const error = await launchTask(draftOf(ready), focus, failed)
     if (error) {
-      launching.delete(queued.id)
-      useHostStore.getState().setStatus(`Tâche « ${queued.title} » de la file non démarrée : ${error}`, StatusLevel.Error)
+      failed(error)
     } else if (!focus) {
       useHostStore.getState().setStatus(`Tâche « ${queued.title} » démarrée depuis la file.`)
     }
   } catch (error) {
-    launching.delete(queued.id)
-    useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)
+    failed((error as Error).message)
   }
 }
 
@@ -108,7 +135,7 @@ export const startQueuedTaskNow = (id: string): void => {
 }
 
 export const pumpTaskQueue = (): void => {
-  const next = useSessionStore.getState().session?.taskQueue?.[0]
+  const next = useSessionStore.getState().session?.taskQueue?.find((queued) => !queued.error)
   if (pumping || !next || agentSlotsFull()) {
     return
   }

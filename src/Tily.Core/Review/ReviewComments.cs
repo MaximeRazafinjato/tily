@@ -33,7 +33,10 @@ public static class ReviewComments
     }
 
     public static IReadOnlyList<string> AnchorOf(string root, string path, int line, int endLine) =>
-        LinesOf(root, path) is { } lines ? lines.Skip(line - 1).Take(Math.Min(endLine - line + 1, MaxAnchorLines)).ToList() : [];
+        LinesOf(root, path) is { } lines ? AnchorOfLines(lines, line, endLine) : [];
+
+    public static IReadOnlyList<string> AnchorOfLines(string[] lines, int line, int endLine) =>
+        lines.Skip(line - 1).Take(Math.Min(endLine - line + 1, MaxAnchorLines)).ToList();
 
     public static ReviewCommentModel Follow(ReviewCommentModel comment, string root)
     {

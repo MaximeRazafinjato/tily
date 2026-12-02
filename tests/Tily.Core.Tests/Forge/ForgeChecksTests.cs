@@ -49,6 +49,16 @@ public sealed class ForgeChecksTests
     }
 
     [Fact]
+    public void List_WhenGitLabIdsBeyondInt32_ThenReadAsLong()
+    {
+        var runner = new FakeForgeRunner(arguments => new ForgeOutputModel(0, arguments[1].Contains("/merge_requests/") ? """[{"id":3000000000}]""" : """[{"id":9000000001,"name":"e2e","status":"failed","web_url":"u"}]""", string.Empty));
+
+        var checks = new ForgeChecks(runner).List(GitLab, ".", 12);
+
+        Assert.Equal(("projects/equipe%2Frachel/pipelines/3000000000/jobs?per_page=100", "9000000001"), (runner.Calls[1].Arguments[1], checks.Checks.Single().Job));
+    }
+
+    [Fact]
     public void Log_WhenGitLabTrace_ThenColorsAndSectionsRemovedAndTailKept()
     {
         var trace = "\u001b[0Ksection_start:1690000000:step_script\r\u001b[0K" + string.Join("\n", Enumerable.Range(1, 250).Select(line => $"\u001b[31mligne {line}\u001b[0m")) + "\n";

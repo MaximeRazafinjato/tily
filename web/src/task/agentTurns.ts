@@ -5,6 +5,7 @@ import { AgentState } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import type { AgentTurn } from '../bridge/turnsMessages'
 import { panesOf } from '../model/session'
+import { REVIEWER_LABEL } from '../model/tasks'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -27,6 +28,7 @@ const taskPanes = () =>
   (useSessionStore.getState().session?.workspaces ?? [])
     .filter((workspace) => workspace.task)
     .flatMap((workspace) => workspace.tabs.flatMap((tab) => panesOf(tab.tree)))
+    .filter((pane) => pane.label !== REVIEWER_LABEL)
 
 export const trackAgentTurns = (): (() => void) =>
   useAgentStore.subscribe((state, previous) => {

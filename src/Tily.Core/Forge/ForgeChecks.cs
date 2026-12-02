@@ -89,7 +89,7 @@ public sealed partial class ForgeChecks(IForgeCommandRunner runner)
     private List<ForgeCheckModel> GitLabChecks(ForgeRemoteModel remote, string directory, int number)
     {
         var pipelines = Api(remote, directory, $"{Project(remote)}/merge_requests/{number.ToString(CultureInfo.InvariantCulture)}/pipelines?per_page=1");
-        var pipeline = Read(pipelines, remote, item => ForgeJson.Number(item, "id")).FirstOrDefault();
+        var pipeline = Read(pipelines, remote, item => LongId(item, "id")).FirstOrDefault();
         if (pipeline <= 0)
         {
             return [];
@@ -100,7 +100,7 @@ public sealed partial class ForgeChecks(IForgeCommandRunner runner)
             ForgeJson.Text(item, "name"),
             GitLabState(ForgeJson.Text(item, "status"), ForgeJson.Flag(item, "allow_failure")),
             ForgeJson.Text(item, "web_url"),
-            ForgeJson.Number(item, "id").ToString(CultureInfo.InvariantCulture)));
+            LongId(item, "id").ToString(CultureInfo.InvariantCulture)));
     }
 
     private string Api(ForgeRemoteModel remote, string directory, string path)
@@ -123,6 +123,9 @@ public sealed partial class ForgeChecks(IForgeCommandRunner runner)
             throw new ForgeException($"Réponse de {remote.Host} illisible.");
         }
     }
+
+    private static long LongId(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var id) ? id : 0;
 
     private static string Project(ForgeRemoteModel remote) => $"projects/{Uri.EscapeDataString(remote.Project)}";
 

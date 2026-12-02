@@ -100,7 +100,7 @@ export function TaskPanel() {
           <p className="mt-1 text-[12px] whitespace-pre-wrap text-tily-ink">{summary}</p>
         </div>
       )}
-      {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Open && <TaskChecks path={path} mergeRequest={entry.mergeRequest} claudePane={entry.agentPane ?? activeTab(workspace).active} />}
+      {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Open && <TaskChecks key={`${path}#${entry.mergeRequest.number}`} path={path} mergeRequest={entry.mergeRequest} claudePane={entry.agentPane ?? activeTab(workspace).active} />}
       <div className="flex flex-col gap-[6px]">
         <button type="button" className={entry.agentPane ? PRIMARY : ACTION} onClick={handleJoin}>
           Rejoindre {entry.agentPane ? 'Claude' : 'le workspace'}

@@ -6,6 +6,12 @@ const CLAUDE_AGENT = 'claude'
 const PREPARATION_MS = 3 * 60 * 1000
 const SLUG_LENGTH = 40
 const BRANCH_PREFIX = 'feat/'
+export const TASK_TITLE_MAX = 200
+export const REVIEWER_LABEL = 'Relecteur'
+export const TASK_BRIEF_MAX = 20_000
+export const CAPTURE_SOURCE_MAX = 200
+
+export const clampText = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
 export enum TaskStatus {
   Preparing = 'preparing',
@@ -90,6 +96,7 @@ export const taskGroup = (status: TaskStatus): TaskGroup => GROUP_OF[status]
 const claudeOf = (workspace: Workspace, agents: Record<string, PaneAgent>): PaneAgent | undefined =>
   workspace.tabs
     .flatMap((tab) => panesOf(tab.tree))
+    .filter((pane) => pane.label !== REVIEWER_LABEL)
     .map((pane) => agents[pane.id])
     .filter((agent): agent is PaneAgent => agent?.agent === CLAUDE_AGENT)
     .sort((a, b) => AGENT_PRIORITY.indexOf(a.state) - AGENT_PRIORITY.indexOf(b.state))[0]

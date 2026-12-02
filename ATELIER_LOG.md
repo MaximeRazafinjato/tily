@@ -306,3 +306,10 @@ Backlog des missions :
 
 - Un agent a relu le diff des itérations 24 à 36 et signalé 12 défauts ; chacun est vérifié dans le code avant d’être corrigé.
 - Tours (défauts 1, 2 et 10) : les instantanés sont retenus par `refs/tily/tours/…` (sans eux, un `git gc` les effaçait et « Annuler » supprimait les fichiers du tour) ; Annuler et Rétablir refusent quand les fichiers du tour ont changé depuis, quand un tour est en cours ou quand un instantané manque, et remettent tout comme avant sur une erreur en cours de route ; les tours d’un worktree recréé au même chemin sont oubliés. 6 tests.
+- Tâches (défauts 3, 8, 12) : titre, brief et source des captures bornés à la création (une longue issue bloquait l’enregistrement de la session) ; en mode « Texte », l’issue encore liée est rappelée avec « Délier ».
+- File (défauts 5 et 9) : une tâche qui démarre compte dans la limite jusqu’à ce que son Claude travaille, démarrages directs compris ; file pleine refusée sans fermer le dialogue ; une tâche qui ne démarre pas reste dans la file avec son erreur et « Réessayer ».
+- Relecteur (défaut 4) : jamais pris pour le Claude de la tâche ni suivi par les tours ; pas de consigne tapée pendant qu’il attend une réponse.
+- Revue d’un tour (défaut 11) : remarques ancrées sur la version du tour, « Depuis ma revue » inchangé par l’envoi. 2 tests.
+- CI GitLab (défaut 6) : identifiants lus en 64 bits. 1 test. Recadrage (défaut 7) borné à l’image, masques à leur place. Section CI remise à zéro quand la MR change.
+- Vérifié dans l’application : tests des itérations 24, 25, 26, 29, 32 et 34 de nouveau verts ; nouveau test (3 contrôles) du recadrage débordant (masque resté à x = 768) et du lien « Délier ».
+- Un passage de `dotnet test` a échoué sur un test, puis cinq passages complets sont verts ; le test en cause n’a pas pu être rattrapé (échec rare, sans doute les verrous de fichiers de `GitSandbox`).

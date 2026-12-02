@@ -60,6 +60,35 @@ public sealed class ReviewServiceTests : IDisposable
     }
 
     [Fact]
+    public void AddComment_WhenTurnScope_ThenAnchoredOnTheTurnVersion()
+    {
+        var before = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+        _sandbox.Write("d.txt", "ligne du tour\n");
+        var after = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+        _sandbox.Write("d.txt", "ajout plus récent\nligne du tour\n");
+        var summary = _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel(before, after, "tour 1"));
+
+        var comment = _service.AddComment(summary.Root, "d.txt", 1, 0, "À vérifier.")!.Comments.Single();
+
+        Assert.Equal(("ligne du tour", 2), (comment.Anchor.Single(), comment.Line));
+    }
+
+    [Fact]
+    public void MarkSent_WhenTurnScope_ThenSinceReviewStartUnchanged()
+    {
+        var first = _service.Open(_sandbox.Work, ReviewScope.Branch);
+        _service.MarkSent(first.Root, [], first.To);
+        var before = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+        _sandbox.Write("d.txt", "tour\n");
+        var after = WorkingTreeSnapshot.Take(_sandbox.Runner, _sandbox.Repository);
+        var turn = _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel(before, after, "tour 1"));
+
+        _service.MarkSent(turn.Root, [], turn.To);
+
+        Assert.Equal(first.To, _service.Open(_sandbox.Work, ReviewScope.SinceReview).From);
+    }
+
+    [Fact]
     public void Open_WhenTurnTreeNotAnObjectId_ThenRefusedInFrench()
     {
         var exception = Assert.Throws<GitCommandException>(() => _service.Open(_sandbox.Work, ReviewScope.Turn, new ReviewTurnRangeModel("HEAD; calc", "HEAD", "tour 1")));

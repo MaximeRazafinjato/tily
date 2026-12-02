@@ -25,6 +25,7 @@ const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft(
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
 const handleQueue = () => queueNewTask()
+const handleUnlinkIssue = () => changeTaskDraft({ issue: null })
 const SOURCES: { source: TaskSource; label: string }[] = [
   { source: TaskSource.Text, label: 'Texte' },
   { source: TaskSource.Issue, label: 'Issue' },
@@ -104,6 +105,14 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
               Brief — premier message de Claude
             </label>
             <textarea id="task-brief" rows={6} className={`${FIELD} resize-y`} value={draft.brief} placeholder="Ce qu’il faut faire, ce qui est attendu, les contraintes." onChange={handleBrief} />
+            {draft.issue !== null && draft.source !== TaskSource.Issue && (
+              <p data-task-issue-link="" className="mt-1 flex items-center gap-2 text-[11px] text-tily-muted">
+                Liée à l’issue #{draft.issue} : sa MR la fermera.
+                <button type="button" className="cursor-pointer text-tily-ink-soft underline hover:text-tily-ink" onClick={handleUnlinkIssue}>
+                  Délier
+                </button>
+              </p>
+            )}
           </div>
           <div>
             <span className={LABEL}>Dépôt</span>

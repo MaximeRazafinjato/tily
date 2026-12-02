@@ -5,13 +5,13 @@ import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessage
 import { typeToClaude } from '../atelier/missionActions'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
-import { branchOfTitle, taskPrompt } from '../model/tasks'
+import { branchOfTitle, clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX, taskPrompt } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { queueWorktreeTask } from '../worktree/worktreeActions'
-import { agentSlotsFull, queueTaskDraft } from './taskQueue'
+import { agentSlotsFull, forgetTaskLaunch, noteTaskLaunch, queueTaskDraft } from './taskQueue'
 
 const REPLY_TIMEOUT_MS = 15_000
 const CREATION_TIMEOUT_MS = 590_000
@@ -86,8 +86,8 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   const workspace = createWorkspace(draft.title.trim(), created.path, DEFAULT_SHELL)
   const task: WorkspaceTask = {
     id: workspace.id,
-    title: draft.title.trim(),
-    brief: draft.brief.trim(),
+    title: clampText(draft.title.trim(), TASK_TITLE_MAX),
+    brief: clampText(draft.brief.trim(), TASK_BRIEF_MAX),
     branch: created.branch,
     repository: draft.repository,
     worktree: created.path,
@@ -115,7 +115,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   void deliverBrief(pane.id, task.title, task.brief)
 }
 
-const runTaskCreation = (draft: TaskDraft, focus: boolean): void => {
+const runTaskCreation = (draft: TaskDraft, focus: boolean, onFailed?: (message: string) => void): void => {
   const request = newAgentRequest()
   const timer = setTimeout(() => stop(), CREATION_TIMEOUT_MS)
   const stop = listenReplies(request, (type, message) => {
@@ -126,7 +126,9 @@ const runTaskCreation = (draft: TaskDraft, focus: boolean): void => {
     if (type === 'worktrees.done' || type === 'worktrees.failed') {
       clearTimeout(timer)
       stop()
-      if (type === 'worktrees.failed') {
+      if (type === 'worktrees.failed' && onFailed) {
+        onFailed((message as Failed).message)
+      } else if (type === 'worktrees.failed') {
         useHostStore.getState().setStatus(`Tâche « ${draft.title} » non créée : ${(message as Failed).message}`, StatusLevel.Error)
       }
     }
@@ -142,10 +144,10 @@ const planError = async (draft: TaskDraft): Promise<string | null> => {
   return plan.error || !plan.path ? (plan.error ?? 'Tily n’a pas pu déterminer le dossier du worktree.') : null
 }
 
-export const launchTask = async (draft: TaskDraft, focus: boolean): Promise<string | null> => {
+export const launchTask = async (draft: TaskDraft, focus: boolean, onFailed: (message: string) => void): Promise<string | null> => {
   const error = await planError(draft)
   if (!error) {
-    runTaskCreation({ ...draft, branch: draft.branch.trim() }, focus)
+    runTaskCreation({ ...draft, branch: draft.branch.trim() }, focus, onFailed)
   }
   return error
 }
@@ -161,9 +163,8 @@ const completeDraft = (): TaskDraft | null => {
 
 export const queueNewTask = (): void => {
   const draft = completeDraft()
-  if (draft) {
+  if (draft && queueTaskDraft(draft)) {
     useTaskStore.getState().closeDraft()
-    queueTaskDraft(draft)
   }
 }
 
@@ -174,8 +175,9 @@ export const startTask = async (): Promise<void> => {
     return
   }
   if (agentSlotsFull()) {
-    closeDraft()
-    queueTaskDraft(draft)
+    if (queueTaskDraft(draft)) {
+      closeDraft()
+    }
     return
   }
   setStarting(true)
@@ -186,7 +188,11 @@ export const startTask = async (): Promise<void> => {
       return
     }
     closeDraft()
-    runTaskCreation({ ...draft, branch: draft.branch.trim() }, true)
+    const launch = noteTaskLaunch(draft.branch.trim())
+    runTaskCreation({ ...draft, branch: draft.branch.trim() }, true, (message) => {
+      forgetTaskLaunch(launch)
+      useHostStore.getState().setStatus(`Tâche « ${draft.title} » non créée : ${message}`, StatusLevel.Error)
+    })
   } catch (error) {
     setError((error as Error).message)
   }

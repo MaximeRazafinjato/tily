@@ -30,6 +30,7 @@ public sealed class QueuedTaskModel
     public bool Install { get; set; }
     public bool Database { get; set; }
     public int? Issue { get; set; }
+    public string? Error { get; set; }
     public DateTime QueuedAtUtc { get; set; }
 }
 
@@ -168,6 +169,7 @@ public static class SessionLimits
     public const int MaxTaskTitleChars = 200;
     public const int MaxTaskBriefChars = 20000;
     public const int MaxQueuedTasks = 20;
+    public const int MaxQueuedErrorChars = 500;
     public const int MaxDepth = 30;
     public const int MaxNodes = 1000;
     public const double MinRatio = 0.1;

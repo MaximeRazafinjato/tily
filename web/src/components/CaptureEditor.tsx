@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { copyCapture, cropPicture, sendCapture, useCaptureStore, type CaptureDraft, type CapturePicture } from '../capture/captureActions'
-import { CAPTURE_COLORS, markersOf, shiftShape, ShapeKind, type CaptureBox, type CaptureShape } from '../capture/captureShapes'
+import { CAPTURE_COLORS, clampBox, markersOf, shiftShape, ShapeKind, type CaptureBox, type CaptureShape } from '../capture/captureShapes'
 import { CaptureSurface } from './CaptureSurface'
 
 const TITLE = 'Capture annotée'
@@ -44,9 +44,12 @@ function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
     setState(next)
   }
   const handleAdd = (shape: CaptureShape) => commit({ picture, shapes: [...shapes, shape] })
-  const handleCrop = async (box: CaptureBox) => {
-    commit({ picture: await cropPicture(picture, box), shapes: shapes.map((shape) => shiftShape(shape, -box.x, -box.y)) })
-    setTool(ShapeKind.Marker)
+  const handleCrop = async (dragged: CaptureBox) => {
+    const box = clampBox(dragged, picture.width, picture.height)
+    if (box) {
+      commit({ picture: await cropPicture(picture, box), shapes: shapes.map((shape) => shiftShape(shape, -box.x, -box.y)) })
+      setTool(ShapeKind.Marker)
+    }
   }
   const handleUndo = () => {
     const previous = past.at(-1)

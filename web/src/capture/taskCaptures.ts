@@ -1,6 +1,7 @@
 import { bridge } from '../bridge/bridge'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { panesOf, type TaskCapture } from '../model/session'
+import { CAPTURE_SOURCE_MAX, clampText } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { useCaptureStore } from './captureActions'
@@ -50,7 +51,7 @@ export const keepCaptureWithTask = (paneId: string, path: string, source: string
   useSessionStore.getState().change((draft) => {
     const workspace = draft.workspaces.find((candidate) => candidate.task && candidate.tabs.some((tab) => panesOf(tab.tree).some((pane) => pane.id === paneId)))
     if (workspace?.task) {
-      const capture: TaskCapture = { file: fileName(path), source, atUtc: new Date().toISOString() }
+      const capture: TaskCapture = { file: fileName(path), source: clampText(source, CAPTURE_SOURCE_MAX), atUtc: new Date().toISOString() }
       workspace.task.captures = [...(workspace.task.captures ?? []), capture].slice(-MAX_CAPTURES)
     }
   })

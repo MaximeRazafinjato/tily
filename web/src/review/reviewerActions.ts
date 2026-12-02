@@ -59,6 +59,10 @@ const relaunch = (pane: Pane, reviewer: Reviewer): void => {
     useHostStore.getState().setStatus('Le relecteur relit encore : attendez la fin de sa relecture.')
     return
   }
+  if (agent?.state === AgentState.Waiting) {
+    useHostStore.getState().setStatus('Le relecteur attend une réponse de votre part : rejoignez son onglet « Relecteur ».')
+    return
+  }
   if (agent) {
     typeToClaude(pane.id, reviewer.prompt)
     useHostStore.getState().setStatus('Relecture redemandée au relecteur : ses suggestions arrivent dans les remarques.')

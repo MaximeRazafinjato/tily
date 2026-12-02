@@ -187,6 +187,7 @@ export interface QueuedTask {
   install: boolean
   database: boolean
   issue?: number
+  error?: string
   queuedAtUtc: string
 }
 

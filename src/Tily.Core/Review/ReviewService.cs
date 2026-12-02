@@ -49,7 +49,7 @@ public sealed class ReviewService
         var file = GitNames.RequireRelativePath(path);
         return Change(root, (summary, state) => state with
         {
-            Comments = [.. state.Comments, new ReviewCommentModel(Guid.NewGuid().ToString("N")[..12], file, first, last, body, ReviewCommentStatus.Draft, DateTime.UtcNow) { Anchor = ReviewComments.AnchorOf(summary.Root, file, first, last) }]
+            Comments = [.. state.Comments, new ReviewCommentModel(Guid.NewGuid().ToString("N")[..12], file, first, last, body, ReviewCommentStatus.Draft, DateTime.UtcNow) { Anchor = AnchorIn(summary, file, first, last) }]
         });
     }
 
@@ -109,12 +109,23 @@ public sealed class ReviewService
     {
         BranchReviewReader.RequireObject(tree);
         var now = DateTime.UtcNow;
-        return Change(root, (_, state) => state with
+        return Change(root, (summary, state) => state with
         {
             Comments = state.Comments.Select(comment => ids.Contains(comment.Id) && comment.Status == ReviewCommentStatus.Draft ? comment with { Status = ReviewCommentStatus.Sent, SentAtUtc = now } : comment).ToList(),
-            LastSentTree = tree,
-            LastSentAtUtc = now
+            LastSentTree = summary.Scope == ReviewScope.Turn ? state.LastSentTree : tree,
+            LastSentAtUtc = summary.Scope == ReviewScope.Turn ? state.LastSentAtUtc : now
         });
+    }
+
+    private IReadOnlyList<string> AnchorIn(ReviewSummaryModel summary, string file, int first, int last)
+    {
+        if (summary.Scope != ReviewScope.Turn)
+        {
+            return ReviewComments.AnchorOf(summary.Root, file, first, last);
+        }
+
+        var content = GitRepository.Open(_runner, summary.Root).Run("show", $"{summary.To}:{file}");
+        return content.Succeeded ? ReviewComments.AnchorOfLines(content.Output.Replace("\r\n", "\n").Split('\n'), first, last) : [];
     }
 
     private ReviewSummaryModel? Change(string root, Func<ReviewSummaryModel, ReviewStateModel, ReviewStateModel> change)

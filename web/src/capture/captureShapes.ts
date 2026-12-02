@@ -88,6 +88,16 @@ export const boxBetween = (kind: CaptureBox['kind'], startX: number, startY: num
   color,
 })
 
+const MIN_CROP = 4
+
+export const clampBox = (box: CaptureBox, width: number, height: number): CaptureBox | null => {
+  const x = Math.max(0, box.x)
+  const y = Math.max(0, box.y)
+  const right = Math.min(width, box.x + box.width)
+  const bottom = Math.min(height, box.y + box.height)
+  return right - x < MIN_CROP || bottom - y < MIN_CROP ? null : { ...box, x, y, width: right - x, height: bottom - y }
+}
+
 export const shiftShape = (shape: CaptureShape, dx: number, dy: number): CaptureShape =>
   shape.kind === ShapeKind.Arrow ? { ...shape, x1: shape.x1 + dx, y1: shape.y1 + dy, x2: shape.x2 + dx, y2: shape.y2 + dy } : { ...shape, x: shape.x + dx, y: shape.y + dy }
 
