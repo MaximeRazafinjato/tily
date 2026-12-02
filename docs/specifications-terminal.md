@@ -277,7 +277,7 @@ Glisser un onglet ou un workspace d’une fenêtre détachée vers la fenêtre p
 | PANE-04 | Naviguer entre panes au clavier et activer un pane en cliquant dedans. |
 | PANE-05 | Conserver la disposition et ses proportions entre sessions. |
 
-Les splits peuvent être imbriqués. L’action de fermeture d’un pane retire cette feuille de la disposition et agrandit la zone restante.
+Les splits peuvent être imbriqués. L’action de fermeture d’un pane retire cette feuille de la disposition et agrandit la zone restante. Un clic du milieu sur l’en-tête d’un pane le ferme, comme sa croix.
 
 Leader puis M, Ctrl + Maj + M, la palette, le menu contextuel du terminal ou un double-clic sur l’en-tête d’un pane l’agrandit temporairement à toute la zone de l’onglet, sans modifier la disposition enregistrée ; les autres terminaux continuent de tourner. Le même geste, le bouton « Réduire » de son en-tête, un split, le passage à un autre pane (Alt + flèche compris, qui réduit puis passe au pane voisin) ou à un autre onglet le réduisent. Un onglet d’un seul pane n’a rien à agrandir.
 
