@@ -12,7 +12,7 @@ Montrer
 - [x] Blocs de commandes (É6) : marge par statut, état « en cours », actions au survol, « Envoyer l’erreur à Claude », en-tête collant (itérations 20 et 28)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [x] Pointer un élément de la page (É7, itération 22)
-- [x] Capture annotée (É8, itérations 23 et 27 : repères, cadre, flèche, texte, couleur, masque ; zone de Tily et captures gardées avec la tâche à venir)
+- [x] Capture annotée (É8, itérations 23, 27 et 32 : repères, cadre, flèche, texte, couleur, masque, recadrage, fenêtre et aperçu ; captures gardées avec la tâche à venir)
 
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
@@ -268,3 +268,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée (faux `gh.exe` sans PR, faux `claude`, 2 contrôles et capture) : titre « Général » et « - Tour 1 : Pagination serveur de 50 en place. (app.ts, nouveau.ts) » toujours là après le chargement ; aucune PR créée.
 - Pas vérifié dans l’application : « Closes #n », la tâche adoptée du test n’ayant pas d’issue. Le numéro d’issue de la session est couvert par `SessionValidatorTests` (positif gardé, sinon retiré).
 - Reste de l’É3b : rédaction de la description par Claude, reviewers par défaut de l’équipe (É15), approbations et discussions, fusion automatique.
+
+### 32 — Capture de la fenêtre et de l’aperçu, recadrage (É8)
+
+- « Capturer et annoter la fenêtre de Tily… » (palette), bouton de capture de l’aperçu d’un fichier, outil « Recadrer » avec annulation par Ctrl + Z (pile d’annulation commune aux formes et aux recadrages).
+- Défaut trouvé et corrigé : un second glisser sur la surface (cadre, flèche, masque, recadrage) était annulé par le navigateur (`pointercancel`), qui démarrait un glisser-déposer natif de la sélection laissée par le premier ; la surface empêche désormais la sélection à l’appui.
+- Vérifié dans une instance isolée (6 contrôles, captures) : fenêtre entière (1920×1017), recadrage à 768×508 avec le repère déplacé, Ctrl + Z, PNG envoyé aux dimensions du recadrage, capture de l’aperçu de `notes.txt` aux dimensions de son contenu ; test de l’itération 27 toujours vert.
+- Reste de l’É8 : captures gardées avec la tâche.

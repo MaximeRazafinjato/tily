@@ -66,21 +66,70 @@ const loadImage = (source: string): Promise<HTMLImageElement> =>
     image.src = source
   })
 
-const cropWindow = async (png: string, paneId: string): Promise<{ image: string; width: number; height: number }> => {
-  const element = document.querySelector(`[data-pane-id="${paneId}"]`)
-  const bounds = element?.getBoundingClientRect()
-  if (!bounds) {
-    throw new Error('Pane introuvable à l’écran : affichez-le avant de le capturer.')
-  }
-  const whole = await loadImage(PNG_PREFIX + png)
-  const scale = whole.naturalWidth / window.innerWidth
-  const width = Math.round(bounds.width * scale)
-  const height = Math.round(bounds.height * scale)
+export interface CapturePicture {
+  image: string
+  width: number
+  height: number
+}
+
+export const cropPicture = async (picture: CapturePicture, box: { x: number; y: number; width: number; height: number }): Promise<CapturePicture> => {
+  const whole = await loadImage(picture.image)
+  const x = Math.max(0, Math.round(box.x))
+  const y = Math.max(0, Math.round(box.y))
+  const width = Math.max(1, Math.min(Math.round(box.width), picture.width - x))
+  const height = Math.max(1, Math.min(Math.round(box.height), picture.height - y))
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  canvas.getContext('2d')?.drawImage(whole, Math.round(bounds.left * scale), Math.round(bounds.top * scale), width, height, 0, 0, width, height)
+  canvas.getContext('2d')?.drawImage(whole, x, y, width, height, 0, 0, width, height)
   return { image: canvas.toDataURL('image/png'), width, height }
+}
+
+const SETTLE_MS = 150
+
+const takeWindow = async (): Promise<CapturePicture> => {
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+  const taken = await askCapture<{ png: string }>('capture.taken', (request) => bridge.send({ type: 'capture.window', request }))
+  const whole = await loadImage(PNG_PREFIX + taken.png)
+  return { image: whole.src, width: whole.naturalWidth, height: whole.naturalHeight }
+}
+
+const cropToElement = async (picture: CapturePicture, element: Element | null, missing: string): Promise<CapturePicture> => {
+  const bounds = element?.getBoundingClientRect()
+  if (!bounds) {
+    throw new Error(missing)
+  }
+  const scale = picture.width / window.innerWidth
+  return cropPicture(picture, { x: bounds.left * scale, y: bounds.top * scale, width: bounds.width * scale, height: bounds.height * scale })
+}
+
+const activePaneId = (): string | null => {
+  const session = useSessionStore.getState().session
+  const workspace = session ? activeWorkspace(session) : undefined
+  return workspace ? activeTab(workspace).active : null
+}
+
+export const captureWindow = async (): Promise<void> => {
+  const paneId = activePaneId()
+  try {
+    if (paneId) {
+      useCaptureStore.getState().open({ paneId, source: 'la fenêtre de Tily', ...(await takeWindow()) })
+    }
+  } catch (error) {
+    useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)
+  }
+}
+
+export const capturePreview = async (element: Element | null, name: string): Promise<void> => {
+  const paneId = activePaneId()
+  try {
+    if (paneId) {
+      const picture = await cropToElement(await takeWindow(), element, 'Aperçu introuvable à l’écran.')
+      useCaptureStore.getState().open({ paneId, source: `l’aperçu de ${name}`, ...picture })
+    }
+  } catch (error) {
+    useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)
+  }
 }
 
 const paneOf = (paneId: string) =>
@@ -104,8 +153,7 @@ export const capturePane = async (paneId: string): Promise<void> => {
       const shot = await requestBrowser<BrowserCapture>({ type: 'browser.screenshot', pane: paneId, viewport: pane.viewport ?? BrowserViewport.Desktop, fullPage: false })
       useCaptureStore.getState().open({ paneId, source: `la page ${shot.url}`, image: PNG_PREFIX + shot.png, width: shot.width, height: shot.height })
     } else {
-      const taken = await askCapture<{ png: string }>('capture.taken', (request) => bridge.send({ type: 'capture.window', request }))
-      const cropped = await cropWindow(taken.png, paneId)
+      const cropped = await cropToElement(await takeWindow(), document.querySelector(`[data-pane-id="${paneId}"]`), 'Pane introuvable à l’écran : affichez-le avant de le capturer.')
       useCaptureStore.getState().open({ paneId, source: `le terminal ${folderName(pane.path) || pane.path}`, ...cropped })
     }
   } catch (error) {

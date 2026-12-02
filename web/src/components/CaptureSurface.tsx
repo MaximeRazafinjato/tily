@@ -1,5 +1,5 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
-import { boxBetween, ShapeKind, textSize, type CaptureShape } from '../capture/captureShapes'
+import { boxBetween, ShapeKind, textSize, type CaptureBox, type CaptureShape } from '../capture/captureShapes'
 import { CaptureShapeView } from './CaptureShapeView'
 
 interface CaptureSurfaceProps {
@@ -10,6 +10,7 @@ interface CaptureSurfaceProps {
   color: string
   shapes: CaptureShape[]
   onAdd: (shape: CaptureShape) => void
+  onCrop: (box: CaptureBox) => void
 }
 
 interface Point {
@@ -32,9 +33,9 @@ const bigEnough = (shape: CaptureShape): boolean => {
   return shape.kind !== ShapeKind.Frame && shape.kind !== ShapeKind.Mask ? true : shape.width >= MIN_BOX && shape.height >= MIN_BOX
 }
 
-const dragged = (tool: ShapeKind): boolean => tool === ShapeKind.Frame || tool === ShapeKind.Mask || tool === ShapeKind.Arrow
+const dragged = (tool: ShapeKind): boolean => tool === ShapeKind.Frame || tool === ShapeKind.Mask || tool === ShapeKind.Arrow || tool === ShapeKind.Crop
 
-export function CaptureSurface({ image, width, height, tool, color, shapes, onAdd }: CaptureSurfaceProps) {
+export function CaptureSurface({ image, width, height, tool, color, shapes, onAdd, onCrop }: CaptureSurfaceProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const cancelled = useRef(false)
   const [start, setStart] = useState<Point | null>(null)
@@ -58,6 +59,7 @@ export function CaptureSurface({ image, width, height, tool, color, shapes, onAd
       setText('')
       setWriting(point)
     } else {
+      event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
       setStart(point)
     }
@@ -70,7 +72,9 @@ export function CaptureSurface({ image, width, height, tool, color, shapes, onAd
   const handlePointerUp = (event: PointerEvent<SVGSVGElement>) => {
     if (start && dragged(tool)) {
       const shape = shapeBetween(tool, start, pointOf(event), color)
-      if (bigEnough(shape)) {
+      if (bigEnough(shape) && tool === ShapeKind.Crop && shape.kind === ShapeKind.Frame) {
+        onCrop(shape)
+      } else if (bigEnough(shape)) {
         onAdd(shape)
       }
     }
@@ -97,7 +101,7 @@ export function CaptureSurface({ image, width, height, tool, color, shapes, onAd
 
   const numbers = shapes.reduce<number[]>((list, shape) => [...list, (list.at(-1) ?? 0) + (shape.kind === ShapeKind.Marker ? 1 : 0)], [])
   return (
-    <div className="relative inline-block max-w-full">
+    <div className="relative inline-block max-w-full select-none">
       <img src={image} alt="Capture à annoter" className="block max-h-[68vh] max-w-full select-none" draggable={false} />
       <svg
         ref={svgRef}
@@ -112,7 +116,10 @@ export function CaptureSurface({ image, width, height, tool, color, shapes, onAd
         {shapes.map((shape, index) => (
           <CaptureShapeView key={index} shape={shape} number={numbers[index]} imageWidth={width} />
         ))}
-        {preview && <CaptureShapeView shape={preview} number={0} imageWidth={width} />}
+        {preview && tool === ShapeKind.Crop && preview.kind === ShapeKind.Frame && (
+          <rect data-capture-crop="" x={preview.x} y={preview.y} width={preview.width} height={preview.height} fill="rgb(255 255 255 / 0.08)" stroke="#ffffff" strokeWidth={Math.max(1, width / 600)} strokeDasharray={`${width / 120} ${width / 160}`} />
+        )}
+        {preview && tool !== ShapeKind.Crop && <CaptureShapeView shape={preview} number={0} imageWidth={width} />}
       </svg>
       {writing && (
         <input

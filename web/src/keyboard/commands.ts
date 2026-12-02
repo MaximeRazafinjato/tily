@@ -86,4 +86,5 @@ export enum Command {
   AtelierScreen = 'atelierScreen',
   NewMission = 'newMission',
   CapturePane = 'capturePane',
+  CaptureWindow = 'captureWindow',
 }

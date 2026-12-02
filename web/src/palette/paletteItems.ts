@@ -101,6 +101,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('atelier-screen', 'Écran Atelier : missions d’agents', Command.AtelierScreen),
     bound('new-mission', 'Nouvelle mission…', Command.NewMission),
     bound('capture-pane', 'Capturer et annoter le pane actif…', Command.CapturePane),
+    bound('capture-window', 'Capturer et annoter la fenêtre de Tily…', Command.CaptureWindow),
     bound('atelier', 'Afficher / masquer l’Atelier', Command.Atelier),
     bound('new-task', 'Nouvelle tâche…', Command.NewTask),
     bound('new-task-issue', 'Nouvelle tâche depuis une issue…', Command.NewTaskFromIssue),

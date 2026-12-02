@@ -4,6 +4,7 @@ export enum ShapeKind {
   Arrow = 'arrow',
   Text = 'text',
   Mask = 'mask',
+  Crop = 'crop',
 }
 
 export interface CaptureMarker {
@@ -86,6 +87,9 @@ export const boxBetween = (kind: CaptureBox['kind'], startX: number, startY: num
   height: Math.abs(endY - startY),
   color,
 })
+
+export const shiftShape = (shape: CaptureShape, dx: number, dy: number): CaptureShape =>
+  shape.kind === ShapeKind.Arrow ? { ...shape, x1: shape.x1 + dx, y1: shape.y1 + dy, x2: shape.x2 + dx, y2: shape.y2 + dy } : { ...shape, x: shape.x + dx, y: shape.y + dy }
 
 export const notesOf = (shapes: CaptureShape[]): string[] => markersOf(shapes).map((marker, index) => `${index + 1}. ${marker.note.trim() || '(sans note)'}`)
 

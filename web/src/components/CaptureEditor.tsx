@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { copyCapture, sendCapture, useCaptureStore, type CaptureDraft } from '../capture/captureActions'
-import { CAPTURE_COLORS, markersOf, ShapeKind, type CaptureShape } from '../capture/captureShapes'
+import { copyCapture, cropPicture, sendCapture, useCaptureStore, type CaptureDraft, type CapturePicture } from '../capture/captureActions'
+import { CAPTURE_COLORS, markersOf, shiftShape, ShapeKind, type CaptureBox, type CaptureShape } from '../capture/captureShapes'
 import { CaptureSurface } from './CaptureSurface'
 
 const TITLE = 'Capture annotée'
@@ -15,29 +15,52 @@ const TOOLS: { tool: ShapeKind; label: string; tip: string }[] = [
   { tool: ShapeKind.Arrow, label: '↗ Flèche', tip: 'Glisser du départ vers la pointe' },
   { tool: ShapeKind.Text, label: 'T Texte', tip: 'Cliquer pour écrire sur l’image, Entrée pour poser le texte' },
   { tool: ShapeKind.Mask, label: '▦ Masquer', tip: 'Glisser pour masquer une donnée sensible avant l’envoi' },
+  { tool: ShapeKind.Crop, label: '⬚ Recadrer', tip: 'Glisser pour ne garder que cette zone (Ctrl+Z pour revenir)' },
 ]
+
+interface EditorState {
+  picture: CapturePicture
+  shapes: CaptureShape[]
+}
 
 const closeEditor = () => useCaptureStore.getState().close()
 
 function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
   const [tool, setTool] = useState(ShapeKind.Marker)
   const [color, setColor] = useState(CAPTURE_COLORS[0].value)
-  const [shapes, setShapes] = useState<CaptureShape[]>([])
+  const [state, setState] = useState<EditorState>(() => ({ picture: { image: draft.image, width: draft.width, height: draft.height }, shapes: [] }))
+  const [past, setPast] = useState<EditorState[]>([])
   const [sending, setSending] = useState(false)
+  const { picture, shapes } = state
   const markers = markersOf(shapes)
+  const shown: CaptureDraft = { ...draft, ...picture }
 
   useEffect(() => {
     document.querySelector<HTMLElement>('[data-capture-editor]')?.focus()
   }, [])
 
-  const handleAdd = (shape: CaptureShape) => setShapes((current) => [...current, shape])
-  const handleUndo = () => setShapes((current) => current.slice(0, -1))
+  const commit = (next: EditorState) => {
+    setPast((current) => [...current, state])
+    setState(next)
+  }
+  const handleAdd = (shape: CaptureShape) => commit({ picture, shapes: [...shapes, shape] })
+  const handleCrop = async (box: CaptureBox) => {
+    commit({ picture: await cropPicture(picture, box), shapes: shapes.map((shape) => shiftShape(shape, -box.x, -box.y)) })
+    setTool(ShapeKind.Marker)
+  }
+  const handleUndo = () => {
+    const previous = past.at(-1)
+    if (previous) {
+      setPast((current) => current.slice(0, -1))
+      setState(previous)
+    }
+  }
   const handleNote = (marker: CaptureShape) => (event: ChangeEvent<HTMLTextAreaElement>) =>
-    setShapes((current) => current.map((shape) => (shape === marker && shape.kind === ShapeKind.Marker ? { ...shape, note: event.target.value } : shape)))
-  const handleCopy = () => void copyCapture(draft, shapes)
+    setState((current) => ({ ...current, shapes: current.shapes.map((shape) => (shape === marker && shape.kind === ShapeKind.Marker ? { ...shape, note: event.target.value } : shape)) }))
+  const handleCopy = () => void copyCapture(shown, shapes)
   const handleSend = async () => {
     setSending(true)
-    if (await sendCapture(draft, shapes)) {
+    if (await sendCapture(shown, shapes)) {
       closeEditor()
     } else {
       setSending(false)
@@ -87,14 +110,14 @@ function CaptureEditorContent({ draft }: { draft: CaptureDraft }) {
               />
             ))}
           </div>
-          <button type="button" className={`${TOOL} border-tily-line text-tily-ink-soft hover:bg-tily-green-hover`} data-tip="Annuler la dernière forme (Ctrl+Z)" disabled={shapes.length === 0} onClick={handleUndo}>
+          <button type="button" className={`${TOOL} border-tily-line text-tily-ink-soft hover:bg-tily-green-hover`} data-tip="Annuler la dernière forme ou le dernier recadrage (Ctrl+Z)" disabled={past.length === 0} onClick={handleUndo}>
             ↶
           </button>
           <span className="flex-1 truncate text-right text-[11px] text-tily-muted">{draft.source}</span>
         </div>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 items-start justify-center overflow-auto bg-tily-paper p-3">
-            <CaptureSurface image={draft.image} width={draft.width} height={draft.height} tool={tool} color={color} shapes={shapes} onAdd={handleAdd} />
+            <CaptureSurface image={picture.image} width={picture.width} height={picture.height} tool={tool} color={color} shapes={shapes} onAdd={handleAdd} onCrop={(box) => void handleCrop(box)} />
           </div>
           <aside aria-label="Repères" className="flex w-[300px] shrink-0 flex-col border-l border-tily-line">
             <div className="px-3 pt-3 pb-1 text-[11px] font-semibold text-tily-muted uppercase">Repères {markers.length}</div>
