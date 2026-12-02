@@ -2,26 +2,28 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.Web.WebView2.Core;
+using Tily.Core.Captures;
 using Tily.Core.StatusLog;
 
 namespace Tily.Host.Bridge;
 
 public sealed class CaptureFeed
 {
-    private const string FolderName = "captures";
     private const int MaxImageBytes = 20 * 1024 * 1024;
 
     private readonly Action<object> _post;
     private readonly Func<CoreWebView2?> _core;
     private readonly DispatcherQueue _dispatcher;
     private readonly string _folder;
+    private readonly string _dataDirectory;
 
     public CaptureFeed(Action<object> post, Func<CoreWebView2?> core, DispatcherQueue dispatcher, string dataDirectory)
     {
         _post = post;
         _core = core;
         _dispatcher = dispatcher;
-        _folder = Path.Combine(dataDirectory, FolderName);
+        _dataDirectory = dataDirectory;
+        _folder = Path.Combine(dataDirectory, CaptureFiles.FolderName);
     }
 
     public void Handle(BridgeCommandModel command)
@@ -33,6 +35,9 @@ public sealed class CaptureFeed
                 break;
             case "capture.save":
                 _ = Task.Run(() => Save(command.Request, command.Content));
+                break;
+            case "capture.read":
+                _ = Task.Run(() => Read(command.Request, command.Name));
                 break;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
@@ -49,6 +54,18 @@ public sealed class CaptureFeed
             _post(new { type = "capture.taken", request, png = Convert.ToBase64String(stream.ToArray()) });
         }
         catch (Exception exception) when (exception is InvalidOperationException or COMException)
+        {
+            _post(new { type = "capture.failed", request, message = UserErrorMessage.Of(exception) });
+        }
+    }
+
+    private void Read(int request, string? name)
+    {
+        try
+        {
+            _post(new { type = "capture.read", request, png = Convert.ToBase64String(CaptureFiles.Read(_dataDirectory, name)) });
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _post(new { type = "capture.failed", request, message = UserErrorMessage.Of(exception) });
         }

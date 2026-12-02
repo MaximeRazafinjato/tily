@@ -12,7 +12,7 @@ Montrer
 - [x] Blocs de commandes (É6) : marge par statut, état « en cours », actions au survol, « Envoyer l’erreur à Claude », en-tête collant (itérations 20 et 28)
 - [x] Erreurs du navigateur : liste depuis le compteur, envoi avec l’adresse (itération 18)
 - [x] Pointer un élément de la page (É7, itération 22)
-- [x] Capture annotée (É8, itérations 23, 27 et 32 : repères, cadre, flèche, texte, couleur, masque, recadrage, fenêtre et aperçu ; captures gardées avec la tâche à venir)
+- [x] Capture annotée (É8, itérations 23, 27, 32 et 33 : repères, cadre, flèche, texte, couleur, masque, recadrage, fenêtre et aperçu, captures gardées avec la tâche)
 
 Relire
 - [x] Revue de branche (É9), lecture : diff contre la base, portées, fichiers vus, J / K / V
@@ -275,3 +275,9 @@ Backlog des missions :
 - Défaut trouvé et corrigé : un second glisser sur la surface (cadre, flèche, masque, recadrage) était annulé par le navigateur (`pointercancel`), qui démarrait un glisser-déposer natif de la sélection laissée par le premier ; la surface empêche désormais la sélection à l’appui.
 - Vérifié dans une instance isolée (6 contrôles, captures) : fenêtre entière (1920×1017), recadrage à 768×508 avec le repère déplacé, Ctrl + Z, PNG envoyé aux dimensions du recadrage, capture de l’aperçu de `notes.txt` aux dimensions de son contenu ; test de l’itération 27 toujours vert.
 - Reste de l’É8 : captures gardées avec la tâche.
+
+### 33 — Captures gardées avec la tâche (É8)
+
+- `CaptureFiles` (lecture par nom seulement), `capture.read`, `TaskModel.Captures` (20 au plus, noms validés), `keepCaptureWithTask`, `TaskCaptures` dans la vue Tâche (vignette, source, heure ; clic pour rouvrir, ✕ pour retirer) ; 7 tests.
+- Vérifié dans une instance isolée (5 contrôles et capture) : pas de section avant la première capture ; capture envoyée gardée avec sa vignette ; enregistrée dans `session.json` ; rouverte dans l’éditeur aux dimensions du PNG ; retirée de la tâche sans supprimer le fichier.
+- L’É8 est complet.

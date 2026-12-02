@@ -287,6 +287,7 @@ export default function App() {
       bridge.on('atelier.claudeResumed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('capture.taken', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('capture.saved', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('capture.read', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('capture.failed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('turns.listed', (message) => dispatchReply(message.type, message.request, message)),
       bridge.on('turns.failed', (message) => dispatchReply(message.type, message.request, message)),

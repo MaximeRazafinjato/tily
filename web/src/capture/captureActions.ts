@@ -10,6 +10,7 @@ import { BrowserViewport } from '../model/browser'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { drawShapes, markersOf, notesOf, type CaptureShape } from './captureShapes'
+import { keepCaptureWithTask } from './taskCaptures'
 
 export interface CaptureDraft {
   paneId: string
@@ -194,6 +195,7 @@ export const sendCapture = async (draft: CaptureDraft, shapes: CaptureShape[]): 
     const content = canvas.toDataURL('image/png').slice(PNG_PREFIX.length)
     const saved = await askCapture<{ path: string }>('capture.saved', (request) => bridge.send({ type: 'capture.save', request, content }))
     const markers = markersOf(shapes).length
+    keepCaptureWithTask(draft.paneId, saved.path, draft.source)
     sendExtractToClaudeFrom(draft.paneId, {
       kind: PieceKind.Capture,
       label: markers === 0 ? 'Capture' : `Capture · ${markers === 1 ? '1 repère' : `${markers} repères`}`,

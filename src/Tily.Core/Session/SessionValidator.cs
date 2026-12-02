@@ -1,6 +1,7 @@
 using Tily.Core.Appearance;
 using Tily.Core.Atelier;
 using Tily.Core.Browser;
+using Tily.Core.Captures;
 
 namespace Tily.Core.Session;
 
@@ -187,6 +188,14 @@ public static class SessionValidator
         if (workspace.Task is { Issue: <= 0 } withoutIssue)
         {
             withoutIssue.Issue = null;
+        }
+
+        if (workspace.Task is { } withCaptures)
+        {
+            withCaptures.Captures = (withCaptures.Captures ?? [])
+                .Where(capture => CaptureFiles.IsName(capture.File) && capture.Source is { Length: <= CaptureFiles.MaxSourceChars })
+                .TakeLast(CaptureFiles.MaxPerTask)
+                .ToList();
         }
 
         if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))

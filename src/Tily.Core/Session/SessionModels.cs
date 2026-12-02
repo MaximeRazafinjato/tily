@@ -94,7 +94,15 @@ public sealed class TaskModel
     public string? Worktree { get; set; }
     public bool PlanFirst { get; set; }
     public int? Issue { get; set; }
+    public List<TaskCaptureModel> Captures { get; set; } = [];
     public DateTime CreatedAtUtc { get; set; }
+}
+
+public sealed class TaskCaptureModel
+{
+    public string File { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public DateTime AtUtc { get; set; }
 }
 
 public sealed class TabModel

@@ -14,6 +14,7 @@ import { useTurnsStore } from '../task/agentTurns'
 import { adoptWorkspaceAsTask } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
+import { TaskCaptures } from './TaskCaptures'
 import { TaskChecks } from './TaskChecks'
 import { TaskTurns } from './TaskTurns'
 
@@ -125,6 +126,7 @@ export function TaskPanel() {
         )}
       </div>
       <TaskTurns path={path} agentPane={entry.agentPane ?? null} />
+      <TaskCaptures workspaceId={workspace.id} claudePane={entry.agentPane ?? activeTab(workspace).active} captures={task.captures ?? []} />
       <div>
         <div className={SECTION}>Brief</div>
         <p className="mt-1 text-[12px] whitespace-pre-wrap text-tily-ink">{task.brief || 'Aucun brief.'}</p>

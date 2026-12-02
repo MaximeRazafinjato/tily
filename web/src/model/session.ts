@@ -123,7 +123,14 @@ export interface WorkspaceTask {
   worktree?: string
   planFirst: boolean
   issue?: number
+  captures?: TaskCapture[]
   createdAtUtc: string
+}
+
+export interface TaskCapture {
+  file: string
+  source: string
+  atUtc: string
 }
 
 export interface WorkspaceGroup {
