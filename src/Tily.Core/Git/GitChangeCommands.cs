@@ -85,6 +85,7 @@ public static class GitChangeCommands
         var stagedRead = amend ? null : Task.Run(repository.HasStagedChanges);
         var branchRead = Task.Run(repository.CurrentBranch);
         var before = repository.HeadSha();
+        var branch = branchRead.GetAwaiter().GetResult();
         if (stagedRead is not null && !stagedRead.GetAwaiter().GetResult())
         {
             throw new GitCommandException("Aucune modification staged : il faut au moins un fichier staged pour committer.", string.Empty);
@@ -121,7 +122,7 @@ public static class GitChangeCommands
             Label = amend ? "Amend du dernier commit" : $"Commit « {subject} »",
             HeadBefore = before,
             HeadAfter = after,
-            BranchAfter = branchRead.GetAwaiter().GetResult()
+            BranchAfter = branch
         };
         return new GitOutcomeModel(amend ? $"Amend terminé : {GitRepository.Short(after)} « {subject} »." : $"Commit {GitRepository.Short(after)} créé : « {subject} ».", Undo: record);
     }

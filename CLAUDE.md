@@ -36,11 +36,11 @@ Distribution :
 ```bash
 scripts/build-installer.cmd            # publication autonome win-x64 puis installer/output/Tily-x.y.z-setup.exe (Inno Setup 6 requis)
 scripts/build-installer.cmd beta 2.3.0-beta.1   # « Tily Beta » (icône bleue, installable à côté) : installer/output/TilyBeta-2.3.0-beta.1-setup.exe
-gh release create v2.3.0-beta.1 installer/output/TilyBeta-2.3.0-beta.1-setup.exe --prerelease --target develop   # publie la bêta, depuis develop
+gh workflow run beta.yml --ref develop -f version=2.3.1-beta.1   # relance la bêta automatique, version imposée facultative
 node scripts/generate-icon.js          # régénère src/Tily.Host/Assets/Tily.ico, Tily.png et leurs variantes TilyBeta
 ```
 
-La version vient de la propriété `Version` de `src/Tily.Host/Tily.Host.csproj` ; chaque version est publiée en release GitHub avec son installeur. La branche `develop` sert aux bêtas, publiées en pré-releases GitHub (`--prerelease`) que seule Tily Beta suit avant le merge dans `main`. Une bêta prend sa version en argument (`x.y.z-beta.n`, incrémenter `n` à chaque bêta) et non dans le `.csproj` ; tag `v<version>` et installeur `TilyBeta-<version>-setup.exe` obligatoires pour la mise à jour intégrée. Les captures du README sont dans `docs/images/`.
+La version vient de la propriété `Version` de `src/Tily.Host/Tily.Host.csproj` ; chaque version est publiée en release GitHub avec son installeur. La branche `develop` sert aux bêtas, publiées en pré-releases GitHub (`--prerelease`) que seule Tily Beta suit avant le merge dans `main`. Chaque push sur `develop` qui ne touche pas que `docs/` ou des `.md` publie une bêta par `.github/workflows/beta.yml` : lint et tests, version calculée depuis les tags par `scripts/beta-version.sh` (mineure suivante de la dernière version stable, puis `beta.n` incrémenté), installeur, notes tirées des commits gitmoji par `scripts/beta-release-notes.sh` (✨ Nouveautés, ⚡️ et 💄 Améliorations, 🐛, 🚑 et 🔒 Corrections) et pré-release sur le commit poussé ; un nouveau push annule la bêta encore en construction. Une bêta prend sa version en argument (`x.y.z-beta.n`) et non dans le `.csproj` ; tag `v<version>` et installeur `TilyBeta-<version>-setup.exe` obligatoires pour la mise à jour intégrée. Les captures du README sont dans `docs/images/`.
 
 ## Spécification
 
