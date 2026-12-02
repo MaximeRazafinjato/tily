@@ -1,7 +1,10 @@
 import { useEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { useAgentStore } from '../store/agentStore'
+import { useSessionStore } from '../store/sessionStore'
 import { useTaskStore, type TaskDraft } from '../store/taskStore'
-import { changeTaskDraft, closeNewTask, startTask } from '../task/taskActions'
+import { changeTaskDraft, closeNewTask, queueNewTask, startTask } from '../task/taskActions'
+import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { keepTabInside } from './focusTrap'
 import { TaskIssuePicker } from './TaskIssuePicker'
 
@@ -20,6 +23,7 @@ const handlePlanFirst = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraf
 const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ install: event.target.checked })
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
+const handleQueue = () => queueNewTask()
 const handleTextMode = () => changeTaskDraft({ fromIssue: false })
 const handleIssueMode = () => changeTaskDraft({ fromIssue: true })
 const MODE = 'cursor-pointer rounded px-[10px] py-[2px] text-[12px]'
@@ -34,6 +38,9 @@ const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
   if (event.key === 'Escape') {
     event.preventDefault()
     closeNewTask()
+  } else if (event.key === 'Enter' && event.ctrlKey && event.shiftKey) {
+    event.preventDefault()
+    queueNewTask()
   } else if (event.key === 'Enter' && event.ctrlKey) {
     event.preventDefault()
     void startTask()
@@ -54,6 +61,11 @@ function Check({ label, tip, checked, onChange }: { label: string; tip: string; 
 function NewTaskContent({ draft }: { draft: TaskDraft }) {
   const { error, starting } = useTaskStore(useShallow((state) => ({ error: state.error, starting: state.starting })))
   const titleRef = useRef<HTMLInputElement>(null)
+  const session = useSessionStore((state) => state.session)
+  const agents = useAgentStore((state) => state.agents)
+  const atWork = agentsAtWork(session, agents)
+  const limit = agentLimit()
+  const full = atWork >= limit
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -117,10 +129,17 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
+          <span data-agents-at-work="" className={`mr-auto text-[12px] ${full ? 'text-tily-warning' : 'text-tily-muted'}`} data-tip="Tâches dont le Claude travaille ou attend une réponse (réglage : Agents au travail en même temps)">
+            Agents au travail : {atWork}/{limit}
+            {full ? ' · la tâche partira dans la file' : ''}
+          </span>
           <button type="button" className={SECONDARY} data-tip="Échap" onClick={closeNewTask}>
             Annuler
           </button>
-          <button type="button" className={PRIMARY} data-tip="Ctrl+Entrée" disabled={starting || !draft.repository} onClick={handleStart}>
+          <button type="button" className={SECONDARY} data-tip="Ctrl+Maj+Entrée : démarre dès qu’un agent finit son tour" disabled={starting || !draft.repository} onClick={handleQueue}>
+            Ajouter à la file
+          </button>
+          <button type="button" className={PRIMARY} data-tip={full ? 'Ctrl+Entrée : limite atteinte, la tâche part dans la file' : 'Ctrl+Entrée'} disabled={starting || !draft.repository} onClick={handleStart}>
             {starting ? 'Préparation…' : 'Démarrer'}
           </button>
         </div>

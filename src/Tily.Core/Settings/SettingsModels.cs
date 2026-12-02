@@ -17,6 +17,7 @@ public sealed class SettingsModel
     public string ProjectsRoot { get; set; } = ProjectCatalog.DefaultRoot;
     public List<string> AdditionalProjectsRoots { get; set; } = [];
     public string AtelierFolder { get; set; } = string.Empty;
+    public int MaxAgents { get; set; } = AgentLimit.Default;
     public NotificationSettingsModel Notifications { get; set; } = NotificationSettingsModel.Default;
     public WorktreeSettingsModel Worktrees { get; set; } = WorktreeSettingsModel.Default;
     public List<WorktreeProjectFolderModel> WorktreeFolders { get; set; } = [];

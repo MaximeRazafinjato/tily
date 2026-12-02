@@ -66,6 +66,7 @@ import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
 import { trackClaudeSessions } from './claude/claudeSessions'
 import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
+import { trackTaskQueue } from './task/taskQueue'
 import { receivePointed } from './browser/browserPointer'
 import { runMissionAgain } from './atelier/missionRuns'
 
@@ -342,6 +343,8 @@ export default function App() {
   useEffect(() => trackClaudeSessions(), [])
 
   useEffect(() => trackAgentTurns(), [])
+
+  useEffect(() => trackTaskQueue(), [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined

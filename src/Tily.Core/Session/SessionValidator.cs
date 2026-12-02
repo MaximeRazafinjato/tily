@@ -30,6 +30,11 @@ public static class SessionValidator
             }
         }
 
+        session.TaskQueue = (session.TaskQueue ?? [])
+            .Where(queued => !string.IsNullOrEmpty(queued.Id) && !string.IsNullOrWhiteSpace(queued.Title) && queued.Title.Length <= SessionLimits.MaxTaskTitleChars && queued.Brief is { Length: <= SessionLimits.MaxTaskBriefChars } && !string.IsNullOrWhiteSpace(queued.Branch) && !string.IsNullOrWhiteSpace(queued.Repository))
+            .Take(SessionLimits.MaxQueuedTasks)
+            .ToList();
+
         var groupsResult = ValidateGroups(session);
         if (!groupsResult.IsValid)
         {

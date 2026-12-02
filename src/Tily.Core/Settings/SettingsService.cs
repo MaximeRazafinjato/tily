@@ -49,6 +49,7 @@ public sealed class SettingsService
             ProjectsRoot = projects.Root,
             AdditionalProjectsRoots = [.. projects.AdditionalRoots ?? []],
             AtelierFolder = projects.AtelierFolder ?? string.Empty,
+            MaxAgents = AgentLimit.Clamp(projects.MaxAgents),
             Notifications = _notifications.Load(),
             Worktrees = projects.Worktrees ?? WorktreeSettingsModel.Default,
             WorktreeFolders = _worktreeProjects.Folders(),
@@ -122,6 +123,7 @@ public sealed class SettingsService
         settings.ProjectsRoot = settings.ProjectsRoot.Trim();
         settings.AdditionalProjectsRoots = NormalizedRoots(settings.ProjectsRoot, settings.AdditionalProjectsRoots ?? []);
         settings.AtelierFolder = settings.AtelierFolder?.Trim() ?? string.Empty;
+        settings.MaxAgents = AgentLimit.Clamp(settings.MaxAgents);
         settings.Notifications = settings.Notifications.Normalized();
         settings.Worktrees = (settings.Worktrees ?? WorktreeSettingsModel.Default).Normalized();
         settings.WorktreeFolders = NormalizedFolders(settings.WorktreeFolders ?? []);
@@ -132,7 +134,7 @@ public sealed class SettingsService
         _shells.Save(settings.Shells);
         _editor.Save(new EditorSettingsModel(settings.Editor));
         _persistence.Save(settings.Persistence);
-        _projects.Save(new ProjectsSettingsModel(settings.ProjectsRoot, settings.Worktrees, settings.AdditionalProjectsRoots, settings.AtelierFolder.Length > 0 ? settings.AtelierFolder : null));
+        _projects.Save(new ProjectsSettingsModel(settings.ProjectsRoot, settings.Worktrees, settings.AdditionalProjectsRoots, settings.AtelierFolder.Length > 0 ? settings.AtelierFolder : null, settings.MaxAgents));
         _worktreeProjects.SaveFolders(settings.WorktreeFolders);
         _notifications.Save(settings.Notifications);
         _git.Save(settings.Git);
@@ -202,6 +204,7 @@ public sealed class SettingsService
             ProjectsRoot = document.ProjectsRoot!,
             AdditionalProjectsRoots = document.AdditionalProjectsRoots ?? [],
             AtelierFolder = document.AtelierFolder ?? string.Empty,
+            MaxAgents = AgentLimit.Clamp(document.MaxAgents),
             Notifications = (document.Notifications ?? NotificationSettingsModel.Default).Normalized(),
             Worktrees = (document.Worktrees ?? WorktreeSettingsModel.Default).Normalized(),
             WorktreeFolders = _worktreeProjects.Folders(),

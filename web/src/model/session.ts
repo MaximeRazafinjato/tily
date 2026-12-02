@@ -172,6 +172,22 @@ export interface Session {
   gitGraph: GitGraphLayout
   closed: ClosedTab[]
   favorites: string[]
+  taskQueue?: QueuedTask[]
+}
+
+export interface QueuedTask {
+  id: string
+  title: string
+  brief: string
+  branch: string
+  repository: string
+  project: string
+  base: string
+  planFirst: boolean
+  install: boolean
+  database: boolean
+  issue?: number
+  queuedAtUtc: string
 }
 
 export const SIDEBAR_MIN = 220

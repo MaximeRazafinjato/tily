@@ -123,6 +123,7 @@ export interface Settings {
   projectsRoot: string
   additionalProjectsRoots: string[]
   atelierFolder: string
+  maxAgents?: number
   notifications: NotificationSettings
   worktrees: WorktreeSettings
   worktreeFolders: WorktreeProjectFolder[]

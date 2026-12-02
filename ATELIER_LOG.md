@@ -22,7 +22,7 @@ Relire
 - [x] Relecteur Claude (itération 26)
 
 Confier
-- [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29) ; modèles, lots et file à venir
+- [x] Tâche et « Nouvelle tâche » (É2), texte libre et issues GitHub ou GitLab (itération 29), limite d’agents et file (itération 34) ; modèles et lots à venir
 - [x] Atelier (É1), groupes par attente, Rejoindre / Relire
 - [x] Vue « Tâche » (É3) : statut, brief, branche et MR, actions ; « Faire de ce workspace une tâche »
 - [x] Livrer (É3b) : statuts « En MR » et « Fusionnée », « Ouvrir la MR », « Nettoyer… », CI et « Envoyer le job à Claude » (itération 30), MR pré-remplie depuis la tâche (itération 31)
@@ -281,3 +281,9 @@ Backlog des missions :
 - `CaptureFiles` (lecture par nom seulement), `capture.read`, `TaskModel.Captures` (20 au plus, noms validés), `keepCaptureWithTask`, `TaskCaptures` dans la vue Tâche (vignette, source, heure ; clic pour rouvrir, ✕ pour retirer) ; 7 tests.
 - Vérifié dans une instance isolée (5 contrôles et capture) : pas de section avant la première capture ; capture envoyée gardée avec sa vignette ; enregistrée dans `session.json` ; rouverte dans l’éditeur aux dimensions du PNG ; retirée de la tâche sans supprimer le fichier.
 - L’É8 est complet.
+
+### 34 — Limite d’agents et file des tâches (É2)
+
+- Réglage « Agents au travail en même temps » (`MaxAgents`, `AgentLimit`), file dans la session (`TaskQueue`), `taskQueue.ts` (compte, mise en file, départ automatique sans focus), pied du dialogue « Agents au travail : n/max », « Ajouter à la file » (Ctrl + Maj + Entrée), section « En file » de l’Atelier ; 7 tests.
+- Défauts trouvés et corrigés : l’interface ne demandait pas les réglages au démarrage (la limite valait toujours 3), et un brief remis à un terminal jamais affiché passait par `terminal.paste`, qui échoue sans zone de saisie (`typeToClaude` désormais).
+- Vérifié dans une instance isolée avec une limite à 1 (7 contrôles et capture) : 0/1 puis 1/1 annoncés, Beta mise en file, file visible dans l’Atelier, Beta démarre seule quand Alpha finit et reçoit son brief en arrière-plan, file vidée, écran resté sur Alpha.

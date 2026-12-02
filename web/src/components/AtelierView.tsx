@@ -10,11 +10,13 @@ import { useSessionStore } from '../store/sessionStore'
 import { useTaskStore } from '../store/taskStore'
 import { cleanTask, closeAtelier, joinTask, openTaskMergeRequest, requestTaskMergeRequests, reviewTask } from '../task/atelierActions'
 import { openNewTask } from '../task/taskActions'
+import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { AgentStateIcon } from './AgentStateIcon'
 import { AtelierMissionList } from './AtelierMissionList'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { PANEL_HEADER_BUTTON } from './rightPanelStyles'
+import { TaskQueueList } from './TaskQueueList'
 
 const handleNewTask = () => openNewTask()
 
@@ -134,6 +136,7 @@ export function AtelierView() {
       </header>
       <div role="listbox" aria-label="Tâches" className="min-h-0 flex-1 overflow-y-auto py-[6px]">
         {session && <AtelierMissionList session={session} agents={agents} now={now} />}
+        <TaskQueueList queue={session?.taskQueue ?? []} atWork={agentsAtWork(session, agents)} limit={agentLimit()} />
         {entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted">Confiez un travail à Claude : une tâche crée son worktree, son workspace et lance Claude avec votre brief.</p>}
         {TASK_GROUPS.map(({ group, title, empty }) => {
           const rows = ordered.filter((entry) => taskGroup(entry.status) === group)

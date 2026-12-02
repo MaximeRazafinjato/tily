@@ -216,6 +216,7 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   const handleProjectsRootChange = (projectsRoot: string) => updateDraft({ projectsRoot })
   const handleAdditionalProjectsRootsChange = (additionalProjectsRoots: string[]) => updateDraft({ additionalProjectsRoots })
   const handleAtelierFolderChange = (atelierFolder: string) => updateDraft({ atelierFolder })
+  const handleMaxAgentsChange = (maxAgents: number) => updateDraft({ maxAgents })
   const handleWorktreeFoldersChange = (worktreeFolders: WorktreeProjectFolder[]) => updateDraft({ worktreeFolders })
   const handleAutoFetchChange = (autoFetch: boolean) => updateDraft({ git: { autoFetch } })
   const handleNumberChange = (field: NumberField, text: string) => {
@@ -266,6 +267,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
             additionalProjectsRoots={settings.additionalProjectsRoots}
             atelierFolder={settings.atelierFolder ?? ''}
             onAtelierFolderChange={handleAtelierFolderChange}
+            maxAgents={settings.maxAgents ?? 3}
+            onMaxAgentsChange={handleMaxAgentsChange}
             worktrees={settings.worktrees}
             worktreeFolders={settings.worktreeFolders}
             autoFetch={settings.git.autoFetch}

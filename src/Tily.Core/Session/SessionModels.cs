@@ -14,6 +14,23 @@ public sealed class SessionModel
     public GitGraphLayoutModel? GitGraph { get; set; }
     public List<ClosedTabModel> Closed { get; set; } = new();
     public List<string> Favorites { get; set; } = new();
+    public List<QueuedTaskModel> TaskQueue { get; set; } = new();
+}
+
+public sealed class QueuedTaskModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Brief { get; set; } = string.Empty;
+    public string Branch { get; set; } = string.Empty;
+    public string Repository { get; set; } = string.Empty;
+    public string Project { get; set; } = string.Empty;
+    public string Base { get; set; } = string.Empty;
+    public bool PlanFirst { get; set; }
+    public bool Install { get; set; }
+    public bool Database { get; set; }
+    public int? Issue { get; set; }
+    public DateTime QueuedAtUtc { get; set; }
 }
 
 public sealed class GitGraphLayoutModel
@@ -150,6 +167,7 @@ public static class SessionLimits
     public const int CurrentVersion = 2;
     public const int MaxTaskTitleChars = 200;
     public const int MaxTaskBriefChars = 20000;
+    public const int MaxQueuedTasks = 20;
     public const int MaxDepth = 30;
     public const int MaxNodes = 1000;
     public const double MinRatio = 0.1;
