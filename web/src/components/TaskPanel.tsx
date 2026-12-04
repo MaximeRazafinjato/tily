@@ -16,6 +16,7 @@ import { TaskCaptures } from './TaskCaptures'
 import { TaskChecks } from './TaskChecks'
 import { TaskDiscussions } from './TaskDiscussions'
 import { TaskGreenLight } from './TaskGreenLight'
+import { TaskReportCard } from './TaskReportCard'
 import { TaskSteps } from './TaskSteps'
 import { TaskTurns } from './TaskTurns'
 
@@ -92,6 +93,7 @@ export function TaskPanel() {
           <MergeRequestPill path={path} branch={task.branch} />
         </div>
       </div>
+      {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Merged && <TaskReportCard path={path} task={task} mergeRequest={entry.mergeRequest} />}
       <TaskGreenLight path={path} branch={task.branch} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
       <TaskSteps workspaceId={workspace.id} steps={task.steps ?? []} />
       {summary && (

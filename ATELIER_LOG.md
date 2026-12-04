@@ -529,3 +529,9 @@ Backlog des missions :
 - Vérifié dans une instance isolée (compagnons activés, état d’agent simulé, captures) : « #142 » sur le casque, panneau « À relire ! » à la fin du tour.
 - Non vérifié : la ola (il faut une vraie fusion vue par la forge).
 - Décision de l’utilisateur : pas de succès 3.0.
+
+### 67 — Bilan de tâche « Tâche bouclée »
+
+- Vue Tâche, MR fusionnée : carte « Tâche bouclée · #58 » (durée, tours, fichiers, remarques) et « Copier l’image » (canvas, comme le bilan de l’année).
+- Vérifié dans une instance isolée (faux `gh` à PR fusionnée, 3 contrôles et capture) : carte, chiffres, image copiée.
+- La durée part de la dernière mise à jour de la MR fusionnée (pas d’heure de fusion lue).
