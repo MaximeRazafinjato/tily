@@ -72,6 +72,7 @@ import { trackTaskQueue } from './task/taskQueue'
 import { receiveClaudeMcpConfig } from './claude/claudeCli'
 import { receiveOnboarding, trackOnboardingClaude } from './onboarding/onboardingActions'
 import { openWizardOnFirstLaunch } from './onboarding/onboardingWizard'
+import { trackRememberedScreen } from './atelier/screenMemory'
 import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
@@ -337,6 +338,7 @@ export default function App() {
   useEffect(() => trackTaskQueue(), [])
   useEffect(() => trackBatchContinuations(), [])
   useEffect(() => trackOnboardingClaude(), [])
+  useEffect(() => trackRememberedScreen(), [])
   useEffect(() => trackTaskConversations(), [])
 
   useEffect(() => trackTaskSteps(), [])

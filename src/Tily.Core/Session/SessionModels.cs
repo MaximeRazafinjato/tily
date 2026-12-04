@@ -10,6 +10,7 @@ public sealed class SessionModel
     public string Active { get; set; } = string.Empty;
     public int Sidebar { get; set; } = SessionLimits.DefaultSidebarWidth;
     public bool SidebarCollapsed { get; set; }
+    public string? Screen { get; set; }
     public int ExplorerWidth { get; set; } = SessionLimits.DefaultExplorerWidth;
     public GitGraphLayoutModel? GitGraph { get; set; }
     public List<ClosedTabModel> Closed { get; set; } = new();

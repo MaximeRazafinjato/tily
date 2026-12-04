@@ -193,6 +193,7 @@ export interface Session {
   active: string
   sidebar: number
   sidebarCollapsed: boolean
+  screen?: string
   explorerWidth: number
   gitGraph: GitGraphLayout
   closed: ClosedTab[]

@@ -550,3 +550,8 @@ Backlog des missions :
 - Panneau de publication remis à zéro à la fermeture et à l’ouverture d’une revue ; branche sans `//` ; écran d’équipe : saisie invalide refusée en français, fichier illisible jamais écrasé.
 - Non corrigé, connu : publication GitLab non atomique (un échec en cours laisse des notes en brouillon, publiées au nouvel essai) ; l’issue est close avant la suppression du worktree même si celle-ci échoue ensuite.
 - Rejoués : it53 (adapté : la suite attend la MR), it55, it59, it62, it63, it65, it68.
+
+### 70 — Rouvrir le dernier écran (virage « s’écarter des terminaux »)
+
+- Demande de l’utilisateur (4 décembre 2026) : s’écarter des terminaux, dans la 3.0 — parler à Claude sans terminal (conversation dans la vue Tâche), l’Atelier au centre, Claude en arrière-plan, bascule complète des tâches et missions, terminaux en second plan, « Ouvrir dans un terminal » pour reprendre la conversation, rouvrir le dernier écran utilisé.
+- `session.screen` (`atelier`, `missions`) retenu et rouvert au démarrage ; vérifié dans une instance isolée (3 contrôles).
