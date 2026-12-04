@@ -1,5 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
-import { sendToChatIfAny } from '../chat/chatActions'
+import { sendToConversation } from '../chat/chatRouting'
 import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
@@ -62,7 +62,7 @@ const pasteInto = (terminal: Terminal, text: string): void => {
 }
 
 export const typeToClaude = (paneId: string, text: string): boolean => {
-  if (sendToChatIfAny(paneId, text)) {
+  if (sendToConversation(paneId, text)) {
     return true
   }
   const terminal = terminalRegistry.get(paneId)?.terminal

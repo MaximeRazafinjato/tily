@@ -599,3 +599,8 @@ Backlog des missions :
 - Défauts évités : la couche de liens de xterm passait au-dessus d’un recouvrement en `z-[1]` et prenait les clics (focus dans le terminal caché) : recouvrement en `z-10` et champ de message en `data-overlay-default`, que `focusPane` préfère au terminal.
 - Vérifié dans une instance isolée (it75, 8 contrôles) : relecteur (flux, outils limités dont `Bash(git diff:*)`, pas de `Write`, MCP), sa conversation dans son onglet, pas de « Reprendre Claude », bascule terminal / conversation, message depuis le pane, planificateur (outils limités) et sa conversation. Non vérifié de bout en bout : l’essai de lot (deux branches de tâches prêtes demandent des worktrees et des états d’agent réels) ; son chemin passe par les mêmes fonctions que le relecteur.
 - Reste du virage : revue et tours branchés sur la conversation (les remarques y arrivent déjà).
+
+### 76 — Un message pour un Claude arrêté ne part plus dans le shell
+
+- `typeToClaude` (« Prévenir Claude » après l’annulation d’un tour, nouvel essai d’un lot, relecture redemandée) collait le texte dans le PowerShell du pane et le validait quand la conversation de ce pane était arrêtée (après un redémarrage par exemple). `sendToConversation` (`chat/chatRouting.ts`) relance maintenant la conversation du pane (tâche, mission ou profil) avec ce message, sur sa session retenue ; un Claude repris dans un terminal reçoit toujours le texte au terminal.
+- Vérifié : typage, lint, it72 à it75 rejoués. Le chemin lui-même (tour annulé, essai relancé) n’est pas couvert de bout en bout par le harnais.
