@@ -407,3 +407,11 @@ Backlog des missions :
 - Vérifié dans une instance isolée avec un faux `gh` à état (aucune écriture sur un vrai GitHub, 8 contrôles et capture) : boutons, réponse vide refusée, Échap, mutation de réponse avec le texte exact, fil rechargé avec la réponse, mutation de résolution, fil retiré, aucune autre écriture.
 - Non vérifié avec un vrai `gh`/`glab` : la forme exacte des mutations contre une vraie PR/MR.
 - Reste de l’É3b : fusionner quand tout est vert.
+
+### 51 — Fusionner quand tout est vert (É3b)
+
+- `ForgeAutoMerge` (Core) : autorisation du dépôt et état (`gh repo view`, `gh pr view --json autoMergeRequest` ; `merge_when_pipeline_succeeds` sur GitLab), activation (`gh pr merge --auto` avec la méthode permise ; `PUT …/merge` sur GitLab), désactivation, refus traduits ; 11 tests. Relais `forge.autoMerge` et `forge.setAutoMerge`.
+- Vue Tâche : « Fusionner quand tout est vert » sous le feu vert, actif seulement quand il ne reste que la CI et les approbations (`autoMergeBlocker`), second clic de confirmation, état « Fusion automatique : … » avec « Désactiver », raison affichée quand le dépôt ne l’autorise pas.
+- Banc de test recréé dans `%TEMP%\tily-atelier-266` (`tily.mjs`, faux `gh` : `bin-gh\gh.exe` qui relaie à `fake-gh.mjs`, état et journal par `FAKE_GH_STATE` et `FAKE_GH_LOG`, `git.json` sans fetch automatique).
+- Vérifié dans une instance isolée (faux `gh`, 12 contrôles et captures) : bouton désactivé tant que la revue n’est pas faite, actif quand seule la CI attend, confirmation, Annuler sans écriture, `pr merge 58 --repo github.com/equipe/rachel --auto --merge` exact, `--disable-auto`, refus « aucune règle de protection » en français, dépôt sans fusion automatique, aucune fusion directe.
+- Non vérifié avec un vrai `gh`/`glab` : le comportement de `--auto` sur une PR déjà fusionnable et la réponse de GitLab sans pipeline.

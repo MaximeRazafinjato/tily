@@ -95,7 +95,7 @@ export function TaskPanel() {
           <MergeRequestPill path={path} branch={task.branch} />
         </div>
       </div>
-      <TaskGreenLight path={path} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
+      <TaskGreenLight path={path} branch={task.branch} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
       <TaskSteps workspaceId={workspace.id} steps={task.steps ?? []} />
       {summary && (
         <div>

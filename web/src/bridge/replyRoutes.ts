@@ -15,6 +15,8 @@ const REPLY_TYPES: HostMessageType[] = [
   'forge.replied',
   'forge.resolved',
   'forge.checkLog',
+  'forge.autoMerge',
+  'forge.autoMergeSet',
   'worktrees.listed',
   'review.reviewer',
   'review.status',

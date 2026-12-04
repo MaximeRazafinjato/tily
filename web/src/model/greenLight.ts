@@ -108,6 +108,11 @@ export const greenLightItems = (
   ]
 }
 
+const FORGE_GATED = new Set([LightKey.Ci, LightKey.Approval])
+
+export const autoMergeBlocker = (items: LightItem[]): LightItem | null =>
+  items.find((item) => !FORGE_GATED.has(item.key) && item.state !== LightState.Ok) ?? null
+
 export const greenLightSummary = (items: LightItem[]): { state: LightState; text: string } => {
   const blocking = items.find((item) => item.state === LightState.Ko) ?? items.find((item) => item.state === LightState.Wait)
   if (!blocking) {

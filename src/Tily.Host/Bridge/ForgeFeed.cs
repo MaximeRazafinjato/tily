@@ -71,6 +71,12 @@ public sealed class ForgeFeed
                     return new { done = true };
                 });
                 break;
+            case "forge.autoMerge":
+                Reply(command, "forge.autoMerge", path => new { autoMerge = _service.AutoMerge(path, command.Number) });
+                break;
+            case "forge.setAutoMerge":
+                Reply(command, "forge.autoMergeSet", path => new { autoMerge = _service.SetAutoMerge(path, command.Number, command.Enabled) });
+                break;
             case "forge.checkLog":
                 Reply(command, "forge.checkLog", path => new { log = _service.CheckLog(path, command.Id, command.Name ?? string.Empty, command.Url ?? string.Empty) });
                 break;

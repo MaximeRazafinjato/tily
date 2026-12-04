@@ -18,6 +18,7 @@ public sealed class ForgeService
     private readonly ForgeIssues _issues;
     private readonly ForgeChecks _checks;
     private readonly ForgeDiscussions _discussions;
+    private readonly ForgeAutoMerge _autoMerge;
     private readonly ConcurrentDictionary<string, string> _users = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, (BranchMergeRequestsModel Result, DateTimeOffset Expires)> _branches = new(StringComparer.Ordinal);
 
@@ -43,6 +44,7 @@ public sealed class ForgeService
         _issues = new ForgeIssues(commands);
         _checks = new ForgeChecks(commands);
         _discussions = new ForgeDiscussions(commands);
+        _autoMerge = new ForgeAutoMerge(commands);
     }
 
     public ForgeRemoteModel Detect(string path)
@@ -67,6 +69,23 @@ public sealed class ForgeService
     public void ReplyToDiscussion(string path, int number, string discussion, string body) => _discussions.Reply(Detect(path), path, number, discussion, body);
 
     public void ResolveDiscussion(string path, int number, string discussion) => _discussions.Resolve(Detect(path), path, number, discussion);
+
+    public ForgeAutoMergeModel AutoMerge(string path, int number) => _autoMerge.Read(Detect(path), path, number);
+
+    public ForgeAutoMergeModel SetAutoMerge(string path, int number, bool enabled)
+    {
+        var remote = Detect(path);
+        if (enabled)
+        {
+            _autoMerge.Enable(remote, path, number);
+        }
+        else
+        {
+            _autoMerge.Disable(remote, path, number);
+        }
+
+        return _autoMerge.Read(remote, path, number);
+    }
 
     public ForgeCheckLogModel CheckLog(string path, string? job, string name, string url) => _checks.Log(Detect(path), path, job, name, url);
 

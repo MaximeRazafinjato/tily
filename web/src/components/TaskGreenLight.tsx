@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
-import type { MergeRequest } from '../bridge/forgeMessages'
+import { MergeRequestState, type MergeRequest } from '../bridge/forgeMessages'
 import type { ReviewStatus } from '../bridge/reviewMessages'
 import type { TaskStep } from '../model/session'
-import { greenLightItems, greenLightSummary, LightKey, LightState } from '../model/greenLight'
+import { autoMergeBlocker, greenLightItems, greenLightSummary, LightKey, LightState } from '../model/greenLight'
 import { useReviewStore } from '../store/reviewStore'
 import { reviewTask } from '../task/atelierActions'
 import { checksKey, useChecksStore } from '../task/taskChecks'
 import { discussionsKey, useDiscussionsStore } from '../task/taskDiscussions'
 import { loadReviewStatus } from '../task/taskGreenLight'
+import { TaskAutoMerge } from './TaskAutoMerge'
 
 interface TaskGreenLightProps {
   path: string
+  branch: string
   workspaceId: string
   agentPane?: string
   mergeRequest?: MergeRequest
@@ -24,7 +26,7 @@ const MARKS: Record<LightState, { mark: string; className: string }> = {
   [LightState.Ko]: { mark: '✗', className: 'text-tily-error' },
 }
 
-export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest, steps }: TaskGreenLightProps) {
+export function TaskGreenLight({ path, branch, workspaceId, agentPane, mergeRequest, steps }: TaskGreenLightProps) {
   const [review, setReview] = useState<ReviewStatus | null>(null)
   const reviewOpen = useReviewStore((state) => state.open)
   const checks = useChecksStore((state) => (mergeRequest ? state.byKey[checksKey(path, mergeRequest.number)] : undefined))
@@ -72,6 +74,7 @@ export function TaskGreenLight({ path, workspaceId, agentPane, mergeRequest, ste
           )
         })}
       </div>
+      {mergeRequest?.state === MergeRequestState.Open && <TaskAutoMerge key={`${path}#${mergeRequest.number}`} path={path} branch={branch} mergeRequest={mergeRequest} blocker={autoMergeBlocker(items)} />}
     </div>
   )
 }
