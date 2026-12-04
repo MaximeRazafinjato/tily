@@ -39,6 +39,19 @@ public sealed class SessionValidatorBrowserTests
     }
 
     [Theory]
+    [InlineData("reviewer", "reviewer")]
+    [InlineData("--dangerously-skip-permissions", null)]
+    public void Validate_WhenChatProfile_ThenKeepsOnlyAKnownProfile(string chat, string? expected)
+    {
+        var (session, pane) = SessionWithPane(null, null, null);
+        pane.Chat = chat;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal((true, expected), (result.IsValid, pane.Chat));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("javascript:alert(1)")]
     [InlineData("ms-settings:display")]

@@ -2,6 +2,7 @@ using Tily.Core.Appearance;
 using Tily.Core.Atelier;
 using Tily.Core.Browser;
 using Tily.Core.Captures;
+using Tily.Core.ClaudeStream;
 
 namespace Tily.Core.Session;
 
@@ -301,6 +302,7 @@ public static class SessionValidator
     {
         pane.Label = string.IsNullOrWhiteSpace(pane.Label) ? null : pane.Label.Trim()[..Math.Min(pane.Label.Trim().Length, SessionLimits.MaxPaneLabelChars)];
         pane.ClaudeSession = Guid.TryParseExact(pane.ClaudeSession, "D", out _) ? pane.ClaudeSession : null;
+        pane.Chat = ClaudeChatProfiles.IsKnown(pane.Chat) ? pane.Chat : null;
         if (pane.Kind != SessionLimits.BrowserPaneKind)
         {
             pane.Kind = null;

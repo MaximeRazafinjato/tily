@@ -1,4 +1,5 @@
 import { BrowserViewport, pageName, PaneKind } from './browser'
+import type { ChatProfile } from './chatProfile'
 
 export enum SplitAxis {
   Horizontal = 'x',
@@ -15,6 +16,7 @@ export interface Pane {
   viewport?: BrowserViewport
   label?: string
   claudeSession?: string
+  chat?: ChatProfile
 }
 
 export interface SplitLeaf {

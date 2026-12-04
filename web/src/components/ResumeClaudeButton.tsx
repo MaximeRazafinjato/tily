@@ -12,7 +12,7 @@ export function ResumeClaudeButton({ pane }: ResumeClaudeButtonProps) {
   const running = useAgentStore((state) => state.agents[pane.id] !== undefined)
   const inMission = useSessionStore((state) => (state.session ? missionContaining(state.session.workspaces, pane.id) !== undefined : false))
   const conversed = useSessionStore((state) => state.session?.workspaces.some((workspace) => workspace.task?.chatPane === pane.id) ?? false)
-  if (!pane.claudeSession || running || inMission || conversed) {
+  if (!pane.claudeSession || running || inMission || conversed || pane.chat) {
     return null
   }
   const handleResume = () => void resumeClaudeIn(pane)

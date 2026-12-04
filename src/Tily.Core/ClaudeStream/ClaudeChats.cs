@@ -5,7 +5,7 @@ using Tily.Core.Agents;
 
 namespace Tily.Core.ClaudeStream;
 
-public sealed record ChatStartModel(string PaneId, string Directory, string PermissionMode, string? ResumeSession, string? McpConfig, string? FirstMessage);
+public sealed record ChatStartModel(string PaneId, string Directory, string PermissionMode, string? ResumeSession, string? McpConfig, string? FirstMessage, IReadOnlyList<string>? AllowedTools = null);
 
 public sealed class ClaudeChats : IDisposable
 {
@@ -39,7 +39,7 @@ public sealed class ClaudeChats : IDisposable
         }
 
         var executable = _locate() ?? throw new InvalidOperationException("Claude Code (claude) est introuvable : installez-le, puis relancez la tâche.");
-        var arguments = ClaudeStreamInput.Arguments(start.PermissionMode, start.ResumeSession, start.McpConfig);
+        var arguments = ClaudeStreamInput.Arguments(start.PermissionMode, start.ResumeSession, start.McpConfig, start.AllowedTools);
         var info = executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
             ? new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
             : new ProcessStartInfo(executable);

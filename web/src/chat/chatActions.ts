@@ -1,6 +1,7 @@
 import { bridge } from '../bridge/bridge'
 import type { ChatEvent } from '../bridge/chatMessages'
-import { MissionAutonomy, panesOf, type WorkspaceTask } from '../model/session'
+import type { ChatProfile } from '../model/chatProfile'
+import { MissionAutonomy, panesOf, type Pane, type WorkspaceTask } from '../model/session'
 import { joinPane } from '../terminal/terminalActions'
 import { withTilyServer } from '../claude/claudeCli'
 import { useSessionStore } from '../store/sessionStore'
@@ -39,15 +40,30 @@ const rememberSession = (pane: string, sessionId: string): void => {
   })
 }
 
-export const startChat = (pane: string, path: string, mode: string, firstMessage?: string, resumeSession?: string): void => {
+export const startChat = (pane: string, path: string, mode: string, firstMessage?: string, resumeSession?: string, profile?: ChatProfile): void => {
   update(pane, (conversation) => ({
     ...(firstMessage ? appendChatEntry(conversation, entry({ kind: ChatEntryKind.User, text: firstMessage })) : conversation),
     running: true,
     working: Boolean(firstMessage),
     error: null,
   }))
-  bridge.send({ type: 'chat.start', pane, path, mode, ...(resumeSession ? { id: resumeSession } : {}), ...(firstMessage ? { body: firstMessage } : {}) })
+  bridge.send({ type: 'chat.start', pane, path, mode, ...(resumeSession ? { id: resumeSession } : {}), ...(firstMessage ? { body: firstMessage } : {}), ...(profile ? { kind: profile } : {}) })
 }
+
+export const startProfileChat = (pane: Pane, firstMessage?: string, resumeSession?: string): void =>
+  startChat(pane.id, pane.path, PERMISSION_MODES[MissionAutonomy.Ask], firstMessage, resumeSession, pane.chat)
+
+export const markChatPane = (paneId: string, profile: ChatProfile | undefined): void =>
+  useSessionStore.getState().change((session) => {
+    const pane = session.workspaces.flatMap((workspace) => workspace.tabs.flatMap((tab) => panesOf(tab.tree))).find((candidate) => candidate.id === paneId)
+    if (pane && pane.chat !== profile) {
+      if (profile) {
+        pane.chat = profile
+      } else {
+        delete pane.chat
+      }
+    }
+  })
 
 export const sendChat = (pane: string, text: string): void => {
   const body = text.trim()

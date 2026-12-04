@@ -32,7 +32,7 @@ public sealed class ChatFeed : IDisposable
             {
                 case "chat.start":
                     Report(pane, "working", "Claude démarre…", null);
-                    _chats.Start(new ChatStartModel(pane, command.Path ?? string.Empty, command.Mode ?? "default", command.Id, ClaudeCli.McpConfig, command.Body));
+                    _chats.Start(StartOf(command, pane));
                     break;
                 case "chat.send":
                     Report(pane, "working", "Message envoyé", null);
@@ -85,6 +85,14 @@ public sealed class ChatFeed : IDisposable
                 post(new { type = "chat.history", pane, id = sessionId, events = Array.Empty<ChatEventModel>() });
             }
         });
+
+    private static ChatStartModel StartOf(BridgeCommandModel command, string pane)
+    {
+        var profile = command.Kind;
+        return profile is null
+            ? new ChatStartModel(pane, command.Path ?? string.Empty, command.Mode ?? ClaudeChatProfiles.Mode, command.Id, ClaudeCli.McpConfig, command.Body)
+            : new ChatStartModel(pane, command.Path ?? string.Empty, ClaudeChatProfiles.Mode, command.Id, ClaudeCli.McpConfig, command.Body, ClaudeChatProfiles.AllowedTools(profile));
+    }
 
     private static JsonNode? ParseData(string? data) => string.IsNullOrWhiteSpace(data) ? null : JsonNode.Parse(data);
 

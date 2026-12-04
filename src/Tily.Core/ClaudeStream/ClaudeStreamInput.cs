@@ -6,12 +6,18 @@ public static class ClaudeStreamInput
 {
     public const int MaxMessageChars = 100_000;
 
-    public static IReadOnlyList<string> Arguments(string permissionMode, string? resumeSession, string? mcpConfig)
+    public static IReadOnlyList<string> Arguments(string permissionMode, string? resumeSession, string? mcpConfig, IReadOnlyList<string>? allowedTools = null)
     {
         List<string> arguments = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", RequireMode(permissionMode)];
         if (resumeSession is not null)
         {
             arguments.AddRange(["--resume", RequireSession(resumeSession)]);
+        }
+
+        if (allowedTools is { Count: > 0 })
+        {
+            arguments.Add("--allowedTools");
+            arguments.AddRange(allowedTools);
         }
 
         if (mcpConfig is not null)

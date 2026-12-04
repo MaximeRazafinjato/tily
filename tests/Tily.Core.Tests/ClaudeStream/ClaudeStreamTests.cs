@@ -86,6 +86,22 @@ public sealed class ClaudeStreamTests
     }
 
     [Fact]
+    public void Arguments_WhenReviewerProfile_ThenItsToolsOnlyBeforeTheMcpConfig()
+    {
+        var arguments = ClaudeStreamInput.Arguments(ClaudeChatProfiles.Mode, null, "mcp.json", ClaudeChatProfiles.AllowedTools(ClaudeChatProfiles.Reviewer));
+
+        Assert.Equal("--permission-mode default --allowedTools Read Grep Glob Bash(git diff:*) Bash(git log:*) Bash(git show:*) mcp__tily__tily_review_suggest --mcp-config mcp.json", string.Join(" ", arguments.Skip(9)));
+    }
+
+    [Fact]
+    public void AllowedTools_WhenProfileUnknown_ThenRefusedInFrench()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => ClaudeChatProfiles.AllowedTools("tout"));
+
+        Assert.Equal("Profil de conversation inconnu : tout", exception.Message);
+    }
+
+    [Fact]
     public void Arguments_WhenModeOrSessionForged_ThenRefusedInFrench()
     {
         Assert.Throws<InvalidOperationException>(() => ClaudeStreamInput.Arguments("--dangerously-skip-permissions", null, null));

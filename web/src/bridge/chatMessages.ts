@@ -44,7 +44,7 @@ export type ChatHostMessage =
   | { type: 'chat.history'; pane: string; id: string | null; events: ChatEvent[] }
 
 export type ChatWebMessage =
-  | { type: 'chat.start'; pane: string; path: string; mode: string; id?: string; body?: string }
+  | { type: 'chat.start'; pane: string; path: string; mode: string; id?: string; body?: string; kind?: string }
   | { type: 'chat.send'; pane: string; body: string }
   | { type: 'chat.allow'; pane: string; id: string; data: string }
   | { type: 'chat.deny'; pane: string; id: string; body: string }

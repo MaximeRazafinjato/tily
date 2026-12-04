@@ -1,3 +1,4 @@
+using Tily.Core.ClaudeStream;
 using Tily.Core.Mcp;
 
 namespace Tily.Core.Review;
@@ -14,8 +15,8 @@ public static class ReviewReviewer
 
     public static string Command => ClaudeCli.WithTily(BaseCommand);
 
-    private const string BaseCommand =
-        "claude --permission-mode default --allowedTools \"Read\" \"Grep\" \"Glob\" \"Bash(git diff:*)\" \"Bash(git log:*)\" \"Bash(git show:*)\" \"mcp__tily__tily_review_suggest\"";
+    private static string BaseCommand =>
+        $"claude --permission-mode {ClaudeChatProfiles.Mode} --allowedTools {string.Join(' ', ClaudeChatProfiles.ReviewerTools.Select(tool => $"\"{tool}\""))}";
 
     public static ReviewReviewerModel For(ReviewSummaryModel summary) => new(Command, Prompt(summary, InstructionsOf(summary.Root)), Label);
 

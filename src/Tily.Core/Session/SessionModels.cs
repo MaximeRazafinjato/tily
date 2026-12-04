@@ -236,6 +236,7 @@ public sealed class PaneModel
     public string? Viewport { get; set; }
     public string? Label { get; set; }
     public string? ClaudeSession { get; set; }
+    public string? Chat { get; set; }
 }
 
 public static class SessionLimits

@@ -8,6 +8,7 @@ interface ChatConversationProps {
   title?: string
   savedSession?: string
   fill?: boolean
+  takesPaneFocus?: boolean
   onResume: () => void
   onTerminal: () => void
 }
@@ -16,7 +17,7 @@ const SECTION = 'text-[11px] font-semibold text-tily-muted uppercase'
 const SMALL = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[11px] text-tily-ink hover:bg-tily-green-hover disabled:cursor-default disabled:opacity-50'
 const PRIMARY = 'shrink-0 cursor-pointer rounded border border-tily-green px-[8px] py-[2px] text-[11px] text-tily-green-deep hover:bg-tily-green-soft disabled:cursor-default disabled:opacity-50'
 
-export function ChatConversation({ pane, title = 'Conversation', savedSession, fill = false, onResume, onTerminal }: ChatConversationProps) {
+export function ChatConversation({ pane, title = 'Conversation', savedSession, fill = false, takesPaneFocus = false, onResume, onTerminal }: ChatConversationProps) {
   const conversation = useChatStore((state) => state.conversations[pane]) ?? EMPTY_CONVERSATION
   const [draft, setDraft] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -76,6 +77,7 @@ export function ChatConversation({ pane, title = 'Conversation', savedSession, f
             rows={3}
             value={draft}
             aria-label="Message à Claude"
+            data-overlay-default={takesPaneFocus ? '' : undefined}
             placeholder="Votre message (Ctrl + Entrée)"
             className="w-full resize-y rounded border border-tily-line bg-tily-paper px-2 py-1 text-[12px] text-tily-ink outline-none focus:border-tily-green"
             onChange={handleDraft}

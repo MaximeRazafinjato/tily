@@ -8,12 +8,11 @@ import { useSessionStore } from '../store/sessionStore'
 import { TaskSource, type TaskDraft } from '../store/taskStore'
 import { activeTaskFolder, repositoryOf } from '../task/taskActions'
 import { queueTaskDraft } from '../task/taskQueue'
-import { startBackgroundClaude } from '../terminal/backgroundClaude'
-import { withTilyServer } from '../claude/claudeCli'
+import { startBackgroundChat } from '../terminal/backgroundClaude'
+import { ChatProfile } from '../model/chatProfile'
 
 const MAX_BATCHES = 10
 const PLANNER_LABEL = 'Planificateur'
-const PLANNER_COMMAND = 'claude --permission-mode default --allowedTools "Read" "Grep" "Glob" "Bash(git log:*)" "Bash(git ls-files:*)" "mcp__tily__tily_lot_propose"'
 
 interface SplitDraft {
   need: string
@@ -96,7 +95,7 @@ export const startSplit = (): void => {
     return
   }
   const batch: Batch = { id: newId(), title: batchTitleOf(draft.need) || 'Lot', need: draft.need.trim(), repository: draft.repository, project: draft.project, tasks: [], createdAtUtc: new Date().toISOString() }
-  const planner = startBackgroundClaude(workspace.id, draft.repository, PLANNER_LABEL, withTilyServer(PLANNER_COMMAND), plannerPrompt(batch.title, batch.need))
+  const planner = startBackgroundChat(workspace.id, draft.repository, PLANNER_LABEL, ChatProfile.Planner, plannerPrompt(batch.title, batch.need))
   useSessionStore.getState().change((current) => {
     current.batches = [...(current.batches ?? []), { ...batch, planner: planner.id }]
   })

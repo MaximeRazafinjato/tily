@@ -1,5 +1,6 @@
-import { deliverPrompt, typeToClaude } from '../atelier/missionActions'
-import { launchInPane } from '../atelier/missionLifecycle'
+import { typeToClaude } from '../atelier/missionActions'
+import { isChatPane, markChatPane, startProfileChat } from '../chat/chatActions'
+import { ChatProfile } from '../model/chatProfile'
 import { bridge } from '../bridge/bridge'
 import { AgentState, type HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
@@ -8,7 +9,7 @@ import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useReviewStore } from '../store/reviewStore'
 import { useSessionStore } from '../store/sessionStore'
-import { startBackgroundClaude } from '../terminal/backgroundClaude'
+import { startBackgroundChat } from '../terminal/backgroundClaude'
 
 const REPLY_TIMEOUT_MS = 30_000
 const LAUNCHED = 'Relecteur lancé dans un onglet de ce workspace : ses suggestions arrivent dans les remarques.'
@@ -58,13 +59,13 @@ const relaunch = (pane: Pane, reviewer: Reviewer): void => {
     useHostStore.getState().setStatus('Le relecteur attend une réponse de votre part : rejoignez son onglet « Relecteur ».')
     return
   }
-  if (agent) {
+  if (agent || isChatPane(pane.id)) {
     typeToClaude(pane.id, reviewer.prompt)
     useHostStore.getState().setStatus('Relecture redemandée au relecteur : ses suggestions arrivent dans les remarques.')
     return
   }
-  launchInPane(pane, reviewer.command)
-  void deliverPrompt(pane.id, reviewer.prompt, reviewer.label)
+  markChatPane(pane.id, ChatProfile.Reviewer)
+  startProfileChat({ ...pane, chat: ChatProfile.Reviewer }, reviewer.prompt)
   useHostStore.getState().setStatus(LAUNCHED)
 }
 
@@ -81,7 +82,7 @@ export const askClaudeReviewer = async (): Promise<void> => {
       relaunch(existing, reviewer)
       return
     }
-    startBackgroundClaude(workspace.id, summary.root, reviewer.label, reviewer.command, reviewer.prompt)
+    startBackgroundChat(workspace.id, summary.root, reviewer.label, ChatProfile.Reviewer, reviewer.prompt)
     useHostStore.getState().setStatus(LAUNCHED)
   } catch (error) {
     useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)

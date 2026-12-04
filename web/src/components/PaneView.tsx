@@ -19,6 +19,7 @@ import { BranchEditMergeRequestButton } from './BranchEditMergeRequestButton'
 import { CreateMergeRequestButton } from './CreateMergeRequestButton'
 import { MergeRequestPill } from './MergeRequestPill'
 import { AgentOwnerMark } from './AgentOwnerMark'
+import { PaneChat } from './PaneChat'
 import { PaneOverlay } from './PaneOverlay'
 import { PaneSearchBar } from './PaneSearchBar'
 import { TerminalContextMenu, type TerminalMenuActions, type TerminalMenuRequest } from './TerminalContextMenu'
@@ -111,6 +112,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
   const agent = useAgentStore((state) => state.agents[pane.id])
   const searching = useTerminalSearchStore((state) => state.paneId === pane.id)
   const [menu, setMenu] = useState<TerminalMenuRequest | null>(null)
+  const [terminalShown, setTerminalShown] = useState(false)
   const tips = usePaneHeaderTips()
   const gitShortcut = useShortcutText(Command.ToggleGit)
 
@@ -187,6 +189,9 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
   const openGitTip = withShortcut(`${CTRL_CLICK_LABEL}vue Git`, gitShortcut)
   const branchTip = context?.branch ? `Copier la branche « ${context.branch} » · ${openGitTip}` : withShortcut(`${gitSummary(context)} · Vue Git`, gitShortcut)
 
+  const handleToggleTerminal = () => setTerminalShown((shown) => !shown)
+  const handleShowTerminal = () => setTerminalShown(true)
+
   return (
     <section
       data-pane-id={pane.id}
@@ -220,6 +225,11 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
           </span>
         </span>
         <ResumeClaudeButton pane={pane} />
+        {pane.chat && (
+          <button type="button" data-pane-chat-toggle="" className="shrink-0 cursor-pointer rounded border border-tily-line px-[6px] text-[11px] text-tily-ink-soft hover:bg-tily-green-hover" data-tip={terminalShown ? 'Revenir à la conversation de Claude' : 'Afficher le terminal de ce pane'} onClick={handleToggleTerminal}>
+            {terminalShown ? 'Conversation' : 'Terminal'}
+          </button>
+        )}
         {branchLabel && (
           <button
             type="button"
@@ -263,6 +273,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
       </header>
       <div className="relative min-h-0">
         <TerminalPane pane={pane} active={active} onFocus={onFocus} onContextMenu={handleContextMenu} />
+        {pane.chat && !terminalShown && <PaneChat pane={pane} active={active} onShowTerminal={handleShowTerminal} />}
         {searching && !paneState && <PaneSearchBar />}
         {paneState && <PaneOverlay state={paneState} active={active} shells={shells} onRestart={handleRestart} onRestartIn={handleRestartIn} onChangeShell={handleChangeShell} onDismiss={handleDismissState} onClose={handleClose} />}
       </div>
