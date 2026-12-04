@@ -14,9 +14,15 @@ Le travail se fait en boucle autonome, itération par itération, chacune vérif
 
 ## Progression actuelle
 
-57 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `fe3e860`.
+59 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `56aa686`.
 
-- **Lint, build et tests** passent : 1546 tests xUnit.
+- **Lint, build et tests** passent : 1552 tests xUnit.
+
+**Retour de l’utilisateur du 4 décembre 2026 (« les Claude ne sont pas assez indépendants »), traité en 58 et 59**
+
+- Le chef de mission n’orchestrait pas : `~/.claude.json` déclarait `tily` vers le `tily-mcp.exe` de Tily Beta 2.9, sans les outils de l’Atelier. Désormais chaque Claude lancé par Tily reçoit `--mcp-config '<données>\claude-mcp.json'` (serveur de son instance), qui l’emporte sur la déclaration globale (vérifié avec Claude Code 2.1.336). L’option est variadique : toujours en fin de commande.
+- Tâches : choix de l’autonomie (Tout par défaut, `bypassPermissions`) ; tâches et missions en autonomie totale : case pour écrire `skipDangerousModePermissionPrompt` dans le `settings.json` de Claude Code (choix de l’utilisateur : case à cocher, avec son accord).
+- À faire confirmer par l’utilisateur en conditions réelles : mission réellement orchestrée, plus d’avertissement bypass.
 - **Spécification** (`docs/specifications-terminal.md`) et architectures (`docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md`) sont à jour à chaque itération.
 
 **Bêta 1 (Montrer, Relire, Confier) : terminée** (itérations 1 à 39)
