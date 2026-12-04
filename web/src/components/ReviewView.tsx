@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { ReviewScope } from '../bridge/reviewMessages'
 import { closeReview, moveReviewFile, toggleReviewSeen } from '../review/reviewActions'
 import { sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
+import { useMergeRequestThreads } from '../review/reviewThreads'
 import { useReviewStore } from '../store/reviewStore'
 import { ReviewDiffView } from './ReviewDiffView'
 import { ReviewFileList } from './ReviewFileList'
@@ -70,6 +71,10 @@ export function ReviewView() {
   )
   const rootRef = useRef<HTMLElement>(null)
   const fileComments = useMemo(() => summary?.comments.filter((comment) => comment.path === selected) ?? [], [summary, selected])
+  const mergeRequest = useReviewStore((state) => state.mergeRequest)
+  const threads = useMergeRequestThreads(summary?.scope === ReviewScope.MergeRequest ? summary.root : undefined, mergeRequest)
+  const openThreads = useMemo(() => threads.filter((thread) => !thread.resolved), [threads])
+  const fileThreads = useMemo(() => openThreads.filter((thread) => thread.path === selected), [openThreads, selected])
 
   useEffect(() => {
     if (open) {
@@ -103,13 +108,13 @@ export function ReviewView() {
                   Vu
                 </label>
               </div>
-              <ReviewDiffView key={`${summary?.from}\n${summary?.to}\n${file.path}`} diff={diff} error={diffError} comments={fileComments} lines={lines} />
+              <ReviewDiffView key={`${summary?.from}\n${summary?.to}\n${file.path}`} diff={diff} error={diffError} comments={fileComments} threads={fileThreads} lines={lines} />
             </>
           ) : (
             <p className="p-[16px] text-[12px] text-tily-muted">{loading ? 'Lecture de la branche…' : summary?.files.length === 0 ? 'Aucune modification dans cette portée.' : ''}</p>
           )}
         </div>
-        {summary && <ReviewRemarks forClaude={summary.scope !== ReviewScope.MergeRequest} comments={summary.comments} composer={composer} lines={lines} selected={selected} />}
+        {summary && <ReviewRemarks forClaude={summary.scope !== ReviewScope.MergeRequest} root={summary.root} mergeRequest={mergeRequest} threads={openThreads} comments={summary.comments} composer={composer} lines={lines} selected={selected} />}
       </div>
     </section>
   )

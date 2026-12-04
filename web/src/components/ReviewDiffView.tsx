@@ -1,4 +1,5 @@
 import { useMemo, useRef, type MouseEvent } from 'react'
+import type { ForgeDiscussion } from '../bridge/forgeMessages'
 import { GitDiffLineKind, type GitDiff } from '../bridge/gitMessages'
 import { ReviewCommentStatus, type ReviewComment } from '../bridge/reviewMessages'
 import { diffRowsOf, DiffRowKind, type DiffRow } from '../git/gitDiffRows'
@@ -12,6 +13,7 @@ interface ReviewDiffViewProps {
   diff: GitDiff | null
   error: string | null
   comments: ReviewComment[]
+  threads: ForgeDiscussion[]
   lines: ReviewLines | null
 }
 
@@ -44,7 +46,19 @@ const commentsByLine = (comments: ReviewComment[]): Map<number, ReviewComment[]>
   return result
 }
 
-const renderRow = (row: DiffRow, index: number, marks: Map<number, ReviewComment[]>, range: { line: number; endLine: number } | null, highlighted: string | undefined) => {
+const threadsByLine = (threads: ForgeDiscussion[]): Map<number, ForgeDiscussion[]> => {
+  const result = new Map<number, ForgeDiscussion[]>()
+  for (const thread of threads) {
+    if (thread.line) {
+      result.set(thread.line, [...(result.get(thread.line) ?? []), thread])
+    }
+  }
+  return result
+}
+
+const threadTip = (threads: ForgeDiscussion[]): string => threads.map((thread) => `${thread.notes[0]?.author || 'anonyme'} : ${thread.notes[0]?.body ?? ''}`).join('\n— ')
+
+const renderRow = (row: DiffRow, index: number, marks: Map<number, ReviewComment[]>, threadMarks: Map<number, ForgeDiscussion[]>, range: { line: number; endLine: number } | null, highlighted: string | undefined) => {
   const style = { top: index * LINE_HEIGHT, height: LINE_HEIGHT }
   if (row.kind === DiffRowKind.Hunk || !row.line) {
     return (
@@ -57,6 +71,7 @@ const renderRow = (row: DiffRow, index: number, marks: Map<number, ReviewComment
   const commentable = next !== undefined
   const selected = commentable && range !== null && next >= range.line && next <= range.endLine
   const remarks = commentable ? marks.get(next) : undefined
+  const threads = commentable ? threadMarks.get(next) : undefined
   return (
     <div
       key={index}
@@ -64,9 +79,15 @@ const renderRow = (row: DiffRow, index: number, marks: Map<number, ReviewComment
       style={style}
       data-review-line={commentable ? next : undefined}
     >
-      <span className="flex w-[18px] shrink-0 items-center justify-center text-tily-status-waiting" data-tip={remarks?.map((remark) => remark.text).join('\n— ')}>
-        {remarks ? '●' : ''}
-      </span>
+      {threads && !remarks ? (
+        <span className="flex w-[18px] shrink-0 items-center justify-center text-tily-lane-1" data-thread-line={next} data-tip={threadTip(threads)}>
+          ◆
+        </span>
+      ) : (
+        <span className="flex w-[18px] shrink-0 items-center justify-center text-tily-status-waiting" data-tip={remarks?.map((remark) => remark.text).join('\n— ')}>
+          {remarks ? '●' : ''}
+        </span>
+      )}
       <span className="w-[46px] shrink-0 pr-[8px] text-right text-tily-muted select-none">{old ?? ''}</span>
       <span className="w-[46px] shrink-0 pr-[8px] text-right text-tily-muted select-none">{next ?? ''}</span>
       <span className="w-[16px] shrink-0 select-none">{LINE_SIGNS[kind]}</span>
@@ -75,10 +96,11 @@ const renderRow = (row: DiffRow, index: number, marks: Map<number, ReviewComment
   )
 }
 
-export function ReviewDiffView({ diff, error, comments, lines }: ReviewDiffViewProps) {
+export function ReviewDiffView({ diff, error, comments, threads, lines }: ReviewDiffViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => (diff ? diffRowsOf(diff) : []), [diff])
   const marks = useMemo(() => commentsByLine(comments), [comments])
+  const threadMarks = useMemo(() => threadsByLine(threads), [threads])
   const highlighted = useDiffHighlight(diff, rows)
   const { range, handleScroll } = useVirtualRows(containerRef, rows.length, LINE_HEIGHT)
 
@@ -106,7 +128,7 @@ export function ReviewDiffView({ diff, error, comments, lines }: ReviewDiffViewP
       onClick={handleClick}
     >
       <div className="relative" style={{ height: rows.length * LINE_HEIGHT }}>
-        {rows.slice(range.start, range.end).map((row, offset) => renderRow(row, range.start + offset, marks, selection, highlighted?.[range.start + offset]))}
+        {rows.slice(range.start, range.end).map((row, offset) => renderRow(row, range.start + offset, marks, threadMarks, selection, highlighted?.[range.start + offset]))}
       </div>
     </div>
   )

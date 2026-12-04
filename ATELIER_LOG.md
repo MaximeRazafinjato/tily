@@ -445,3 +445,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée (faux `ssh` et faux `gh` qui journalise le corps envoyé, 13 contrôles et capture) : remarque en brouillon sur la ligne 3, panneau, demande de modifications sans message refusée sans appel, revue `APPROVE` exacte (`commit_id` du collègue, message, remarque `a.txt` ligne 3), remarque « Publiée », message de statut.
 - Non vérifié avec un vrai `gh`/`glab` : la revue GitHub sur une vraie PR, les notes GitLab positionnées (notamment `old_line` d’un contexte).
 - Reste de l’É12 : fils de discussion existants à leur ligne (répondre, résoudre), « Tester dans un worktree ».
+
+### 56 — Fils de discussion dans la revue d’une MR (É12)
+
+- Revue de MR : « Fils ouverts n » en tête des remarques (`DiscussionItem` réutilisé, sans « Envoyer à Claude », place cliquable vers le fichier et la ligne), ◆ dans la gouttière du diff à la ligne de chaque fil, relus chaque minute.
+- Écart au plan : les réponses et résolutions partent aussitôt sur la forge (comme dans la vue Tâche), au lieu d’attendre la publication de la revue ; garder une réponse en brouillon demanderait une revue GitHub en attente (`pullRequestReviewId`) et une `draft_note` GitLab rattachée au fil.
+- Vérifié dans une instance isolée (faux `ssh`, faux `gh` à état qui traite les mutations de réponse et de résolution, 9 contrôles et capture) : seul le fil ouvert listé, pas d’envoi à Claude, clic → `export.cs` et ◆ ligne 1, réponse publiée avec le texte exact, fil résolu retiré, plus de ◆.
+- Reste de l’É12 : « Tester dans un worktree ».

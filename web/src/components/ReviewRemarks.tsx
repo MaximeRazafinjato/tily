@@ -1,13 +1,19 @@
 import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
-import { ReviewCommentStatus, type ReviewComment } from '../bridge/reviewMessages'
+import type { ForgeDiscussion } from '../bridge/forgeMessages'
+import { ReviewCommentStatus, type ReviewComment, type ReviewMergeRequest } from '../bridge/reviewMessages'
 import { saveReviewComment, sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
 import { linesRange, useReviewStore, type ReviewComposer, type ReviewLines } from '../store/reviewStore'
 import { openReviewPublish, usePublishStore } from '../review/reviewPublishActions'
+import { showReviewThread } from '../review/reviewThreads'
+import { DiscussionItem } from './DiscussionItem'
 import { ReviewPublishPanel } from './ReviewPublishPanel'
 import { ReviewRemarkCard } from './ReviewRemarkCard'
 
 interface ReviewRemarksProps {
   forClaude: boolean
+  root: string
+  mergeRequest: ReviewMergeRequest | null
+  threads: ForgeDiscussion[]
   comments: ReviewComment[]
   composer: ReviewComposer | null
   lines: ReviewLines | null
@@ -81,7 +87,7 @@ function ComposerCard({ composer }: { composer: ReviewComposer }) {
   )
 }
 
-export function ReviewRemarks({ forClaude, comments, composer, lines, selected }: ReviewRemarksProps) {
+export function ReviewRemarks({ forClaude, root, mergeRequest, threads, comments, composer, lines, selected }: ReviewRemarksProps) {
   const drafts = comments.filter((comment) => comment.status === ReviewCommentStatus.Draft).length
   const selection = lines ? linesRange(lines) : null
   const publishing = usePublishStore((state) => state.open)
@@ -102,6 +108,16 @@ export function ReviewRemarks({ forClaude, comments, composer, lines, selected }
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-[8px]">
         {publishing && <ReviewPublishPanel drafts={drafts} />}
+        {mergeRequest && threads.length > 0 && (
+          <div data-review-threads="" className="mx-[8px] mb-[8px]">
+            <div className="py-[4px] text-[11px] font-semibold text-tily-muted uppercase">Fils ouverts {threads.length}</div>
+            <ul className="flex flex-col gap-[6px]">
+              {threads.map((thread) => (
+                <DiscussionItem key={thread.id} path={root} mergeRequest={mergeRequest} discussion={thread} onShow={showReviewThread} />
+              ))}
+            </ul>
+          </div>
+        )}
         {composer ? (
           <ComposerCard composer={composer} />
         ) : (

@@ -36,7 +36,7 @@ export const resolveDiscussion = async (path: string, number: number, id: string
 export const placeOf = (discussion: ForgeDiscussion): string =>
   discussion.path ? `${discussion.path}${discussion.line ? `:${discussion.line}` : ''}` : 'la MR'
 
-export const sendDiscussionToClaude = (paneId: string, mergeRequest: MergeRequest, discussion: ForgeDiscussion): void => {
+export const sendDiscussionToClaude = (paneId: string, mergeRequest: Pick<MergeRequest, 'reference'>, discussion: ForgeDiscussion): void => {
   const author = discussion.notes[0]?.author || 'un collègue'
   sendExtractToClaudeFrom(paneId, {
     kind: PieceKind.Discussion,

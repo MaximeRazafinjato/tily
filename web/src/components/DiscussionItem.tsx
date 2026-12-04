@@ -7,12 +7,13 @@ const MAX_REPLY = 10_000
 
 interface DiscussionItemProps {
   path: string
-  mergeRequest: MergeRequest
+  mergeRequest: Pick<MergeRequest, 'number' | 'reference'>
   discussion: ForgeDiscussion
-  claudePane: string
+  claudePane?: string
+  onShow?: (discussion: ForgeDiscussion) => void
 }
 
-export function DiscussionItem({ path, mergeRequest, discussion, claudePane }: DiscussionItemProps) {
+export function DiscussionItem({ path, mergeRequest, discussion, claudePane, onShow }: DiscussionItemProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +25,8 @@ export function DiscussionItem({ path, mergeRequest, discussion, claudePane }: D
     setError(null)
     action().then(done, (failure: Error) => setError(failure.message)).finally(() => setBusy(false))
   }
-  const handleSend = () => sendDiscussionToClaude(claudePane, mergeRequest, discussion)
+  const handleSend = () => claudePane && sendDiscussionToClaude(claudePane, mergeRequest, discussion)
+  const handleShow = () => onShow?.(discussion)
   const handleReply = () => setDraft('')
   const handleCancel = () => setDraft(null)
   const handleDraftChange = (event: ChangeEvent<HTMLTextAreaElement>) => setDraft(event.target.value)
@@ -48,13 +50,22 @@ export function DiscussionItem({ path, mergeRequest, discussion, claudePane }: D
   return (
     <li data-discussion={discussion.id} className="rounded border border-tily-line px-2 py-[6px]">
       <div className="flex items-center gap-2 text-[11px] text-tily-muted">
-        <span className="min-w-0 flex-1 truncate" data-tip={placeOf(discussion)}>
-          {author} · {placeOf(discussion)}
-          {replies > 0 ? ` · ${replies} réponse${replies > 1 ? 's' : ''}` : ''}
-        </span>
-        <button type="button" className={SMALL} data-tip="La discussion et ses réponses, dans « Envoyer à Claude »" onClick={handleSend}>
-          Envoyer à Claude
-        </button>
+        {onShow ? (
+          <button type="button" className="min-w-0 flex-1 cursor-pointer truncate text-left hover:text-tily-ink" data-tip={`Aller à ${placeOf(discussion)}`} onClick={handleShow}>
+            {author} · {placeOf(discussion)}
+            {replies > 0 ? ` · ${replies} réponse${replies > 1 ? 's' : ''}` : ''}
+          </button>
+        ) : (
+          <span className="min-w-0 flex-1 truncate" data-tip={placeOf(discussion)}>
+            {author} · {placeOf(discussion)}
+            {replies > 0 ? ` · ${replies} réponse${replies > 1 ? 's' : ''}` : ''}
+          </span>
+        )}
+        {claudePane && (
+          <button type="button" className={SMALL} data-tip="La discussion et ses réponses, dans « Envoyer à Claude »" onClick={handleSend}>
+            Envoyer à Claude
+          </button>
+        )}
         {draft === null && (
           <button type="button" className={SMALL} disabled={busy} data-tip={`Répondre sur ${mergeRequest.reference}, en votre nom`} onClick={handleReply}>
             Répondre
