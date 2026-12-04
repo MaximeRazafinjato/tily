@@ -14,9 +14,16 @@ Le travail se fait en boucle autonome, itération par itération, chacune vérif
 
 ## Progression actuelle
 
-59 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `56aa686`.
+63 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `cba3bad`.
 
-- **Lint, build et tests** passent : 1552 tests xUnit.
+- **Lint, build et tests** passent : 1566 tests xUnit.
+
+**Bêta 3 en cours (itérations 60 à 63)**
+
+- É14 terminée : « Bien démarrer » (5 gestes cochés en les faisant, `onboarding.json`, succès « Premiers pas » qui offre le nouveau casque de chantier `hardHat`) et l’assistant « Bienvenue dans Tily » (Projets, Outils, Claude Code, Visite), ouvert au premier lancement (`firstLaunch` de `app.hello`) et par la palette.
+- É15 commencée : `.tily/equipe.json` (`TeamConfig`) appliqué à « Nouvelle tâche » (convention de branche `{issue}`/`{titre}`, base, plan d’abord, reviewers de la MR) ; commandes partagées des worktrees avec confiance (`TeamTrust`, `equipe-confiance.json`, redemandée quand elles changent).
+- Reste de l’É15 : onglets de démarrage, écran « Configurer le projet pour l’équipe… », commandes partagées dans le formulaire de worktree manuel. Puis compagnons de chantier et succès 3.0 ; installeur signé abandonné faute de certificat (décision de l’utilisateur).
+- Banc : `startTily` marque l’assistant comme fait (option `wizard: true`). `ClaudeMcpInstaller` suit maintenant `CLAUDE_CONFIG_DIR`.
 
 **Retour de l’utilisateur du 4 décembre 2026 (« les Claude ne sont pas assez indépendants »), traité en 58 et 59**
 
