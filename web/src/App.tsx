@@ -71,6 +71,7 @@ import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
 import { trackTaskQueue } from './task/taskQueue'
 import { receiveClaudeMcpConfig } from './claude/claudeCli'
 import { receiveOnboarding, trackOnboardingClaude } from './onboarding/onboardingActions'
+import { openWizardOnFirstLaunch } from './onboarding/onboardingWizard'
 import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
@@ -105,6 +106,7 @@ export default function App() {
         useWindowStore.getState().setWindow(message.window)
         receiveClaudeMcpConfig(message.claudeMcpConfig)
         receiveOnboarding(message.onboarding)
+        openWizardOnFirstLaunch(message.firstLaunch === true)
         const session = message.session ?? emptySession()
         setHello(message.version, message.name, message.shells, message.home, message.persistence)
         receiveAppearanceCatalog(message.theme)

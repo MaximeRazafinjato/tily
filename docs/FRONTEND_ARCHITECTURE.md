@@ -270,7 +270,7 @@ Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche 
 
 ### `src/onboarding/`
 
-`onboardingActions.ts` (`useOnboardingStore`, `markOnboarding`, qui n’envoie un geste qu’une fois, `trackOnboardingClaude`, monté par `App`) et `onboardingGestures.ts` (geste lancé d’un clic) ; `StartGuide` en tête de l’Atelier. Les gestes sont marqués là où ils aboutissent : `openFolder` (`projectOpenActions.ts`), `openTaskWorkspace`, livraison d’« Envoyer à Claude » avec pastilles, `useReviewStore.start`.
+`onboardingWizard.ts` (`useWizardStore` : étape, outils détectés, dossier saisi qui suit les préférences tant qu’il n’est pas modifié ; `openWizardOnFirstLaunch` à `app.hello`, `finishOnboardingWizard` envoie `onboarding.wizardDone`) et `OnboardingWizard`, monté par `AppShell` et compté parmi les fenêtres modales. `onboardingActions.ts` (`useOnboardingStore`, `markOnboarding`, qui n’envoie un geste qu’une fois, `trackOnboardingClaude`, monté par `App`) et `onboardingGestures.ts` (geste lancé d’un clic) ; `StartGuide` en tête de l’Atelier. Les gestes sont marqués là où ils aboutissent : `openFolder` (`projectOpenActions.ts`), `openTaskWorkspace`, livraison d’« Envoyer à Claude » avec pastilles, `useReviewStore.start`.
 
 ### `src/review/`
 

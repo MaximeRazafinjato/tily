@@ -483,3 +483,11 @@ Backlog des missions :
 - Vérifié dans deux instances isolées (10 contrôles et capture) : 0/5, `claude` tapé avec `--mcp-config`, geste coché quand Claude se signale, repli ; reprise à 4/5, « Relire une tâche » ouvre la revue, 5/5, succès débloqué (« Casque de chantier rejoint la garde-robe »), « Masquer » retenu.
 - Non vérifié à l’œil : le dessin du casque sur un compagnon.
 - Reste de l’É14 : l’assistant de premier lancement (projets, outils, intégration Claude, visite).
+
+### 61 — Assistant de premier lancement (bêta 3, É14)
+
+- `ToolDetection` (Git, Claude Code, éditeur, gh, glab, avec la commande d’installation), relais `onboarding.tools`, `firstLaunch` dans `app.hello` ; 2 tests.
+- « Bienvenue dans Tily » en quatre étapes (Projets, Outils, Claude Code, Visite), ouvert au premier lancement, rouvert par la palette, fin retenue (`onboarding.wizardDone`).
+- Défaut trouvé à l’essai et corrigé : au premier lancement, réglages et projets arrivent après l’ouverture ; le champ suit les préférences tant qu’il n’est pas modifié et l’assistant demande la liste des projets.
+- Vérifié dans une instance isolée (11 contrôles et captures) : ouverture au premier lancement, dossier et projets, outils trouvés (faux `claude` et faux `gh`), « Se connecter », hooks installés dans le `settings.json` jetable, visite, fin retenue, pas d’assistant au lancement suivant, palette, Échap.
+- Non vérifié : « Activer » le serveur MCP, que `ClaudeMcpInstaller` écrit dans le vrai `~/.claude.json` (il ne suit pas `CLAUDE_CONFIG_DIR`) ; « Se connecter » avec un vrai `gh`.

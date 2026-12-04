@@ -42,7 +42,7 @@ public sealed class ForgeCliRunner : IForgeCommandRunner
         return new ForgeOutputModel(process.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
     }
 
-    private static string? Locate(ForgeKind kind) => kind == ForgeKind.GitHub
+    public static string? Locate(ForgeKind kind) => kind == ForgeKind.GitHub
         ? Find("gh.exe", Path.Combine(ProgramFiles, "GitHub CLI"))
         : Find("glab.exe", Path.Combine(LocalPrograms, "glab"), Path.Combine(ProgramFiles, "glab"));
 

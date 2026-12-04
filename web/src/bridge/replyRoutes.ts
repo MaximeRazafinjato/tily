@@ -33,6 +33,7 @@ const REPLY_TYPES: HostMessageType[] = [
   'atelier.resumed',
   'atelier.trusted',
   'atelier.bypassPrompt',
+  'onboarding.tools',
   'atelier.bypassPromptSkipped',
   'atelier.reran',
   'atelier.claudeResumed',

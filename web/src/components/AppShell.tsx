@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from 'react'
+import { useWizardStore } from '../onboarding/onboardingWizard'
+import { OnboardingWizard } from './OnboardingWizard'
 import { recordStat } from '../achievements/achievementActions'
 import { StatKind } from '../bridge/achievementMessages'
 import { useShallow } from 'zustand/react/shallow'
@@ -215,7 +217,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || claudeSendOpen() || newTaskOpen() || newMissionOpen() || captureOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || useWizardStore.getState().open || claudeSendOpen() || newTaskOpen() || newMissionOpen() || captureOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -465,6 +467,7 @@ export function AppShell({ session }: AppShellProps) {
       <PasteConfirmDialog />
       <ClaudeSendDialog />
       <NewTaskDialog />
+      <OnboardingWizard />
       <SplitNeedDialog />
       <NewMissionDialog />
       <CaptureEditor />

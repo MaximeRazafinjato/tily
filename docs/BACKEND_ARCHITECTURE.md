@@ -209,7 +209,7 @@ Clonage d'un dépôt (spec, §9, « Cloner un dépôt ») : `CloneAddress`, `Clo
 
 ### Onboarding/
 
-`OnboardingRepository` (`onboarding.json`, verrou statique) : gestes de « Bien démarrer » faits (`project`, `claude`, `task`, `show`, `review`, rangés dans cet ordre, un geste inconnu refusé en français, un fichier illisible donnant l’état vide), carte masquée, fin de l’assistant de premier lancement. `OnboardingFeed` (hôte) traite `onboarding.mark` (`name`), `onboarding.hide` (`enabled`) et `onboarding.wizardDone`, porte la statistique `firstSteps` au nombre de gestes faits (succès « Premiers pas », casque de chantier) et diffuse `onboarding.state` à toutes les fenêtres ; l’état part aussi dans `app.hello`.
+`OnboardingRepository` (`onboarding.json`, verrou statique) : gestes de « Bien démarrer » faits (`project`, `claude`, `task`, `show`, `review`, rangés dans cet ordre, un geste inconnu refusé en français, un fichier illisible donnant l’état vide), carte masquée, fin de l’assistant de premier lancement. `ToolDetection` dit si Git (`PATH` ou `Program Files\Git\cmd`), Claude Code, l’éditeur réglé (premier mot, guillemets compris), gh et glab (`ForgeCliRunner.Locate`) sont présents, avec leur commande d’installation ; relais `onboarding.tools` (réponse numérotée). `app.hello` porte `firstLaunch` (fenêtre principale, aucune session enregistrée ni illisible). `OnboardingFeed` (hôte) traite `onboarding.mark` (`name`), `onboarding.hide` (`enabled`) et `onboarding.wizardDone`, porte la statistique `firstSteps` au nombre de gestes faits (succès « Premiers pas », casque de chantier) et diffuse `onboarding.state` à toutes les fenêtres ; l’état part aussi dans `app.hello`.
 
 ### Stats/
 

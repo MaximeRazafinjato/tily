@@ -1,4 +1,5 @@
 import { longestWaitingFirst, waitedFor, waitingPanes } from '../agents/agentSummary'
+import { openOnboardingWizard } from '../onboarding/onboardingWizard'
 import type { GitContext, ShellProfile } from '../bridge/messages'
 import { shortcutText } from '../keyboard/shortcutLabels'
 import { Command, runCommand } from '../keyboard/shortcuts'
@@ -134,6 +135,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
     bound('toggle-sidebar', session.sidebarCollapsed ? 'Afficher les workspaces' : 'Masquer les workspaces', Command.ToggleSidebar),
     bound('focus-sidebar', 'Aller au panneau des workspaces', Command.FocusSidebar),
     command('filter-workspaces', 'Filtrer groupes, workspaces et onglets dans le panneau', openWorkspaceFilter),
+    command('onboarding-wizard', 'Assistant de premier lancement…', openOnboardingWizard),
     bound('sort-workspaces', 'Trier groupes, workspaces et onglets par ordre alphabétique', Command.SortWorkspaces),
     bound('toggle-workspace-folding', `${workspaceTreeUnfolded(session) ? 'Tout replier' : 'Tout déplier'} dans le panneau des workspaces`, Command.ToggleWorkspaceFolding),
   ]

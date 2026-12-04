@@ -312,7 +312,7 @@ public sealed class HostBridge : IDisposable
                 _services.Season.Administer(command.Type);
                 break;
             case var type when type.StartsWith("onboarding.", StringComparison.Ordinal):
-                _services.Onboarding.Handle(command);
+                _services.Onboarding.Handle(command, Post);
                 break;
             case var type when type.StartsWith("season.", StringComparison.Ordinal):
                 _services.Season.Handle(command, Post);
@@ -713,6 +713,7 @@ public sealed class HostBridge : IDisposable
             achievements = _services.Stats.Snapshot(),
             season = _services.Season.Snapshot(),
             onboarding = _services.Onboarding.Snapshot(),
+            firstLaunch = main && loaded?.Session is null && loaded?.Error is null,
             statusLog = _statusLog.Entries(),
             claudeMcpConfig = ClaudeCli.McpConfig,
             recovery = recovery.Length > 0 ? recovery : null
