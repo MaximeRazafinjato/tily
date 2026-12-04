@@ -2,7 +2,7 @@ import { WorktreeOperation, type WorktreePlan } from '../bridge/worktreeMessages
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useWorktreeStore } from '../store/worktreeStore'
 import { formatCommandDuration } from '../terminal/commandNotices'
-import { applyWorktreeSources, changeWorktreeDraft, changeWorktreeFolder, openCreatedWorktree } from './worktreeActions'
+import { applyWorktreeSources, changeWorktreeDraft, changeWorktreeFolder, openCreatedWorktree, withTeamCommands } from './worktreeActions'
 
 export const receiveWorktreeSources = applyWorktreeSources
 
@@ -25,9 +25,11 @@ const createdStatus = (name: string, install: string | undefined, claude: string
 }
 
 export const receiveWorktreeCreated = (path: string, name: string, install: string | undefined, claude: string | undefined): void => {
+  const team = useWorktreeStore.getState().draft?.team
   useWorktreeStore.getState().setDraft(null)
-  openCreatedWorktree(path, name, install, claude)
-  useHostStore.getState().setStatus(createdStatus(name, install, claude))
+  const commands = withTeamCommands(install, team)
+  openCreatedWorktree(path, name, commands, claude)
+  useHostStore.getState().setStatus(createdStatus(name, commands, claude))
 }
 
 export const receiveWorktreeDone = (request: number | undefined, message: string, warnings: string[]): void => {

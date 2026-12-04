@@ -2,7 +2,7 @@ import { useEffect, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, 
 import { WorktreeBranchMode, type WorktreePlan, type WorktreeSources } from '../bridge/worktreeMessages'
 import { folderName } from '../model/session'
 import type { WorktreeDraft, WorktreeFailure } from '../store/worktreeStore'
-import { browseWorktreeRepository, changeWorktreeDraft, closeWorktreeDialog, submitWorktree } from '../worktree/worktreeActions'
+import { browseWorktreeRepository, changeWorktreeDraft, closeWorktreeDialog, loadWorktreeTeam, submitWorktree, trustWorktreeTeam } from '../worktree/worktreeActions'
 import { repositoryLabel, sameFolder } from '../worktree/worktreePaths'
 import { keepTabInside } from './focusTrap'
 import { SETTINGS_BROWSE, SETTINGS_BUTTON, SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_SECONDARY } from './settingsStyles'
@@ -12,6 +12,7 @@ import { InfoTip } from './InfoTip'
 import { IconName } from './iconName'
 import { WorktreeFailureDetails } from './WorktreeFailureDetails'
 import { WorktreeFolderField } from './WorktreeFolderField'
+import { TeamTrustBox } from './TeamTrustBox'
 
 interface WorktreeDialogProps {
   draft: WorktreeDraft
@@ -69,7 +70,17 @@ const branchOptions = (label: string, branches: string[]) =>
     </optgroup>
   )
 
+const handleDeclineTeam = () => changeWorktreeDraft({ teamDeclined: true })
+const handleTrustTeam = () => void trustWorktreeTeam()
+
 export function WorktreeDialog({ draft, sources, plan, planPending, busy, failure }: WorktreeDialogProps) {
+  const { repository } = draft
+  useEffect(() => {
+    if (repository) {
+      loadWorktreeTeam(repository)
+    }
+  }, [repository])
+
   const creating = draft.mode === WorktreeBranchMode.New
   const localBranches = plan?.localBranches ?? []
   const remoteBranches = plan?.remoteBranches ?? []
@@ -220,6 +231,11 @@ export function WorktreeDialog({ draft, sources, plan, planPending, busy, failur
                 />
               </fieldset>
             </>
+          )}
+          {draft.team && draft.team.commands.length > 0 && !draft.team.trusted && !draft.teamDeclined && (
+            <div className="col-span-2">
+              <TeamTrustBox team={draft.team} onDecline={handleDeclineTeam} onTrust={handleTrustTeam} />
+            </div>
           )}
           {failure && (
             <div className="col-span-2">

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { TeamConfigRead } from '../task/teamConfig'
 import type { WorktreeBranchMode, WorktreeOperation, WorktreePlan, WorktreeSources } from '../bridge/worktreeMessages'
 
 export enum WorktreePickerKind {
@@ -19,6 +20,8 @@ export interface WorktreeDraft {
   claude: boolean
   claudePrompt: string
   database: boolean
+  team?: TeamConfigRead | null
+  teamDeclined?: boolean
 }
 
 export interface WorktreeRemovalPane {

@@ -1,4 +1,5 @@
 import { archiveTasksOf } from '../task/taskArchive'
+import { loadTeamConfig, type TeamConfigRead } from '../task/teamConfig'
 import { closeTaskIssue } from '../task/taskIssues'
 import { bridge } from '../bridge/bridge'
 import { CANCELLED_REPLY, dispatchReply, newAgentRequest } from '../bridge/requestListeners'
@@ -58,6 +59,30 @@ export const applyWorktreeSources = (request: number, sources: WorktreeSources):
   }
   store.setDraft({ ...store.draft, project: sources.project, repository: sources.selected ?? sources.project })
   schedulePlan(0)
+}
+
+export const loadWorktreeTeam = (repository: string): void => {
+  void loadTeamConfig(repository).then(
+    (team) => {
+      if (useWorktreeStore.getState().draft?.repository === repository) {
+        changeWorktreeDraft({ team })
+      }
+    },
+    () => undefined,
+  )
+}
+
+export const trustWorktreeTeam = async (): Promise<void> => {
+  const repository = useWorktreeStore.getState().draft?.repository
+  if (repository) {
+    changeWorktreeDraft({ team: await loadTeamConfig(repository, true) })
+  }
+}
+
+export const withTeamCommands = (install: string | undefined, team: TeamConfigRead | null | undefined): string | undefined => {
+  const shared = team?.trusted ? team.config.worktrees : null
+  const commands = [install ? (shared?.install ?? install) : undefined, ...(shared?.afterCreate ?? [])].filter((command): command is string => Boolean(command))
+  return commands.length > 0 ? commands.join(' ; ') : undefined
 }
 
 export const changeWorktreeDraft = (patch: Partial<WorktreeDraft>): void => {

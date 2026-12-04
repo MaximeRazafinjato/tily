@@ -535,3 +535,9 @@ Backlog des missions :
 - Vue Tâche, MR fusionnée : carte « Tâche bouclée · #58 » (durée, tours, fichiers, remarques) et « Copier l’image » (canvas, comme le bilan de l’année).
 - Vérifié dans une instance isolée (faux `gh` à PR fusionnée, 3 contrôles et capture) : carte, chiffres, image copiée.
 - La durée part de la dernière mise à jour de la MR fusionnée (pas d’heure de fusion lue).
+
+### 68 — Commandes partagées dans le formulaire de worktree (É15)
+
+- « Créer un worktree » : configuration d’équipe du dépôt chargée, `TeamTrustBox` (extrait de « Nouvelle tâche »), commandes approuvées composées avec l’installation à la création.
+- Banc : le `.claude.json` jetable déclare le serveur `tily` (sinon, depuis que `ClaudeMcpInstaller` suit `CLAUDE_CONFIG_DIR`, le relais MCP de l’instance n’écoute pas et la lecture des panes échoue) ; it63 et it64 rejoués.
+- Vérifié dans une instance isolée (vrai worktree, 3 contrôles) : commandes proposées, confiance, `echo apres-worktree` lancé dans le terminal du worktree.
