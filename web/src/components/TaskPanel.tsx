@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MergeRequestState } from '../bridge/forgeMessages'
+import { openChatInTerminal, resumeChat } from '../chat/chatActions'
 import { openSendToClaude } from '../claude/claudeSendActions'
 import { requestBranchMergeRequests } from '../forge/mergeRequestActions'
 import { kindNoun } from '../forge/mergeRequestLabels'
@@ -11,9 +12,9 @@ import { useSessionStore } from '../store/sessionStore'
 import { cleanTask, joinTask, openTaskMergeRequest, reviewTask, toggleAtelier } from '../task/atelierActions'
 import { adoptWorkspaceAsTask, openTaskMergeRequestForm } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
+import { ChatConversation } from './ChatConversation'
 import { MergeRequestPill } from './MergeRequestPill'
 import { TaskCaptures } from './TaskCaptures'
-import { TaskConversation } from './TaskConversation'
 import { TaskChecks } from './TaskChecks'
 import { TaskDiscussions } from './TaskDiscussions'
 import { TaskGreenLight } from './TaskGreenLight'
@@ -75,6 +76,8 @@ export function TaskPanel() {
   const handleMergeRequest = () => void openTaskMergeRequestForm(path, task)
   const handleOpenMergeRequest = () => entry.mergeRequest && openTaskMergeRequest(entry.mergeRequest.url)
   const handleClean = () => cleanTask(workspace.id)
+  const handleResumeChat = () => task.chatPane && resumeChat(task.chatPane, task)
+  const handleChatTerminal = () => task.chatPane && openChatInTerminal(task.chatPane, task)
   const summary = [entry.agent?.message, entry.agent?.detail].filter(Boolean).join(' — ')
   const noun = kindNoun(forge?.forge?.kind)
 
@@ -97,7 +100,7 @@ export function TaskPanel() {
       {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Merged && <TaskReportCard path={path} task={task} mergeRequest={entry.mergeRequest} />}
       <TaskGreenLight path={path} branch={task.branch} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
       <TaskSteps workspaceId={workspace.id} steps={task.steps ?? []} />
-      {task.chatPane && <TaskConversation pane={task.chatPane} task={task} />}
+      {task.chatPane && <ChatConversation pane={task.chatPane} savedSession={task.conversation} onResume={handleResumeChat} onTerminal={handleChatTerminal} />}
       {summary && (
         <div>
           <div className={SECTION}>Claude</div>

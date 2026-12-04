@@ -4,6 +4,7 @@ import { missionRunning } from '../atelier/missionLaunches'
 import { closeMission, resumeMission, stopMission } from '../atelier/missionLifecycle'
 import { openPreview } from '../preview/previewActions'
 import { LazyFilePreview } from './LazyFilePreview'
+import { MissionConversations } from './MissionConversations'
 import { MissionScheduleEditor } from './MissionScheduleEditor'
 import { runMissionAgain } from '../atelier/missionRuns'
 import { bridge } from '../bridge/bridge'
@@ -119,7 +120,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               {info.doneAtUtc && <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep">terminée</span>}
               <span className="flex-1" />
               {running ? (
-                <button type="button" className={ACTION} data-tip="Quitter Claude Code dans tous les terminaux de la mission ; elle se reprend avec sa conversation" onClick={handleStop}>
+                <button type="button" className={ACTION} data-tip="Arrêter le chef et les agents ; la mission se reprend avec leurs conversations" onClick={handleStop}>
                   Arrêter
                 </button>
               ) : (
@@ -141,7 +142,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               <button type="button" className={PRIMARY} data-tip="Envoyer un message au chef d’orchestre, même pendant qu’il travaille" onClick={handleMessage}>
                 Message au chef…
               </button>
-              <button type="button" className={ACTION} data-tip="Fermer ses terminaux ; le dossier de la mission reste" onClick={handleClose}>
+              <button type="button" className={ACTION} data-tip="Fermer la mission dans Tily ; son dossier reste" onClick={handleClose}>
                 Fermer…
               </button>
             </header>
@@ -152,7 +153,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               </p>
             )}
             <div data-surface="panel" className="relative min-h-0 flex-1 bg-tily-panel p-1">
-              {renderPanes(current)}
+              <MissionConversations key={current.id} mission={current} renderPanes={renderPanes} />
               <LazyFilePreview />
             </div>
           </>

@@ -4,7 +4,7 @@ import { MissionAutonomy, panesOf, type WorkspaceTask } from '../model/session'
 import { joinPane } from '../terminal/terminalActions'
 import { withTilyServer } from '../claude/claudeCli'
 import { useSessionStore } from '../store/sessionStore'
-import { appendChatEntry, applyChatEvent, ChatDecision, ChatEntryKind, entry, useChatStore, type ChatEntry } from './chatStore'
+import { appendChatEntry, applyChatEvent, ChatDecision, ChatEntryKind, EMPTY_CONVERSATION, entry, useChatStore, type ChatEntry } from './chatStore'
 
 const PERMISSION_MODES: Record<MissionAutonomy, string> = {
   [MissionAutonomy.All]: 'bypassPermissions',
@@ -12,17 +12,32 @@ const PERMISSION_MODES: Record<MissionAutonomy, string> = {
   [MissionAutonomy.Ask]: 'default',
 }
 
-export const permissionModeOf = (autonomy: MissionAutonomy, planFirst: boolean): string => (planFirst ? 'plan' : PERMISSION_MODES[autonomy])
+const PLAN_MODE = 'plan'
+
+export const permissionModeOf = (autonomy: MissionAutonomy, planFirst: boolean): string => (planFirst ? PLAN_MODE : PERMISSION_MODES[autonomy])
 
 const update = useChatStore.getState().update
 
-const rememberSession = (pane: string, sessionId: string): void =>
+const rememberSession = (pane: string, sessionId: string): void => {
+  const known = useSessionStore.getState().session?.workspaces.some((workspace) =>
+    workspace.tabs.some((tab) => panesOf(tab.tree).some((item) => item.id === pane && item.claudeSession === sessionId && (!workspace.task || workspace.task.conversation === sessionId))),
+  )
+  if (known) {
+    return
+  }
   useSessionStore.getState().change((session) => {
-    const workspace = session.workspaces.find((candidate) => candidate.tabs.some((tab) => panesOf(tab.tree).some((item) => item.id === pane)))
-    if (workspace?.task && workspace.task.conversation !== sessionId) {
-      workspace.task.conversation = sessionId
+    for (const workspace of session.workspaces) {
+      const item = workspace.tabs.flatMap((tab) => panesOf(tab.tree)).find((candidate) => candidate.id === pane)
+      if (!item) {
+        continue
+      }
+      item.claudeSession = sessionId
+      if (workspace.task) {
+        workspace.task.conversation = sessionId
+      }
     }
   })
+}
 
 export const startChat = (pane: string, path: string, mode: string, firstMessage?: string, resumeSession?: string): void => {
   update(pane, (conversation) => ({
@@ -98,19 +113,39 @@ export const sendToChatIfAny = (pane: string, text: string): boolean => {
   return true
 }
 
+export const clearChat = (pane: string): void => update(pane, () => EMPTY_CONVERSATION)
+
+export const stopMissingChats = (livePaneIds: Set<string>): void => {
+  for (const [pane, conversation] of Object.entries(useChatStore.getState().conversations)) {
+    if (!livePaneIds.has(pane) && conversation.running) {
+      stopChat(pane)
+    }
+  }
+}
+
+export const chatSessionOf = (pane: string, saved: string | undefined): string | undefined => useChatStore.getState().conversations[pane]?.sessionId ?? saved
+
+export const terminalCommandFor = (pane: string, saved: string | undefined, mode: string | undefined): string | undefined => {
+  const sessionId = chatSessionOf(pane, saved)
+  if (!sessionId) {
+    return undefined
+  }
+  stopChat(pane)
+  const permission = mode && mode !== PLAN_MODE ? ` --permission-mode ${mode}` : ''
+  return withTilyServer(`claude${permission} --resume ${sessionId}`)
+}
+
 export const resumeChat = (pane: string, task: WorkspaceTask): void => {
-  const sessionId = useChatStore.getState().conversations[pane]?.sessionId ?? task.conversation
+  const sessionId = chatSessionOf(pane, task.conversation)
   if (sessionId) {
     startChat(pane, task.worktree ?? task.repository, task.chatMode ?? 'default', undefined, sessionId)
   }
 }
 
 export const openChatInTerminal = (pane: string, task: WorkspaceTask): void => {
-  const sessionId = useChatStore.getState().conversations[pane]?.sessionId ?? task.conversation
-  if (!sessionId) {
-    return
+  const command = terminalCommandFor(pane, task.conversation, undefined)
+  if (command) {
+    bridge.send({ type: 'terminal.input', pane, data: `${command}\r` })
+    joinPane(pane)
   }
-  stopChat(pane)
-  bridge.send({ type: 'terminal.input', pane, data: `${withTilyServer(`claude --resume ${sessionId}`)}\r` })
-  joinPane(pane)
 }

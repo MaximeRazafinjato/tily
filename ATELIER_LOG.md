@@ -574,3 +574,12 @@ Backlog des missions :
 - Défaut évité : la recherche de `claude` prenait `claude.exe` n’importe où dans le `PATH` avant `claude.cmd` ; elle suit maintenant l’ordre du `PATH`.
 - Vérifié dans une instance isolée avec un faux `claude` en flux JSON (8 contrôles et captures) : arguments (flux, `stdio`, serveur MCP, `bypassPermissions`, `TILY_PANE_ID`, dossier du worktree), brief et réponse, autorisation en boutons et état « en attente », question en un clic, interruption, reprise dans un terminal par `claude --resume`. Rejoués : it53, it59, it63 (adapté : plus de pane d’installation séparé), it64.
 - Reste du virage : missions (chef et agents) sans terminal, Atelier au centre, revue et tours branchés sur la conversation, historique d’une conversation après un redémarrage.
+
+### 73 — Missions sans terminal : chef et agents en conversation dans l’Atelier (virage, étape 5)
+
+- Chef et agents lancés en `claude -p` (`startMissionChat`), consigne en premier message, plus d’attente du « prêt » ni de presse-papiers. `tily_agent_start` rend la main aussitôt, `tily_agent_message` écrit dans la conversation, `tily_agent_wait` voit le début d’un tour au changement d’état de l’agent.
+- Écran Atelier : un onglet par Claude de la mission avec sa conversation, onglet « Terminaux » en second plan, « Ouvrir dans un terminal » (même autonomie), « Reprendre la conversation ». « Arrêter » / « Reprendre » / « Nouvelle exécution » / « Fermer » arrêtent et relancent les conversations (`atelier.resumed` rend la session vérifiée).
+- Défauts évités : l’état d’un pane sans terminal n’était publié à aucune fenêtre (publié maintenant à la principale) ; un processus arrêté puis relancé sur le même pane retirait le nouveau et signalait sa fin ; un pane retiré (agent arrêté, workspace fermé) laissait tourner sa conversation (`stopMissingChats`).
+- Composant générique `ChatConversation` (vue Tâche et Atelier). Consignes et descriptions MCP sans « terminal ».
+- Vérifié dans une instance isolée avec le faux `claude` (14 contrôles) : lancement du chef (flux, bypass, MCP, dossier), conversation dans l’Atelier sans terminal, agent par `tily_agent_start` via `tily-mcp.exe`, attente vue par `tily_agent_wait`, question répondue dans l’Atelier, `tily_agent_message`, arrêt, reprise sur les deux conversations, terminaux en second plan, reprise dans un terminal, `tily_agent_stop`. Rejoués : it72, it59, it53, it63, it64.
+- Reste du virage : historique d’une conversation après un redémarrage, essai de lot (encore en terminal), revue et tours branchés sur la conversation.

@@ -1,5 +1,6 @@
-import { askAtelier, deliverPrompt, typeToClaude } from '../atelier/missionActions'
-import { markLaunching } from '../atelier/missionLaunches'
+import { askAtelier, typeToClaude } from '../atelier/missionActions'
+import { startMissionChat } from '../atelier/missionChats'
+import { isChatPane, sendToChatIfAny } from '../chat/chatActions'
 import { bridge } from '../bridge/bridge'
 import { AgentState, type HostMessageOf, type PaneAgent } from '../bridge/messages'
 import { missionContaining, missionPanes, missionTree, sameAgentName } from '../model/missions'
@@ -22,8 +23,18 @@ const JOURNAL_SUMMARY_CHARS = 300
 const STARTING = 'starting'
 const NOT_IN_MISSION = 'Ce pane n’appartient à aucune mission de l’Atelier : ces outils servent au chef d’orchestre d’une mission lancée depuis l’écran Atelier de Tily, et à ses agents.'
 
-const pendingPrompts = new Set<string>()
-const awaitingTurn = new Map<string, number>()
+interface AwaitedTurn {
+  since: number
+  before: string
+}
+
+const awaitingTurn = new Map<string, AwaitedTurn>()
+
+const snapshotOf = (agent: PaneAgent | undefined): string => JSON.stringify(agent ?? null)
+
+const awaitTurn = (paneId: string, before: PaneAgent | undefined): void => {
+  awaitingTurn.set(paneId, { since: Date.now(), before: snapshotOf(before) })
+}
 
 interface MissionAgentView {
   name: string
@@ -59,12 +70,12 @@ const agentView = (pane: Pane, chief: boolean, agents: Record<string, PaneAgent>
     name: agentName(pane),
     pane: pane.id,
     role: chief ? 'chef' : 'agent',
-    state: pendingPrompts.has(pane.id) ? STARTING : (agent?.state ?? AgentState.Unknown),
+    state: agent?.state ?? (isChatPane(pane.id) ? STARTING : AgentState.Unknown),
     ...(agent?.state === AgentState.Waiting && agent.message ? { question: agent.message } : {}),
     ...(agent?.state === AgentState.Waiting && agent.detail ? { detail: agent.detail } : {}),
     ...(agent?.state === AgentState.Error && agent.message ? { detail: agent.message } : {}),
     ...(agent?.state === AgentState.Done && agent.detail ? { summary: agent.detail } : {}),
-    started: terminalRegistry.get(pane.id)?.started ?? false,
+    started: isChatPane(pane.id) || (terminalRegistry.get(pane.id)?.started ?? false),
   }
 }
 
@@ -85,13 +96,10 @@ const requireAgent = (mission: Workspace, name: string | undefined): Pane => {
 }
 
 const isBusy = (pane: Pane, agents: Record<string, PaneAgent>): boolean => {
-  if (pendingPrompts.has(pane.id)) {
-    return true
-  }
   const state = agents[pane.id]?.state
-  const since = awaitingTurn.get(pane.id)
-  if (since !== undefined) {
-    if (state !== AgentState.Working && Date.now() - since < TURN_START_MS) {
+  const awaited = awaitingTurn.get(pane.id)
+  if (awaited) {
+    if (state !== AgentState.Working && snapshotOf(agents[pane.id]) === awaited.before && Date.now() - awaited.since < TURN_START_MS) {
       return true
     }
     awaitingTurn.delete(pane.id)
@@ -144,21 +152,13 @@ export const startAgent = async (values: McpArguments, caller: string | undefine
   )
   const pane: Pane = { ...createOwnedPane(info.folder, DEFAULT_SHELL, caller!), label: created.name }
   regrid(mission.id, () => true, pane)
-  terminalRegistry.runAtStart(pane.id, created.command)
-  terminalRegistry.startDetached(pane)
-  pendingPrompts.add(pane.id)
-  markLaunching(pane.id)
-  void deliverPrompt(pane.id, created.prompt, created.name, false).then((delivered) => {
-    pendingPrompts.delete(pane.id)
-    if (delivered) {
-      awaitingTurn.set(pane.id, Date.now())
-    }
-  })
+  startMissionChat(pane.id, info.folder, info.autonomy, created.prompt)
+  awaitTurn(pane.id, undefined)
   return {
     agent: created.name,
     pane: pane.id,
     folder: created.folder,
-    message: `Agent « ${created.name} » lancé : Tily lui remet sa consigne dès que Claude Code est prêt. Suivez-le avec tily_agent_wait.`,
+    message: `Agent « ${created.name} » lancé avec sa consigne. Suivez-le avec tily_agent_wait.`,
   }
 }
 
@@ -172,13 +172,12 @@ export const messageAgent = (values: McpArguments, caller: string | undefined): 
   if (pane.id === caller) {
     throw new Error('Ce pane est le vôtre : écrivez à un autre agent de la mission.')
   }
-  if (pendingPrompts.has(pane.id)) {
-    throw new Error(`« ${agentName(pane)} » n’a pas encore reçu sa consigne : attendez-le avec tily_agent_wait avant de lui écrire.`)
+  const before = useAgentStore.getState().agents[pane.id]
+  const delivered = sendToChatIfAny(pane.id, message) || (Boolean(terminalRegistry.get(pane.id)?.started) && typeToClaude(pane.id, message))
+  if (!delivered) {
+    throw new Error(`« ${agentName(pane)} » ne tourne pas : reprenez la mission depuis l’Atelier.`)
   }
-  if (!terminalRegistry.get(pane.id)?.started || !typeToClaude(pane.id, message)) {
-    throw new Error(`Le terminal de « ${agentName(pane)} » n’a pas démarré.`)
-  }
-  awaitingTurn.set(pane.id, Date.now())
+  awaitTurn(pane.id, before)
   return { agent: agentName(pane), pane: pane.id, delivered: true }
 }
 
@@ -216,7 +215,6 @@ export const stopAgent = (values: McpArguments, caller: string | undefined): unk
   if (pane.id === missionPanes(mission)[0]?.id) {
     throw new Error('Le chef d’orchestre ne s’arrête pas par cet outil : terminez la mission avec tily_mission_done.')
   }
-  pendingPrompts.delete(pane.id)
   awaitingTurn.delete(pane.id)
   closePaneWithoutAsking(pane.id)
   regrid(mission.id, (candidate) => candidate.id !== pane.id)

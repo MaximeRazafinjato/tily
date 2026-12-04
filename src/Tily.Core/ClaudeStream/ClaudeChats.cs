@@ -68,6 +68,7 @@ public sealed class ClaudeChats : IDisposable
         info.Environment["TILY_CHAT"] = "1";
 
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        var chat = new Chat(process, DateTime.UtcNow);
         process.OutputDataReceived += (_, line) =>
         {
             if (line.Data is { Length: > 0 } data)
@@ -81,13 +82,24 @@ public sealed class ClaudeChats : IDisposable
         process.ErrorDataReceived += (_, _) => { };
         process.Exited += (_, _) =>
         {
-            _chats.TryRemove(start.PaneId, out _);
-            _onExit(start.PaneId, SafeExitCode(process));
+            if (_chats.TryRemove(KeyValuePair.Create(start.PaneId, chat)))
+            {
+                _onExit(start.PaneId, SafeExitCode(process));
+            }
         };
-        process.Start();
+        _chats[start.PaneId] = chat;
+        try
+        {
+            process.Start();
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            _chats.TryRemove(KeyValuePair.Create(start.PaneId, chat));
+            throw new InvalidOperationException($"Claude Code n’a pas pu démarrer : {exception.Message}");
+        }
+
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        _chats[start.PaneId] = new Chat(process, DateTime.UtcNow);
         if (!string.IsNullOrWhiteSpace(start.FirstMessage))
         {
             Write(start.PaneId, ClaudeStreamInput.UserMessage(start.FirstMessage));

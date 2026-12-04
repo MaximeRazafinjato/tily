@@ -16,8 +16,8 @@ internal static class TilyAtelierTools
         + "et ses agents avec leur pane, leur état (working, waiting, done, error, unknown), leur question en attente et le résumé de leur dernier tour.";
 
     private const string AgentStartDescription =
-        Scope + "Lance un agent de la mission : un Claude Code dans un nouveau terminal de la mission, avec la même autonomie, "
-        + "à qui Tily remet sa consigne dès qu’il est prêt. Donnez-lui un nom court et une consigne complète et autonome : il ne voit ni votre conversation ni les autres agents. "
+        Scope + "Lance un agent de la mission : un Claude Code sans terminal, dans le dossier de la mission, avec la même autonomie, "
+        + "qui reçoit sa consigne en premier message. Donnez-lui un nom court et une consigne complète et autonome : il ne voit ni votre conversation ni les autres agents. "
         + "Tily lui crée un dossier dans agents\\ et note son lancement au journal. Suivez-le ensuite avec tily_agent_wait.";
 
     private const string AgentsDescription =
@@ -25,7 +25,7 @@ internal static class TilyAtelierTools
         + "done (tour terminé : son résumé est dans summary), error, starting (consigne pas encore remise), unknown (Claude Code pas encore prêt).";
 
     private const string AgentMessageDescription =
-        Scope + "Envoie un message à un agent de la mission, comme si vous l’aviez tapé dans son terminal : réponse à sa question, précision, nouvelle consigne. "
+        Scope + "Envoie un message à un agent de la mission, comme si vous l’aviez écrit dans sa conversation : réponse à sa question, précision, nouvelle consigne. "
         + "Un agent au travail le lira à la fin de son action en cours.";
 
     private const string AgentWaitDescription =
@@ -34,7 +34,7 @@ internal static class TilyAtelierTools
         + "Un agent qui attend déjà une réponse ou a déjà fini compte aussitôt : ne listez que ceux dont vous attendez du nouveau. Préférez cet outil à un sleep.";
 
     private const string AgentStopDescription =
-        Scope + "Arrête un agent de la mission : son terminal est fermé, son dossier et ce qu’il a produit restent. L’arrêt est noté au journal.";
+        Scope + "Arrête un agent de la mission : sa conversation est arrêtée, son dossier et ce qu’il a produit restent. L’arrêt est noté au journal.";
 
     private const string MissionDoneDescription =
         Scope + "Déclare la mission terminée avec un résumé de ce qu’elle a produit et où le trouver. "
@@ -80,7 +80,7 @@ internal static class TilyAtelierTools
         TilyConnection.CallAsync(McpAtelier.Mission, null, token);
 
     private static Task<CallToolResult> AgentStartAsync(
-        [Description("Nom court de l’agent, affiché dans l’en-tête de son terminal (par exemple « Europe » ou « Tests »).")] string name,
+        [Description("Nom court de l’agent, affiché dans l’onglet de sa conversation (par exemple « Europe » ou « Tests »).")] string name,
         [Description("Consigne complète de l’agent : ce qu’il doit faire, rendre, et où déposer ses livrables.")] string brief,
         CancellationToken token = default) =>
         TilyConnection.CallCheckedAsync(McpAtelier.AgentStart, () => new JsonObject

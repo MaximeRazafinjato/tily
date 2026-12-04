@@ -1,4 +1,5 @@
 import { bridge } from '../bridge/bridge'
+import { clearChat } from '../chat/chatActions'
 import type { HostMessageOf } from '../bridge/messages'
 import { missionChief, missionPanes } from '../model/missions'
 import type { MissionRecurrence } from '../model/session'
@@ -6,13 +7,12 @@ import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { closePaneWithoutAsking } from '../terminal/tabLifecycle'
-import { askAtelier, deliverPrompt, missionWorkspace } from './missionActions'
+import { askAtelier, missionWorkspace } from './missionActions'
+import { startMissionChat } from './missionChats'
 import { missionRunning } from './missionLaunches'
-import { launchInPane } from './missionLifecycle'
 
 const SCHEDULED_KIND = 'scheduled'
 const MANUAL_KIND = 'manual'
-const CHIEF_LABEL = 'Chef d’orchestre'
 const STILL_RUNNING = 'La mission tourne encore : arrêtez-la avant d’en lancer une nouvelle exécution.'
 
 const recordRun = (missionId: string, at: string): void =>
@@ -63,8 +63,8 @@ export const runMissionAgain = async (missionId: string, scheduled: boolean): Pr
         delete workspace.mission.summary
       }
     })
-    launchInPane(chief, reran.command)
-    void deliverPrompt(chief.id, reran.prompt, CHIEF_LABEL, false)
+    clearChat(chief.id)
+    startMissionChat(chief.id, info.folder, info.autonomy, reran.prompt)
     useHostStore.getState().setStatus(`Mission « ${info.title} » relancée${scheduled ? ' comme prévu' : ''}.`)
   } catch (error) {
     useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)

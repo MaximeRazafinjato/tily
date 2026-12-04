@@ -71,7 +71,7 @@ public static class MissionFolders
 
         Comment travailler :
         1. Écris ton plan dans plan.md, en étapes à cocher au fil de l’eau.
-        2. Découpe le travail en parties indépendantes et confie chacune à un agent avec l’outil tily_agent_start (un nom court et une consigne complète). Chaque agent a son propre terminal, ouvert dans le dossier de la mission, et son dossier à lui dans {Agents}.
+        2. Découpe le travail en parties indépendantes et confie chacune à un agent avec l’outil tily_agent_start (un nom court et une consigne complète). Chaque agent est une session de Claude Code à part, ouverte dans le dossier de la mission, et son dossier à lui dans {Agents}.
         3. Suis-les avec tily_agent_wait (qui rend la main dès qu’un agent a fini ou pose une question) et tily_agents ; réponds-leur ou relance-les avec tily_agent_message, arrête un agent devenu inutile avec tily_agent_stop.
         4. Assemble leurs résultats dans {Results}, puis termine par tily_mission_done avec un résumé.
         Si ces outils ne sont pas disponibles, fais le travail toi-même.
@@ -84,7 +84,7 @@ public static class MissionFolders
         Ta consigne :
         {brief}
 
-        Ton terminal est ouvert dans le dossier de la mission, {missionFolder}, que tu partages avec les autres agents. Ton dossier à toi est {agentFolder} (ta consigne est dans {AgentBrief}) : travaille dedans, et dépose tes livrables dans ton dossier ou dans {Path.Combine(missionFolder, Results)}.
+        Ta session de Claude Code est ouverte dans le dossier de la mission, {missionFolder}, que tu partages avec les autres agents. Ton dossier à toi est {agentFolder} (ta consigne est dans {AgentBrief}) : travaille dedans, et dépose tes livrables dans ton dossier ou dans {Path.Combine(missionFolder, Results)}.
         Quand tu as fini, termine par un court résumé de ce que tu as produit et où : c’est ce que lira ton chef.
         """;
 

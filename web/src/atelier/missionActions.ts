@@ -7,7 +7,7 @@ import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPromp
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { submitPrompt } from '../claude/claudeSendActions'
 import { missionContaining, recurrenceOf } from '../model/missions'
-import { markLaunching } from './missionLaunches'
+import { startMissionChat } from './missionChats'
 import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, MissionAutonomy, type Workspace, type WorkspaceMission } from '../model/session'
 import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -182,11 +182,8 @@ export const startMission = async (): Promise<void> => {
     })
     closeDraft()
     choose(workspace.id)
-    markLaunching(chief.id)
-    terminalRegistry.runAtStart(chief.id, created.command)
-    terminalRegistry.startDetached(chief)
+    startMissionChat(chief.id, created.folder, draft.autonomy, created.prompt)
     bridge.send({ type: 'atelier.journal', path: created.folder, message: 'Chef d’orchestre lancé.' })
-    void deliverPrompt(chief.id, created.prompt, CHIEF_LABEL)
   } catch (error) {
     setError((error as Error).message)
   }

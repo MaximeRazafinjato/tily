@@ -1,4 +1,5 @@
 import { bridge } from '../bridge/bridge'
+import { chatSessionOf, isChatPane, permissionModeOf, stopChat, terminalCommandFor } from '../chat/chatActions'
 import type { HostMessageOf } from '../bridge/messages'
 import { missionChief, missionPanes } from '../model/missions'
 import type { Pane } from '../model/session'
@@ -7,7 +8,8 @@ import { StatusLevel, useHostStore } from '../store/hostStore'
 import { commandTracking } from '../terminal/commandOutput'
 import { closeWorkspaceKeepingText } from '../terminal/tabLifecycle'
 import { terminalRegistry } from '../terminal/terminalRegistry'
-import { askAtelier, deliverPrompt, missionWorkspace } from './missionActions'
+import { askAtelier, missionWorkspace } from './missionActions'
+import { startMissionChat } from './missionChats'
 import { forgetLaunch, markLaunching } from './missionLaunches'
 
 const EXIT_SPACING_MS = 300
@@ -50,9 +52,13 @@ export const stopMission = (missionId: string): void => {
     return
   }
   const agents = useAgentStore.getState().agents
-  for (const pane of missionPanes(mission).filter((candidate) => agents[candidate.id])) {
+  for (const pane of missionPanes(mission)) {
     forgetLaunch(pane.id)
-    quitClaude(pane.id, 0)
+    if (isChatPane(pane.id)) {
+      stopChat(pane.id)
+    } else if (agents[pane.id]) {
+      quitClaude(pane.id, 0)
+    }
   }
   bridge.send({ type: 'atelier.journal', path: mission.mission.folder, message: 'Mission arrêtée.' })
   useHostStore.getState().setStatus(`Mission « ${mission.mission.title} » arrêtée : reprenez-la quand vous voulez.`)
@@ -67,20 +73,35 @@ export const resumeMission = async (missionId: string): Promise<void> => {
   const chief = missionChief(mission)
   const agents = useAgentStore.getState().agents
   try {
-    for (const pane of missionPanes(mission).filter((candidate) => !agents[candidate.id])) {
+    for (const pane of missionPanes(mission).filter((candidate) => !agents[candidate.id] && !isChatPane(candidate.id))) {
       const isChief = pane.id === chief?.id
       const resumed = await askAtelier<HostMessageOf<'atelier.resumed'>>('atelier.resumed', (request) =>
-        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, scope: info.kind, mode: info.autonomy, id: pane.claudeSession, kind: isChief ? CHIEF_KIND : AGENT_KIND }),
+        bridge.send({ type: 'atelier.resume', request, path: info.folder, title: info.title, body: info.objective, scope: info.kind, mode: info.autonomy, id: chatSessionOf(pane.id, pane.claudeSession), kind: isChief ? CHIEF_KIND : AGENT_KIND }),
       )
-      launchInPane(pane, resumed.command)
-      if (resumed.prompt) {
-        void deliverPrompt(pane.id, resumed.prompt, pane.label ?? info.title, false)
-      }
+      startMissionChat(pane.id, info.folder, info.autonomy, resumed.prompt, resumed.session)
     }
     useHostStore.getState().setStatus(`Mission « ${info.title} » reprise.`)
   } catch (error) {
     useHostStore.getState().setStatus((error as Error).message, StatusLevel.Error)
   }
+}
+
+export const resumeMissionAgent = (missionId: string, pane: Pane): void => {
+  const info = missionWorkspace(missionId)?.mission
+  const sessionId = chatSessionOf(pane.id, pane.claudeSession)
+  if (info && sessionId) {
+    startMissionChat(pane.id, info.folder, info.autonomy, undefined, sessionId)
+  }
+}
+
+export const openMissionAgentInTerminal = (missionId: string, pane: Pane): boolean => {
+  const info = missionWorkspace(missionId)?.mission
+  const command = info ? terminalCommandFor(pane.id, pane.claudeSession, permissionModeOf(info.autonomy, false)) : undefined
+  if (!command) {
+    return false
+  }
+  launchInPane(pane, command)
+  return true
 }
 
 export const closeMission = (missionId: string): void => {

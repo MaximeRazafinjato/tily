@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { interruptChat, openChatInTerminal, resumeChat, sendChat } from '../chat/chatActions'
+import { interruptChat, sendChat } from '../chat/chatActions'
 import { EMPTY_CONVERSATION, useChatStore } from '../chat/chatStore'
-import type { WorkspaceTask } from '../model/session'
 import { ChatEntryView } from './ChatEntryView'
 
-interface TaskConversationProps {
+interface ChatConversationProps {
   pane: string
-  task: WorkspaceTask
+  title?: string
+  savedSession?: string
+  fill?: boolean
+  onResume: () => void
+  onTerminal: () => void
 }
 
 const SECTION = 'text-[11px] font-semibold text-tily-muted uppercase'
 const SMALL = 'shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[11px] text-tily-ink hover:bg-tily-green-hover disabled:cursor-default disabled:opacity-50'
 const PRIMARY = 'shrink-0 cursor-pointer rounded border border-tily-green px-[8px] py-[2px] text-[11px] text-tily-green-deep hover:bg-tily-green-soft disabled:cursor-default disabled:opacity-50'
 
-export function TaskConversation({ pane, task }: TaskConversationProps) {
+export function ChatConversation({ pane, title = 'Conversation', savedSession, fill = false, onResume, onTerminal }: ChatConversationProps) {
   const conversation = useChatStore((state) => state.conversations[pane]) ?? EMPTY_CONVERSATION
   const [draft, setDraft] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -41,20 +44,19 @@ export function TaskConversation({ pane, task }: TaskConversationProps) {
     }
   }
   const handleInterrupt = () => interruptChat(pane)
-  const handleResume = () => resumeChat(pane, task)
-  const handleTerminal = () => openChatInTerminal(pane, task)
+  const resumable = Boolean(conversation.sessionId || savedSession)
 
   return (
-    <div data-task-conversation={conversation.running ? (conversation.working ? 'working' : 'idle') : 'stopped'} className="flex min-h-0 flex-col gap-[6px]">
+    <div data-chat-conversation={conversation.running ? (conversation.working ? 'working' : 'idle') : 'stopped'} data-chat-pane={pane} className={`flex min-h-0 flex-col gap-[6px] ${fill ? 'h-full' : ''}`}>
       <div className="flex items-center gap-2">
-        <span className={`${SECTION} flex-1`}>Conversation</span>
-        {conversation.sessionId || task.conversation ? (
-          <button type="button" className={SMALL} data-tip="Arrête la conversation ici et la reprend dans Claude Code, dans le terminal de la tâche" onClick={handleTerminal}>
+        <span className={`${SECTION} min-w-0 flex-1 truncate`}>{title}</span>
+        {resumable ? (
+          <button type="button" className={SMALL} data-tip="Arrête la conversation ici et la reprend dans Claude Code, dans un terminal" onClick={onTerminal}>
             Ouvrir dans un terminal
           </button>
         ) : null}
       </div>
-      <div ref={listRef} className="flex max-h-[420px] min-h-[80px] flex-col gap-[6px] overflow-y-auto rounded border border-tily-line px-2 py-[6px]">
+      <div ref={listRef} className={`flex min-h-[80px] flex-col gap-[6px] overflow-y-auto rounded border border-tily-line px-2 py-[6px] ${fill ? 'flex-1' : 'max-h-[420px]'}`}>
         {conversation.entries.map((item) => (
           <ChatEntryView key={item.id} pane={pane} item={item} />
         ))}
@@ -85,7 +87,7 @@ export function TaskConversation({ pane, task }: TaskConversationProps) {
           </div>
         </>
       ) : (
-        <button type="button" className={`${PRIMARY} self-start`} disabled={!task.conversation && !conversation.sessionId} data-tip="Relance Claude sur la même conversation, sans terminal" onClick={handleResume}>
+        <button type="button" className={`${PRIMARY} self-start`} disabled={!resumable} data-tip="Relance Claude sur la même conversation, sans terminal" onClick={onResume}>
           Reprendre la conversation
         </button>
       )}

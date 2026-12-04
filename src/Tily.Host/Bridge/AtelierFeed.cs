@@ -109,7 +109,7 @@ public sealed class AtelierFeed
                     var title = string.IsNullOrWhiteSpace(command.Title) ? Path.GetFileName(command.Path ?? string.Empty) : command.Title.Trim();
                     var session = _conversations.Exists(command.Id) ? command.Id : null;
                     var prompt = !chief ? null : session is null ? MissionFolders.RestartPrompt(title, command.Body ?? string.Empty, command.Path ?? string.Empty, KindOf(command.Scope)) : MissionFolders.ResumePrompt(title);
-                    return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), session), prompt };
+                    return new { type = "atelier.resumed", request = command.Request, command = MissionFolders.ResumeCommand(AutonomyOf(command.Mode), session), prompt, session };
                 }));
                 break;
             default:

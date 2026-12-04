@@ -73,7 +73,7 @@ import { receiveClaudeMcpConfig } from './claude/claudeCli'
 import { receiveOnboarding, trackOnboardingClaude } from './onboarding/onboardingActions'
 import { openWizardOnFirstLaunch } from './onboarding/onboardingWizard'
 import { trackRememberedScreen } from './atelier/screenMemory'
-import { receiveChatEvent, receiveChatExited, receiveChatFailed } from './chat/chatActions'
+import { receiveChatEvent, receiveChatExited, receiveChatFailed, stopMissingChats } from './chat/chatActions'
 import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
@@ -356,6 +356,7 @@ export default function App() {
       const livePaneIds = new Set(allPanes(state.session).map((pane) => pane.id))
       const removed = terminalRegistry.disposeMissing(livePaneIds)
       disposeMissingBrowsers(livePaneIds)
+      stopMissingChats(livePaneIds)
       forgetMissingNoteHistories(new Set([...state.session.workspaces.map((workspace) => workspace.id), ...state.session.groups.map((group) => group.id)]))
       clearSeenCommandNotices()
       clearTimeout(timer)

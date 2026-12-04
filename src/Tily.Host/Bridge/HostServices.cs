@@ -152,7 +152,7 @@ public sealed class HostServices : IDisposable
     {
         foreach (var window in _windows.ToList())
         {
-            window.PostAgentStates(_agentStates.Where(state => Panes.OwnerOf(state.PaneId) == window).ToList());
+            window.PostAgentStates(_agentStates.Where(state => (Panes.OwnerOf(state.PaneId) ?? Main) == window).ToList());
         }
     }
 

@@ -28,7 +28,7 @@ export type AtelierHostMessage =
   | { type: 'atelier.due'; mission: string }
   | { type: 'atelier.claudeResumed'; request: number; command: string }
   | { type: 'atelier.reran'; request: number; command: string; prompt: string }
-  | { type: 'atelier.resumed'; request: number; command: string; prompt: string | null }
+  | { type: 'atelier.resumed'; request: number; command: string; prompt: string | null; session: string | null }
 
 export type AtelierWebMessage =
   | { type: 'atelier.templates'; request: number; path: string }
