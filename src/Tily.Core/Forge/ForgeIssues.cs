@@ -23,6 +23,23 @@ public sealed class ForgeIssues(IForgeCommandRunner runner)
         return output.Succeeded ? Parse(output.Output, remote) : throw new ForgeException(ForgeErrors.Describe(remote, output));
     }
 
+    public void Close(ForgeRemoteModel remote, string directory, int number)
+    {
+        if (number <= 0)
+        {
+            throw new ForgeException("Numéro d’issue invalide.");
+        }
+
+        var issue = number.ToString(CultureInfo.InvariantCulture);
+        var output = remote.Kind == ForgeKind.GitHub
+            ? runner.Run(ForgeKind.GitHub, directory, ["issue", "close", issue, "--repo", $"{remote.Host}/{remote.Project}"])
+            : runner.Run(ForgeKind.GitLab, directory, ["api", $"projects/{Uri.EscapeDataString(remote.Project)}/issues/{issue}", "--hostname", remote.Host, "--method", "PUT", "-f", "state_event=close"]);
+        if (!output.Succeeded)
+        {
+            throw new ForgeException(ForgeErrors.Describe(remote, output));
+        }
+    }
+
     private static List<string> GitHubArguments(ForgeRemoteModel remote, bool mine, string? text)
     {
         List<string> arguments = ["issue", "list", "--repo", $"{remote.Host}/{remote.Project}", "--state", "open", "--limit", Limit.ToString(CultureInfo.InvariantCulture), "--json", GitHubFields];

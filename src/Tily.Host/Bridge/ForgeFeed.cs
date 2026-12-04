@@ -71,6 +71,13 @@ public sealed class ForgeFeed
                     return new { done = true };
                 });
                 break;
+            case "forge.closeIssue":
+                Reply(command, "forge.issueClosed", path =>
+                {
+                    _service.CloseIssue(path, command.Number);
+                    return new { done = true };
+                });
+                break;
             case "forge.autoMerge":
                 Reply(command, "forge.autoMerge", path => new { autoMerge = _service.AutoMerge(path, command.Number) });
                 break;

@@ -1,4 +1,5 @@
 import { archiveTasksOf } from '../task/taskArchive'
+import { closeTaskIssue } from '../task/taskIssues'
 import { bridge } from '../bridge/bridge'
 import { CANCELLED_REPLY, dispatchReply, newAgentRequest } from '../bridge/requestListeners'
 import { PickTarget } from '../bridge/messages'
@@ -169,7 +170,7 @@ export const startInPane = (paneId: string, path: string, install: string | unde
   }
 }
 
-type RemovalPreset = Partial<Pick<WorktreeRemoval, 'keepBranch' | 'dropDatabase' | 'request' | 'requestedBy'>>
+type RemovalPreset = Partial<Pick<WorktreeRemoval, 'keepBranch' | 'dropDatabase' | 'request' | 'requestedBy' | 'issue' | 'closeIssue'>>
 
 export const requestWorktreeRemoval = (path: string, branch?: string, preset: RemovalPreset = {}): void => {
   const { session } = useSessionStore.getState()
@@ -226,10 +227,17 @@ export const confirmWorktreeRemoval = (): void => {
     () => {
       archiveTasksOf(removal.path)
       closePanesNow(paneIds)
-      const request = removal.request ?? newAgentRequest()
-      const pending = { ...removal, panes: removal.closePanes ? [] : removal.panes, failure: null }
-      queueWorktreeTask({ request, operation: WorktreeOperation.Remove, fromDialog: false, removal: pending }, `Suppression du worktree « ${removal.name} »`)
-      bridge.send({ type: 'worktrees.remove', request, path: removal.path, keepBranch: removal.keepBranch, dropDatabase: removal.dropDatabase, confirmed: true })
+      const remove = () => {
+        const request = removal.request ?? newAgentRequest()
+        const pending = { ...removal, panes: removal.closePanes ? [] : removal.panes, failure: null }
+        queueWorktreeTask({ request, operation: WorktreeOperation.Remove, fromDialog: false, removal: pending }, `Suppression du worktree « ${removal.name} »`)
+        bridge.send({ type: 'worktrees.remove', request, path: removal.path, keepBranch: removal.keepBranch, dropDatabase: removal.dropDatabase, confirmed: true })
+      }
+      if (removal.issue && removal.closeIssue) {
+        void closeTaskIssue(removal.path, removal.issue).finally(remove)
+      } else {
+        remove()
+      }
     },
     undefined,
     () => removalCancelled(removal),

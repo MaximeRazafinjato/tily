@@ -415,3 +415,10 @@ Backlog des missions :
 - Banc de test recréé dans `%TEMP%\tily-atelier-266` (`tily.mjs`, faux `gh` : `bin-gh\gh.exe` qui relaie à `fake-gh.mjs`, état et journal par `FAKE_GH_STATE` et `FAKE_GH_LOG`, `git.json` sans fetch automatique).
 - Vérifié dans une instance isolée (faux `gh`, 12 contrôles et captures) : bouton désactivé tant que la revue n’est pas faite, actif quand seule la CI attend, confirmation, Annuler sans écriture, `pr merge 58 --repo github.com/equipe/rachel --auto --merge` exact, `--disable-auto`, refus « aucune règle de protection » en français, dépôt sans fusion automatique, aucune fusion directe.
 - Non vérifié avec un vrai `gh`/`glab` : le comportement de `--auto` sur une PR déjà fusionnable et la réponse de GitLab sans pipeline.
+
+### 52 — Clore l’issue au nettoyage (É3b)
+
+- `ForgeIssues.Close` (`gh issue close`, `PUT …/issues/<n>` avec `state_event=close` sur GitLab) ; 3 tests. Relais `forge.closeIssue`.
+- « Nettoyer… » d’une tâche née d’une issue : ligne « Issue · Clore l’issue #142 » cochée dans la confirmation de suppression du worktree ; l’issue est close dans le worktree encore présent, puis la suppression part ; réussite ou échec dans la barre de statut.
+- Vérifié dans une instance isolée (vrai worktree, faux `gh`, session préparée avec `issue`, 10 contrôles et capture) : case cochée, décochable, Annuler sans écriture, case recochée à la réouverture, `issue close 142 --repo github.com/equipe/rachel` exact lancé dans le worktree, worktree supprimé ensuite, message, tâche dans « Terminées ».
+- Non vérifié avec un vrai `gh`/`glab` : fermeture d’une issue déjà close.

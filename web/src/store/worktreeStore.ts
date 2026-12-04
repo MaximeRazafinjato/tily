@@ -57,6 +57,8 @@ export interface WorktreeRemoval {
   failure: WorktreeFailure | null
   request?: number
   requestedBy?: string
+  issue?: number
+  closeIssue?: boolean
 }
 
 interface WorktreeState {

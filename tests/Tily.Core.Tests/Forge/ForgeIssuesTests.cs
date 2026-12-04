@@ -58,4 +58,34 @@ public sealed class ForgeIssuesTests
 
         Assert.False(string.IsNullOrWhiteSpace(exception.Message));
     }
+
+    [Fact]
+    public void Close_WhenGitHub_ThenIssueCloseOnRepository()
+    {
+        var runner = FakeForgeRunner.Answering(string.Empty);
+
+        new ForgeIssues(runner).Close(GitHub, ".", 142);
+
+        Assert.Equal("issue close 142 --repo github.com/equipe/rachel", string.Join(" ", runner.Calls.Single().Arguments));
+    }
+
+    [Fact]
+    public void Close_WhenGitLab_ThenPutStateEventClose()
+    {
+        var runner = FakeForgeRunner.Answering("{}");
+
+        new ForgeIssues(runner).Close(GitLab, ".", 142);
+
+        Assert.Equal("api projects/equipe%2Frachel/issues/142 --hostname gitlab.com --method PUT -f state_event=close", string.Join(" ", runner.Calls.Single().Arguments));
+    }
+
+    [Fact]
+    public void Close_WhenNumberInvalid_ThenRefusedWithoutCall()
+    {
+        var runner = FakeForgeRunner.Answering(string.Empty);
+
+        var exception = Assert.Throws<ForgeException>(() => new ForgeIssues(runner).Close(GitHub, ".", 0));
+
+        Assert.Equal(("Numéro d’issue invalide.", 0), (exception.Message, runner.Calls.Count));
+    }
 }

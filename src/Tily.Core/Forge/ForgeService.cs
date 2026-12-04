@@ -62,6 +62,8 @@ public sealed class ForgeService
         return new ForgeIssueListModel(remote, mine, _issues.List(remote, path, mine, search));
     }
 
+    public void CloseIssue(string path, int number) => _issues.Close(Detect(path), path, number);
+
     public ForgeChecksModel Checks(string path, int number) => _checks.List(Detect(path), path, number);
 
     public IReadOnlyList<ForgeDiscussionModel> Discussions(string path, int number) => _discussions.List(Detect(path), path, number);

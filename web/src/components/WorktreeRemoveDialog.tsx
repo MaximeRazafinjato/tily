@@ -25,10 +25,11 @@ const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
 
 const handleClosePanesChange = (event: ChangeEvent<HTMLInputElement>) => changeWorktreeRemoval({ closePanes: event.target.checked })
 const handleKeepBranchChange = (event: ChangeEvent<HTMLInputElement>) => changeWorktreeRemoval({ keepBranch: event.target.checked })
+const handleCloseIssueChange = (event: ChangeEvent<HTMLInputElement>) => changeWorktreeRemoval({ closeIssue: event.target.checked })
 const handleDropDatabaseChange = (event: ChangeEvent<HTMLInputElement>) => changeWorktreeRemoval({ dropDatabase: event.target.checked })
 
 export function WorktreeRemoveDialog({ removal }: WorktreeRemoveDialogProps) {
-  const { name, path, branch, panes, closePanes, keepBranch, dropDatabase, failure, requestedBy } = removal
+  const { name, path, branch, panes, closePanes, keepBranch, dropDatabase, failure, requestedBy, issue, closeIssue } = removal
   const confirmRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [armed, setArmed] = useState(!requestedBy)
@@ -123,6 +124,18 @@ export function WorktreeRemoveDialog({ removal }: WorktreeRemoveDialogProps) {
             </label>
             <InfoTip text="Base répliquée pour ce worktree, jamais celle du dépôt principal." />
           </span>
+          {issue && (
+            <>
+              <span className={ROW_LABEL}>Issue</span>
+              <span className={`${ROW_VALUE} gap-1.5`}>
+                <label className={CHECK_LABEL}>
+                  <input type="checkbox" data-close-issue="" checked={closeIssue ?? false} onChange={handleCloseIssueChange} />
+                  Clore l’issue #{issue}
+                </label>
+                <InfoTip text="Close sur la forge, en votre nom, juste avant la suppression du worktree." />
+              </span>
+            </>
+          )}
           {failure && (
             <div className="col-span-2">
               <WorktreeFailureDetails failure={failure} />

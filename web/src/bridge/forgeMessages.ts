@@ -199,6 +199,7 @@ export type ForgeHostMessage =
   | { type: 'forge.resolved'; request: number; done?: boolean; error?: string }
   | { type: 'forge.checkLog'; request: number; log?: ForgeCheckLog; error?: string }
   | { type: 'forge.autoMerge'; request: number; autoMerge?: ForgeAutoMerge; error?: string }
+  | { type: 'forge.issueClosed'; request: number; done?: boolean; error?: string }
   | { type: 'forge.autoMergeSet'; request: number; autoMerge?: ForgeAutoMerge; error?: string }
   | { type: 'forge.branchListed'; path: string; branch: string; merged?: boolean; result: BranchMergeRequests }
   | { type: 'forge.formLoaded'; request: number; path: string; form?: MergeRequestFormData; error?: string }
@@ -214,6 +215,7 @@ export type ForgeWebMessage =
   | { type: 'forge.resolve'; request: number; path: string; number: number; id: string }
   | { type: 'forge.checkLog'; request: number; path: string; id?: string; name: string; url: string }
   | { type: 'forge.autoMerge'; request: number; path: string; number: number }
+  | { type: 'forge.closeIssue'; request: number; path: string; number: number }
   | { type: 'forge.setAutoMerge'; request: number; path: string; number: number; enabled: boolean }
   | { type: 'forge.list'; request: number; path: string }
   | { type: 'forge.branch'; path: string; branch: string; force: boolean; merged?: boolean }

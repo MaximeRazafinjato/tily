@@ -33,7 +33,7 @@ export const cleanTask = (workspaceId: string): void => {
   const task = workspaceOf(workspaceId)?.task
   if (task?.worktree) {
     closeAtelier()
-    requestWorktreeRemoval(task.worktree, task.branch)
+    requestWorktreeRemoval(task.worktree, task.branch, task.issue ? { issue: task.issue, closeIssue: true } : {})
   }
 }
 
