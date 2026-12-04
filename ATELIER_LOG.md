@@ -604,3 +604,8 @@ Backlog des missions :
 
 - `typeToClaude` (« Prévenir Claude » après l’annulation d’un tour, nouvel essai d’un lot, relecture redemandée) collait le texte dans le PowerShell du pane et le validait quand la conversation de ce pane était arrêtée (après un redémarrage par exemple). `sendToConversation` (`chat/chatRouting.ts`) relance maintenant la conversation du pane (tâche, mission ou profil) avec ce message, sur sa session retenue ; un Claude repris dans un terminal reçoit toujours le texte au terminal.
 - Vérifié : typage, lint, it72 à it75 rejoués. Le chemin lui-même (tour annulé, essai relancé) n’est pas couvert de bout en bout par le harnais.
+
+### 77 — « Envoyer à Claude » vers une conversation arrêtée
+
+- `claudeRecipients` liste aussi un pane sans Claude qui tourne mais dont la conversation se reprend (tâche avec sa conversation retenue, Claude de mission ou de profil avec sa session) ; `deliverToClaude` passe par `sendToConversation`, qui la relance avec le message. Avant, « Message à Claude… » d’une tâche arrêtée répondait « Aucun Claude Code choisi ».
+- Vérifié (it74 étendu, 5 contrôles, Tily fermé puis rouvert) : « Reprendre la conversation » du chef, puis « Message à Claude… » de la tâche qui relance sa conversation sur la même session avec le message, historique gardé. Rejoués : it72, it75, it54, it53.

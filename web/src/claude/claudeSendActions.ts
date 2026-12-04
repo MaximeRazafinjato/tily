@@ -1,5 +1,5 @@
 import { markOnboarding, OnboardingStep } from '../onboarding/onboardingActions'
-import { sendToChatIfAny } from '../chat/chatActions'
+import { sendToConversation } from '../chat/chatRouting'
 import type { Terminal } from '@xterm/xterm'
 import { bridge } from '../bridge/bridge'
 import { AgentState } from '../bridge/messages'
@@ -225,7 +225,7 @@ export const deliverToClaude = (submit: boolean): void => {
     setStatus(NO_RECIPIENT, StatusLevel.Error)
   } else if (recipient.state === AgentState.Waiting) {
     setStatus(waitingRefusal(recipient), StatusLevel.Error)
-  } else if (sendToChatIfAny(recipient.paneId, text)) {
+  } else if (sendToConversation(recipient.paneId, text)) {
     close()
     confirmReviewPieces(request.pieces)
     if (request.pieces.length > 0) {
