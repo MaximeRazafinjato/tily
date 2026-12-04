@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Tily.Core.Atelier;
 using Tily.Core.Session;
 
 namespace Tily.Core.Mcp;
@@ -17,7 +18,7 @@ public sealed class ClaudeMcpInstaller
     public ClaudeMcpInstaller(string executablePath, string? configFile = null)
     {
         ExecutablePath = executablePath;
-        ConfigFile = configFile ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
+        ConfigFile = configFile ?? ClaudeHome.ConfigFile();
     }
 
     public string ExecutablePath { get; }
