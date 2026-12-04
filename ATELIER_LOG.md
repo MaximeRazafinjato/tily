@@ -467,3 +467,11 @@ Backlog des missions :
 - `ClaudeCli` : `<données>\claude-mcp.json` écrit au démarrage (serveur `tily` vers le `tily-mcp.exe` de l’instance), `--mcp-config '<fichier>'` ajouté en fin de chaque commande `claude` de Tily (missions, agents, tâches, relecteur, planificateur, reprises, worktrees et clones avec Claude) ; 3 tests.
 - Vérifié avec le vrai Claude Code 2.1.336 (`claude -p` d’une ligne) : sans l’option, pas de `mcp__tily__tily_agent_start` ; avec, présent. Vérifié dans une instance isolée (test du lot, 9 contrôles) : le Claude de la tâche reçoit l’option et le fichier vise l’exécutable de développement.
 - Non vérifié : une vraie mission orchestrée de bout en bout par un vrai Claude.
+
+### 59 — Autonomie des tâches et confirmation du mode bypass
+
+- Retour de l’utilisateur : Claude pas assez autonome (popup « Bypass Permissions », commandes demandées une à une dans les tâches).
+- Tâches : « Autonomie de Claude » (Tout par défaut → `bypassPermissions`, Modifications → `acceptEdits`, Tout sur demande), gardée dans la file (`QueuedTaskModel.Autonomy`, validée), lots en autonomie totale.
+- Tâches et missions en autonomie totale : case « Ne plus faire confirmer le mode Bypass Permissions » (décochée, absente une fois réglé), qui écrit `skipDangerousModePermissionPrompt: true` dans le `settings.json` de Claude Code (`ClaudeBypassPrompt`, 3 tests), comme l’a choisi l’utilisateur.
+- Vérifié dans une instance isolée (`CLAUDE_CONFIG_DIR` jetable, faux `claude`, 7 contrôles et capture) : défaut, case masquée hors autonomie totale, réglage écrit, Claude lancé en `bypassPermissions` avec `--mcp-config`, case absente ensuite, seconde tâche en `acceptEdits`.
+- Non vérifié : que le vrai Claude Code saute bien l’avertissement avec ce réglage (documenté, portée utilisateur).

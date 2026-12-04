@@ -77,6 +77,7 @@ public sealed class QueuedTaskModel
     public int? Issue { get; set; }
     public string? Error { get; set; }
     public string? Group { get; set; }
+    public string? Autonomy { get; set; }
     public DateTime QueuedAtUtc { get; set; }
 }
 

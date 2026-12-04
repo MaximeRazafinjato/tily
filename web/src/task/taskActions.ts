@@ -4,7 +4,8 @@ import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessages'
 import { typeToClaude } from '../atelier/missionActions'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
-import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
+import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
+import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPrompt'
 import { placeInBatchGroup } from '../model/batches'
 import { branchOfTitle, clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX, taskPrompt } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -18,6 +19,11 @@ const REPLY_TIMEOUT_MS = 15_000
 const CREATION_TIMEOUT_MS = 590_000
 const BRIEF_TIMEOUT_MS = 15 * 60 * 1000
 const PLAN_MODE = ' --permission-mode plan'
+const TASK_PERMISSION_FLAGS: Record<MissionAutonomy, string> = {
+  [MissionAutonomy.All]: ' --permission-mode bypassPermissions',
+  [MissionAutonomy.Edits]: ' --permission-mode acceptEdits',
+  [MissionAutonomy.Ask]: '',
+}
 const NO_PANE = 'Aucun pane actif : ouvrez un terminal dans le dépôt de la tâche.'
 const MISSING_FIELDS = 'Donnez un titre, un brief et une branche à la tâche.'
 const BRIEF_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : le brief de la tâche est copié dans le presse-papiers.'
@@ -63,7 +69,8 @@ export const openNewTask = (source = TaskSource.Text): void => {
     return
   }
   bridge.send({ type: 'settings.get' })
-  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, install: true, database: true, source, issue: null, template: null })
+  useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, autonomy: MissionAutonomy.All, skipBypassPrompt: false, install: true, database: true, source, issue: null, template: null })
+  loadBypassPrompt()
   void repositoryOf(folder)
     .then((found) => useTaskStore.getState().changeDraft(found))
     .catch((error: Error) => useTaskStore.getState().setError(error.message))
@@ -106,7 +113,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   }
   const tab = workspace.tabs[0]
   const pane = activePane(tab)
-  terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : ''}`)
+  terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : TASK_PERMISSION_FLAGS[draft.autonomy]}`)
   if (created.install) {
     const installPane = createPane(created.path, DEFAULT_SHELL)
     tab.tree = splitLeaf(tab.tree, pane.id, SplitAxis.Vertical, installPane)
@@ -170,9 +177,19 @@ const completeDraft = (): TaskDraft | null => {
   return draft
 }
 
-export const queueNewTask = (): void => {
+const applyBypassChoice = async (draft: TaskDraft): Promise<boolean> => {
+  try {
+    await skipBypassPromptIfAsked(draft.skipBypassPrompt ?? false, draft.autonomy === MissionAutonomy.All && !draft.planFirst)
+    return true
+  } catch (error) {
+    useTaskStore.getState().setError((error as Error).message)
+    return false
+  }
+}
+
+export const queueNewTask = async (): Promise<void> => {
   const draft = completeDraft()
-  if (draft && queueTaskDraft(draft)) {
+  if (draft && (await applyBypassChoice(draft)) && queueTaskDraft(draft)) {
     useTaskStore.getState().closeDraft()
   }
 }
@@ -180,7 +197,7 @@ export const queueNewTask = (): void => {
 export const startTask = async (): Promise<void> => {
   const draft = completeDraft()
   const { setError, setStarting, closeDraft } = useTaskStore.getState()
-  if (!draft) {
+  if (!draft || !(await applyBypassChoice(draft))) {
     return
   }
   if (agentSlotsFull()) {

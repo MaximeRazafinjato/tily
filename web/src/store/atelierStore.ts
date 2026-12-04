@@ -8,6 +8,7 @@ export interface MissionDraft {
   kind: MissionKind
   autonomy: MissionAutonomy
   trustRoot: boolean
+  skipBypassPrompt: boolean
   recurrence: RecurrenceDraft
 }
 
@@ -35,7 +36,7 @@ interface AtelierState {
   setRoot: (root: AtelierRoot | null) => void
 }
 
-export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All, trustRoot: true, recurrence: recurrenceDraftOf(undefined) }
+export const EMPTY_MISSION: MissionDraft = { title: '', objective: '', kind: MissionKind.Research, autonomy: MissionAutonomy.All, trustRoot: true, skipBypassPrompt: false, recurrence: recurrenceDraftOf(undefined) }
 
 export const useAtelierStore = create<AtelierState>()((set) => ({
   screenOpen: false,

@@ -2,11 +2,12 @@ import type { Terminal } from '@xterm/xterm'
 import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
+import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPrompt'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { submitPrompt } from '../claude/claudeSendActions'
 import { missionContaining, recurrenceOf } from '../model/missions'
 import { markLaunching } from './missionLaunches'
-import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, type Workspace, type WorkspaceMission } from '../model/session'
+import { activePane, activeTab, activeWorkspace, createWorkspace, DEFAULT_SHELL, MissionAutonomy, type Workspace, type WorkspaceMission } from '../model/session'
 import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -136,6 +137,7 @@ export const openNewMission = (): void => {
   }
   useAtelierStore.getState().openDraft()
   bridge.send({ type: 'settings.get' })
+  loadBypassPrompt()
   void askAtelier<HostMessageOf<'atelier.rooted'>>('atelier.rooted', (request) => bridge.send({ type: 'atelier.root', request }))
     .then((rooted) => useAtelierStore.getState().setRoot({ path: rooted.root, trusted: rooted.trusted }))
     .catch(() => useAtelierStore.getState().setRoot(null))
@@ -162,6 +164,7 @@ export const startMission = async (): Promise<void> => {
   setStarting(true)
   try {
     await trustRootIfAsked(draft)
+    await skipBypassPromptIfAsked(draft.skipBypassPrompt, draft.autonomy === MissionAutonomy.All)
     const created = await askAtelier<HostMessageOf<'atelier.created'>>('atelier.created', (request) =>
       bridge.send({ type: 'atelier.create', request, title: draft.title, body: draft.objective, kind: draft.kind, mode: draft.autonomy }),
     )

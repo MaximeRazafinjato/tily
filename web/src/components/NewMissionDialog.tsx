@@ -6,6 +6,7 @@ import { useAtelierStore, type MissionDraft } from '../store/atelierStore'
 import { keepTabInside } from './focusTrap'
 import { installMcpServer } from '../mcp/mcpRequests'
 import { useHostStore } from '../store/hostStore'
+import { BypassPromptChoice } from './BypassPromptChoice'
 import { MissionRecurrenceFields } from './MissionRecurrenceFields'
 import type { RecurrenceDraft } from '../model/missions'
 
@@ -39,6 +40,7 @@ const handleRecurrence = (patch: Partial<RecurrenceDraft>) => {
   }
 }
 const handleTrustRoot = (event: ChangeEvent<HTMLInputElement>) => change({ trustRoot: event.target.checked })
+const handleSkipBypass = (event: ChangeEvent<HTMLInputElement>) => change({ skipBypassPrompt: event.target.checked })
 const handleStart = () => void startMission()
 
 const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -143,6 +145,7 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
               </span>
             </label>
           )}
+          {draft.autonomy === MissionAutonomy.All && <BypassPromptChoice checked={draft.skipBypassPrompt} onChange={handleSkipBypass} />}
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">

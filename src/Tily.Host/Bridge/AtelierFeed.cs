@@ -13,6 +13,7 @@ public sealed class AtelierFeed
     private readonly Func<SettingsModel> _settings;
     private readonly BackgroundQueue _queue;
     private readonly ClaudeFolderTrust _trust = new();
+    private readonly ClaudeBypassPrompt _bypassPrompt = new();
     private readonly ClaudeConversations _conversations = new();
     private readonly BatchTrial _trial = new(new GitRunner());
     private readonly Dictionary<string, DateTime?> _fired = new();
@@ -60,6 +61,16 @@ public sealed class AtelierFeed
                 {
                     var root = _settings().AtelierRoot();
                     return new { type = "atelier.rooted", request = command.Request, root, trusted = _trust.IsTrusted(root) };
+                }));
+                break;
+            case "atelier.bypassPrompt":
+                _queue.Enqueue(() => Reply(command, () => new { type = "atelier.bypassPrompt", request = command.Request, skipped = _bypassPrompt.IsSkipped() }));
+                break;
+            case "atelier.skipBypassPrompt":
+                _queue.Enqueue(() => Reply(command, () =>
+                {
+                    _bypassPrompt.Skip();
+                    return new { type = "atelier.bypassPromptSkipped", request = command.Request, skipped = true };
                 }));
                 break;
             case "atelier.trust":

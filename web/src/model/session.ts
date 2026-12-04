@@ -263,6 +263,7 @@ export interface QueuedTask {
   issue?: number
   error?: string
   group?: string
+  autonomy?: MissionAutonomy
   queuedAtUtc: string
 }
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { textArgument, type McpArguments } from '../mcp/mcpArguments'
 import { batchGroupId, batchTitleOf, parseProposal, plannerPrompt, wavesOf, withAddedTask, withEditedTask, withoutTask, type BatchTaskEdit } from '../model/batches'
-import { activeWorkspace, type Batch, type BatchTask } from '../model/session'
+import { activeWorkspace, MissionAutonomy, type Batch, type BatchTask } from '../model/session'
 import { branchOfTitle } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -136,6 +136,7 @@ const draftOf = (batch: Batch, task: BatchTask, base: string, group: string): Ta
     project: batch.project,
     base,
     planFirst: false,
+    autonomy: MissionAutonomy.All,
     install: true,
     database: true,
     source: TaskSource.Text,

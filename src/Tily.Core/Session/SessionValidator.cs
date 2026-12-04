@@ -35,6 +35,7 @@ public static class SessionValidator
             .Take(SessionLimits.MaxQueuedTasks)
             .ToList();
         session.TaskQueue.Where(queued => queued.Group?.Length > SessionLimits.MaxQueuedErrorChars).ToList().ForEach(queued => queued.Group = null);
+        session.TaskQueue.Where(queued => queued.Autonomy is not null && !KnownAutonomies.Contains(queued.Autonomy)).ToList().ForEach(queued => queued.Autonomy = null);
         session.TaskQueue.Where(queued => queued.Error?.Length > SessionLimits.MaxQueuedErrorChars).ToList().ForEach(queued => queued.Error = queued.Error![..SessionLimits.MaxQueuedErrorChars]);
 
         session.Batches = (session.Batches ?? [])
@@ -348,6 +349,7 @@ public static class SessionValidator
     }
 
     private static readonly HashSet<string> TrialOutcomes = ["merged", "included", "conflict", "missing", "failed"];
+    private static readonly HashSet<string> KnownAutonomies = ["all", "edits", "ask"];
 
     private static BatchTrialStateModel? ValidTrial(BatchTrialStateModel? trial)
     {

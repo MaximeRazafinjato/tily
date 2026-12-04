@@ -2,7 +2,9 @@ import { useEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEv
 import { useShallow } from 'zustand/react/shallow'
 import { useAgentStore } from '../store/agentStore'
 import { useSessionStore } from '../store/sessionStore'
+import { MissionAutonomy } from '../model/session'
 import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
+import { BypassPromptChoice } from './BypassPromptChoice'
 import { changeTaskDraft, closeNewTask, queueNewTask, startTask } from '../task/taskActions'
 import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { keepTabInside } from './focusTrap'
@@ -24,7 +26,13 @@ const handlePlanFirst = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraf
 const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ install: event.target.checked })
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
-const handleQueue = () => queueNewTask()
+const handleQueue = () => void queueNewTask()
+const handleSkipBypass = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ skipBypassPrompt: event.target.checked })
+const AUTONOMIES: { autonomy: MissionAutonomy; label: string; tip: string }[] = [
+  { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Claude agit sans demander dans le worktree de la tâche (--permission-mode bypassPermissions)' },
+  { autonomy: MissionAutonomy.Edits, label: 'Modifications sans demander', tip: 'Les commandes restent sur demande (--permission-mode acceptEdits)' },
+  { autonomy: MissionAutonomy.Ask, label: 'Tout sur demande', tip: 'Chaque action demande votre accord dans le terminal de Claude' },
+]
 const handleUnlinkIssue = () => changeTaskDraft({ issue: null })
 const SOURCES: { source: TaskSource; label: string }[] = [
   { source: TaskSource.Text, label: 'Texte' },
@@ -45,7 +53,7 @@ const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     closeNewTask()
   } else if (event.key === 'Enter' && event.ctrlKey && event.shiftKey) {
     event.preventDefault()
-    queueNewTask()
+    void queueNewTask()
   } else if (event.key === 'Enter' && event.ctrlKey) {
     event.preventDefault()
     void startTask()
@@ -139,6 +147,18 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
             <Check label="pnpm install" tip="Installer les dépendances dans un pane sous Claude" checked={draft.install} onChange={handleInstall} />
             <Check label="Base répliquée" tip="Répliquer la base de données du dépôt pour le worktree" checked={draft.database} onChange={handleDatabase} />
           </div>
+          <div>
+            <span className={LABEL}>Autonomie de Claude</span>
+            <div role="radiogroup" aria-label="Autonomie de Claude" className="flex flex-wrap gap-2">
+              {AUTONOMIES.map((entry) => (
+                <button key={entry.autonomy} type="button" role="radio" aria-checked={draft.autonomy === entry.autonomy} data-tip={entry.tip} className={`${MODE} border ${draft.autonomy === entry.autonomy ? 'border-tily-green bg-tily-green-soft text-tily-green-deep' : 'border-tily-line text-tily-ink-soft hover:bg-tily-green-hover'}`} onClick={() => changeTaskDraft({ autonomy: entry.autonomy })}>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            {draft.planFirst && <p className="mt-1 text-[11px] text-tily-muted">Plan d’abord : Claude démarre en mode plan, l’autonomie se choisit à la validation du plan.</p>}
+          </div>
+          {draft.autonomy === MissionAutonomy.All && !draft.planFirst && <BypassPromptChoice checked={draft.skipBypassPrompt ?? false} onChange={handleSkipBypass} />}
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">

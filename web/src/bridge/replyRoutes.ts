@@ -32,6 +32,8 @@ const REPLY_TYPES: HostMessageType[] = [
   'atelier.failed',
   'atelier.resumed',
   'atelier.trusted',
+  'atelier.bypassPrompt',
+  'atelier.bypassPromptSkipped',
   'atelier.reran',
   'atelier.claudeResumed',
   'capture.taken',

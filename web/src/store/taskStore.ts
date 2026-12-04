@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { MissionAutonomy } from '../model/session'
 
 export enum TaskSource {
   Text = 'text',
@@ -15,6 +16,8 @@ export interface TaskDraft {
   project: string
   base: string
   planFirst: boolean
+  autonomy: MissionAutonomy
+  skipBypassPrompt?: boolean
   install: boolean
   database: boolean
   source: TaskSource

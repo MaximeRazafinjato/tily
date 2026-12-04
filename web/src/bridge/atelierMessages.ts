@@ -23,6 +23,8 @@ export type AtelierHostMessage =
   | { type: 'atelier.rooted'; request: number; root: string; trusted: boolean }
   | { type: 'atelier.trusted'; request: number; root: string }
   | { type: 'atelier.failed'; request: number; message: string }
+  | { type: 'atelier.bypassPrompt'; request: number; skipped: boolean }
+  | { type: 'atelier.bypassPromptSkipped'; request: number; skipped: boolean }
   | { type: 'atelier.due'; mission: string }
   | { type: 'atelier.claudeResumed'; request: number; command: string }
   | { type: 'atelier.reran'; request: number; command: string; prompt: string }
@@ -37,6 +39,8 @@ export type AtelierWebMessage =
   | { type: 'atelier.journal'; path: string; message: string }
   | { type: 'atelier.root'; request: number }
   | { type: 'atelier.trust'; request: number }
+  | { type: 'atelier.bypassPrompt'; request: number }
+  | { type: 'atelier.skipBypassPrompt'; request: number }
   | { type: 'atelier.claudeResume'; request: number; id: string }
   | { type: 'atelier.rerun'; request: number; path: string; title: string; body: string; scope: MissionKind; mode: MissionAutonomy; kind: string }
   | { type: 'atelier.resume'; request: number; path: string; title: string; body: string; scope: MissionKind; mode: MissionAutonomy; id?: string; kind: string }

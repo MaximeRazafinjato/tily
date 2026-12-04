@@ -1,6 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import { AgentState, type PaneAgent } from '../bridge/messages'
-import { panesOf, type QueuedTask, type Session } from '../model/session'
+import { MissionAutonomy, panesOf, type QueuedTask, type Session } from '../model/session'
 import { clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX } from '../model/tasks'
 import { useAgentStore } from '../store/agentStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
@@ -62,6 +62,7 @@ const draftOf = (queued: QueuedTask): TaskDraft => ({
   project: queued.project,
   base: queued.base,
   planFirst: queued.planFirst,
+  autonomy: queued.autonomy ?? MissionAutonomy.All,
   install: queued.install,
   database: queued.database,
   source: queued.issue !== undefined ? TaskSource.Issue : TaskSource.Text,
@@ -91,6 +92,7 @@ export const queueTaskDraft = (draft: TaskDraft): boolean => {
     project: draft.project,
     base: draft.base,
     planFirst: draft.planFirst,
+    autonomy: draft.autonomy,
     install: draft.install,
     database: draft.database,
     ...(draft.issue ? { issue: draft.issue } : {}),
