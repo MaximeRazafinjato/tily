@@ -69,6 +69,7 @@ import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutos
 import { trackClaudeSessions } from './claude/claudeSessions'
 import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
 import { trackTaskQueue } from './task/taskQueue'
+import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
 import { runMissionAgain } from './atelier/missionRuns'
@@ -327,6 +328,7 @@ export default function App() {
   useEffect(() => trackAgentTurns(), [])
 
   useEffect(() => trackTaskQueue(), [])
+  useEffect(() => trackBatchContinuations(), [])
   useEffect(() => trackTaskConversations(), [])
 
   useEffect(() => trackTaskSteps(), [])

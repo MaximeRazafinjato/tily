@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
+import { useState, type ChangeEvent } from 'react'
+import { changeBatchAutoContinue, removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
+import { continueBatches } from '../batch/batchContinuation'
 import { tryBatchTogether } from '../batch/batchTrial'
 import { MIN_TRIAL_BRANCHES, trialBranches } from '../model/batchTrial'
 import { batchStates, MAX_BATCH_TASKS, overlapsOf, readyTasksOf, wavesOf, type BatchTaskState } from '../model/batches'
@@ -47,6 +48,10 @@ export function BatchView({ batch, entries }: BatchViewProps) {
   const handleAddTask = () => setEditing(NEW_TASK)
   const trialCount = trialBranches(batch, entries).length
   const handleTry = () => void tryBatchTogether(batch.id, entries)
+  const handleAutoContinue = (event: ChangeEvent<HTMLInputElement>) => {
+    changeBatchAutoContinue(batch.id, event.target.checked)
+    continueBatches()
+  }
 
   return (
     <div data-batch={batch.id} className="flex flex-col gap-3 px-[14px] py-[10px]">
@@ -75,6 +80,12 @@ export function BatchView({ batch, entries }: BatchViewProps) {
         </button>
       </div>
       <p className="text-[12px] whitespace-pre-wrap text-tily-ink-soft">Besoin : {batch.need}</p>
+      {batch.tasks.some((task) => task.after.length > 0) && (
+        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Dès que ses dépendances sont prêtes, une tâche passe dans la file sans attendre « Démarrer », selon la limite d’agents">
+          <input type="checkbox" data-auto-continue="" checked={batch.autoContinue ?? false} onChange={handleAutoContinue} />
+          Démarrer la suite sans me demander
+        </label>
+      )}
       <BatchTrialReport batch={batch} />
       {batch.tasks.length === 0 && <p className="text-[12px] text-tily-muted">Le planificateur lit le code et prépare le lot, dans l’onglet « Planificateur » du workspace où il a été lancé.</p>}
       {Array.from({ length: count }, (_, waveIndex) => waveIndex + 1).map((wave) => (

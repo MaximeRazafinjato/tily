@@ -245,6 +245,7 @@ export interface Batch {
   planner?: string
   tasks: BatchTask[]
   trial?: BatchTrial
+  autoContinue?: boolean
   createdAtUtc: string
 }
 

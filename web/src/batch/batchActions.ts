@@ -185,6 +185,11 @@ export const startBatchWave = (id: string): void => {
   )
 }
 
+export const changeBatchAutoContinue = (id: string, autoContinue: boolean): void =>
+  changeBatch(id, (batch) => {
+    batch.autoContinue = autoContinue
+  })
+
 export const startReadyBatchTasks = (id: string, ready: { taskId: string; base: string }[]): void => {
   const batch = batchOf(id)
   if (!batch) {

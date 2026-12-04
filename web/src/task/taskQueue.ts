@@ -75,8 +75,10 @@ const changeQueue = (change: (queue: QueuedTask[]) => QueuedTask[]): void =>
     session.taskQueue = change(session.taskQueue ?? [])
   })
 
+export const taskQueueFull = (): boolean => (useSessionStore.getState().session?.taskQueue ?? []).length >= MAX_QUEUED
+
 export const queueTaskDraft = (draft: TaskDraft): boolean => {
-  if ((useSessionStore.getState().session?.taskQueue ?? []).length >= MAX_QUEUED) {
+  if (taskQueueFull()) {
     useHostStore.getState().setStatus(QUEUE_FULL, StatusLevel.Error)
     return false
   }

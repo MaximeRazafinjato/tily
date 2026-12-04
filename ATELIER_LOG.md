@@ -422,3 +422,10 @@ Backlog des missions :
 - « Nettoyer… » d’une tâche née d’une issue : ligne « Issue · Clore l’issue #142 » cochée dans la confirmation de suppression du worktree ; l’issue est close dans le worktree encore présent, puis la suppression part ; réussite ou échec dans la barre de statut.
 - Vérifié dans une instance isolée (vrai worktree, faux `gh`, session préparée avec `issue`, 10 contrôles et capture) : case cochée, décochable, Annuler sans écriture, case recochée à la réouverture, `issue close 142 --repo github.com/equipe/rachel` exact lancé dans le worktree, worktree supprimé ensuite, message, tâche dans « Terminées ».
 - Non vérifié avec un vrai `gh`/`glab` : fermeture d’une issue déjà close.
+
+### 53 — Démarrer la suite d’un lot sans demander (É4)
+
+- `BatchModel.AutoContinue` et `batch.autoContinue` ; case « Démarrer la suite sans me demander » dans la vue du lot (lots avec dépendances) ; `trackBatchContinuations` (agents, MR, 30 s) démarre les tâches prêtes des lots cochés par `startReadyBatchTasks`, jamais la vague 1, rien quand la file est pleine.
+- Faux `claude` recréé (`bin\claude.cmd` → `fake-claude.mjs`, journal `FAKE_CLAUDE_LOG`), `projects.json` du banc vers des dossiers du scratchpad.
+- Vérifié dans une instance isolée (vrais worktrees, faux `claude`, état d’agent simulé, 9 contrôles et capture) : case décochée puis cochée et gardée dans `session.json`, rien avant la vague 1, vague 1 manuelle, suite qui attend une dépendance au travail, « Page profil » démarrée seule quand « Rôle superviseur » passe à relire, partie de sa branche, message.
+- Piège : un changement de modèle C# exige `dotnet build` de l’hôte avant l’essai ; sinon le champ est perdu à l’écriture de la session.

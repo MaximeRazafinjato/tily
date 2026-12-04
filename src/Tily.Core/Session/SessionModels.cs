@@ -29,6 +29,7 @@ public sealed class BatchModel
     public string? Planner { get; set; }
     public List<BatchTaskModel> Tasks { get; set; } = new();
     public BatchTrialStateModel? Trial { get; set; }
+    public bool AutoContinue { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 
