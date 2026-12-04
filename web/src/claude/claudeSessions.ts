@@ -12,8 +12,10 @@ interface SessionChange {
   sessionId: string | undefined
 }
 
-const panesIn = (session: Session): { pane: Pane; mission: boolean }[] =>
-  session.workspaces.flatMap((workspace) => workspace.tabs.flatMap((tab) => panesOf(tab.tree).map((pane) => ({ pane, mission: Boolean(workspace.mission) }))))
+const panesIn = (session: Session): { pane: Pane; kept: boolean }[] =>
+  session.workspaces.flatMap((workspace) =>
+    workspace.tabs.flatMap((tab) => panesOf(tab.tree).map((pane) => ({ pane, kept: Boolean(workspace.mission) || Boolean(pane.chat) || workspace.task?.chatPane === pane.id }))),
+  )
 
 const applyChanges = (node: SplitNode, changes: Map<string, string | undefined>): void => {
   if ('pane' in node) {
@@ -50,13 +52,13 @@ export const trackClaudeSessions = (): (() => void) =>
       return
     }
     changeSessions(
-      panesIn(session).flatMap(({ pane, mission }): SessionChange[] => {
+      panesIn(session).flatMap(({ pane, kept }): SessionChange[] => {
         const sessionId = state.agents[pane.id]?.sessionId
         if (sessionId && sessionId !== pane.claudeSession) {
           return [{ paneId: pane.id, sessionId }]
         }
         const exited = previous.agents[pane.id] !== undefined && state.agents[pane.id] === undefined
-        return exited && !mission && pane.claudeSession ? [{ paneId: pane.id, sessionId: undefined }] : []
+        return exited && !kept && pane.claudeSession ? [{ paneId: pane.id, sessionId: undefined }] : []
       }),
     )
   })

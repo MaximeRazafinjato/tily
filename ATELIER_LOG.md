@@ -609,3 +609,8 @@ Backlog des missions :
 
 - `claudeRecipients` liste aussi un pane sans Claude qui tourne mais dont la conversation se reprend (tâche avec sa conversation retenue, Claude de mission ou de profil avec sa session) ; `deliverToClaude` passe par `sendToConversation`, qui la relance avec le message. Avant, « Message à Claude… » d’une tâche arrêtée répondait « Aucun Claude Code choisi ».
 - Vérifié (it74 étendu, 5 contrôles, Tily fermé puis rouvert) : « Reprendre la conversation » du chef, puis « Message à Claude… » de la tâche qui relance sa conversation sur la même session avec le message, historique gardé. Rejoués : it72, it75, it54, it53.
+
+### 78 — Session gardée quand une conversation s’arrête
+
+- `trackClaudeSessions` oubliait la session d’un pane hors mission dès que son Claude disparaissait (règle pensée pour un Claude en terminal qu’on quitte) : le relecteur, le planificateur, l’essai d’un lot et le pane de conversation d’une tâche perdaient ainsi « Reprendre la conversation » et leur historique après un arrêt de leur processus. Ces panes gardent maintenant leur session, comme ceux des missions.
+- it75 étendu (9 contrôles) : Tily fermé puis rouvert, le pane du relecteur réaffiche sa conversation et propose la reprise. Ce contrôle passe aussi par la session écrite avant la fermeture ; l’arrêt du seul processus de Claude, qui déclenchait l’oubli, n’est pas provoqué par le harnais. it74 rejoué.
