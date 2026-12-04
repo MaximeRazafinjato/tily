@@ -30,6 +30,18 @@ public sealed class WorktreeCreatorTests : IDisposable
     }
 
     [Fact]
+    public void Create_WhenBaseIsAFullReference_ThenStartsFromItWithoutFetch()
+    {
+        var head = _sandbox.Commit("MR du collègue", ("b.txt", "b\n"));
+        _sandbox.Git("update-ref", "refs/tily/revues/63/source", head);
+        _sandbox.Git("reset", "-q", "--hard", "HEAD~1");
+
+        var creation = Create(new WorktreeRequestModel(_sandbox.Work, "revue/63", WorktreeBranchMode.New, "refs/tily/revues/63/source"));
+
+        Assert.Equal(head, _sandbox.GitIn(creation.Path, "rev-parse", "HEAD").Trim());
+    }
+
+    [Fact]
     public void Create_WhenExistingLocalBranch_ThenChecksItOut()
     {
         _sandbox.Git("branch", "correctif");

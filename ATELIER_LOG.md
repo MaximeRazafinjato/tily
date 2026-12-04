@@ -452,3 +452,11 @@ Backlog des missions :
 - Écart au plan : les réponses et résolutions partent aussitôt sur la forge (comme dans la vue Tâche), au lieu d’attendre la publication de la revue ; garder une réponse en brouillon demanderait une revue GitHub en attente (`pullRequestReviewId`) et une `draft_note` GitLab rattachée au fil.
 - Vérifié dans une instance isolée (faux `ssh`, faux `gh` à état qui traite les mutations de réponse et de résolution, 9 contrôles et capture) : seul le fil ouvert listé, pas d’envoi à Claude, clic → `export.cs` et ◆ ligne 1, réponse publiée avec le texte exact, fil résolu retiré, plus de ◆.
 - Reste de l’É12 : « Tester dans un worktree ».
+
+### 57 — Tester la MR d’un collègue dans un worktree (É12)
+
+- Worktrees : une base `refs/…` est prise telle quelle (sans préfixe de remote ni fetch) ; 1 test.
+- Revue de MR : « Tester dans un worktree » ferme la revue et ouvre le formulaire prérempli (`revue/<n>` depuis `refs/tily/revues/<n>/source`, premier message de Claude : installer et lancer sans rien modifier ni pousser).
+- Vérifié dans une instance isolée (faux `ssh`, faux `gh`, faux `claude`, 7 contrôles et captures) : formulaire prérempli, worktree `rachel-63` sur le commit du collègue et la branche `revue/63`, Claude lancé dans le worktree avec la consigne, copie principale intacte.
+- Piège du banc : l’en-tête de la revue se recompose à l’arrivée du résumé ; attendre « fichiers vus » avant de cliquer un bouton de l’en-tête, sinon le clic tombe à côté.
+- L’É12 est complète, sauf la publication différée des réponses aux fils (voir 56).

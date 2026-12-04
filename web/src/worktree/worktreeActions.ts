@@ -22,7 +22,7 @@ export const WORKTREE_FOLDER_FIELD = 'worktree-folder'
 
 let planTimer: ReturnType<typeof setTimeout> | undefined
 
-type DraftPreset = Partial<Pick<WorktreeDraft, 'branch' | 'mode' | 'base'>>
+type DraftPreset = Partial<Pick<WorktreeDraft, 'branch' | 'mode' | 'base' | 'claudePrompt'>>
 
 const sendPlan = (request: number): void => {
   const { draft, planRequest } = useWorktreeStore.getState()

@@ -1,6 +1,8 @@
 import { bridge } from '../bridge/bridge'
 import { ForgeKind, type MergeRequest } from '../bridge/forgeMessages'
 import { closeReviewPublish } from './reviewPublishActions'
+import { WorktreeBranchMode } from '../bridge/worktreeMessages'
+import { openWorktreeDialog } from '../worktree/worktreeActions'
 import type { GitDiff } from '../bridge/gitMessages'
 import { ReviewScope, type ReviewFile, type ReviewSummary, type ReviewTurn } from '../bridge/reviewMessages'
 import { activeTab, activeWorkspace, findPane } from '../model/session'
@@ -58,6 +60,20 @@ export const openMergeRequestReview = (folder: string, kind: ForgeKind | undefin
     kind: kind ?? ForgeKind.GitHub,
   })
   requestReview(ReviewScope.MergeRequest)
+}
+
+export const testMergeRequestInWorktree = (): void => {
+  const { summary, mergeRequest } = useReviewStore.getState()
+  if (!summary || !mergeRequest) {
+    return
+  }
+  closeReview()
+  openWorktreeDialog(summary.root, {
+    branch: `revue/${mergeRequest.number}`,
+    mode: WorktreeBranchMode.New,
+    base: `refs/tily/revues/${mergeRequest.number}/source`,
+    claudePrompt: `Installe et lance l’application de ${mergeRequest.reference} « ${mergeRequest.title} » pour que je la teste, sans rien modifier ni pousser.`,
+  })
 }
 
 export const closeReview = (): void => {

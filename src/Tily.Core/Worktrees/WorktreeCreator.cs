@@ -192,7 +192,7 @@ public static class WorktreeCreator
     private static string ResolveBase(string requested, WorktreeRepositoryModel info)
     {
         var name = requested.Trim();
-        if (RemoteOf(name, info) is not null)
+        if (name.StartsWith("refs/", StringComparison.Ordinal) || RemoteOf(name, info) is not null)
         {
             return name;
         }

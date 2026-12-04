@@ -2,7 +2,7 @@ import { ReviewCommentStatus, ReviewScope, type ReviewMergeRequest, type ReviewS
 import { openMergeRequest } from '../forge/mergeRequestActions'
 import { useReviewStore } from '../store/reviewStore'
 import { askClaudeReviewer } from '../review/reviewerActions'
-import { closeReview, requestReview } from '../review/reviewActions'
+import { closeReview, requestReview, testMergeRequestInWorktree } from '../review/reviewActions'
 import { GitToolButton } from './GitToolButton'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
@@ -85,6 +85,11 @@ export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
         </span>
       )}
       <span className="min-w-0 flex-1 truncate text-[12px] text-tily-muted">{loading ? 'Lecture…' : summary ? progressLabel(summary) : ''}</span>
+      {mergeRequest && (
+        <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un worktree sur la version relue de la MR, pour lancer l’application, avec Claude si besoin ; vos remarques restent en brouillon" onClick={testMergeRequestInWorktree}>
+          Tester dans un worktree
+        </button>
+      )}
       <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un second Claude relit la même portée dans un onglet de ce workspace, sans prendre le focus, et propose ses remarques" onClick={handleAskReviewer}>
         Faire relire par Claude
       </button>
