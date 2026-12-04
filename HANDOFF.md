@@ -5,18 +5,18 @@
 Livrer Tily 3.0 « L’atelier d’agents » : faire de Tily l’endroit où l’on confie une tâche à Claude Code, où on lui montre ce qu’on voit, où on relit son travail et où on le livre, sans copier-coller.
 
 - Issue unique : **#266** (`MaximeRazafinjato/tily`).
-- Branche : **`feat/266-atelier`**, poussée, non fusionnée.
-- Worktree : **`D:\Projects\Perso\Worktrees\dock-terminal-266-atelier`**.
+- Branche : **`feat/266-atelier`**, poussée, non fusionnée ; `develop` y a été fusionnée le 4 décembre 2026 (publication automatique des bêtas et des versions stables par GitHub Actions).
+- Copie de travail : **`D:\Projets\Tily`** (le dépôt principal, sur la branche de l’atelier).
 - Plan fonctionnel (15 écrans É1 à É15, 5 bêtas) : `.claude/plans/tily-3.0-atelier-plan-fonctionnel.html`, versionné.
 - État détaillé de l’implémentation : **`ATELIER_LOG.md`** à la racine du worktree, une entrée par itération avec ce qui a été fait, comment c’est vérifié et ce qui reste. **À lire en premier.**
 
-Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier soit parfait`). L’utilisateur a demandé l’arrêt après l’itération 50.
+Le travail se fait en boucle autonome, itération par itération, chacune vérifiée puis poussée. Itérations 51 à 57 le 4 décembre 2026.
 
 ## Progression actuelle
 
-50 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `3bf1e83`.
+57 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `fe3e860`.
 
-- **Lint, build et tests** passent : 1515 tests xUnit.
+- **Lint, build et tests** passent : 1546 tests xUnit.
 - **Spécification** (`docs/specifications-terminal.md`) et architectures (`docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md`) sont à jour à chaque itération.
 
 **Bêta 1 (Montrer, Relire, Confier) : terminée** (itérations 1 à 39)
@@ -41,10 +41,28 @@ Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier
   - `#` dans la palette cherche dans le contenu.
   - Historique d’une ligne par clic droit dans l’aperçu ou le diff Git : commits, référence MR/PR, tâche d’origine, ouverture dans le graphe.
 
-**É3b (Livrer) : presque terminée** (itérations 49 et 50)
+**É3b (Livrer) : terminée** (itérations 49 à 53)
 
 - **« Terminées »** : une tâche dont on supprime le worktree y est archivée, avec « Reprendre la conversation » (`claude --resume`), « Ouvrir la MR » et « Oublier ».
 - **Discussions de MR/PR** : « Répondre » et « Résoudre », par une mutation GraphQL avec `gh`, par `glab api` avec GitLab.
+- **« Fusionner quand tout est vert »** (51) : `gh pr merge --auto` (méthode permise par le dépôt) ou `merge_when_pipeline_succeeds` ; actif seulement quand il ne reste que la CI et les approbations.
+- **« Clore l’issue »** (52) dans la confirmation de « Nettoyer… », close juste avant la suppression du worktree.
+- **Lots** (53) : « Démarrer la suite sans me demander ».
+
+**É12 (Relire la MR d’un collègue) : terminée** (itérations 54 à 57)
+
+- « Relire dans Tily » (menu d’une MR/PR de la vue Git) : revue de la MR sans changer de branche (références `refs/tily/revues/<n>/…`), « vu » et remarques à part.
+- « Publier la revue » : Commenter, Demander des modifications, Approuver, avec les remarques à leurs lignes.
+- Fils ouverts à leur ligne (◆), « Répondre » et « Résoudre ».
+- « Tester dans un worktree » : worktree `revue/<n>` sur la version relue, Claude briefé pour lancer l’application.
+
+**Décisions techniques des itérations 51 à 57, et pourquoi**
+
+- **Fusion automatique** : déléguée à la forge (elle attend la CI et les approbations) ; Tily ne la propose que quand ses propres points (étapes, revue, discussions, brouillon) sont au vert.
+- **Issue close avant la suppression** : `gh`/`glab` doivent tourner dans un dossier du dépôt ; le worktree part dans la corbeille dès l’envoi de `worktrees.remove`, d’où l’ordre.
+- **Revue d’une MR** : `git fetch` de `refs/pull/<n>/head` (ou `refs/merge-requests/<n>/head`) vers `refs/tily/revues/<n>/source`, ce qui couvre aussi les PR venues d’un fork ; les vues Git listent `--branches --remotes --tags` et ne montrent donc pas ces références.
+- **Réponses aux fils immédiates** : écart au plan, qui les voulait en brouillon jusqu’à la publication (il faudrait une revue GitHub en attente et des `draft_notes` GitLab rattachées au fil).
+- **GitLab « Demander des modifications »** : publication puis `unapprove` (pas d’état natif fiable par l’API).
 
 **Décisions techniques des itérations 41 à 50, et pourquoi**
 
@@ -64,15 +82,15 @@ Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier
   - lancer le build (`src/Tily.Host/bin/Debug/net10.0-windows10.0.26100.0/win-x64/Tily.exe`), après avoir copié `web/dist` dans `wwwroot` ;
   - données isolées par `TILY_DATA_DIR`, et `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` ;
   - piloter l’interface par le protocole DevTools, puis capturer l’écran.
-- **Le banc de test** vit dans le scratchpad de la session :
-  `C:\Users\maxim\AppData\Local\Temp\claude\b0e68bb0e5e954ce\7f80b3e7-433f-4a7c-a884-5957af2aab04\scratchpad\e2e`
-  - `tily.mjs` : `startTily(nom, port, { prepare, extraEnv })`, `writeAgent` (simule un état d’agent, avec `transcript` pour donner un `sessionId`), `readLog`, `paneIds`.
-  - `mcp-client.mjs` : client MCP stdio vers `tily-mcp.exe`.
-  - `fake-claude-task.mjs` et `bin\claude.cmd` : faux `claude`, qui journalise ses arguments, son dossier et ce qu’on lui tape.
-  - `..\fakegh` : faux `gh` en .NET, publié dans `bin-gh\gh.exe`. Variables : `FAKE_GH_LOG`, `FAKE_GH_STATE` (état des réponses et résolutions de discussions), `FAKE_GH_NO_PR`.
-  - `itNN-test.mjs` : un test par itération.
+- **Le banc de test** (recréé le 4 décembre 2026) vit dans `%LOCALAPPDATA%\Temp\tily-atelier-266` :
+  - `tily.mjs` : `startTily(nom, port, { prepare, extraEnv, keep })` (lance le build Debug après copie de `web\dist`, `TILY_DATA_DIR` et `CLAUDE_CONFIG_DIR` jetables, `git.json` sans fetch automatique, faux binaires en tête du `PATH`), `makeRepo`, `git`, `checker`, `readLog`. Pour préparer une session (tâche avec issue, lot), lancer une première fois, arrêter, modifier `session.json`, relancer avec `keep: true`.
+  - `bin\claude.cmd` → `fake-claude.mjs` : faux `claude`, qui journalise arguments, dossier et saisie dans `FAKE_CLAUDE_LOG`.
+  - `bin-gh\gh.exe` (projet `fakegh`, relais .NET) → `fake-gh.mjs` : faux `gh`. Variables : `FAKE_GH_LOG` (arguments ; corps envoyés dans `.input`), `FAKE_GH_STATE` (état : `auto`, `merged`, `threads` avec mutations de réponse et de résolution, `closed`, `noAuto`, `clean`), `FAKE_GH_NUMBER`, `_BRANCH`, `_BASE`, `_TITLE`, `_AUTHOR`, `_AUTHOR_NAME`, `FAKE_GH_CWD_LOG`.
+  - `fake-ssh.mjs` (`GIT_SSH_COMMAND`, `FAKE_SSH_REPO`) : un `origin` en `git@github.com:…` se récupère depuis un dépôt nu local, sans réseau, tout en restant reconnu comme GitHub.
+  - `edit.py` : remplacement exact qui garde les fins de ligne CRLF (`PYTHONPATH` vers ce dossier). Jamais de `\n` ni de `\\` dans un heredoc : utiliser Edit pour ces lignes.
+  - `itNN-test.mjs` : un test par itération (51 à 57).
   - Le dépôt contient la partie commune : `tests/e2e/lib.mjs` et `tests/e2e/helpers.mjs` (`s.palette`, `s.run`, `s.focusPane`, `c.eval`, `c.key`, `c.insert`, `c.mouse`, `c.shot`, `c.waitFor`).
-  - **Ce dossier peut être effacé** (redémarrage, nettoyage). S’il a disparu, recréer le faux `claude` et le faux `gh` à partir de cette description.
+  - **Ce dossier peut être effacé** (redémarrage, nettoyage). S’il a disparu, le recréer à partir de cette description.
 - **Règles de sûreté des tests**, à respecter absolument :
   - `CLAUDE_CONFIG_DIR` vers un dossier jetable.
   - Les dossiers des faux binaires dans `PATH_PREFIX`, séparés par `;`, avant de taper `claude`, `gh` ou `glab` dans un pane de test.
@@ -104,19 +122,15 @@ Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier
 
 ## Prochaines étapes
 
-1. **Question en attente de l’utilisateur** : la case « Approuver le dossier de l’Atelier dans Claude Code » doit-elle rester cochée par défaut ? Elle l’est aujourd’hui.
-2. **Fin de l’É3b**
-   - « Fusionner quand tout est vert » : `gh pr merge --auto` ou `glab mr merge --when-pipeline-succeeds`, en option et seulement si le projet l’autorise.
-   - « Clore l’issue » dans le nettoyage.
-   - Pour les lots : l’option « démarrer la suite sans me demander ».
-3. **É12, relire la MR d’un collègue** : la même revue, avec les fils de discussion, GitLab d’abord.
-4. **Bêta 3 (Équipe)**
+1. **Bêta 3 (Équipe)**
    - É14 Premier lancement.
    - É15 Configuration d’équipe et confiance.
-   - winget et installeur signé.
+   - Installeur signé (winget a été retiré de `develop`).
    - Compagnons de chantier et succès 3.0.
-5. **Vérifier avec les vrais outils** les points listés plus haut, sur un dépôt jetable, avant une bêta publique.
-6. **Publier** : fusion dans `develop` puis bêta `3.0.0-beta.n` par `scripts/build-installer.cmd beta …`, **uniquement avec l’accord explicite de l’utilisateur**.
+2. **Vérifier avec les vrais outils** les points listés plus haut, plus : `gh pr merge --auto` sur une PR déjà fusionnable, la revue GitHub publiée, les notes GitLab positionnées (`old_line` d’un contexte), `gh issue close` sur une issue déjà close, sur un dépôt jetable, avant une bêta publique.
+3. **Publier** : un push sur `develop` publie désormais une bêta automatiquement (`.github/workflows/beta.yml`). Fusion dans `develop` **uniquement avec l’accord explicite de l’utilisateur**.
+
+Décidé par l’utilisateur le 4 décembre 2026 : la case « Approuver le dossier de l’Atelier dans Claude Code » reste cochée par défaut.
 
 **Avant de coder** : lire `CLAUDE.md`, `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/TESTING.md`, les modules de `~/.claude/modules/` et `ATELIER_LOG.md`.
 
@@ -125,6 +139,6 @@ Le travail s’est fait en boucle autonome (`/loop Itère jusqu'à que l'atelier
 **Commande à donner à l’utilisateur pour tester à la main** (PowerShell) :
 
 ```powershell
-pnpm --dir D:\Projects\Perso\Worktrees\dock-terminal-266-atelier\web build
-$env:TILY_DATA_DIR = "$env:TEMP\tily-dock-terminal-266-atelier"; dotnet run --project D:\Projects\Perso\Worktrees\dock-terminal-266-atelier\src\Tily.Host
+pnpm --dir D:\Projets\Tily\web build
+$env:TILY_DATA_DIR = "$env:TEMP\tily-Tily"; dotnet run --project D:\Projets\Tily\src\Tily.Host
 ```
