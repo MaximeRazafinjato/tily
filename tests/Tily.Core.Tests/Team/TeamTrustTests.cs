@@ -29,6 +29,14 @@ public sealed class TeamTrustTests : IDisposable
     }
 
     [Fact]
+    public void CommandsOf_WhenStartupTabs_ThenTheirCommandsNeedTrustToo()
+    {
+        var config = With("dotnet ef database update") with { Startup = new TeamStartupModel { Tabs = [new TeamStartupTabModel { Name = "Serveur", Command = "pnpm dev" }, new TeamStartupTabModel { Name = "Front", Url = "http://localhost:5173" }] } };
+
+        Assert.Equal("pnpm install|dotnet ef database update|pnpm dev", string.Join("|", TeamTrust.CommandsOf(config)));
+    }
+
+    [Fact]
     public void IsTrusted_WhenOtherRepository_ThenNotTrusted()
     {
         var trust = new TeamTrust(_data);

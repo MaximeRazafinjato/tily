@@ -5,7 +5,7 @@ import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessages'
 import { typeToClaude } from '../atelier/missionActions'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
-import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
+import { activePane, activeTab, activeWorkspace, createBrowserPane, createPane, createTab, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, splitLeaf, SplitAxis, tabOfPane, type Tab, type WorkspaceTask } from '../model/session'
 import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPrompt'
 import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
 import { useTurnsStore } from './agentTurns'
@@ -150,6 +150,8 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   const tab = workspace.tabs[0]
   const pane = activePane(tab)
   terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : TASK_PERMISSION_FLAGS[draft.autonomy]}`)
+  const startupTabs = startupTabsOf(draft, created.path)
+  workspace.tabs.push(...startupTabs.map(({ tab }) => tab))
   const install = installCommandOf(draft, created.install)
   if (install) {
     const installPane = createPane(created.path, DEFAULT_SHELL)
@@ -165,6 +167,13 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   if (!focus) {
     panesOf(tab.tree).forEach((started) => terminalRegistry.startDetached(started))
   }
+  startupTabs.forEach(({ tab: startup, command }) => {
+    if (command) {
+      const startupPane = activePane(startup)
+      terminalRegistry.runAtStart(startupPane.id, command)
+      terminalRegistry.startDetached(startupPane)
+    }
+  })
   void deliverBrief(pane.id, task.title, task.brief, task.planFirst)
   markOnboarding(OnboardingStep.Task)
 }
@@ -199,6 +208,14 @@ const planError = async (draft: TaskDraft): Promise<string | null> => {
 }
 
 const withTeam = async (draft: TaskDraft): Promise<TaskDraft> => (draft.team || !draft.repository ? draft : { ...draft, team: await loadTeamConfig(draft.repository).catch(() => null) })
+
+const startupTabsOf = (draft: TaskDraft, path: string): { tab: Tab; command?: string }[] =>
+  (draft.team?.config.startup.tabs ?? []).flatMap((startup) => {
+    if (startup.url) {
+      return [{ tab: { ...tabOfPane(createBrowserPane(path, DEFAULT_SHELL, startup.url)), name: startup.name, manual: true } }]
+    }
+    return startup.command && draft.team?.trusted ? [{ tab: { ...createTab(path, DEFAULT_SHELL), name: startup.name, manual: true }, command: startup.command }] : []
+  })
 
 export const installCommandOf = (draft: TaskDraft, detected: string | undefined): string | null => {
   const team = draft.team?.trusted ? draft.team.config.worktrees : null

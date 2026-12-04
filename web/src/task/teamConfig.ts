@@ -6,6 +6,7 @@ const REPLY_TIMEOUT_MS = 10_000
 export interface TeamConfig {
   tasks: { branch?: string | null; base?: string | null; planFirst?: boolean | null; reviewers: string[] }
   worktrees: { install?: string | null; replicateDatabase?: boolean | null; afterCreate: string[] }
+  startup: { tabs: { name: string; command?: string | null; url?: string | null }[] }
 }
 
 export interface TeamConfigRead {

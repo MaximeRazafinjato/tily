@@ -15,7 +15,7 @@ public sealed class TeamTrust
     public TeamTrust(string dataDirectory) => _path = Path.Combine(dataDirectory, FileName);
 
     public static IReadOnlyList<string> CommandsOf(TeamConfigModel config) =>
-        [.. config.Worktrees.Install is { } install ? [install] : Array.Empty<string>(), .. config.Worktrees.AfterCreate];
+        [.. config.Worktrees.Install is { } install ? [install] : Array.Empty<string>(), .. config.Worktrees.AfterCreate, .. config.Startup.Tabs.Select(tab => tab.Command).OfType<string>()];
 
     public bool IsTrusted(string repository, TeamConfigModel config)
     {

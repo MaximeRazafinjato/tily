@@ -56,6 +56,24 @@ public sealed class TeamConfigTests : IDisposable
     }
 
     [Fact]
+    public void Read_WhenStartupTabs_ThenCommandOrHttpAddressKept()
+    {
+        WriteConfig("""
+            { "startup": { "tabs": [
+              { "name": "Serveur", "command": "pnpm dev" },
+              { "name": "Front", "url": "http://localhost:5173" },
+              { "name": "Les deux", "command": "pnpm dev", "url": "http://localhost:5173" },
+              { "name": "Fichier", "url": "file:///C:/secret" },
+              { "name": "", "command": "pnpm test" }
+            ] } }
+            """);
+
+        var tabs = TeamConfig.Read(_repository).Config.Startup.Tabs;
+
+        Assert.Equal("Serveur:pnpm dev|Front:http://localhost:5173", string.Join("|", tabs.Select(tab => $"{tab.Name}:{tab.Command ?? tab.Url}")));
+    }
+
+    [Fact]
     public void Read_WhenUnreadable_ThenDefaultsAndFrenchError()
     {
         WriteConfig("{ illisible");

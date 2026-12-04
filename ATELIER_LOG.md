@@ -507,3 +507,10 @@ Backlog des missions :
 - « Nouvelle tâche » : commandes partagées listées tant qu’elles ne sont pas approuvées (« Pas maintenant », « Faire confiance ») ; approuvées, elles remplacent l’installation et s’enchaînent dans le pane d’installation du worktree ; une tâche de la file relit la configuration avant de démarrer.
 - Vérifié dans une instance isolée (vrai worktree, 6 contrôles et capture) : liste des commandes, confiance retenue, pane d’installation qui lance `echo installation-equipe ; echo apres-creation` dans le worktree, confiance redemandée après un changement, « Pas maintenant ».
 - Reste de l’É15 : onglets de démarrage, écran de configuration (et commandes partagées dans le formulaire de worktree manuel).
+
+### 64 — Configuration d’équipe : onglets de démarrage (bêta 3, É15)
+
+- `startup.tabs` dans `.tily/equipe.json` (nom et commande, ou nom et adresse http(s)) ; les commandes passent par la confiance ; 2 tests.
+- Workspace d’une tâche : onglets ajoutés après celui de Claude, terminal lancé en arrière-plan dans le worktree, pane navigateur sur l’adresse.
+- Vérifié dans une instance isolée (vrai worktree, 4 contrôles et capture) : confiance demandée pour la commande, trois onglets, « Front » navigateur sur `http://localhost:5173`, « Serveur » qui a lancé sa commande dans le worktree sans être affiché.
+- Décision de l’utilisateur (4 décembre 2026) : pas de succès 3.0.

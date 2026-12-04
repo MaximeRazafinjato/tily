@@ -23,11 +23,27 @@ public sealed record TeamWorktreesModel
     public IReadOnlyList<string> AfterCreate { get; init; } = [];
 }
 
+public sealed record TeamStartupTabModel
+{
+    public string Name { get; init; } = string.Empty;
+
+    public string? Command { get; init; }
+
+    public string? Url { get; init; }
+}
+
+public sealed record TeamStartupModel
+{
+    public IReadOnlyList<TeamStartupTabModel> Tabs { get; init; } = [];
+}
+
 public sealed record TeamConfigModel
 {
     public TeamTasksModel Tasks { get; init; } = new();
 
     public TeamWorktreesModel Worktrees { get; init; } = new();
+
+    public TeamStartupModel Startup { get; init; } = new();
 }
 
 public sealed record TeamConfigReadModel(string File, bool Exists, TeamConfigModel Config, string? Error);
@@ -39,6 +55,8 @@ public static class TeamConfig
     public const int MaxReviewers = 10;
     public const int MaxCommands = 10;
     public const int MaxCommandChars = 300;
+    public const int MaxStartupTabs = 6;
+    public const int MaxTabNameChars = 40;
 
     private static readonly JsonSerializerOptions ReadOptions = new(SessionRepository.JsonOptions) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly string[] Placeholders = ["{issue}", "{titre}"];
@@ -68,8 +86,10 @@ public static class TeamConfig
     {
         var tasks = config.Tasks ?? new TeamTasksModel();
         var worktrees = config.Worktrees ?? new TeamWorktreesModel();
+        var startup = config.Startup ?? new TeamStartupModel();
         return new TeamConfigModel
         {
+            Startup = new TeamStartupModel { Tabs = (startup.Tabs ?? []).Select(StartupTab).OfType<TeamStartupTabModel>().Take(MaxStartupTabs).ToList() },
             Tasks = tasks with
             {
                 Branch = ValidPattern(tasks.Branch),
@@ -100,6 +120,14 @@ public static class TeamConfig
     {
         var text = name?.Trim();
         return string.IsNullOrEmpty(text) || text.Length > MaxPatternChars || text.Any(char.IsWhiteSpace) || text.StartsWith('-') || text.Contains("..") ? null : text;
+    }
+
+    private static TeamStartupTabModel? StartupTab(TeamStartupTabModel? tab)
+    {
+        var name = tab?.Name?.Trim() ?? string.Empty;
+        var command = Command(tab?.Command);
+        var url = tab?.Url?.Trim() is { } address && (address.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && Uri.TryCreate(address, UriKind.Absolute, out _) ? address : null;
+        return name.Length is 0 or > MaxTabNameChars || (command is null) == (url is null) ? null : new TeamStartupTabModel { Name = name, Command = command, Url = url };
     }
 
     private static string? Command(string? command)
