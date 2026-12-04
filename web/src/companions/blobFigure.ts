@@ -7,6 +7,7 @@ import { drawShimmer, hueOf } from './shinyEffects'
 import type { FigurePose } from './cosmetics/cosmeticState'
 import { drawFaceCosmetic } from './cosmetics/faceDrawing'
 import { drawHat } from './cosmetics/hatDrawing'
+import { drawSiteHat, drawSiteSign } from './cosmetics/siteDrawing'
 import { drawPixelated } from './cosmetics/offscreenFigure'
 import { isNight } from './companionSocial'
 import { drawWinterBehind, drawWinterBody, drawWinterFace, drawWinterFront, drawWinterHat, winterHatOf } from './winter/winterFigure'
@@ -235,7 +236,11 @@ const paintFigure = (context: CanvasRenderingContext2D, world: World, blob: Blob
     }
   }
   const winterHat = winterHatOf(world, blob, night)
-  if (winterHat && (blob.parent || !outfit.hat)) {
+  const site = blob.parent ? null : blob.site
+  if (site) {
+    step(() => drawSiteHat(context, site, time, radius, top))
+    step(() => drawSiteSign(context, site, time, radius))
+  } else if (winterHat && (blob.parent || !outfit.hat)) {
     step(() => drawWinterHat(context, winterHat, time, radius, top))
   } else if (outfit.hat) {
     step(() => drawHat(context, outfit.hat ?? '', time, radius, top))

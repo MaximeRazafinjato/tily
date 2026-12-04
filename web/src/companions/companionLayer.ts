@@ -6,6 +6,7 @@ import { useAppearanceStore } from '../store/appearanceStore'
 import { useSeasonStore } from '../store/seasonStore'
 import { useSessionStore } from '../store/sessionStore'
 import { celebrateRequested } from './achievementCelebration'
+import { runOla } from './siteOla'
 import { BlobMood, createWorld, resize, type World } from './blobModel'
 import { updateBlob, updateParticles } from './blobPhysics'
 import { drawBall, drawBasket, drawBlob, drawParticles, drawReticle, drawStains, drawStoreSparks, drawTombs } from './blobRenderer'
@@ -178,6 +179,7 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     }
     if (!overlayOpen()) {
       celebrateRequested(world)
+      runOla(world, performance.now())
     }
     updateBasket(world)
     updateSocial(world, dt)

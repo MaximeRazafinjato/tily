@@ -46,6 +46,11 @@ export interface Perch {
   y: number
 }
 
+export interface SiteBadge {
+  issue: number | null
+  review: boolean
+}
+
 export interface Blob {
   key: string
   paneId: string
@@ -108,6 +113,7 @@ export interface Blob {
   snow: number
   chill: number
   seated: number
+  site: SiteBadge | null
   cheers: number
   retaliate: Blob | null
   retaliateTimer: number
@@ -340,6 +346,7 @@ export const createBlob = (world: World, key: string, paneId: string, hue: numbe
     snow: 0,
     chill: 0,
     seated: 0,
+    site: null,
     cheers: 0,
     retaliate: null,
     retaliateTimer: 0,

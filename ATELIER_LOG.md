@@ -521,3 +521,11 @@ Backlog des missions :
 - Écran à quatre sections (Tâches, Worktrees, Démarrage, Revue), ouvert par la palette, Ctrl + Entrée enregistre.
 - Vérifié dans une instance isolée (6 contrôles et capture) : ouverture sur le dépôt, saisie de toutes les sections, fichiers écrits, message, relecture à la réouverture.
 - L’É15 est complète, hors « Enregistrer et créer la MR » et les commandes partagées dans le formulaire de worktree manuel.
+
+### 66 — Compagnons de chantier (bêta 3)
+
+- Compagnon du Claude d’une tâche : casque de chantier frappé du numéro de l’issue, panneau « À relire ! » quand la tâche attend ; ola des compagnons d’un lot à la fusion d’une de ses tâches (pas au démarrage).
+- Défaut vu à l’œil et corrigé : le numéro chevauchait la lampe du casque ; le casque de chantier des tâches n’a ni lampe ni nervure.
+- Vérifié dans une instance isolée (compagnons activés, état d’agent simulé, captures) : « #142 » sur le casque, panneau « À relire ! » à la fin du tour.
+- Non vérifié : la ola (il faut une vraie fusion vue par la forge).
+- Décision de l’utilisateur : pas de succès 3.0.

@@ -6,7 +6,7 @@ import { findPane, panesOf } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
 import { projectKey, useAppearanceStore } from '../store/appearanceStore'
 import { useSessionStore } from '../store/sessionStore'
-import { BlobMood, contextScaleOf, createBlob, hashOf, removeBlob, setMood, type Blob, type World } from './blobModel'
+import { BlobMood, contextScaleOf, createBlob, hashOf, removeBlob, setMood, type Blob, type SiteBadge, type World } from './blobModel'
 import { setShiny } from './shinyEffects'
 import { BEARD_CONTEXT } from './winter/beardRope'
 
@@ -68,6 +68,12 @@ const dress = (blob: Blob, paneId: string): void => {
   })
 }
 
+const siteOf = (agent: PaneAgent): SiteBadge | null => {
+  const workspace = useSessionStore.getState().session?.workspaces.find((candidate) => candidate.tabs.some((tab) => panesOf(tab.tree).some((pane) => pane.id === agent.paneId)))
+  const task = workspace?.task
+  return task ? { issue: task.issue ?? null, review: agent.state === AgentState.Done && !agent.interrupted } : null
+}
+
 const moodOf = (agent: PaneAgent): BlobMood => (agent.state === AgentState.Done && agent.interrupted ? BlobMood.Idle : MOODS[agent.state])
 
 const syncChildren = (world: World, blob: Blob, agent: PaneAgent): void => {
@@ -110,6 +116,7 @@ export const syncCompanions = (world: World): void => {
     }
     blob.hue = hueOf(agent.paneId)
     dress(blob, agent.paneId)
+    blob.site = siteOf(agent)
     blob.name = nameOf(agent.paneId, agents)
     blob.tool = toolLabel(agent.tool)
     blob.contextScale = contextScaleOf(world.winter && agent.contextTokens !== undefined ? Math.min(agent.contextTokens, BEARD_CONTEXT) : agent.contextTokens)
