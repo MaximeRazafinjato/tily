@@ -90,6 +90,13 @@ Le travail se fait en boucle autonome, itération par itération, chacune vérif
   - La conversation retenue est la dernière annoncée par le Claude de la tâche.
   - `claude --resume` fonctionne depuis n’importe quel dossier ; la reprise se fait dans le dépôt.
 
+**Virage « sans terminal » (itérations 70 à 75, décidé par l’utilisateur le 4 décembre 2026)**
+
+- Claude tourne en `claude -p` flux JSON (`ClaudeChats`, `ChatFeed`), plus dans un terminal : tâches (conversation dans la vue Tâche), missions (chef et agents, un onglet par Claude dans l’écran Atelier, onglet « Terminaux » en second plan), relecteur, planificateur et essai de lot (conversation par-dessus le terminal de leur pane, profils d’outils fixés par l’hôte).
+- « Ouvrir dans un terminal » reprend la même conversation dans Claude Code classique ; l’historique d’une conversation arrêtée se relit dans la transcription de Claude Code après un redémarrage.
+- Restent en terminal, volontairement : « Lancer Claude » à la main, le worktree créé par `tily_create_worktree` avec Claude, la reprise d’une tâche terminée, la démonstration du premier lancement.
+- Faux `claude` du harnais (`fake-claude.mjs`) : flux JSON, autorisation, question, interruption, session par pane (`FAKE_SESSION_PER_PANE`), transcription écrite. Tests it72 à it75.
+
 ## Ce qui a fonctionné
 
 - **Tester chaque itération dans une instance isolée de Tily**, jamais dans celle de l’utilisateur :
@@ -136,13 +143,14 @@ Le travail se fait en boucle autonome, itération par itération, chacune vérif
 
 ## Prochaines étapes
 
-1. **Bêta 3 (Équipe)**
+1. **Virage sans terminal** : essai de lot à vérifier de bout en bout (non couvert par it75) ; revue et tours encore pensés pour un Claude en terminal à relire (« Rejoindre Claude », « Prévenir Claude ») ; faire tester par l’utilisateur avec son vrai `claude`.
+2. **Bêta 3 (Équipe)**
    - É14 Premier lancement.
    - É15 Configuration d’équipe et confiance.
    - Installeur signé (winget a été retiré de `develop`).
    - Compagnons de chantier et succès 3.0.
-2. **Vérifier avec les vrais outils** les points listés plus haut, plus : `gh pr merge --auto` sur une PR déjà fusionnable, la revue GitHub publiée, les notes GitLab positionnées (`old_line` d’un contexte), `gh issue close` sur une issue déjà close, sur un dépôt jetable, avant une bêta publique.
-3. **Publier** : un push sur `develop` publie désormais une bêta automatiquement (`.github/workflows/beta.yml`). Fusion dans `develop` **uniquement avec l’accord explicite de l’utilisateur**.
+3. **Vérifier avec les vrais outils** les points listés plus haut, plus : `gh pr merge --auto` sur une PR déjà fusionnable, la revue GitHub publiée, les notes GitLab positionnées (`old_line` d’un contexte), `gh issue close` sur une issue déjà close, sur un dépôt jetable, avant une bêta publique.
+4. **Publier** : un push sur `develop` publie désormais une bêta automatiquement (`.github/workflows/beta.yml`). Fusion dans `develop` **uniquement avec l’accord explicite de l’utilisateur**.
 
 Décidé par l’utilisateur le 4 décembre 2026 : la case « Approuver le dossier de l’Atelier dans Claude Code » reste cochée par défaut.
 
