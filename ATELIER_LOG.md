@@ -460,3 +460,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée (faux `ssh`, faux `gh`, faux `claude`, 7 contrôles et captures) : formulaire prérempli, worktree `rachel-63` sur le commit du collègue et la branche `revue/63`, Claude lancé dans le worktree avec la consigne, copie principale intacte.
 - Piège du banc : l’en-tête de la revue se recompose à l’arrivée du résumé ; attendre « fichiers vus » avant de cliquer un bouton de l’en-tête, sinon le clic tombe à côté.
 - L’É12 est complète, sauf la publication différée des réponses aux fils (voir 56).
+
+### 58 — Chaque Claude lancé par Tily utilise le serveur MCP de son instance
+
+- Retour de l’utilisateur : le chef d’une mission n’orchestrait pas. Cause : `~/.claude.json` déclare `tily` vers `C:\Program Files\Tily Beta\tily-mcp.exe` (2.9.0-beta.1), sans les outils de l’Atelier ; la consigne du chef dit alors « fais le travail toi-même ».
+- `ClaudeCli` : `<données>\claude-mcp.json` écrit au démarrage (serveur `tily` vers le `tily-mcp.exe` de l’instance), `--mcp-config '<fichier>'` ajouté en fin de chaque commande `claude` de Tily (missions, agents, tâches, relecteur, planificateur, reprises, worktrees et clones avec Claude) ; 3 tests.
+- Vérifié avec le vrai Claude Code 2.1.336 (`claude -p` d’une ligne) : sans l’option, pas de `mcp__tily__tily_agent_start` ; avec, présent. Vérifié dans une instance isolée (test du lot, 9 contrôles) : le Claude de la tâche reçoit l’option et le fichier vise l’exécutable de développement.
+- Non vérifié : une vraie mission orchestrée de bout en bout par un vrai Claude.

@@ -236,6 +236,7 @@ Serveur MCP (spec, §11, « Pilotage par Claude Code (MCP) »), partie partagée
 - Pipe `CurrentUserOnly` des deux côtés : réservé au compte courant. `FirstPipeInstance` : une seconde instance sur le même dossier échoue au lieu de détourner les appels.
 - Une connexion par appel, une ligne JSON dans chaque sens, appels servis en parallèle.
 - Arguments vérifiés avant envoi : commande d'une ligne, dossier résolu par rapport au dossier de l'agent, adresse normalisée, capture `.png` dans un dossier existant, élément visé d'une seule façon (`BrowserTargets`), touche connue (`BrowserKeys`), direction de défilement.
+- `ClaudeCli` : au démarrage, l’hôte écrit `<données>\claude-mcp.json` (`tily` vers son propre `tily-mcp.exe`, s’il existe) ; `WithTily` ajoute `--mcp-config '<fichier>'` en fin de toute commande `claude` construite par Tily (`MissionFolders.CommandFor`, `ClaudeConversations`, `ReviewReviewer.Command`, `ClaudeLaunchCommand`), le chemin étant aussi envoyé au web (`app.hello`, `claudeMcpConfig`). Un `--mcp-config` l’emporte sur la déclaration `tily` de `~\.claude.json` (vérifié avec Claude Code 2.1.336) ; l’option est variadique, d’où sa place après le premier message.
 - `ClaudeMcpInstaller` déclare le serveur `tily` dans `~\.claude.json` en gardant le reste ; une déclaration Tily se reconnaît à son exécutable `tily-mcp.exe` ; un serveur `tily` étranger n'est jamais remplacé ni retiré.
 
 ### Browser/

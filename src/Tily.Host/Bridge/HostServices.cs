@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
+using Tily.Core.Mcp;
 using Tily.Core.Native;
 using Tily.Core.Season;
 using Tily.Core.Settings;
@@ -30,6 +31,7 @@ public sealed class HostServices : IDisposable
     {
         Dispatcher = dispatcher;
         DataDirectory = dataDirectory;
+        ClaudeCli.UseOwnServer(dataDirectory, Path.Combine(AppContext.BaseDirectory, ClaudeMcpInstaller.ExecutableName));
         SettingsService = new SettingsService(dataDirectory);
         Settings = SettingsService.Load();
         _featureFlagsRepository = new FeatureFlagsRepository(dataDirectory);

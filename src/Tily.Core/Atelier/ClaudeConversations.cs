@@ -1,3 +1,5 @@
+using Tily.Core.Mcp;
+
 namespace Tily.Core.Atelier;
 
 public sealed class ClaudeConversations
@@ -10,7 +12,7 @@ public sealed class ClaudeConversations
     }
 
     public static string ResumeCommand(string sessionId) =>
-        Guid.TryParseExact(sessionId, "D", out _) ? $"claude --resume {sessionId}" : throw new MissionException("Identifiant de conversation Claude invalide.");
+        Guid.TryParseExact(sessionId, "D", out _) ? ClaudeCli.WithTily($"claude --resume {sessionId}") : throw new MissionException("Identifiant de conversation Claude invalide.");
 
     public bool Exists(string? sessionId)
     {

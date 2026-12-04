@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Tily.Core.Mcp;
 using Tily.Core.Session;
 
 namespace Tily.Core.Atelier;
@@ -112,7 +113,7 @@ public static class MissionFolders
         }
     }
 
-    public static string CommandFor(MissionAutonomy autonomy) => $"claude --permission-mode {PermissionModes[autonomy]}";
+    public static string CommandFor(MissionAutonomy autonomy) => ClaudeCli.WithTily($"claude --permission-mode {PermissionModes[autonomy]}");
 
     public static string ResumeCommand(MissionAutonomy autonomy, string? sessionId) =>
         Guid.TryParseExact(sessionId, "D", out _) ? $"{CommandFor(autonomy)} --resume {sessionId}" : CommandFor(autonomy);

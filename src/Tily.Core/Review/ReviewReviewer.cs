@@ -1,3 +1,5 @@
+using Tily.Core.Mcp;
+
 namespace Tily.Core.Review;
 
 public sealed record ReviewReviewerModel(string Command, string Prompt, string Label);
@@ -10,7 +12,9 @@ public static class ReviewReviewer
 
     private const int MaxInstructions = 4000;
 
-    public const string Command =
+    public static string Command => ClaudeCli.WithTily(BaseCommand);
+
+    private const string BaseCommand =
         "claude --permission-mode default --allowedTools \"Read\" \"Grep\" \"Glob\" \"Bash(git diff:*)\" \"Bash(git log:*)\" \"Bash(git show:*)\" \"mcp__tily__tily_review_suggest\"";
 
     public static ReviewReviewerModel For(ReviewSummaryModel summary) => new(Command, Prompt(summary, InstructionsOf(summary.Root)), Label);

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Tily.Core.Mcp;
 
 namespace Tily.Core.Worktrees;
 
@@ -21,7 +22,7 @@ public static partial class ClaudeLaunchCommand
         var text = Flatten(prompt);
         if (text.Length == 0)
         {
-            return Executable;
+            return ClaudeCli.WithTily(Executable);
         }
 
         if (text.Length > PromptMaxLength)
@@ -30,7 +31,7 @@ public static partial class ClaudeLaunchCommand
         }
 
         var separator = text.StartsWith('-') ? EndOfOptions : string.Empty;
-        return $"{Executable}{separator} '{DoublePowerShellQuotes(EscapeNativeArgument(text))}'";
+        return ClaudeCli.WithTily($"{Executable}{separator} '{DoublePowerShellQuotes(EscapeNativeArgument(text))}'");
     }
 
     private static string Flatten(string? prompt) =>

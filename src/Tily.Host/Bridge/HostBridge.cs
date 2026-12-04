@@ -3,6 +3,7 @@ using System.Text.Json;
 using Tily.Core.Agents;
 using Tily.Core.Appearance;
 using Tily.Core.Context;
+using Tily.Core.Mcp;
 using Tily.Core.Native;
 using Tily.Core.Projects;
 using Tily.Core.Session;
@@ -709,6 +710,7 @@ public sealed class HostBridge : IDisposable
             achievements = _services.Stats.Snapshot(),
             season = _services.Season.Snapshot(),
             statusLog = _statusLog.Entries(),
+            claudeMcpConfig = ClaudeCli.McpConfig,
             recovery = recovery.Length > 0 ? recovery : null
         });
     }
