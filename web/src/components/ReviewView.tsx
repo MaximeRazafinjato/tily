@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { ReviewScope } from '../bridge/reviewMessages'
 import { closeReview, moveReviewFile, toggleReviewSeen } from '../review/reviewActions'
 import { sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
 import { useReviewStore } from '../store/reviewStore'
@@ -108,7 +109,7 @@ export function ReviewView() {
             <p className="p-[16px] text-[12px] text-tily-muted">{loading ? 'Lecture de la branche…' : summary?.files.length === 0 ? 'Aucune modification dans cette portée.' : ''}</p>
           )}
         </div>
-        {summary && <ReviewRemarks comments={summary.comments} composer={composer} lines={lines} selected={selected} />}
+        {summary && <ReviewRemarks forClaude={summary.scope !== ReviewScope.MergeRequest} comments={summary.comments} composer={composer} lines={lines} selected={selected} />}
       </div>
     </section>
   )

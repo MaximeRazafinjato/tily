@@ -8,7 +8,8 @@ public enum ReviewScope
     [JsonStringEnumMemberName("branch")] Branch,
     [JsonStringEnumMemberName("sinceReview")] SinceReview,
     [JsonStringEnumMemberName("uncommitted")] Uncommitted,
-    [JsonStringEnumMemberName("turn")] Turn
+    [JsonStringEnumMemberName("turn")] Turn,
+    [JsonStringEnumMemberName("mergeRequest")] MergeRequest
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<ReviewCommentStatus>))]
@@ -51,6 +52,10 @@ public sealed record ReviewTurnRangeModel(string From, string To, string Label);
 public sealed record ReviewSummaryModel(string Root, string? Branch, string BaseLabel, ReviewScope Scope, string From, string To, IReadOnlyList<ReviewFileModel> Files, DateTime? LastSentAtUtc)
 {
     public IReadOnlyList<ReviewCommentModel> Comments { get; init; } = [];
+
+    public ReviewMergeRequestModel? MergeRequest { get; init; }
+
+    public bool OnTrees => Scope is ReviewScope.Turn or ReviewScope.MergeRequest;
 
     public int SeenCount => Files.Count(file => file.Seen);
 

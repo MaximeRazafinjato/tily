@@ -429,3 +429,11 @@ Backlog des missions :
 - Faux `claude` recréé (`bin\claude.cmd` → `fake-claude.mjs`, journal `FAKE_CLAUDE_LOG`), `projects.json` du banc vers des dossiers du scratchpad.
 - Vérifié dans une instance isolée (vrais worktrees, faux `claude`, état d’agent simulé, 9 contrôles et capture) : case décochée puis cochée et gardée dans `session.json`, rien avant la vague 1, vague 1 manuelle, suite qui attend une dépendance au travail, « Page profil » démarrée seule quand « Rôle superviseur » passe à relire, partie de sa branche, message.
 - Piège : un changement de modèle C# exige `dotnet build` de l’hôte avant l’essai ; sinon le champ est perdu à l’écriture de la session.
+
+### 54 — Relire la MR d’un collègue : ouverture (É12)
+
+- Portée de revue `MergeRequest` : `MergeRequestReviewRefs` récupère la PR (`refs/pull/<n>/head`) ou la MR (`refs/merge-requests/<n>/head`) et sa cible sous `refs/tily/revues/<n>/…` sans toucher à la copie de travail ; état « vu » et remarques à part (`mr:<n>`), remarques ancrées sur la version de la MR ; 7 tests (`MergeRequestReviewTests`).
+- Web : « Relire dans Tily » dans le menu d’une MR/PR ouverte de la vue Git, en-tête de revue avec référence, titre, auteur, branches ; pas d’envoi à Claude dans cette portée.
+- Banc : faux `ssh` (`GIT_SSH_COMMAND` → `fake-ssh.mjs`, `FAKE_SSH_REPO` : dépôt nu local) pour qu’un `origin` en `git@github.com:…` se récupère sans réseau ; faux `gh` paramétrable (`FAKE_GH_NUMBER`, `_BRANCH`, `_BASE`, `_TITLE`, `_AUTHOR`, `_AUTHOR_NAME`).
+- Vérifié dans une instance isolée (7 contrôles et capture) : PR listée, menu « Relire dans Tily », en-tête « #63 Export CSV des dossiers · Camille D. · feat/export-csv → develop », fichiers de la PR seuls, branche `feat/ma-tache` et `a.txt` modifié intacts, `refs/tily/revues/63/source` sur le commit du collègue, pas d’envoi à Claude.
+- Reste de l’É12 : fils de discussion à leur ligne (répondre, résoudre), publication (commenter, demander des modifications, approuver), « Tester dans un worktree ».

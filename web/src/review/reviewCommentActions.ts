@@ -1,5 +1,5 @@
 import { bridge } from '../bridge/bridge'
-import type { ReviewMessage } from '../bridge/reviewMessages'
+import { ReviewScope, type ReviewMessage } from '../bridge/reviewMessages'
 import { sendReviewToClaude } from '../claude/claudeSendActions'
 import { useHostStore } from '../store/hostStore'
 import { linesRange, useReviewStore } from '../store/reviewStore'
@@ -87,6 +87,9 @@ export const receiveReviewChanged = (root: string): void => {
 
 export const sendReviewRemarks = (): void => {
   const { summary, request } = useReviewStore.getState()
+  if (summary?.scope === ReviewScope.MergeRequest) {
+    return
+  }
   if (!summary || summary.draftCount === 0) {
     useHostStore.getState().setStatus(NO_DRAFT)
     return

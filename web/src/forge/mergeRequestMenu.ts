@@ -1,7 +1,8 @@
 import type { MouseEvent } from 'react'
-import type { ForgeKind, MergeRequest } from '../bridge/forgeMessages'
 import type { ActionMenuItem } from '../components/ActionMenu'
 import { useForgeStore, type MergeRequestMenuRequest } from '../store/forgeStore'
+import { MergeRequestState, type ForgeKind, type MergeRequest } from '../bridge/forgeMessages'
+import { openMergeRequestReview } from '../review/reviewActions'
 import { openMergeRequest } from './mergeRequestActions'
 import { canEditMergeRequest, editMergeRequestLabel, openMergeRequestEditForm } from './mergeRequestFormActions'
 
@@ -30,6 +31,7 @@ export const closeMergeRequestMenu = (): void => {
 const itemsOf = (request: MergeRequestMenuRequest, item: MergeRequest): ActionMenuItem[] => {
   const suffix = request.items.length > 1 ? ` ${item.reference}` : ''
   return [
+    ...(item.state === MergeRequestState.Open ? [{ id: `review-${item.number}`, label: `Relire${suffix} dans Tily`, run: () => openMergeRequestReview(request.path, request.kind, item) }] : []),
     ...(canEditMergeRequest(item) ? [{ id: `edit-${item.number}`, label: editMergeRequestLabel(item, request.kind), run: () => openMergeRequestEditForm(request.path, item) }] : []),
     { id: `open-${item.number}`, label: `Ouvrir${suffix} dans le navigateur`, run: () => openMergeRequest(item.url, false) },
     { id: `pane-${item.number}`, label: `Ouvrir${suffix} dans un pane navigateur`, run: () => openMergeRequest(item.url, true) },

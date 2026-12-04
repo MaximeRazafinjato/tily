@@ -26,7 +26,7 @@ public sealed class ReviewFeed
         switch (command.Type)
         {
             case "review.open":
-                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.Open(Required(command.Path), ScopeOf(command.Scope), TurnOf(command)) }));
+                _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.Open(Required(command.Path), ScopeOf(command.Scope), TurnOf(command), command.ReviewTarget) }));
                 break;
             case "review.diff":
                 _diffs.Enqueue(() => Reply(command, "review.diffLoaded", () => new { diff = _reviews.Diff(Required(command.Path), Required(command.Commit), Required(command.Reference), Required(command.File), command.OldFile) }));
@@ -93,6 +93,7 @@ public sealed class ReviewFeed
         "turn" => ReviewScope.Turn,
         "sinceReview" => ReviewScope.SinceReview,
         "uncommitted" => ReviewScope.Uncommitted,
+        "mergeRequest" => ReviewScope.MergeRequest,
         _ => ReviewScope.Branch
     };
 }

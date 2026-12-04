@@ -1,4 +1,5 @@
 import { bridge } from '../bridge/bridge'
+import { ForgeKind, type MergeRequest } from '../bridge/forgeMessages'
 import type { GitDiff } from '../bridge/gitMessages'
 import { ReviewScope, type ReviewFile, type ReviewSummary, type ReviewTurn } from '../bridge/reviewMessages'
 import { activeTab, activeWorkspace, findPane } from '../model/session'
@@ -21,10 +22,12 @@ const firstUnseen = (summary: ReviewSummary, after?: string): ReviewFile | undef
 }
 
 export const requestReview = (scope: ReviewScope): void => {
-  const { folder, requestSummary, turn } = useReviewStore.getState()
-  if (folder && scope === ReviewScope.Turn && turn) {
+  const { folder, requestSummary, turn, mergeRequest } = useReviewStore.getState()
+  if (folder && scope === ReviewScope.MergeRequest && mergeRequest) {
+    bridge.send({ type: 'review.open', request: requestSummary(scope), path: folder, scope, reviewTarget: mergeRequest })
+  } else if (folder && scope === ReviewScope.Turn && turn) {
     bridge.send({ type: 'review.open', request: requestSummary(scope), path: folder, scope, commit: turn.from, reference: turn.to, title: turn.label })
-  } else if (folder && scope !== ReviewScope.Turn) {
+  } else if (folder && scope !== ReviewScope.Turn && scope !== ReviewScope.MergeRequest) {
     bridge.send({ type: 'review.open', request: requestSummary(scope), path: folder, scope })
   }
 }
@@ -34,6 +37,25 @@ export const openTurnReview = (paneId: string | null, folder: string, turn: Revi
   store.start(folder, paneId)
   store.setTurn(turn)
   requestReview(ReviewScope.Turn)
+}
+
+export const openMergeRequestReview = (folder: string, kind: ForgeKind | undefined, item: MergeRequest): void => {
+  const store = useReviewStore.getState()
+  if (store.open) {
+    store.close()
+  }
+  store.start(folder, activePaneId() ?? null)
+  store.setMergeRequest({
+    number: item.number,
+    reference: item.reference,
+    title: item.title,
+    author: item.author.name || item.author.login,
+    source: item.sourceBranch,
+    target: item.targetBranch,
+    url: item.url,
+    kind: kind ?? ForgeKind.GitHub,
+  })
+  requestReview(ReviewScope.MergeRequest)
 }
 
 export const closeReview = (): void => {

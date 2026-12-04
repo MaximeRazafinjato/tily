@@ -20,8 +20,13 @@ public sealed class ReviewService
         _defaultBase = defaultBase;
     }
 
-    public ReviewSummaryModel Open(string folder, ReviewScope scope, ReviewTurnRangeModel? turn = null)
+    public ReviewSummaryModel Open(string folder, ReviewScope scope, ReviewTurnRangeModel? turn = null, ReviewMergeRequestModel? mergeRequest = null)
     {
+        if (scope == ReviewScope.MergeRequest)
+        {
+            return OpenMergeRequest(folder, MergeRequestReviewRefs.Require(mergeRequest));
+        }
+
         var repository = GitRepository.Open(_runner, folder);
         var branch = repository.CurrentBranch();
         var state = _states.Load(repository.Root, branch);
@@ -34,6 +39,24 @@ public sealed class ReviewService
         }
 
         var summary = new ReviewSummaryModel(repository.Root, branch, label, effective, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc) { Comments = followed };
+        lock (_sync)
+        {
+            _summaries[repository.Root] = summary;
+        }
+
+        return summary;
+    }
+
+    private ReviewSummaryModel OpenMergeRequest(string folder, ReviewMergeRequestModel mergeRequest)
+    {
+        var repository = GitRepository.Open(_runner, folder);
+        var (from, to) = MergeRequestReviewRefs.Fetch(repository, mergeRequest);
+        var state = _states.Load(repository.Root, MergeRequestReviewRefs.StateKey(mergeRequest));
+        var summary = new ReviewSummaryModel(repository.Root, state.Branch, mergeRequest.Target, ReviewScope.MergeRequest, from, to, BranchReviewReader.Files(repository, from, to, state.Seen), state.LastSentAtUtc)
+        {
+            Comments = state.Comments,
+            MergeRequest = mergeRequest
+        };
         lock (_sync)
         {
             _summaries[repository.Root] = summary;
@@ -112,14 +135,14 @@ public sealed class ReviewService
         return Change(root, (summary, state) => state with
         {
             Comments = state.Comments.Select(comment => ids.Contains(comment.Id) && comment.Status == ReviewCommentStatus.Draft ? comment with { Status = ReviewCommentStatus.Sent, SentAtUtc = now } : comment).ToList(),
-            LastSentTree = summary.Scope == ReviewScope.Turn ? state.LastSentTree : tree,
-            LastSentAtUtc = summary.Scope == ReviewScope.Turn ? state.LastSentAtUtc : now
+            LastSentTree = summary.OnTrees ? state.LastSentTree : tree,
+            LastSentAtUtc = summary.OnTrees ? state.LastSentAtUtc : now
         });
     }
 
     private IReadOnlyList<string> AnchorIn(ReviewSummaryModel summary, string file, int first, int last)
     {
-        if (summary.Scope != ReviewScope.Turn)
+        if (!summary.OnTrees)
         {
             return ReviewComments.AnchorOf(summary.Root, file, first, last);
         }
@@ -139,7 +162,7 @@ public sealed class ReviewService
 
             var updated = change(summary, _states.Load(summary.Root, summary.Branch));
             _states.Save(updated);
-            var result = summary with { Comments = updated.Comments.Select(comment => ReviewComments.Follow(comment, summary.Root)).ToList(), LastSentAtUtc = updated.LastSentAtUtc };
+            var result = summary with { Comments = summary.Scope == ReviewScope.MergeRequest ? updated.Comments : updated.Comments.Select(comment => ReviewComments.Follow(comment, summary.Root)).ToList(), LastSentAtUtc = updated.LastSentAtUtc };
             _summaries[summary.Root] = result;
             return result;
         }

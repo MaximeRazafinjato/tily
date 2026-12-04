@@ -5,6 +5,7 @@ export enum ReviewScope {
   SinceReview = 'sinceReview',
   Uncommitted = 'uncommitted',
   Turn = 'turn',
+  MergeRequest = 'mergeRequest',
 }
 
 export interface ReviewStatus {
@@ -19,6 +20,17 @@ export interface ReviewTurn {
   from: string
   to: string
   label: string
+}
+
+export interface ReviewMergeRequest {
+  number: number
+  reference: string
+  title: string
+  author: string
+  source: string
+  target: string
+  url: string
+  kind: string
 }
 
 export interface ReviewFile {
@@ -74,6 +86,7 @@ export interface ReviewSummary {
   seenCount: number
   remainingLines: number
   draftCount: number
+  mergeRequest?: ReviewMergeRequest | null
 }
 
 export interface ReviewMessage {
@@ -92,7 +105,7 @@ export type ReviewHostMessage =
   | { type: 'review.failed'; request: number; message: string; output?: string }
 
 export type ReviewWebMessage =
-  | { type: 'review.open'; request: number; path: string; scope: ReviewScope; commit?: string; reference?: string; title?: string }
+  | { type: 'review.open'; request: number; path: string; scope: ReviewScope; commit?: string; reference?: string; title?: string; reviewTarget?: ReviewMergeRequest }
   | { type: 'review.diff'; request: number; path: string; commit: string; reference: string; file: string; oldFile?: string }
   | { type: 'review.seen'; request: number; path: string; file: string; enabled: boolean }
   | { type: 'review.comment'; request: number; path: string; file: string; line: number; endLine: number; body: string; id?: string }

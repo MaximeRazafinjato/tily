@@ -5,6 +5,7 @@ import { linesRange, useReviewStore, type ReviewComposer, type ReviewLines } fro
 import { ReviewRemarkCard } from './ReviewRemarkCard'
 
 interface ReviewRemarksProps {
+  forClaude: boolean
   comments: ReviewComment[]
   composer: ReviewComposer | null
   lines: ReviewLines | null
@@ -78,16 +79,18 @@ function ComposerCard({ composer }: { composer: ReviewComposer }) {
   )
 }
 
-export function ReviewRemarks({ comments, composer, lines, selected }: ReviewRemarksProps) {
+export function ReviewRemarks({ forClaude, comments, composer, lines, selected }: ReviewRemarksProps) {
   const drafts = comments.filter((comment) => comment.status === ReviewCommentStatus.Draft).length
   const selection = lines ? linesRange(lines) : null
   return (
     <aside aria-label="Remarques" className="flex w-[320px] shrink-0 flex-col border-l border-tily-line">
       <div className="flex h-[28px] shrink-0 items-center gap-[8px] border-b border-tily-line px-[10px] text-[11px] text-tily-muted">
         <span className="flex-1">Remarques {comments.length > 0 ? comments.length : ''}</span>
-        <button type="button" className={PRIMARY} disabled={drafts === 0} data-tip="Toutes les remarques en brouillon, en un seul message à Claude (Ctrl+Entrée)" onClick={sendReviewRemarks}>
-          {drafts > 1 ? `Envoyer ${drafts} remarques` : 'Envoyer la remarque'}
-        </button>
+        {forClaude && (
+          <button type="button" className={PRIMARY} disabled={drafts === 0} data-tip="Toutes les remarques en brouillon, en un seul message à Claude (Ctrl+Entrée)" onClick={sendReviewRemarks}>
+            {drafts > 1 ? `Envoyer ${drafts} remarques` : 'Envoyer la remarque'}
+          </button>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-[8px]">
         {composer ? (
