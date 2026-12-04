@@ -46,7 +46,7 @@ const antlers = (time: number): ClayPart[] => {
 
 const earmuffs = (time: number): ClayPart[] => [
   { stroke: arc(0, -0.5, 0.86, 0.62, Math.PI * 1.05, Math.PI * 1.95, 16), color: BAND, width: 0.12 },
-  ...[-1, 1].map((side): ClayPart => ({ points: puff(side * 0.9, -0.22, 0.27, 0.3, 8, 0.12 + sway(time, 4, 0.02)), fill: MUFF })),
+  ...[-1, 1].map((side): ClayPart => ({ points: puff(side * 0.9, -0.22, 0.27, 0.3 + sway(time, 4, 0.02), 8, 0.12), fill: MUFF })),
 ]
 
 const HAT_SCALE = 1.45

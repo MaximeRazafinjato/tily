@@ -65,6 +65,7 @@ export const animateCanvas = (duration: number, setup: (context: CanvasRendering
   const frame = (now: number) => {
     const elapsed = now - start
     if (elapsed >= duration) {
+      canvas.width = 0
       canvas.remove()
       return
     }

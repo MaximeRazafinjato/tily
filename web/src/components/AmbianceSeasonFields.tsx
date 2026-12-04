@@ -20,6 +20,8 @@ export function AmbianceSeasonFields({ ambiance, onChange }: AmbianceSeasonField
   const update = (patch: Partial<AmbianceSeason>) => onChange({ season: { ...ambiance.season, ...patch } })
   const handleEnabledChange = (event: ChangeEvent<HTMLInputElement>) => update({ enabled: event.target.checked })
   const handleSnowChange = (event: ChangeEvent<HTMLSelectElement>) => update({ snow: event.target.value as SnowIntensity })
+  const handleGarlandChange = (event: ChangeEvent<HTMLInputElement>) => update({ garland: event.target.checked })
+  const handleWinterCompanionsChange = (event: ChangeEvent<HTMLInputElement>) => update({ winterCompanions: event.target.checked })
   const handleJingleChange = (event: ChangeEvent<HTMLInputElement>) => update({ jingleSound: event.target.checked })
   return (
     <>
@@ -27,6 +29,18 @@ export function AmbianceSeasonFields({ ambiance, onChange }: AmbianceSeasonField
         <label className={SETTINGS_CHECKBOX}>
           <input type="checkbox" checked={ambiance.season.enabled} onChange={handleEnabledChange} />
           Activé
+        </label>
+      </SettingsField>
+      <SettingsField label="Guirlande" tip="Dans l’en-tête">
+        <label className={SETTINGS_CHECKBOX}>
+          <input type="checkbox" checked={ambiance.season.garland} disabled={!ambiance.season.enabled} onChange={handleGarlandChange} />
+          Affichée
+        </label>
+      </SettingsField>
+      <SettingsField label="Compagnons" tip="Barbe, lutins, gel et boules de neige">
+        <label className={SETTINGS_CHECKBOX}>
+          <input type="checkbox" checked={ambiance.season.winterCompanions} disabled={!ambiance.season.enabled} onChange={handleWinterCompanionsChange} />
+          En hiver
         </label>
       </SettingsField>
       <SettingsField label="Neige">

@@ -8,6 +8,7 @@ import { projectKey, useAppearanceStore } from '../store/appearanceStore'
 import { useSessionStore } from '../store/sessionStore'
 import { BlobMood, contextScaleOf, createBlob, hashOf, removeBlob, setMood, type Blob, type World } from './blobModel'
 import { setShiny } from './shinyEffects'
+import { BEARD_CONTEXT } from './winter/beardRope'
 
 const MOODS: Record<AgentState, BlobMood> = {
   [AgentState.Working]: BlobMood.Working,
@@ -111,7 +112,7 @@ export const syncCompanions = (world: World): void => {
     dress(blob, agent.paneId)
     blob.name = nameOf(agent.paneId, agents)
     blob.tool = toolLabel(agent.tool)
-    blob.contextScale = contextScaleOf(agent.contextTokens)
+    blob.contextScale = contextScaleOf(world.winter && agent.contextTokens !== undefined ? Math.min(agent.contextTokens, BEARD_CONTEXT) : agent.contextTokens)
     blob.context = agent.contextTokens
     setShiny(world, blob, Boolean(agent.shiny))
     if (blob.reported !== mood) {

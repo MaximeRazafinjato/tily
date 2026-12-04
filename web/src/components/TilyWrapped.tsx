@@ -124,7 +124,9 @@ const drawSummary = (cards: WrappedCard[], year: number): HTMLCanvasElement => {
 
 const copySummary = async (cards: WrappedCard[], year: number): Promise<void> => {
   try {
-    const blob = await new Promise<Blob | null>((resolve) => drawSummary(cards, year).toBlob(resolve, 'image/png'))
+    const summary = drawSummary(cards, year)
+    const blob = await new Promise<Blob | null>((resolve) => summary.toBlob(resolve, 'image/png'))
+    summary.width = 0
     if (!blob) {
       throw new Error('image')
     }

@@ -2,7 +2,7 @@ import { AmbianceSource, type AmbianceSettings } from '../bridge/appearanceMessa
 import { useAppearanceStore } from '../store/appearanceStore'
 import { hexToRgb } from './renderPacing'
 
-const FRAME_MS = 50
+const FRAME_MS = 200
 const TOKEN_PREFIX = '--color-tily-'
 
 export const colorAt = (ambiance: AmbianceSettings, time: number): string => {
@@ -36,7 +36,17 @@ const paint = (tokens: Record<string, string>): void => {
 }
 
 export const startAccentAnimation = (ambiance: AmbianceSettings): (() => void) => {
-  const frame = () => paint(accentTokens(colorAt(ambiance, performance.now())))
+  let painted = ''
+  const frame = () => {
+    if (document.hidden) {
+      return
+    }
+    const color = colorAt(ambiance, performance.now())
+    if (color !== painted) {
+      painted = color
+      paint(accentTokens(color))
+    }
+  }
   frame()
   const timer = setInterval(frame, FRAME_MS)
   return () => {

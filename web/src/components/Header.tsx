@@ -7,6 +7,7 @@ import { useShortcutText, useShortcutTip, withShortcut } from '../keyboard/short
 import { LeaderHints } from './LeaderHints'
 import { UpdateButton } from './UpdateButton'
 import { AtelierSwitch } from './AtelierSwitch'
+import { HeaderGarland } from './HeaderGarland'
 import { useHostStore } from '../store/hostStore'
 import { useWindowStore } from '../store/windowStore'
 import { InfoTip } from './InfoTip'
@@ -52,6 +53,7 @@ export function Header({ workspaceName, renaming, sidebarCollapsed, leaderActive
       </div>
       {navigation && <div className={leaderActive ? 'hidden' : 'contents'}>{navigation}</div>}
       {leaderActive && <LeaderHints />}
+      <HeaderGarland />
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {detached ? (
           <span className="flex items-center gap-1.5 text-[12px] text-tily-muted">

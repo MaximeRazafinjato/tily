@@ -28,6 +28,7 @@ const HEADER_BUTTON = 'flex h-5 w-5 shrink-0 cursor-pointer items-center justify
 const SECONDARY_BUTTON = `${HEADER_BUTTON} @max-[280px]:hidden`
 const BUTTON_SELECTOR = 'button, input'
 const SINGLE_CLICK = 1
+const MIDDLE_BUTTON = 1
 const ICON_SIZE = 12
 const ICON_PROPS = { width: ICON_SIZE, height: ICON_SIZE, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -155,6 +156,12 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
   const handleSplitTopBottom = () => onSplit(pane.id, SplitAxis.Vertical)
   const handleToggleZoom = () => onToggleZoom(pane.id)
   const handleClose = () => onClose(pane.id)
+  const handleHeaderAuxClick = (event: MouseEvent) => {
+    if (event.button === MIDDLE_BUTTON) {
+      event.preventDefault()
+      handleClose()
+    }
+  }
   const ignoringRepeatedClicks = (action: () => void) => (event: MouseEvent) => {
     if (event.detail <= SINGLE_CLICK) {
       action()
@@ -172,7 +179,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
       data-pane-id={pane.id}
       className={`relative grid h-full min-h-0 grid-cols-1 grid-rows-[24px_1fr] overflow-hidden rounded-md border bg-tily-terminal ${active ? 'border-tily-green' : 'border-tily-line'}`}
     >
-      <header className="group @container flex items-center gap-1 bg-tily-panel px-2 text-[11px] text-tily-muted select-none" onMouseDown={handleHeaderMouseDown} onPointerDown={handleHeaderPointerDown} onDoubleClick={handleHeaderDoubleClick}>
+      <header className="group @container flex items-center gap-1 bg-tily-panel px-2 text-[11px] text-tily-muted select-none" onMouseDown={handleHeaderMouseDown} onPointerDown={handleHeaderPointerDown} onDoubleClick={handleHeaderDoubleClick} onAuxClick={handleHeaderAuxClick}>
         <span className="shrink-0 text-tily-ink" aria-hidden="true">
           <GlobeIcon />
         </span>

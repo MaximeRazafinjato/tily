@@ -45,6 +45,7 @@ interface PaneViewProps {
 const HEADER_BUTTON = 'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-tily-green-hover hover:text-tily-ink'
 const BUTTON_SELECTOR = 'button'
 const SINGLE_CLICK = 1
+const MIDDLE_BUTTON = 1
 const SECONDARY_BUTTON = `${HEADER_BUTTON} @max-[280px]:hidden`
 const ICON_SIZE = 12
 const ICON_PROPS = { width: ICON_SIZE, height: ICON_SIZE, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -152,6 +153,12 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
   const handleSplitSideBySide = () => onSplit(pane.id, SplitAxis.Horizontal)
   const handleSplitTopBottom = () => onSplit(pane.id, SplitAxis.Vertical)
   const handleClose = () => onClose(pane.id)
+  const handleHeaderAuxClick = (event: MouseEvent) => {
+    if (event.button === MIDDLE_BUTTON) {
+      event.preventDefault()
+      handleClose()
+    }
+  }
   const ignoringRepeatedClicks = (action: () => void) => (event: MouseEvent) => {
     if (event.detail <= SINGLE_CLICK) {
       action()
@@ -193,6 +200,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
         onMouseDown={handleHeaderMouseDown}
         onPointerDown={handleHeaderPointerDown}
         onDoubleClick={handleHeaderDoubleClick}
+        onAuxClick={handleHeaderAuxClick}
       >
         <span className="flex min-w-0 flex-1 items-baseline gap-1">
           {pane.shell !== DEFAULT_SHELL && <span className="mr-1 min-w-[2em] truncate text-tily-muted">{pane.shell}</span>}

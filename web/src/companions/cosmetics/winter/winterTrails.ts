@@ -2,10 +2,13 @@ import { pick, randomBetween } from '../../blobModel'
 import { CompanionTrail } from '../cosmeticCatalog'
 import { clayLine, drawClayShape, TAU } from '../clayShapes'
 import type { TrailKind } from '../trailEffects'
+import { drawGlow } from '../glowSprite'
+import { hexToRgb } from '../../../ambiance/renderPacing'
 
 const fade = (life: number, speed = 1.6): number => Math.min(1, life * speed)
 
 const BULBS = ['#ff5a5a', '#ffd84a', '#5ad87a', '#5ab4ff', '#c77dff']
+const BULB_GLOWS = new Map(BULBS.map((color) => [color, hexToRgb(color).join(', ')]))
 const RIBBONS = ['#e0404a', '#ffd84a', '#5ab4ff', '#3fae5a']
 
 const drawFlake = (context: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number, alpha: number): void => {
@@ -74,13 +77,11 @@ export const WINTER_TRAILS: Partial<Record<CompanionTrail, TrailKind>> = {
       const blink = Math.sin(particle.life * 9 + particle.seed) > 0 ? 1 : 0.45
       context.save()
       context.globalAlpha = fade(life, 1.4)
+      drawGlow(context, BULB_GLOWS.get(particle.color) ?? '255, 255, 255', particle.x, particle.y + particle.size * 0.3, particle.size * 2.2, particle.size * 2.2, 0, 0.6 * blink)
       context.fillStyle = particle.color
-      context.shadowColor = particle.color
-      context.shadowBlur = particle.size * 2 * blink
       context.beginPath()
       context.ellipse(particle.x, particle.y + particle.size * 0.3, particle.size * 0.6, particle.size, 0, 0, TAU)
       context.fill()
-      context.shadowBlur = 0
       context.fillStyle = '#5a5a6a'
       context.fillRect(particle.x - particle.size * 0.35, particle.y - particle.size * 0.95, particle.size * 0.7, particle.size * 0.45)
       context.strokeStyle = '#1a1530'
@@ -92,17 +93,7 @@ export const WINTER_TRAILS: Partial<Record<CompanionTrail, TrailKind>> = {
   [CompanionTrail.Aurora]: {
     rate: 10,
     spawn: (blob, back, center, direction) => ({ x: back, y: center + randomBetween(-0.4, 0.4) * blob.radius, vx: -direction * randomBetween(5, 15), vy: -randomBetween(15, 35), life: randomBetween(1.2, 1.8), size: blob.radius * randomBetween(0.35, 0.55), color: pick(['120, 255, 190', '140, 120, 255', '90, 220, 255']) }),
-    draw: (context, particle, life) => {
-      context.save()
-      const gradient = context.createRadialGradient(particle.x, particle.y, 0, particle.x, particle.y, particle.size)
-      gradient.addColorStop(0, `rgba(${particle.color}, ${0.6 * fade(life)})`)
-      gradient.addColorStop(1, `rgba(${particle.color}, 0)`)
-      context.fillStyle = gradient
-      context.beginPath()
-      context.ellipse(particle.x, particle.y, particle.size * 0.6, particle.size * 1.2, Math.sin(particle.seed) * 0.4, 0, TAU)
-      context.fill()
-      context.restore()
-    },
+    draw: (context, particle, life) => drawGlow(context, particle.color, particle.x, particle.y, particle.size * 0.6, particle.size * 1.2, Math.sin(particle.seed) * 0.4, 0.6 * fade(life)),
   },
   [CompanionTrail.CandyCanes]: {
     rate: 3.5,

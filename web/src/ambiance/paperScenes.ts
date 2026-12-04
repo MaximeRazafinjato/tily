@@ -217,15 +217,26 @@ export const paintPaperAuroraFront = (context: CanvasRenderingContext2D, width: 
   grain(context, width, height)
 }
 
+let snowSeedCache = new Float64Array(0)
+
+const snowSeeds = (count: number): Float64Array => {
+  if (snowSeedCache.length < count * 2) {
+    snowSeedCache = Float64Array.from({ length: count * 2 }, (_, slot) => hashUnit(Math.floor(slot / 2), slot % 2 ? 12 : 11))
+  }
+  return snowSeedCache
+}
+
 export const drawPaperSnow = (context: CanvasRenderingContext2D, width: number, height: number, time: number, count: number): void => {
   context.fillStyle = PAPER
+  const seeds = snowSeeds(count)
+  context.beginPath()
   for (let index = 0; index < count; index++) {
     const speed = 14 + (index % 5) * 6
-    const y = (time * speed + hashUnit(index, 11) * height) % height
-    const x = hashUnit(index, 12) * width + Math.sin(time * 0.7 + index) * 8
+    const y = (time * speed + seeds[index * 2] * height) % height
+    const x = seeds[index * 2 + 1] * width + Math.sin(time * 0.7 + index) * 8
     const size = 1.2 + (index % 3)
-    context.beginPath()
+    context.moveTo(x + size, y)
     context.arc(x, y, size, 0, Math.PI * 2)
-    context.fill()
   }
+  context.fill()
 }
