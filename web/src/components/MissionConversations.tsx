@@ -49,7 +49,7 @@ export function MissionConversations({ mission, renderPanes }: MissionConversati
             <span className="max-w-[160px] truncate">{index === 0 ? CHIEF_LABEL : (pane.label ?? folderName(pane.path))}</span>
           </button>
         ))}
-        <span className="flex-1" />
+        <span aria-hidden="true" className="mx-1 h-[14px] w-px shrink-0 bg-tily-line" />
         <button
           type="button"
           role="tab"

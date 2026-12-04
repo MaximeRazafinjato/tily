@@ -88,6 +88,8 @@ export const applyChatEvent = (conversation: Conversation, event: ChatEvent): Co
       return append(conversation, entry({ kind: ChatEntryKind.Question, requestId: event.requestId ?? undefined, input: event.input, questions: questionsOf(event.input), decision: ChatDecision.Pending }))
     case ChatEventKind.Plan:
       return append(conversation, entry({ kind: ChatEntryKind.Plan, requestId: event.requestId ?? undefined, input: event.input, text: event.text ?? '', decision: ChatDecision.Pending }))
+    case ChatEventKind.UserText:
+      return append(conversation, entry({ kind: ChatEntryKind.User, text: event.text ?? '' }))
     case ChatEventKind.Interrupted:
       return append({ ...conversation, streaming: '' }, entry({ kind: ChatEntryKind.Notice, text: 'Interrompu.' }))
     case ChatEventKind.Finished:

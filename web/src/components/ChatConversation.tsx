@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { interruptChat, sendChat } from '../chat/chatActions'
+import { interruptChat, requestChatHistory, sendChat } from '../chat/chatActions'
 import { EMPTY_CONVERSATION, useChatStore } from '../chat/chatStore'
 import { ChatEntryView } from './ChatEntryView'
 
@@ -22,6 +22,12 @@ export function ChatConversation({ pane, title = 'Conversation', savedSession, f
   const listRef = useRef<HTMLDivElement>(null)
   const count = conversation.entries.length
   const streaming = conversation.streaming
+
+  useEffect(() => {
+    if (savedSession) {
+      requestChatHistory(pane, savedSession)
+    }
+  }, [pane, savedSession])
 
   useEffect(() => {
     const list = listRef.current

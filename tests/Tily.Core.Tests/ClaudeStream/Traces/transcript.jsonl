@@ -1,0 +1,11 @@
+{"type":"mode","mode":"default"}
+{"type":"user","isMeta":true,"isSidechain":false,"message":{"role":"user","content":"<local-command-caveat>x</local-command-caveat>"}}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":"Crée un fichier sonde."}}
+{"type":"api-request-blob","message":{"role":"user","content":[{"type":"text","text":"Crée un fichier sonde."}]}}
+{"type":"assistant","isSidechain":false,"message":{"role":"assistant","content":[{"type":"thinking","thinking":"..."}]}}
+{"type":"assistant","isSidechain":false,"message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Write","input":{"file_path":"sonde.txt","content":"ok"}}]}}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"File created successfully","is_error":false}]}}
+{"type":"assistant","isSidechain":true,"message":{"role":"assistant","content":[{"type":"text","text":"Sous-agent."}]}}
+{"type":"assistant","isSidechain":false,"message":{"role":"assistant","content":[{"type":"text","text":"Fichier créé."}]}}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"text","text":"Et maintenant ?"}]}}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}

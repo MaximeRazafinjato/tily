@@ -15,7 +15,8 @@ public enum ChatEventKind
     [JsonStringEnumMemberName("question")] Question,
     [JsonStringEnumMemberName("plan")] Plan,
     [JsonStringEnumMemberName("finished")] Finished,
-    [JsonStringEnumMemberName("interrupted")] Interrupted
+    [JsonStringEnumMemberName("interrupted")] Interrupted,
+    [JsonStringEnumMemberName("userText")] UserText
 }
 
 public sealed record ChatEventModel(ChatEventKind Kind)

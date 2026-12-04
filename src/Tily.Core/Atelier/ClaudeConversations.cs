@@ -14,20 +14,22 @@ public sealed class ClaudeConversations
     public static string ResumeCommand(string sessionId) =>
         Guid.TryParseExact(sessionId, "D", out _) ? ClaudeCli.WithTily($"claude --resume {sessionId}") : throw new MissionException("Identifiant de conversation Claude invalide.");
 
-    public bool Exists(string? sessionId)
+    public bool Exists(string? sessionId) => TranscriptOf(sessionId) is not null;
+
+    public string? TranscriptOf(string? sessionId)
     {
         if (!Guid.TryParseExact(sessionId, "D", out _) || !Directory.Exists(_projects))
         {
-            return false;
+            return null;
         }
 
         try
         {
-            return Directory.EnumerateDirectories(_projects).Any(project => File.Exists(Path.Combine(project, $"{sessionId}.jsonl")));
+            return Directory.EnumerateDirectories(_projects).Select(project => Path.Combine(project, $"{sessionId}.jsonl")).FirstOrDefault(File.Exists);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
 }

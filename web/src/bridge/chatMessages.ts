@@ -9,6 +9,7 @@ export enum ChatEventKind {
   Plan = 'plan',
   Finished = 'finished',
   Interrupted = 'interrupted',
+  UserText = 'userText',
 }
 
 export interface ChatQuestionOption {
@@ -40,6 +41,7 @@ export type ChatHostMessage =
   | { type: 'chat.event'; pane: string; event: ChatEvent }
   | { type: 'chat.exited'; pane: string; code: number }
   | { type: 'chat.failed'; pane: string; message: string }
+  | { type: 'chat.history'; pane: string; id: string | null; events: ChatEvent[] }
 
 export type ChatWebMessage =
   | { type: 'chat.start'; pane: string; path: string; mode: string; id?: string; body?: string }
@@ -49,3 +51,4 @@ export type ChatWebMessage =
   | { type: 'chat.answer'; pane: string; id: string; data: string }
   | { type: 'chat.interrupt'; pane: string }
   | { type: 'chat.stop'; pane: string }
+  | { type: 'chat.history'; pane: string; id: string }

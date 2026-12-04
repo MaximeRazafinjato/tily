@@ -583,3 +583,11 @@ Backlog des missions :
 - Composant générique `ChatConversation` (vue Tâche et Atelier). Consignes et descriptions MCP sans « terminal ».
 - Vérifié dans une instance isolée avec le faux `claude` (14 contrôles) : lancement du chef (flux, bypass, MCP, dossier), conversation dans l’Atelier sans terminal, agent par `tily_agent_start` via `tily-mcp.exe`, attente vue par `tily_agent_wait`, question répondue dans l’Atelier, `tily_agent_message`, arrêt, reprise sur les deux conversations, terminaux en second plan, reprise dans un terminal, `tily_agent_stop`. Rejoués : it72, it59, it53, it63, it64.
 - Reste du virage : historique d’une conversation après un redémarrage, essai de lot (encore en terminal), revue et tours branchés sur la conversation.
+
+### 74 — Historique d’une conversation après un redémarrage (virage, étape 6)
+
+- `ClaudeTranscript` (Core) relit la transcription de Claude Code (`projects\*\<session>.jsonl`) en événements de conversation : messages tapés (`userText`, nouveau), textes, outils et résultats, interruptions ; sans les lignes méta, de sous-agents ni de requêtes, 300 derniers. 3 tests (trace synthétique au format relevé sur une vraie transcription).
+- `chat.history` (hôte, hors du fil de l’interface) ; `ChatConversation` le demande pour une conversation arrêtée et vide dont la session est retenue (tâche ou Claude de mission).
+- Défauts évités : le relais écrivait « au travail » après avoir écrit à Claude, si bien qu’une demande d’autorisation arrivée aussitôt était écrasée (le contrôle « attend » d’it72 échouait par intermittence) ; « Reprendre Claude » (reprise dans un terminal) s’affichait dans l’en-tête du pane d’une tâche en conversation ; la bascule « Terminaux » de l’Atelier pouvait être masquée par un toast, elle suit maintenant les onglets des agents.
+- Vérifié dans une instance isolée, Tily fermé puis rouvert (it74, 4 contrôles) : historique du chef dans l’Atelier rouvert, historique de la tâche, pas de « Reprendre Claude », reprise sur la même session avec l’historique gardé. Rejoués : it72 (deux fois), it73. Harnais : option `ready` de `startTily` (une instance rouverte sur l’Atelier n’affiche aucun pane).
+- Reste du virage : essai de lot (encore en terminal), revue et tours branchés sur la conversation.

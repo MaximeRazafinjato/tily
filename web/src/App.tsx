@@ -73,7 +73,7 @@ import { receiveClaudeMcpConfig } from './claude/claudeCli'
 import { receiveOnboarding, trackOnboardingClaude } from './onboarding/onboardingActions'
 import { openWizardOnFirstLaunch } from './onboarding/onboardingWizard'
 import { trackRememberedScreen } from './atelier/screenMemory'
-import { receiveChatEvent, receiveChatExited, receiveChatFailed, stopMissingChats } from './chat/chatActions'
+import { receiveChatEvent, receiveChatExited, receiveChatFailed, receiveChatHistory, stopMissingChats } from './chat/chatActions'
 import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
@@ -280,6 +280,7 @@ export default function App() {
       bridge.on('chat.event', (message) => receiveChatEvent(message.pane, message.event)),
       bridge.on('chat.exited', (message) => receiveChatExited(message.pane)),
       bridge.on('chat.failed', (message) => receiveChatFailed(message.pane, message.message)),
+      bridge.on('chat.history', (message) => receiveChatHistory(message.pane, message.id, message.events)),
       bridge.on('review.summary', (message) => receiveReviewSummary(message.request, message.summary)),
       bridge.on('review.diffLoaded', (message) => receiveReviewDiff(message.request, message.diff)),
       bridge.on('review.failed', (message) => {

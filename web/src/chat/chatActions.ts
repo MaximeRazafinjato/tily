@@ -113,6 +113,25 @@ export const sendToChatIfAny = (pane: string, text: string): boolean => {
   return true
 }
 
+const requestedHistories = new Set<string>()
+
+export const requestChatHistory = (pane: string, sessionId: string): void => {
+  const conversation = useChatStore.getState().conversations[pane]
+  const key = `${pane}:${sessionId}`
+  if (conversation?.running || (conversation?.entries.length ?? 0) > 0 || requestedHistories.has(key)) {
+    return
+  }
+  requestedHistories.add(key)
+  bridge.send({ type: 'chat.history', pane, id: sessionId })
+}
+
+export const receiveChatHistory = (pane: string, sessionId: string | null, events: ChatEvent[]): void =>
+  update(pane, (conversation) =>
+    conversation.entries.length > 0 || events.length === 0
+      ? conversation
+      : { ...events.reduce(applyChatEvent, { ...conversation, streaming: '' }), running: conversation.running, working: conversation.working, streaming: '', sessionId: conversation.sessionId ?? sessionId },
+  )
+
 export const clearChat = (pane: string): void => update(pane, () => EMPTY_CONVERSATION)
 
 export const stopMissingChats = (livePaneIds: Set<string>): void => {

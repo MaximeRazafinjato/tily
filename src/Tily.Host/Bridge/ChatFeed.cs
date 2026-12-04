@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Tily.Core.Agents;
+using Tily.Core.Atelier;
 using Tily.Core.ClaudeStream;
 using Tily.Core.Mcp;
 using Tily.Core.StatusLog;
@@ -11,6 +12,7 @@ public sealed class ChatFeed : IDisposable
     private readonly Action<object> _broadcast;
     private readonly AgentStateRepository _states;
     private readonly ClaudeChats _chats;
+    private readonly ClaudeConversations _conversations = new();
 
     public ChatFeed(string dataDirectory, Action<object> broadcast)
     {
@@ -29,30 +31,34 @@ public sealed class ChatFeed : IDisposable
             switch (command.Type)
             {
                 case "chat.start":
-                    _chats.Start(new ChatStartModel(pane, command.Path ?? string.Empty, command.Mode ?? "default", command.Id, ClaudeCli.McpConfig, command.Body));
                     Report(pane, "working", "Claude démarre…", null);
+                    _chats.Start(new ChatStartModel(pane, command.Path ?? string.Empty, command.Mode ?? "default", command.Id, ClaudeCli.McpConfig, command.Body));
                     break;
                 case "chat.send":
-                    _chats.Write(pane, ClaudeStreamInput.UserMessage(command.Body ?? string.Empty));
                     Report(pane, "working", "Message envoyé", null);
+                    _chats.Write(pane, ClaudeStreamInput.UserMessage(command.Body ?? string.Empty));
                     break;
                 case "chat.allow":
-                    _chats.Write(pane, ClaudeStreamInput.Allow(command.Id ?? string.Empty, ParseData(command.Data)));
                     Report(pane, "working", "Autorisé", null);
+                    _chats.Write(pane, ClaudeStreamInput.Allow(command.Id ?? string.Empty, ParseData(command.Data)));
                     break;
                 case "chat.deny":
-                    _chats.Write(pane, ClaudeStreamInput.Deny(command.Id ?? string.Empty, command.Body ?? string.Empty));
                     Report(pane, "working", "Refusé", null);
+                    _chats.Write(pane, ClaudeStreamInput.Deny(command.Id ?? string.Empty, command.Body ?? string.Empty));
                     break;
                 case "chat.answer":
-                    _chats.Write(pane, AnswerLine(command));
+                    var answer = AnswerLine(command);
                     Report(pane, "working", "Réponse envoyée", null);
+                    _chats.Write(pane, answer);
                     break;
                 case "chat.interrupt":
                     _chats.Write(pane, ClaudeStreamInput.Interrupt($"interruption-{Guid.NewGuid():N}"));
                     break;
                 case "chat.stop":
                     _chats.Stop(pane);
+                    break;
+                case "chat.history":
+                    PostHistory(pane, command.Id, post);
                     break;
                 default:
                     throw new InvalidOperationException($"Commande inconnue : {command.Type}");
@@ -65,6 +71,20 @@ public sealed class ChatFeed : IDisposable
     }
 
     public void Dispose() => _chats.Dispose();
+
+    private void PostHistory(string pane, string? sessionId, Action<object> post) =>
+        Task.Run(() =>
+        {
+            try
+            {
+                var transcript = _conversations.TranscriptOf(sessionId);
+                post(new { type = "chat.history", pane, id = sessionId, events = transcript is null ? [] : ClaudeTranscript.Read(transcript) });
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                post(new { type = "chat.history", pane, id = sessionId, events = Array.Empty<ChatEventModel>() });
+            }
+        });
 
     private static JsonNode? ParseData(string? data) => string.IsNullOrWhiteSpace(data) ? null : JsonNode.Parse(data);
 
