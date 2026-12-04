@@ -14,16 +14,17 @@ Le travail se fait en boucle autonome, itération par itération, chacune vérif
 
 ## Progression actuelle
 
-63 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit : `cba3bad`.
+68 itérations, toutes vérifiées dans une instance isolée et poussées. Dernier commit de code : `9adfbbc` (README : `8781406`).
 
-- **Lint, build et tests** passent : 1566 tests xUnit.
+- **Lint, build et tests** passent : 1571 tests xUnit.
 
-**Bêta 3 en cours (itérations 60 à 63)**
+**Bêta 3 (itérations 60 à 68) : terminée**, hors décisions de l’utilisateur : **pas de succès 3.0**, **pas d’installeur signé** (aucun certificat), winget retiré de `develop`.
 
-- É14 terminée : « Bien démarrer » (5 gestes cochés en les faisant, `onboarding.json`, succès « Premiers pas » qui offre le nouveau casque de chantier `hardHat`) et l’assistant « Bienvenue dans Tily » (Projets, Outils, Claude Code, Visite), ouvert au premier lancement (`firstLaunch` de `app.hello`) et par la palette.
-- É15 commencée : `.tily/equipe.json` (`TeamConfig`) appliqué à « Nouvelle tâche » (convention de branche `{issue}`/`{titre}`, base, plan d’abord, reviewers de la MR) ; commandes partagées des worktrees avec confiance (`TeamTrust`, `equipe-confiance.json`, redemandée quand elles changent).
-- Reste de l’É15 : onglets de démarrage, écran « Configurer le projet pour l’équipe… », commandes partagées dans le formulaire de worktree manuel. Puis compagnons de chantier et succès 3.0 ; installeur signé abandonné faute de certificat (décision de l’utilisateur).
-- Banc : `startTily` marque l’assistant comme fait (option `wizard: true`). `ClaudeMcpInstaller` suit maintenant `CLAUDE_CONFIG_DIR`.
+- É14 : « Bien démarrer » (5 gestes, `onboarding.json`, succès « Premiers pas » et casque de chantier `hardHat`) et l’assistant « Bienvenue dans Tily » (premier lancement, palette).
+- É15 : `.tily/equipe.json` (`TeamConfig`) pour les tâches (branche, base, plan d’abord, reviewers), commandes partagées avec confiance (`TeamTrust`) dans « Nouvelle tâche » et « Créer un worktree », onglets de démarrage, écran « Configurer le projet pour l’équipe… » (écrit aussi `.tily/relecteur.md`). Non fait : « Enregistrer et créer la MR ».
+- Compagnons de chantier (casque « #issue », panneau « À relire ! », ola du lot à la fusion) et bilan « Tâche bouclée » copiable en image.
+- README à jour des fonctions 3.0 ; captures de la release à faire au moment de la publier.
+- Banc : `startTily` marque l’assistant comme fait (option `wizard: true`) et déclare `tily` dans le `.claude.json` jetable (le relais MCP n’écoute que si le serveur est déclaré, et `ClaudeMcpInstaller` suit maintenant `CLAUDE_CONFIG_DIR`).
 
 **Retour de l’utilisateur du 4 décembre 2026 (« les Claude ne sont pas assez indépendants »), traité en 58 et 59**
 
