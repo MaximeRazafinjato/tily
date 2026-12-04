@@ -209,7 +209,7 @@ Clonage d'un dépôt (spec, §9, « Cloner un dépôt ») : `CloneAddress`, `Clo
 
 ### Team/
 
-`TeamConfig` lit `.tily/equipe.json` d’un dépôt (`tasks` : `branch`, `base`, `planFirst`, `reviewers` ; `worktrees` : `install`, `replicateDatabase`, `afterCreate`), commentaires et virgules finales admis, et le normalise : convention de branche de 100 caractères au plus, sans blanc, `..` ni « - » initial, avec `{titre}` et seulement `{issue}` comme autre marqueur ; base au même régime ; 10 reviewers distincts ; 10 commandes de 300 caractères au plus. Absent : défauts sans erreur ; illisible : défauts et message en français. Relais `team.config` (`path` : dépôt), réponse numérotée.
+`TeamConfig` lit `.tily/equipe.json` d’un dépôt (`tasks` : `branch`, `base`, `planFirst`, `reviewers` ; `worktrees` : `install`, `replicateDatabase`, `afterCreate`), commentaires et virgules finales admis, et le normalise : convention de branche de 100 caractères au plus, sans blanc, `..` ni « - » initial, avec `{titre}` et seulement `{issue}` comme autre marqueur ; base au même régime ; 10 reviewers distincts ; 10 commandes de 300 caractères au plus. Absent : défauts sans erreur ; illisible : défauts et message en français. Relais `team.config` (`path` : dépôt ; `enabled` : faire confiance avant de répondre), réponse numérotée avec les commandes partagées (`TeamTrust.CommandsOf` : installation puis `afterCreate`) et `trusted`. `TeamTrust` (`equipe-confiance.json` des données) retient par dépôt (chemin complet, sans casse) l’empreinte SHA-256 des commandes approuvées : une commande ajoutée ou modifiée n’est plus approuvée ; sans commande partagée, rien n’est demandé.
 
 ### Onboarding/
 

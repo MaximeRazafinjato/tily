@@ -500,3 +500,10 @@ Backlog des missions :
 - Vérifié dans une instance isolée (4 contrôles et capture) : signalement, base `main` et plan d’abord, branche `feat/export-csv-des-dossiers` sans issue, fichier illisible.
 - Non vérifié à l’écran : les reviewers préremplis dans le formulaire de MR (il faut un faux `gh` qui rende membres et labels).
 - Reste de l’É15 : commandes partagées des worktrees avec confiance, onglets de démarrage, écran de configuration.
+
+### 63 — Configuration d’équipe : commandes partagées et confiance (bêta 3, É15)
+
+- `TeamTrust` (`equipe-confiance.json`, empreinte des commandes par dépôt), `team.config` rend commandes et confiance, et approuve sur demande ; 3 tests.
+- « Nouvelle tâche » : commandes partagées listées tant qu’elles ne sont pas approuvées (« Pas maintenant », « Faire confiance ») ; approuvées, elles remplacent l’installation et s’enchaînent dans le pane d’installation du worktree ; une tâche de la file relit la configuration avant de démarrer.
+- Vérifié dans une instance isolée (vrai worktree, 6 contrôles et capture) : liste des commandes, confiance retenue, pane d’installation qui lance `echo installation-equipe ; echo apres-creation` dans le worktree, confiance redemandée après un changement, « Pas maintenant ».
+- Reste de l’É15 : onglets de démarrage, écran de configuration (et commandes partagées dans le formulaire de worktree manuel).

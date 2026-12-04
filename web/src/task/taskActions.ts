@@ -100,6 +100,18 @@ const applyTeamConfig = (team: TeamConfigRead): void => {
   }
 }
 
+export const trustTeamCommands = async (): Promise<void> => {
+  const { draft, changeDraft, setError } = useTaskStore.getState()
+  if (!draft?.repository) {
+    return
+  }
+  try {
+    changeDraft({ team: await loadTeamConfig(draft.repository, true) })
+  } catch (error) {
+    setError((error as Error).message)
+  }
+}
+
 export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
   const { draft, changeDraft } = useTaskStore.getState()
   if (!draft) {
@@ -138,10 +150,11 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   const tab = workspace.tabs[0]
   const pane = activePane(tab)
   terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : TASK_PERMISSION_FLAGS[draft.autonomy]}`)
-  if (created.install) {
+  const install = installCommandOf(draft, created.install)
+  if (install) {
     const installPane = createPane(created.path, DEFAULT_SHELL)
     tab.tree = splitLeaf(tab.tree, pane.id, SplitAxis.Vertical, installPane)
-    terminalRegistry.runAtStart(installPane.id, created.install)
+    terminalRegistry.runAtStart(installPane.id, install)
   }
   useSessionStore.getState().change((session) => {
     placeInBatchGroup(session, { ...workspace, task }, draft.group)
@@ -185,10 +198,19 @@ const planError = async (draft: TaskDraft): Promise<string | null> => {
   return plan.error || !plan.path ? (plan.error ?? 'Tily n’a pas pu déterminer le dossier du worktree.') : null
 }
 
+const withTeam = async (draft: TaskDraft): Promise<TaskDraft> => (draft.team || !draft.repository ? draft : { ...draft, team: await loadTeamConfig(draft.repository).catch(() => null) })
+
+export const installCommandOf = (draft: TaskDraft, detected: string | undefined): string | null => {
+  const team = draft.team?.trusted ? draft.team.config.worktrees : null
+  const install = draft.install ? (team?.install ?? detected) : undefined
+  const commands = [install, ...(team?.afterCreate ?? [])].filter((command): command is string => Boolean(command))
+  return commands.length > 0 ? commands.join(' ; ') : null
+}
+
 export const launchTask = async (draft: TaskDraft, focus: boolean, onFailed: (message: string) => void): Promise<string | null> => {
   const error = await planError(draft)
   if (!error) {
-    runTaskCreation({ ...draft, branch: draft.branch.trim() }, focus, onFailed)
+    runTaskCreation({ ...(await withTeam(draft)), branch: draft.branch.trim() }, focus, onFailed)
   }
   return error
 }
@@ -240,7 +262,7 @@ export const startTask = async (): Promise<void> => {
     }
     closeDraft()
     const launch = noteTaskLaunch(draft.branch.trim())
-    runTaskCreation({ ...draft, branch: draft.branch.trim() }, true, (message) => {
+    runTaskCreation({ ...(await withTeam(draft)), branch: draft.branch.trim() }, true, (message) => {
       forgetTaskLaunch(launch)
       useHostStore.getState().setStatus(`Tâche « ${draft.title} » non créée : ${message}`, StatusLevel.Error)
     })

@@ -26,6 +26,7 @@ export interface TaskDraft {
   template: string | null
   group?: string
   team?: TeamConfigRead | null
+  teamDeclined?: boolean
 }
 
 interface TaskState {

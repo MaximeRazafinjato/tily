@@ -13,9 +13,11 @@ export interface TeamConfigRead {
   exists: boolean
   config: TeamConfig
   error?: string | null
+  commands: string[]
+  trusted: boolean
 }
 
-export const loadTeamConfig = (repository: string): Promise<TeamConfigRead> =>
+export const loadTeamConfig = (repository: string, trust = false): Promise<TeamConfigRead> =>
   new Promise((resolve, reject) => {
     const request = newAgentRequest()
     const timer = setTimeout(() => {
@@ -26,8 +28,9 @@ export const loadTeamConfig = (repository: string): Promise<TeamConfigRead> =>
       if (type === 'team.config') {
         clearTimeout(timer)
         stop()
-        resolve((message as { team: TeamConfigRead }).team)
+        const { team, commands, trusted } = message as { team: TeamConfigRead; commands: string[]; trusted: boolean }
+        resolve({ ...team, commands, trusted })
       }
     })
-    bridge.send({ type: 'team.config', request, path: repository })
+    bridge.send({ type: 'team.config', request, path: repository, enabled: trust })
   })

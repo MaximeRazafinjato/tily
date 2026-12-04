@@ -284,7 +284,18 @@ public sealed class HostBridge : IDisposable
             case "team.config":
                 var teamRequest = command.Request;
                 var teamPath = command.Path ?? string.Empty;
-                Task.Run(() => Post(new { type = "team.config", request = teamRequest, team = TeamConfig.Read(teamPath) }));
+                var teamTrust = new TeamTrust(_services.DataDirectory);
+                var trustAsked = command.Enabled;
+                Task.Run(() =>
+                {
+                    var read = TeamConfig.Read(teamPath);
+                    if (trustAsked && read.Error is null)
+                    {
+                        teamTrust.Trust(teamPath, read.Config);
+                    }
+
+                    Post(new { type = "team.config", request = teamRequest, team = read, commands = TeamTrust.CommandsOf(read.Config), trusted = teamTrust.IsTrusted(teamPath, read.Config) });
+                });
                 break;
             case "app.ready":
                 Ready();

@@ -5,7 +5,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { MissionAutonomy } from '../model/session'
 import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
 import { BypassPromptChoice } from './BypassPromptChoice'
-import { changeTaskDraft, closeNewTask, queueNewTask, startTask } from '../task/taskActions'
+import { changeTaskDraft, closeNewTask, queueNewTask, startTask, trustTeamCommands } from '../task/taskActions'
 import { agentLimit, agentsAtWork } from '../task/taskQueue'
 import { keepTabInside } from './focusTrap'
 import { TaskIssuePicker } from './TaskIssuePicker'
@@ -27,6 +27,8 @@ const handleInstall = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft(
 const handleDatabase = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ database: event.target.checked })
 const handleStart = () => void startTask()
 const handleQueue = () => void queueNewTask()
+const handleDeclineTeam = () => changeTaskDraft({ teamDeclined: true })
+const handleTrustTeam = () => void trustTeamCommands()
 const handleSkipBypass = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ skipBypassPrompt: event.target.checked })
 const AUTONOMIES: { autonomy: MissionAutonomy; label: string; tip: string }[] = [
   { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Claude agit sans demander dans le worktree de la tâche (--permission-mode bypassPermissions)' },
@@ -159,6 +161,25 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
             {draft.planFirst && <p className="mt-1 text-[11px] text-tily-muted">Plan d’abord : Claude démarre en mode plan, l’autonomie se choisit à la validation du plan.</p>}
           </div>
           {draft.autonomy === MissionAutonomy.All && !draft.planFirst && <BypassPromptChoice checked={draft.skipBypassPrompt ?? false} onChange={handleSkipBypass} />}
+          {draft.team && draft.team.commands.length > 0 && !draft.team.trusted && !draft.teamDeclined && (
+            <div data-team-trust="" className="rounded border border-tily-warning/60 bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
+              <p>Ce projet partage des commandes, lancées dans le worktree à la création d’une tâche :</p>
+              <ul className="my-1 font-mono text-[11px] text-tily-ink">
+                {draft.team.commands.map((command) => (
+                  <li key={command}>{command}</li>
+                ))}
+              </ul>
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-[11px] text-tily-muted">Redemandé si ces commandes changent.</span>
+                <button type="button" className={SECONDARY} onClick={handleDeclineTeam}>
+                  Pas maintenant
+                </button>
+                <button type="button" className={PRIMARY} onClick={handleTrustTeam}>
+                  Faire confiance
+                </button>
+              </div>
+            </div>
+          )}
           {draft.team?.exists && !draft.team.error && (
             <p data-team-config="" className="text-[11px] text-tily-muted" data-tip={draft.team.file}>
               Configuration d’équipe du dépôt appliquée (.tily/equipe.json){draft.team.config.tasks.branch ? ` · branches ${draft.team.config.tasks.branch}` : ''}.
