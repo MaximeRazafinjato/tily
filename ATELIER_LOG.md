@@ -437,3 +437,11 @@ Backlog des missions :
 - Banc : faux `ssh` (`GIT_SSH_COMMAND` → `fake-ssh.mjs`, `FAKE_SSH_REPO` : dépôt nu local) pour qu’un `origin` en `git@github.com:…` se récupère sans réseau ; faux `gh` paramétrable (`FAKE_GH_NUMBER`, `_BRANCH`, `_BASE`, `_TITLE`, `_AUTHOR`, `_AUTHOR_NAME`).
 - Vérifié dans une instance isolée (7 contrôles et capture) : PR listée, menu « Relire dans Tily », en-tête « #63 Export CSV des dossiers · Camille D. · feat/export-csv → develop », fichiers de la PR seuls, branche `feat/ma-tache` et `a.txt` modifié intacts, `refs/tily/revues/63/source` sur le commit du collègue, pas d’envoi à Claude.
 - Reste de l’É12 : fils de discussion à leur ligne (répondre, résoudre), publication (commenter, demander des modifications, approuver), « Tester dans un worktree ».
+
+### 55 — Publier la revue d’une MR (É12)
+
+- `ReviewService.Publication` (remarques en brouillon avec ancienne ligne des contextes, refus hors du diff) et `ForgeReviews.Publish` (GitHub : une revue de PR ; GitLab : notes en brouillon positionnées, `bulk_publish`, `approve` / `unapprove`) ; 9 tests.
+- Revue de MR : « Publier la revue (n) » / Ctrl + Entrée → avis (Commenter, Demander des modifications, Approuver) et message, publication, remarques « Publiée ».
+- Vérifié dans une instance isolée (faux `ssh` et faux `gh` qui journalise le corps envoyé, 13 contrôles et capture) : remarque en brouillon sur la ligne 3, panneau, demande de modifications sans message refusée sans appel, revue `APPROVE` exacte (`commit_id` du collègue, message, remarque `a.txt` ligne 3), remarque « Publiée », message de statut.
+- Non vérifié avec un vrai `gh`/`glab` : la revue GitHub sur une vraie PR, les notes GitLab positionnées (notamment `old_line` d’un contexte).
+- Reste de l’É12 : fils de discussion existants à leur ligne (répondre, résoudre), « Tester dans un worktree ».

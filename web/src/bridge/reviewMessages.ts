@@ -95,6 +95,28 @@ export interface ReviewMessage {
   tree: string
 }
 
+export enum ReviewVerdict {
+  Comment = 'comment',
+  RequestChanges = 'requestChanges',
+  Approve = 'approve',
+}
+
+export interface ReviewPublicationComment {
+  path: string
+  oldPath?: string | null
+  line: number
+  endLine: number
+  oldLine?: number | null
+  text: string
+}
+
+export interface ReviewPublication {
+  base: string
+  head: string
+  ids: string[]
+  comments: ReviewPublicationComment[]
+}
+
 export type ReviewHostMessage =
   | { type: 'review.summary'; request: number; summary?: ReviewSummary }
   | { type: 'review.diffLoaded'; request: number; diff: GitDiff }
@@ -103,6 +125,7 @@ export type ReviewHostMessage =
   | { type: 'review.reviewer'; request: number; command: string; prompt: string; label: string }
   | { type: 'review.status'; request: number; status: ReviewStatus }
   | { type: 'review.failed'; request: number; message: string; output?: string }
+  | { type: 'review.publication'; request: number; publication: ReviewPublication }
 
 export type ReviewWebMessage =
   | { type: 'review.open'; request: number; path: string; scope: ReviewScope; commit?: string; reference?: string; title?: string; reviewTarget?: ReviewMergeRequest }
@@ -116,3 +139,4 @@ export type ReviewWebMessage =
   | { type: 'review.reviewer'; request: number; path: string }
   | { type: 'review.status'; request: number; path: string }
   | { type: 'review.sent'; request: number; path: string; ids: string[]; reference: string }
+  | { type: 'review.publication'; request: number; path: string }

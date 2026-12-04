@@ -2,6 +2,8 @@ import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
 import { ReviewCommentStatus, type ReviewComment } from '../bridge/reviewMessages'
 import { saveReviewComment, sendReviewRemarks, startReviewComment } from '../review/reviewCommentActions'
 import { linesRange, useReviewStore, type ReviewComposer, type ReviewLines } from '../store/reviewStore'
+import { openReviewPublish, usePublishStore } from '../review/reviewPublishActions'
+import { ReviewPublishPanel } from './ReviewPublishPanel'
 import { ReviewRemarkCard } from './ReviewRemarkCard'
 
 interface ReviewRemarksProps {
@@ -82,6 +84,7 @@ function ComposerCard({ composer }: { composer: ReviewComposer }) {
 export function ReviewRemarks({ forClaude, comments, composer, lines, selected }: ReviewRemarksProps) {
   const drafts = comments.filter((comment) => comment.status === ReviewCommentStatus.Draft).length
   const selection = lines ? linesRange(lines) : null
+  const publishing = usePublishStore((state) => state.open)
   return (
     <aside aria-label="Remarques" className="flex w-[320px] shrink-0 flex-col border-l border-tily-line">
       <div className="flex h-[28px] shrink-0 items-center gap-[8px] border-b border-tily-line px-[10px] text-[11px] text-tily-muted">
@@ -91,8 +94,14 @@ export function ReviewRemarks({ forClaude, comments, composer, lines, selected }
             {drafts > 1 ? `Envoyer ${drafts} remarques` : 'Envoyer la remarque'}
           </button>
         )}
+        {!forClaude && !publishing && (
+          <button type="button" className={PRIMARY} data-tip="Commenter, demander des modifications ou approuver, avec vos remarques en brouillon" onClick={openReviewPublish}>
+            Publier la revue{drafts > 0 ? ` (${drafts})` : ''}
+          </button>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-[8px]">
+        {publishing && <ReviewPublishPanel drafts={drafts} />}
         {composer ? (
           <ComposerCard composer={composer} />
         ) : (
@@ -105,7 +114,7 @@ export function ReviewRemarks({ forClaude, comments, composer, lines, selected }
         )}
         {comments.length === 0 && !composer && !selection && <p className="px-[10px] py-[8px] text-[12px] text-tily-muted">Cliquez une ligne du diff (Maj + clic pour une plage), puis C pour la commenter.</p>}
         {ordered(comments).map((comment) => (
-          <ReviewRemarkCard key={comment.id} comment={comment} />
+          <ReviewRemarkCard key={comment.id} comment={comment} published={!forClaude} />
         ))}
       </div>
     </aside>

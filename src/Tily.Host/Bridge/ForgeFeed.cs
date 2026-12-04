@@ -71,6 +71,13 @@ public sealed class ForgeFeed
                     return new { done = true };
                 });
                 break;
+            case "forge.publishReview":
+                Reply(command, "forge.reviewPublished", path =>
+                {
+                    _service.PublishReview(path, command.Number, command.ForgeReview);
+                    return new { done = true };
+                });
+                break;
             case "forge.closeIssue":
                 Reply(command, "forge.issueClosed", path =>
                 {

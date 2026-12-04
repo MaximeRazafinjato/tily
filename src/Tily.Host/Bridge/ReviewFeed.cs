@@ -60,6 +60,9 @@ public sealed class ReviewFeed
             case "review.compose":
                 _summaries.Enqueue(() => Reply(command, "review.composed", () => new { message = _reviews.Compose(Required(command.Path)) }));
                 break;
+            case "review.publication":
+                _summaries.Enqueue(() => Reply(command, "review.publication", () => new { publication = _reviews.Publication(Required(command.Path)) }));
+                break;
             case "review.sent":
                 _summaries.Enqueue(() => Reply(command, "review.summary", () => new { summary = _reviews.MarkSent(Required(command.Path), command.Ids ?? [], Required(command.Reference)) }));
                 break;

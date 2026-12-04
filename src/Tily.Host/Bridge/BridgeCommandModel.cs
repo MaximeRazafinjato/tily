@@ -64,6 +64,7 @@ public sealed class BridgeCommandModel
     public MergeRequestInputModel? MergeRequest { get; init; }
     public MergeRequestInputModel? Original { get; init; }
     public ReviewMergeRequestModel? ReviewTarget { get; init; }
+    public ForgeReviewRequestModel? ForgeReview { get; init; }
     public CompanionOutfitModel? Outfit { get; init; }
     public FeatureFlagsModel? Flags { get; init; }
     public StatKind? Stat { get; init; }

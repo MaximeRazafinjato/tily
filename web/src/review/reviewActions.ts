@@ -1,5 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import { ForgeKind, type MergeRequest } from '../bridge/forgeMessages'
+import { closeReviewPublish } from './reviewPublishActions'
 import type { GitDiff } from '../bridge/gitMessages'
 import { ReviewScope, type ReviewFile, type ReviewSummary, type ReviewTurn } from '../bridge/reviewMessages'
 import { activeTab, activeWorkspace, findPane } from '../model/session'
@@ -44,6 +45,7 @@ export const openMergeRequestReview = (folder: string, kind: ForgeKind | undefin
   if (store.open) {
     store.close()
   }
+  closeReviewPublish()
   store.start(folder, activePaneId() ?? null)
   store.setMergeRequest({
     number: item.number,

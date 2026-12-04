@@ -75,6 +75,8 @@ public sealed record ReviewStateModel(string Root, string? Branch)
     public DateTime? LastSentAtUtc { get; init; }
 }
 
+public sealed record ReviewPublicationModel(string Base, string Head, IReadOnlyList<string> Ids, IReadOnlyList<Tily.Core.Forge.ForgeReviewCommentModel> Comments);
+
 public sealed record ReviewMessageModel(string Text, IReadOnlyList<string> Ids, string Tree);
 
 public sealed class ReviewException(string message) : Exception(message);

@@ -18,6 +18,8 @@ const REPLY_TYPES: HostMessageType[] = [
   'forge.autoMerge',
   'forge.autoMergeSet',
   'forge.issueClosed',
+  'forge.reviewPublished',
+  'review.publication',
   'worktrees.listed',
   'review.reviewer',
   'review.status',

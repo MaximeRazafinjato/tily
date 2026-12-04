@@ -4,6 +4,7 @@ import { sendReviewToClaude } from '../claude/claudeSendActions'
 import { useHostStore } from '../store/hostStore'
 import { linesRange, useReviewStore } from '../store/reviewStore'
 import { requestReview, selectReviewFile } from './reviewActions'
+import { openReviewPublish } from './reviewPublishActions'
 
 const NO_LINE = 'Choisissez d’abord une ligne du diff (clic, Maj + clic pour une plage), puis C.'
 const EMPTY_COMMENT = 'Remarque vide : écrivez ce que Claude doit changer.'
@@ -88,6 +89,7 @@ export const receiveReviewChanged = (root: string): void => {
 export const sendReviewRemarks = (): void => {
   const { summary, request } = useReviewStore.getState()
   if (summary?.scope === ReviewScope.MergeRequest) {
+    openReviewPublish()
     return
   }
   if (!summary || summary.draftCount === 0) {

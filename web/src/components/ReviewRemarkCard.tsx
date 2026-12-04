@@ -29,12 +29,15 @@ const FATE_CLASSES: Record<ReviewCommentFate, string> = {
 
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
-const statusOf = (comment: ReviewComment): { label: string; tip: string; classes: string } => {
+const statusOf = (comment: ReviewComment, published: boolean): { label: string; tip: string; classes: string } => {
   if (comment.status === ReviewCommentStatus.Suggested) {
     return { label: 'Suggestion', tip: 'Proposée par le relecteur Claude : gardez-la, elle devient votre remarque, ou écartez-la', classes: 'text-tily-green-deep' }
   }
   if (comment.status === ReviewCommentStatus.Draft) {
-    return { label: 'Brouillon', tip: 'Part avec le prochain envoi', classes: 'text-tily-status-waiting' }
+    return { label: 'Brouillon', tip: published ? 'Part avec la prochaine publication' : 'Part avec le prochain envoi', classes: 'text-tily-status-waiting' }
+  }
+  if (published && comment.status === ReviewCommentStatus.Sent) {
+    return { label: 'Publiée', tip: 'Publiée sur la MR/PR', classes: 'text-tily-green-deep' }
   }
   if (comment.status === ReviewCommentStatus.Resolved) {
     return { label: 'Résolue', tip: 'Résolue par vous', classes: '' }
@@ -42,14 +45,14 @@ const statusOf = (comment: ReviewComment): { label: string; tip: string; classes
   return { label: FATE_LABELS[comment.fate], tip: FATE_TIPS[comment.fate], classes: FATE_CLASSES[comment.fate] }
 }
 
-export function ReviewRemarkCard({ comment }: { comment: ReviewComment }) {
+export function ReviewRemarkCard({ comment, published = false }: { comment: ReviewComment; published?: boolean }) {
   const handleShow = () => showReviewComment(comment.id)
   const handleEdit = () => editReviewComment(comment.id)
   const handleDelete = () => deleteReviewComment(comment.id)
   const handleResolve = () => resolveReviewComment(comment.id, true)
   const handleReopen = () => resolveReviewComment(comment.id, false)
   const handleResend = () => resendReviewComment(comment.id)
-  const status = statusOf(comment)
+  const status = statusOf(comment, published)
   const draft = comment.status === ReviewCommentStatus.Draft
   const suggested = comment.status === ReviewCommentStatus.Suggested
   const resolved = comment.status === ReviewCommentStatus.Resolved
@@ -91,7 +94,7 @@ export function ReviewRemarkCard({ comment }: { comment: ReviewComment }) {
           </button>
         </div>
       )}
-      {!draft && !suggested && (
+      {!draft && !suggested && !published && (
         <div className="mt-[6px] flex justify-end gap-[6px]">
           {resolved ? (
             <button type="button" className={ACTION} onClick={handleReopen}>

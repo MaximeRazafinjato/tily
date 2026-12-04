@@ -96,6 +96,26 @@ public sealed class MergeRequestReviewTests : IDisposable
         Assert.Equal("Impossible de récupérer #99 depuis origin.", failure.Message);
     }
 
+    [Fact]
+    public void Publication_WhenDraftsOnAddedAndContextLines_ThenOldLineOnlyForContext()
+    {
+        var summary = _service.Open(_sandbox.Work, ReviewScope.MergeRequest, mergeRequest: Pull());
+        _service.AddComment(summary.Root, "a.txt", 2, 0, "Contexte.");
+        _service.AddComment(summary.Root, "a.txt", 3, 0, "Ajoutée.");
+
+        var publication = _service.Publication(summary.Root);
+
+        Assert.Equal(("2:2|3:", _colleagueHead, 2), (string.Join("|", publication.Comments.Select(comment => $"{comment.EndLine}:{comment.OldLine}")), publication.Head, publication.Ids.Count));
+    }
+
+    [Fact]
+    public void Publication_WhenBranchReviewOpen_ThenRefusedInFrench()
+    {
+        var summary = _service.Open(_sandbox.Work, ReviewScope.Branch);
+
+        Assert.Throws<ReviewException>(() => _service.Publication(summary.Root));
+    }
+
     public void Dispose()
     {
         _sandbox.Dispose();

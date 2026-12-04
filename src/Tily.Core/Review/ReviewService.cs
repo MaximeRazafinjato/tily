@@ -1,3 +1,4 @@
+using Tily.Core.Forge;
 using Tily.Core.Git;
 
 namespace Tily.Core.Review;
@@ -126,6 +127,26 @@ public sealed class ReviewService
         {
             return _summaries.TryGetValue(root, out var summary) ? ReviewComments.Compose(summary) : throw new ReviewException("Revue introuvable : rouvrez-la.");
         }
+    }
+
+    public ReviewPublicationModel Publication(string root)
+    {
+        ReviewSummaryModel summary;
+        lock (_sync)
+        {
+            summary = _summaries.TryGetValue(root, out var found) && found.Scope == ReviewScope.MergeRequest ? found : throw new ReviewException("Revue de MR introuvable : rouvrez-la.");
+        }
+
+        var repository = GitRepository.Open(_runner, summary.Root);
+        var drafts = summary.Comments.Where(comment => comment.Status == ReviewCommentStatus.Draft).OrderBy(comment => comment.Path, StringComparer.Ordinal).ThenBy(comment => comment.Line).ToList();
+        var comments = drafts.Select(comment =>
+        {
+            var file = summary.Files.FirstOrDefault(candidate => candidate.Path == comment.Path) ?? throw new ReviewException($"« {comment.Path} » n’est plus dans la MR : retirez sa remarque.");
+            var line = BranchReviewReader.FileDiff(repository, summary.From, summary.To, file.Path, file.OldPath).Hunks.SelectMany(hunk => hunk.Lines).FirstOrDefault(candidate => candidate.New == comment.EndLine)
+                ?? throw new ReviewException($"La remarque sur {comment.Path}:{comment.EndLine} est hors du diff de la MR : replacez-la.");
+            return new ForgeReviewCommentModel(file.Path, file.OldPath, comment.Line, comment.EndLine, line.Kind == GitDiffLineKind.Context ? line.Old : null, comment.Text);
+        }).ToList();
+        return new ReviewPublicationModel(summary.From, summary.To, drafts.Select(comment => comment.Id).ToList(), comments);
     }
 
     public ReviewSummaryModel? MarkSent(string root, IReadOnlyCollection<string> ids, string tree)
