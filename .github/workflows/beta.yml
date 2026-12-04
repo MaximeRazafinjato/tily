@@ -36,7 +36,7 @@ jobs:
           REQUESTED: ${{ inputs.version }}
       - name: Notes de version
         run: |
-          bash scripts/beta-release-notes.sh "$PREVIOUS" "$GITHUB_SHA" "$STABLE" > release-notes.md
+          bash scripts/release-notes.sh "$PREVIOUS" "$GITHUB_SHA" "$STABLE" > release-notes.md
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
         env:
           PREVIOUS: ${{ steps.version.outputs.previous }}

@@ -3,7 +3,7 @@ set -euo pipefail
 
 previous="$1"
 target="$2"
-stable="$3"
+stable="${3:-}"
 
 features=()
 improvements=()
@@ -20,21 +20,27 @@ classify() {
   esac
 }
 
-while read -r commit; do
-  parents=$(git rev-list --parents -n 1 "$commit" | wc -w)
-  subject=$(git log -1 --format='%s' "$commit")
-  if [ "$parents" -gt 2 ]; then
-    suffix=""
-    if [[ "$subject" =~ ^Merge\ pull\ request\ \#([0-9]+) ]]; then
-      suffix=" (#${BASH_REMATCH[1]})"
+walk() {
+  local suffix="$1"
+  local tip="$2"
+  shift 2
+  local commit parents subject inner
+  while read -r commit; do
+    parents=$(git rev-list --parents -n 1 "$commit" | wc -w)
+    subject=$(git log -1 --format='%s' "$commit")
+    if [ "$parents" -gt 2 ]; then
+      inner="$suffix"
+      if [[ "$subject" =~ ^Merge\ pull\ request\ \#([0-9]+)\ from\ [^/]+/(.+)$ ]] && [ "${BASH_REMATCH[2]}" != develop ]; then
+        inner=" (#${BASH_REMATCH[1]})"
+      fi
+      walk "$inner" "$commit^2" "^$commit^1" "$@"
+    else
+      classify "$subject" "$suffix"
     fi
-    while read -r inner; do
-      classify "$inner" "$suffix"
-    done < <(git log --no-merges --reverse --format='%s' "$commit^1..$commit^2")
-  else
-    classify "$subject" ""
-  fi
-done < <(git log --first-parent --reverse --format='%H' "$previous..$target")
+  done < <(git log --first-parent --reverse --format='%H' "$tip" "$@")
+}
+
+walk "" "$target" "^$previous"
 
 section() {
   local title="$1"
@@ -45,7 +51,9 @@ section() {
   fi
 }
 
-echo "Bêta pour Tily Beta uniquement ; Tily stable reste en $stable."
+if [ -n "$stable" ]; then
+  echo "Bêta pour Tily Beta uniquement ; Tily stable reste en $stable."
+fi
 if [ "${#features[@]}" -eq 0 ] && [ "${#improvements[@]}" -eq 0 ] && [ "${#fixes[@]}" -eq 0 ]; then
   section "Améliorations" "- Corrections internes sans effet visible."
   exit 0
