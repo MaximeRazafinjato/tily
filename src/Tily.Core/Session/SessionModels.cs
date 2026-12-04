@@ -164,6 +164,8 @@ public sealed class TaskModel
     public List<TaskCaptureModel> Captures { get; set; } = [];
     public List<TaskStepModel> Steps { get; set; } = [];
     public string? Conversation { get; set; }
+    public string? ChatPane { get; set; }
+    public string? ChatMode { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 

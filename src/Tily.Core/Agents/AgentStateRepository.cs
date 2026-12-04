@@ -112,6 +112,27 @@ public sealed class AgentStateRepository
         return line.Length <= MaxDetailLength ? line : line[..(MaxDetailLength - 1)].TrimEnd() + "…";
     }
 
+    public void Report(string paneId, string state, string? message, string? detail)
+    {
+        var path = FilePathFor(paneId);
+        System.Text.Json.Nodes.JsonObject root;
+        try
+        {
+            root = File.Exists(path) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path)) as System.Text.Json.Nodes.JsonObject ?? [] : [];
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            root = [];
+        }
+
+        root["agent"] = "claude";
+        root["state"] = state;
+        root["message"] = message;
+        root["detail"] = SingleLine(detail);
+        System.IO.Directory.CreateDirectory(Directory);
+        AtomicFile.Write(path, root.ToJsonString());
+    }
+
     public void Delete(string paneId)
     {
         foreach (var path in SubagentFiles(paneId).Prepend(FilePathFor(paneId)).ToList())

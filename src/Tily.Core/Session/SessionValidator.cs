@@ -218,6 +218,8 @@ public static class SessionValidator
                 .Take(TaskPlan.MaxSteps)
                 .ToList();
             withCaptures.Conversation = ConversationOrNull(withCaptures.Conversation);
+            withCaptures.ChatPane = withCaptures.ChatPane is { Length: > 0 and <= 64 } chatPane && chatPane.All(char.IsLetterOrDigit) ? chatPane : null;
+            withCaptures.ChatMode = withCaptures.ChatMode is "default" or "acceptEdits" or "plan" or "bypassPermissions" ? withCaptures.ChatMode : null;
         }
 
         if (workspace.Mission is { Recurrence: { } recurrence } && !MissionSchedule.IsValid(recurrence))

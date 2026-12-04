@@ -11,6 +11,7 @@ import type { AtelierHostMessage, AtelierWebMessage } from './atelierMessages'
 import type { CaptureHostMessage, CaptureWebMessage } from './captureMessages'
 import type { TurnsHostMessage, TurnsWebMessage } from './turnsMessages'
 import type { SearchHostMessage, SearchWebMessage } from './searchMessages'
+import type { ChatHostMessage, ChatWebMessage } from './chatMessages'
 import type { LineHistoryHostMessage, LineHistoryWebMessage } from './lineHistoryMessages'
 import type { ForgeHostMessage, ForgeWebMessage } from './forgeMessages'
 import type { GitChangeKind, GitHostMessage, GitSettings, GitWebMessage } from './gitMessages'
@@ -266,6 +267,7 @@ export type HostToWebMessage =
   | AppearanceHostMessage
   | AchievementHostMessage
   | SeasonHostMessage
+  | ChatHostMessage
   | GitHostMessage
   | ForgeHostMessage
   | PreviewHostMessage
@@ -335,6 +337,7 @@ export type WebToHostMessage =
   | AppearanceWebMessage
   | AchievementWebMessage
   | SeasonWebMessage
+  | ChatWebMessage
   | GitWebMessage
   | ForgeWebMessage
   | PreviewWebMessage

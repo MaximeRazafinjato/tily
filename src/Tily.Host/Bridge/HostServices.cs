@@ -41,7 +41,8 @@ public sealed class HostServices : IDisposable
         Stats = new StatsFeed(dataDirectory, () => Agents?.ShinyEncounters.Count ?? 0, SeasonEnabled, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
         Season = new SeasonFeed(dataDirectory, SeasonEnabled, Stats, message => Dispatcher.TryEnqueue(() => Broadcast(message)), message => Dispatcher.TryEnqueue(() => Main?.Post(message)));
         Onboarding = new OnboardingFeed(dataDirectory, Stats, () => Settings.Editor, message => Dispatcher.TryEnqueue(() => Broadcast(message)));
-        Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
+        Chats = new ChatFeed(dataDirectory, message => Dispatcher.TryEnqueue(() => Broadcast(message)));
+        Agents = new AgentStateFeed(dataDirectory, Terminals, Chats.Probes, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
         Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception), new McpReviewTools(dataDirectory, message => Dispatcher.TryEnqueue(() => Broadcast(message))).Handle);
@@ -72,6 +73,8 @@ public sealed class HostServices : IDisposable
     public SeasonFeed Season { get; }
 
     public OnboardingFeed Onboarding { get; }
+
+    public ChatFeed Chats { get; }
 
     public PreviewRequestFeed PreviewRequests { get; }
 
@@ -286,6 +289,7 @@ public sealed class HostServices : IDisposable
     public void Dispose()
     {
         _ghost?.Close();
+        Chats.Dispose();
         Agents.Dispose();
         Stats.Dispose();
         Season.Dispose();

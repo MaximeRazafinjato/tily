@@ -12,6 +12,7 @@ public sealed class AgentStateFeed : IDisposable
     private static readonly TimeSpan ChangeDelay = TimeSpan.FromMilliseconds(150);
 
     private readonly TerminalManager _terminals;
+    private readonly Func<IReadOnlyList<PaneProbeModel>> _extraProbes;
     private readonly Action<IReadOnlyList<PaneAgentModel>> _publish;
     private readonly Func<bool> _companionsShown;
     private readonly Action<IReadOnlyList<ShinyEncounterModel>> _encountered;
@@ -25,10 +26,11 @@ public sealed class AgentStateFeed : IDisposable
     private bool _disposed;
     private string _lastPosted = string.Empty;
 
-    public AgentStateFeed(string dataDirectory, TerminalManager terminals, Action<IReadOnlyList<PaneAgentModel>> publish, Func<bool> companionsShown, Action<IReadOnlyList<ShinyEncounterModel>> encountered, Action<IReadOnlyList<PaneAgentModel>> observed)
+    public AgentStateFeed(string dataDirectory, TerminalManager terminals, Func<IReadOnlyList<PaneProbeModel>> extraProbes, Action<IReadOnlyList<PaneAgentModel>> publish, Func<bool> companionsShown, Action<IReadOnlyList<ShinyEncounterModel>> encountered, Action<IReadOnlyList<PaneAgentModel>> observed)
     {
         _observed = observed;
         _terminals = terminals;
+        _extraProbes = extraProbes;
         _publish = publish;
         _companionsShown = companionsShown;
         _encountered = encountered;
@@ -103,7 +105,7 @@ public sealed class AgentStateFeed : IDisposable
                 return;
             }
 
-            var agents = _monitor.Resolve(_terminals.Probes());
+            var agents = _monitor.Resolve(MergedProbes());
             var encounters = _companionsShown() ? ShinyEncounters.Record(agents) : [];
             if (encounters.Count > 0)
             {
@@ -137,6 +139,27 @@ public sealed class AgentStateFeed : IDisposable
         lock (_refreshLock)
         {
             _disposed = true;
+        }
+    }
+
+    private IEnumerable<PaneProbeModel> MergedProbes()
+    {
+        var extra = _extraProbes().ToDictionary(probe => probe.PaneId, StringComparer.Ordinal);
+        foreach (var probe in _terminals.Probes())
+        {
+            if (extra.Remove(probe.PaneId, out var chat))
+            {
+                yield return chat with { Processes = [.. probe.Processes, .. chat.Processes], ProcessIds = [.. probe.ProcessIds ?? [], .. chat.ProcessIds ?? []] };
+            }
+            else
+            {
+                yield return probe;
+            }
+        }
+
+        foreach (var chat in extra.Values)
+        {
+            yield return chat;
         }
     }
 }

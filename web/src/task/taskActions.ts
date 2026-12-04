@@ -3,9 +3,8 @@ import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
 import { WorktreeBranchMode, WorktreeOperation } from '../bridge/worktreeMessages'
-import { typeToClaude } from '../atelier/missionActions'
-import { awaitReadyClaude } from '../claude/claudeLaunch'
-import { activePane, activeTab, activeWorkspace, createBrowserPane, createPane, createTab, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, splitLeaf, SplitAxis, tabOfPane, type Tab, type WorkspaceTask } from '../model/session'
+import { permissionModeOf, startChat } from '../chat/chatActions'
+import { activePane, activeTab, activeWorkspace, createBrowserPane, createTab, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, tabOfPane, type Tab, type WorkspaceTask } from '../model/session'
 import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPrompt'
 import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
 import { useTurnsStore } from './agentTurns'
@@ -21,16 +20,8 @@ import { agentSlotsFull, forgetTaskLaunch, noteTaskLaunch, queueTaskDraft } from
 
 const REPLY_TIMEOUT_MS = 15_000
 const CREATION_TIMEOUT_MS = 590_000
-const BRIEF_TIMEOUT_MS = 15 * 60 * 1000
-const PLAN_MODE = ' --permission-mode plan'
-const TASK_PERMISSION_FLAGS: Record<MissionAutonomy, string> = {
-  [MissionAutonomy.All]: ' --permission-mode bypassPermissions',
-  [MissionAutonomy.Edits]: ' --permission-mode acceptEdits',
-  [MissionAutonomy.Ask]: '',
-}
 const NO_PANE = 'Aucun pane actif : ouvrez un terminal dans le dépôt de la tâche.'
 const MISSING_FIELDS = 'Donnez un titre, un brief et une branche à la tâche.'
-const BRIEF_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : le brief de la tâche est copié dans le presse-papiers.'
 
 type Created = HostMessageOf<'worktrees.created'>
 type Failed = HostMessageOf<'worktrees.failed'>
@@ -124,17 +115,6 @@ export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
 
 export const closeNewTask = (): void => useTaskStore.getState().closeDraft()
 
-const deliverBrief = async (paneId: string, title: string, brief: string, planFirst: boolean): Promise<void> => {
-  const ready = await awaitReadyClaude(paneId, BRIEF_TIMEOUT_MS)
-  const prompt = taskPrompt(title, brief, planFirst)
-  if (ready && typeToClaude(paneId, prompt)) {
-    useHostStore.getState().setStatus(`Brief remis à Claude pour la tâche « ${title} ».`)
-  } else {
-    void navigator.clipboard.writeText(prompt).catch(() => undefined)
-    useHostStore.getState().setStatus(BRIEF_NOT_DELIVERED, StatusLevel.Error)
-  }
-}
-
 const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): void => {
   const workspace = createWorkspace(draft.title.trim(), created.path, DEFAULT_SHELL)
   const task: WorkspaceTask = {
@@ -150,14 +130,14 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
   }
   const tab = workspace.tabs[0]
   const pane = activePane(tab)
-  terminalRegistry.runAtStart(pane.id, `${created.claude ?? 'claude'}${draft.planFirst ? PLAN_MODE : TASK_PERMISSION_FLAGS[draft.autonomy]}`)
+  const mode = permissionModeOf(draft.autonomy, draft.planFirst)
+  task.chatPane = pane.id
+  task.chatMode = mode
   const startupTabs = startupTabsOf(draft, created.path)
   workspace.tabs.push(...startupTabs.map(({ tab }) => tab))
   const install = installCommandOf(draft, created.install)
   if (install) {
-    const installPane = createPane(created.path, DEFAULT_SHELL)
-    tab.tree = splitLeaf(tab.tree, pane.id, SplitAxis.Vertical, installPane)
-    terminalRegistry.runAtStart(installPane.id, install)
+    terminalRegistry.runAtStart(pane.id, install)
   }
   useSessionStore.getState().change((session) => {
     placeInBatchGroup(session, { ...workspace, task }, draft.group)
@@ -175,7 +155,8 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
       terminalRegistry.startDetached(startupPane)
     }
   })
-  void deliverBrief(pane.id, task.title, task.brief, task.planFirst)
+  startChat(pane.id, created.path, mode, taskPrompt(task.title, task.brief, task.planFirst))
+  useHostStore.getState().setStatus(`Tâche « ${task.title} » confiée à Claude, sans terminal : suivez-la dans la vue Tâche.`)
   markOnboarding(OnboardingStep.Task)
 }
 
@@ -198,7 +179,7 @@ const runTaskCreation = (draft: TaskDraft, focus: boolean, onFailed?: (message: 
     }
   })
   queueWorktreeTask({ request, operation: WorktreeOperation.Create, fromDialog: false }, `Création de la tâche « ${draft.title} »`)
-  bridge.send({ type: 'worktrees.create', request, repository: draft.repository, branch: draft.branch, mode: WorktreeBranchMode.New, base: draft.base || undefined, install: draft.install, claude: true, database: draft.database, project: draft.project, remember: false, rememberFolder: false })
+  bridge.send({ type: 'worktrees.create', request, repository: draft.repository, branch: draft.branch, mode: WorktreeBranchMode.New, base: draft.base || undefined, install: draft.install, claude: false, database: draft.database, project: draft.project, remember: false, rememberFolder: false })
 }
 
 const planError = async (draft: TaskDraft): Promise<string | null> => {

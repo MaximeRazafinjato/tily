@@ -127,6 +127,8 @@ export interface WorkspaceTask {
   captures?: TaskCapture[]
   steps?: TaskStep[]
   conversation?: string
+  chatPane?: string
+  chatMode?: string
   createdAtUtc: string
 }
 

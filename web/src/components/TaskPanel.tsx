@@ -13,6 +13,7 @@ import { adoptWorkspaceAsTask, openTaskMergeRequestForm } from '../task/taskActi
 import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
 import { TaskCaptures } from './TaskCaptures'
+import { TaskConversation } from './TaskConversation'
 import { TaskChecks } from './TaskChecks'
 import { TaskDiscussions } from './TaskDiscussions'
 import { TaskGreenLight } from './TaskGreenLight'
@@ -96,6 +97,7 @@ export function TaskPanel() {
       {entry.mergeRequest && entry.mergeRequest.state === MergeRequestState.Merged && <TaskReportCard path={path} task={task} mergeRequest={entry.mergeRequest} />}
       <TaskGreenLight path={path} branch={task.branch} workspaceId={workspace.id} agentPane={entry.agentPane} mergeRequest={entry.mergeRequest} steps={task.steps ?? []} />
       <TaskSteps workspaceId={workspace.id} steps={task.steps ?? []} />
+      {task.chatPane && <TaskConversation pane={task.chatPane} task={task} />}
       {summary && (
         <div>
           <div className={SECTION}>Claude</div>

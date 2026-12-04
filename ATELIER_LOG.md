@@ -566,3 +566,11 @@ Backlog des missions :
   - `--include-partial-messages` : `stream_event` `content_block_delta` / `text_delta`.
   - Les hooks de l’utilisateur (SessionStart) tournent aussi en `-p`.
 - `ClaudeStreamParser` (événements `ChatEventModel` : started, text, textDelta, tool, toolResult, permission, question, plan, finished, interrupted), `ClaudeStreamInput` (message, allow, deny, réponses, interruption, arguments) ; 11 tests sur les traces anonymisées (`tests/…/ClaudeStream/Traces`).
+
+### 72 — Tâches sans terminal : conversation dans la vue Tâche (virage, étapes 2 à 4)
+
+- `ClaudeChats` (Core) et `ChatFeed` (hôte) : un `claude -p` en flux JSON par tâche, ouvert sur plusieurs tours, autorisations et questions par le canal de contrôle, état d’attente et de fin écrit pour le pane de la tâche, sondes fusionnées avec celles des terminaux (sinon le terminal sans enfant effaçait l’état).
+- Web : `chat/` (store, actions), `TaskConversation`, `ChatEntryView` ; « Nouvelle tâche » ne tape plus `claude` dans un terminal : l’installation tourne dans le terminal de la tâche et la conversation démarre avec le brief. « Envoyer à Claude » et les remarques vont dans la conversation. « Ouvrir dans un terminal » et « Reprendre la conversation ».
+- Défaut évité : la recherche de `claude` prenait `claude.exe` n’importe où dans le `PATH` avant `claude.cmd` ; elle suit maintenant l’ordre du `PATH`.
+- Vérifié dans une instance isolée avec un faux `claude` en flux JSON (8 contrôles et captures) : arguments (flux, `stdio`, serveur MCP, `bypassPermissions`, `TILY_PANE_ID`, dossier du worktree), brief et réponse, autorisation en boutons et état « en attente », question en un clic, interruption, reprise dans un terminal par `claude --resume`. Rejoués : it53, it59, it63 (adapté : plus de pane d’installation séparé), it64.
+- Reste du virage : missions (chef et agents) sans terminal, Atelier au centre, revue et tours branchés sur la conversation, historique d’une conversation après un redémarrage.

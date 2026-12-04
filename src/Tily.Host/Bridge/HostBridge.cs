@@ -347,6 +347,9 @@ public sealed class HostBridge : IDisposable
                 _services.Stats.Handle(command);
                 _services.Season.Administer(command.Type);
                 break;
+            case var type when type.StartsWith("chat.", StringComparison.Ordinal):
+                _services.Chats.Handle(command, Post);
+                break;
             case var type when type.StartsWith("onboarding.", StringComparison.Ordinal):
                 _services.Onboarding.Handle(command, Post);
                 break;
