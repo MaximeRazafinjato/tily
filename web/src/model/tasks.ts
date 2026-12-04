@@ -141,6 +141,18 @@ export const branchOfTitle = (title: string): string => {
   return slug.length > 0 ? `${BRANCH_PREFIX}${slug}` : ''
 }
 
+export const branchOfPattern = (pattern: string, title: string, issue: number | null): string => {
+  const slug = slugOf(title)
+  if (slug.length === 0) {
+    return ''
+  }
+  const withIssue = issue ? pattern.replaceAll('{issue}', String(issue)) : pattern.replace(/[-_/]?\{issue\}[-_]?/g, (match) => (match.startsWith('/') ? '/' : ''))
+  return withIssue.replaceAll('{titre}', slug)
+}
+
+export const taskBranch = (pattern: string | null | undefined, title: string, issue: number | null): string =>
+  pattern ? branchOfPattern(pattern, title, issue) : issue ? branchOfIssue(issue, title) : branchOfTitle(title)
+
 export const branchOfIssue = (number: number, title: string): string => {
   const slug = slugOf(title)
   return `${BRANCH_PREFIX}${number}${slug.length > 0 ? `-${slug}` : ''}`

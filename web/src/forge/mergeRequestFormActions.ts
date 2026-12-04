@@ -49,6 +49,7 @@ const suggested = (form: MergeRequestForm, branch: MergeRequestBranchInfo): Part
 export interface MergeRequestPreset {
   title: string
   description: string
+  reviewers?: string[]
 }
 
 const startForm = (mode: MergeRequestFormMode, path: string, source: string | undefined, item: MergeRequest | null, target?: string, preset?: MergeRequestPreset): void => {

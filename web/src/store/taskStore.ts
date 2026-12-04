@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { MissionAutonomy } from '../model/session'
+import type { TeamConfigRead } from '../task/teamConfig'
 
 export enum TaskSource {
   Text = 'text',
@@ -24,6 +25,7 @@ export interface TaskDraft {
   issue: number | null
   template: string | null
   group?: string
+  team?: TeamConfigRead | null
 }
 
 interface TaskState {

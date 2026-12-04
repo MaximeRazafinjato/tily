@@ -2,16 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { MergeRequestState } from '../bridge/forgeMessages'
 import { openSendToClaude } from '../claude/claudeSendActions'
 import { requestBranchMergeRequests } from '../forge/mergeRequestActions'
-import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
 import { kindNoun } from '../forge/mergeRequestLabels'
 import { activePane, activeTab, activeWorkspace, type Workspace } from '../model/session'
-import { TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntry, taskMergeRequestDescription, TaskStatus } from '../model/tasks'
+import { TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntry, TaskStatus } from '../model/tasks'
 import { useAgentStore } from '../store/agentStore'
 import { taskBranchKey, useForgeStore } from '../store/forgeStore'
 import { useSessionStore } from '../store/sessionStore'
 import { cleanTask, joinTask, openTaskMergeRequest, reviewTask, toggleAtelier } from '../task/atelierActions'
-import { useTurnsStore } from '../task/agentTurns'
-import { adoptWorkspaceAsTask } from '../task/taskActions'
+import { adoptWorkspaceAsTask, openTaskMergeRequestForm } from '../task/taskActions'
 import { AgentStateIcon } from './AgentStateIcon'
 import { MergeRequestPill } from './MergeRequestPill'
 import { TaskCaptures } from './TaskCaptures'
@@ -72,8 +70,7 @@ export function TaskPanel() {
   const handleJoin = () => joinTask(workspace.id, entry.agentPane)
   const handleReview = () => reviewTask(workspace.id, entry.agentPane)
   const handleMessage = () => openSendToClaude(entry.agentPane ?? activeTab(workspace).active)
-  const handleMergeRequest = () =>
-    openMergeRequestForm(path, task.branch, undefined, { title: task.title, description: taskMergeRequestDescription(task.brief, useTurnsStore.getState().byPath[path] ?? [], task.issue) })
+  const handleMergeRequest = () => void openTaskMergeRequestForm(path, task)
   const handleOpenMergeRequest = () => entry.mergeRequest && openTaskMergeRequest(entry.mergeRequest.url)
   const handleClean = () => cleanTask(workspace.id)
   const summary = [entry.agent?.message, entry.agent?.detail].filter(Boolean).join(' — ')

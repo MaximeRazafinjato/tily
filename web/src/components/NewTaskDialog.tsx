@@ -159,6 +159,11 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
             {draft.planFirst && <p className="mt-1 text-[11px] text-tily-muted">Plan d’abord : Claude démarre en mode plan, l’autonomie se choisit à la validation du plan.</p>}
           </div>
           {draft.autonomy === MissionAutonomy.All && !draft.planFirst && <BypassPromptChoice checked={draft.skipBypassPrompt ?? false} onChange={handleSkipBypass} />}
+          {draft.team?.exists && !draft.team.error && (
+            <p data-team-config="" className="text-[11px] text-tily-muted" data-tip={draft.team.file}>
+              Configuration d’équipe du dépôt appliquée (.tily/equipe.json){draft.team.config.tasks.branch ? ` · branches ${draft.team.config.tasks.branch}` : ''}.
+            </p>
+          )}
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">

@@ -491,3 +491,12 @@ Backlog des missions :
 - Défaut trouvé à l’essai et corrigé : au premier lancement, réglages et projets arrivent après l’ouverture ; le champ suit les préférences tant qu’il n’est pas modifié et l’assistant demande la liste des projets.
 - Vérifié dans une instance isolée (11 contrôles et captures) : ouverture au premier lancement, dossier et projets, outils trouvés (faux `claude` et faux `gh`), « Se connecter », hooks installés dans le `settings.json` jetable, visite, fin retenue, pas d’assistant au lancement suivant, palette, Échap.
 - Non vérifié : « Activer » le serveur MCP, que `ClaudeMcpInstaller` écrit dans le vrai `~/.claude.json` (il ne suit pas `CLAUDE_CONFIG_DIR`) ; « Se connecter » avec un vrai `gh`.
+
+### 62 — Configuration d’équipe : tâches (bêta 3, É15)
+
+- `TeamConfig` (Core, `.tily/equipe.json`, normalisé et sûr), relais `team.config` ; 5 tests.
+- « Nouvelle tâche » applique la configuration du dépôt (base, plan d’abord, convention de branche avec `{issue}` et `{titre}`, aussi pour les issues et les modèles), la signale, et affiche l’erreur d’un fichier illisible ; « Créer la MR » préremplit les reviewers de l’équipe.
+- Banc : `startTily` marque l’assistant de premier lancement comme fait (option `wizard: true` pour le voir) ; sinon il recouvre les dialogues des tests.
+- Vérifié dans une instance isolée (4 contrôles et capture) : signalement, base `main` et plan d’abord, branche `feat/export-csv-des-dossiers` sans issue, fichier illisible.
+- Non vérifié à l’écran : les reviewers préremplis dans le formulaire de MR (il faut un faux `gh` qui rende membres et labels).
+- Reste de l’É15 : commandes partagées des worktrees avec confiance, onglets de démarrage, écran de configuration.

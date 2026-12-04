@@ -12,6 +12,7 @@ using Tily.Core.Shell;
 using Tily.Core.Shortcuts;
 using Tily.Core.Stats;
 using Tily.Core.StatusLog;
+using Tily.Core.Team;
 using Tily.Core.Updates;
 using Tily.Core.Worktrees;
 using Microsoft.UI.Dispatching;
@@ -280,6 +281,11 @@ public sealed class HostBridge : IDisposable
 
         switch (command.Type)
         {
+            case "team.config":
+                var teamRequest = command.Request;
+                var teamPath = command.Path ?? string.Empty;
+                Task.Run(() => Post(new { type = "team.config", request = teamRequest, team = TeamConfig.Read(teamPath) }));
+                break;
             case "app.ready":
                 Ready();
                 break;

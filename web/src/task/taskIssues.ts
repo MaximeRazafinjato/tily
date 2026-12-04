@@ -1,7 +1,7 @@
 import { askForge } from '../bridge/askForge'
 import { bridge } from '../bridge/bridge'
 import type { ForgeIssue, ForgeIssueList } from '../bridge/forgeMessages'
-import { branchOfIssue, clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX } from '../model/tasks'
+import { clampText, taskBranch, TASK_BRIEF_MAX, TASK_TITLE_MAX } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useTaskStore } from '../store/taskStore'
 
@@ -18,7 +18,7 @@ export const briefOfIssue = (issue: ForgeIssue): string => {
 export const pickTaskIssue = (issue: ForgeIssue): void => {
   const { draft, changeDraft } = useTaskStore.getState()
   if (draft) {
-    changeDraft({ title: clampText(issue.title, TASK_TITLE_MAX), brief: briefOfIssue(issue), issue: issue.number, template: null, ...(draft.branchEdited ? {} : { branch: branchOfIssue(issue.number, issue.title) }) })
+    changeDraft({ title: clampText(issue.title, TASK_TITLE_MAX), brief: briefOfIssue(issue), issue: issue.number, template: null, ...(draft.branchEdited ? {} : { branch: taskBranch(draft.team?.config.tasks.branch, issue.title, issue.number) }) })
   }
 }
 

@@ -7,8 +7,11 @@ import { typeToClaude } from '../atelier/missionActions'
 import { awaitReadyClaude } from '../claude/claudeLaunch'
 import { activePane, activeTab, activeWorkspace, createPane, createWorkspace, DEFAULT_SHELL, findPane, MissionAutonomy, panesOf, splitLeaf, SplitAxis, type WorkspaceTask } from '../model/session'
 import { loadBypassPrompt, skipBypassPromptIfAsked } from '../claude/bypassPrompt'
+import { openMergeRequestForm } from '../forge/mergeRequestFormActions'
+import { useTurnsStore } from './agentTurns'
+import { loadTeamConfig, type TeamConfigRead } from './teamConfig'
 import { placeInBatchGroup } from '../model/batches'
-import { branchOfTitle, clampText, TASK_BRIEF_MAX, TASK_TITLE_MAX, taskPrompt } from '../model/tasks'
+import { clampText, taskBranch, taskMergeRequestDescription, TASK_BRIEF_MAX, TASK_TITLE_MAX, taskPrompt } from '../model/tasks'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { TaskSource, useTaskStore, type TaskDraft } from '../store/taskStore'
@@ -73,8 +76,28 @@ export const openNewTask = (source = TaskSource.Text): void => {
   useTaskStore.getState().openDraft({ title: '', brief: '', branch: '', branchEdited: false, repository: '', project: '', base: '', planFirst: false, autonomy: MissionAutonomy.All, skipBypassPrompt: false, install: true, database: true, source, issue: null, template: null })
   loadBypassPrompt()
   void repositoryOf(folder)
-    .then((found) => useTaskStore.getState().changeDraft(found))
+    .then(async (found) => {
+      useTaskStore.getState().changeDraft(found)
+      applyTeamConfig(await loadTeamConfig(found.repository))
+    })
     .catch((error: Error) => useTaskStore.getState().setError(error.message))
+}
+
+const applyTeamConfig = (team: TeamConfigRead): void => {
+  const { draft, changeDraft, setError } = useTaskStore.getState()
+  if (!draft) {
+    return
+  }
+  const { tasks } = team.config
+  changeDraft({
+    team,
+    base: draft.base || tasks.base || '',
+    planFirst: tasks.planFirst ?? draft.planFirst,
+    ...(draft.branchEdited || !draft.title ? {} : { branch: taskBranch(tasks.branch, draft.title, draft.issue) }),
+  })
+  if (team.error) {
+    setError(team.error)
+  }
 }
 
 export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
@@ -82,7 +105,7 @@ export const changeTaskDraft = (patch: Partial<TaskDraft>): void => {
   if (!draft) {
     return
   }
-  const branch = patch.title !== undefined && !draft.branchEdited ? { branch: branchOfTitle(patch.title) } : {}
+  const branch = patch.title !== undefined && !draft.branchEdited ? { branch: taskBranch(draft.team?.config.tasks.branch, patch.title, draft.issue) } : {}
   changeDraft({ ...patch, ...branch, ...(patch.branch !== undefined ? { branchEdited: true } : {}) })
 }
 
@@ -246,6 +269,16 @@ export const adoptWorkspaceAsTask = (workspaceId: string): void => {
     }
   })
   useHostStore.getState().setStatus(`Le workspace « ${workspace.name} » est devenu une tâche sur ${context.branch}.`)
+}
+
+export const openTaskMergeRequestForm = async (path: string, task: WorkspaceTask): Promise<void> => {
+  const team = await loadTeamConfig(task.repository).catch(() => null)
+  const reviewers = team?.config.tasks.reviewers ?? []
+  openMergeRequestForm(path, task.branch, undefined, {
+    title: task.title,
+    description: taskMergeRequestDescription(task.brief, useTurnsStore.getState().byPath[path] ?? [], task.issue),
+    ...(reviewers.length > 0 ? { reviewers } : {}),
+  })
 }
 
 export const workspacePaneOf = (workspaceId: string): string | undefined => {
