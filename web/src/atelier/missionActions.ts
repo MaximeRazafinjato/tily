@@ -17,8 +17,8 @@ import { terminalRegistry } from '../terminal/terminalRegistry'
 const REPLY_TIMEOUT_MS = 15_000
 const PROMPT_TIMEOUT_MS = 15 * 60 * 1000
 const CHIEF_LABEL = 'Chef d’orchestre'
-const MISSING_FIELDS = 'Donnez un titre et un objectif à la mission.'
-const PROMPT_NOT_DELIVERED = 'Claude n’a pas signalé qu’il était prêt : sa consigne est copiée dans le presse-papiers.'
+const MISSING_FIELDS = 'Titre et objectif requis.'
+const PROMPT_NOT_DELIVERED = 'Claude non prêt : consigne copiée dans le presse-papiers.'
 const ESCAPE = String.fromCharCode(27)
 const PASTE_START = `${ESCAPE}[200~`
 const PASTE_END = `${ESCAPE}[201~`
@@ -30,7 +30,7 @@ export const askAtelier = <T>(expected: string, send: (request: number) => void,
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
-      reject(new Error('Tily n’a pas pu préparer le dossier à temps.'))
+      reject(new Error('Dossier non préparé à temps.'))
     }, timeoutMs)
     const stop = listenReplies(request, (type, message) => {
       if (type !== expected && type !== 'atelier.failed') {
@@ -91,7 +91,7 @@ export const deliverPrompt = async (paneId: string, prompt: string, label: strin
   if (copyOnFailure) {
     void navigator.clipboard.writeText(prompt).catch(() => undefined)
   }
-  useHostStore.getState().setStatus(copyOnFailure ? PROMPT_NOT_DELIVERED : `« ${label} » n’a pas signalé qu’il était prêt : sa consigne est dans son AGENT.md.`, StatusLevel.Error)
+  useHostStore.getState().setStatus(copyOnFailure ? PROMPT_NOT_DELIVERED : `« ${label} » non prêt : consigne dans son AGENT.md.`, StatusLevel.Error)
   return false
 }
 

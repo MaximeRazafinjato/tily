@@ -61,7 +61,7 @@ export const stopMission = (missionId: string): void => {
     }
   }
   bridge.send({ type: 'atelier.journal', path: mission.mission.folder, message: 'Mission arrêtée.' })
-  useHostStore.getState().setStatus(`Mission « ${mission.mission.title} » arrêtée : reprenez-la quand vous voulez.`)
+  useHostStore.getState().setStatus(`Mission « ${mission.mission.title} » arrêtée.`)
 }
 
 export const resumeMission = async (missionId: string): Promise<void> => {

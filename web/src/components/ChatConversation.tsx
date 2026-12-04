@@ -58,7 +58,7 @@ export function ChatConversation({ pane, title = 'Conversation', savedSession, f
       <div className="flex items-center gap-2">
         <span className={`${SECTION} min-w-0 flex-1 truncate`}>{title}</span>
         {resumable ? (
-          <button type="button" className={SMALL} data-tip="Arrête la conversation ici et la reprend dans Claude Code, dans un terminal" onClick={onTerminal}>
+          <button type="button" className={SMALL} data-tip="Arrête ici et reprend dans un terminal Claude Code" onClick={onTerminal}>
             Ouvrir dans un terminal
           </button>
         ) : null}
@@ -68,7 +68,7 @@ export function ChatConversation({ pane, title = 'Conversation', savedSession, f
           <ChatEntryView key={item.id} pane={pane} item={item} />
         ))}
         {streaming && <p className="text-[12px] whitespace-pre-wrap text-tily-ink-soft">{streaming}</p>}
-        {conversation.entries.length === 0 && !streaming && <p className="text-[11px] text-tily-muted">{conversation.running ? 'Claude démarre…' : 'Aucune conversation en cours.'}</p>}
+        {conversation.entries.length === 0 && !streaming && <p className="text-[11px] text-tily-muted">{conversation.running ? 'Claude démarre…' : 'Aucune conversation.'}</p>}
       </div>
       {conversation.error && <p className="text-[11px] text-tily-error">{conversation.error}</p>}
       {conversation.running ? (
@@ -95,7 +95,7 @@ export function ChatConversation({ pane, title = 'Conversation', savedSession, f
           </div>
         </>
       ) : (
-        <button type="button" className={`${PRIMARY} self-start`} disabled={!resumable} data-tip="Relance Claude sur la même conversation, sans terminal" onClick={onResume}>
+        <button type="button" className={`${PRIMARY} self-start`} disabled={!resumable} data-tip="Relance Claude, sans terminal" onClick={onResume}>
           Reprendre la conversation
         </button>
       )}

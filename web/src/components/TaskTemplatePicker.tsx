@@ -24,8 +24,8 @@ export function TaskTemplatePicker({ repository, chosen }: TaskTemplatePickerPro
 
   return (
     <div data-task-templates="" className="flex flex-col gap-1 rounded border border-tily-line p-2">
-      <span className="text-[11px] text-tily-muted" data-tip="Les modèles du projet sont les fichiers Markdown de .tily/modeles dans le dépôt : un titre « # … », puis le brief ; « <!-- plan d’abord --> » coche Plan d’abord.">
-        Modèle · ceux du projet (.tily/modeles) puis ceux de Tily
+      <span className="text-[11px] text-tily-muted" data-tip="Projet : .tily/modeles/*.md, un titre « # … » puis le brief ; « <!-- plan d’abord --> » coche Plan d’abord">
+        Modèles du projet, puis de Tily
       </span>
       {error && <p className="px-1 text-[12px] text-tily-error">{error}</p>}
       {!error && !templates && <p className="px-1 text-[12px] text-tily-muted">Lecture des modèles…</p>}

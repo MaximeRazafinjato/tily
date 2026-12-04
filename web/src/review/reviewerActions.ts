@@ -12,7 +12,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { startBackgroundChat } from '../terminal/backgroundClaude'
 
 const REPLY_TIMEOUT_MS = 30_000
-const LAUNCHED = 'Relecteur lancé dans un onglet de ce workspace : ses suggestions arrivent dans les remarques.'
+const LAUNCHED = 'Relecteur lancé : suggestions dans les remarques.'
 
 type Reviewer = HostMessageOf<'review.reviewer'>
 
@@ -21,7 +21,7 @@ const askReviewer = (root: string): Promise<Reviewer> =>
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
-      reject(new Error('Tily n’a pas pu préparer la relecture à temps.'))
+      reject(new Error('Relecture non préparée à temps.'))
     }, REPLY_TIMEOUT_MS)
     const stop = listenReplies(request, (type, message) => {
       if (type !== 'review.reviewer' && type !== 'review.failed') {
@@ -52,16 +52,16 @@ const reviewerPane = (workspace: Workspace, label: string): Pane | undefined =>
 const relaunch = (pane: Pane, reviewer: Reviewer): void => {
   const agent = useAgentStore.getState().agents[pane.id]
   if (agent?.state === AgentState.Working) {
-    useHostStore.getState().setStatus('Le relecteur relit encore : attendez la fin de sa relecture.')
+    useHostStore.getState().setStatus('Relecture déjà en cours.')
     return
   }
   if (agent?.state === AgentState.Waiting) {
-    useHostStore.getState().setStatus('Le relecteur attend une réponse de votre part : rejoignez son onglet « Relecteur ».')
+    useHostStore.getState().setStatus('Le relecteur attend votre réponse (onglet « Relecteur »).')
     return
   }
   if (agent || isChatPane(pane.id)) {
     typeToClaude(pane.id, reviewer.prompt)
-    useHostStore.getState().setStatus('Relecture redemandée au relecteur : ses suggestions arrivent dans les remarques.')
+    useHostStore.getState().setStatus('Relecture redemandée.')
     return
   }
   markChatPane(pane.id, ChatProfile.Reviewer)

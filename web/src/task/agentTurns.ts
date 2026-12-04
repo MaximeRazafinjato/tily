@@ -53,7 +53,7 @@ const askTurns = (send: (request: number) => void): Promise<AgentTurn[]> =>
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
-      reject(new Error('Tily n’a pas répondu à temps pour les tours.'))
+      reject(new Error('Tours : pas de réponse à temps.'))
     }, REPLY_TIMEOUT_MS)
     const stop = listenReplies(request, (type, message) => {
       if (type !== 'turns.listed' && type !== 'turns.failed') {
@@ -92,7 +92,7 @@ export const receiveTurnsChanged = (path: string): void => {
 
 export const undoTurn = async (path: string, turn: AgentTurn, notifyPane: string | null): Promise<void> => {
   if (await keep(path, (request) => bridge.send({ type: 'turns.undo', request, path, id: turn.id }))) {
-    useHostStore.getState().setStatus(`Tour ${turn.number} annulé : ${turn.files.length} fichier(s) revenu(s) à leur état d’avant.`)
+    useHostStore.getState().setStatus(`Tour ${turn.number} annulé.`)
     if (notifyPane) {
       typeToClaude(notifyPane, `J’ai annulé ton tour ${turn.number} : ${turn.files.map((file) => file.path).join(', ')} sont revenus à leur état d’avant ce tour. Tiens-en compte pour la suite.`)
     }

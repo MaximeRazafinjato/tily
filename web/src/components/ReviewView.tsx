@@ -111,7 +111,7 @@ export function ReviewView() {
               <ReviewDiffView key={`${summary?.from}\n${summary?.to}\n${file.path}`} diff={diff} error={diffError} comments={fileComments} threads={fileThreads} lines={lines} />
             </>
           ) : (
-            <p className="p-[16px] text-[12px] text-tily-muted">{loading ? 'Lecture de la branche…' : summary?.files.length === 0 ? 'Aucune modification dans cette portée.' : ''}</p>
+            <p className="p-[16px] text-[12px] text-tily-muted">{loading ? 'Lecture de la branche…' : summary?.files.length === 0 ? 'Aucune modification.' : ''}</p>
           )}
         </div>
         {summary && <ReviewRemarks forClaude={summary.scope !== ReviewScope.MergeRequest} root={summary.root} mergeRequest={mergeRequest} threads={openThreads} comments={summary.comments} composer={composer} lines={lines} selected={selected} />}

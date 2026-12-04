@@ -15,7 +15,7 @@ export function TaskSteps({ workspaceId, steps }: TaskStepsProps) {
   const done = steps.filter((step) => step.done).length
   return (
     <div data-task-steps="">
-      <div className={SECTION} data-tip="Le plan validé de Claude ; Claude coche chaque étape terminée (tily_task_step), vous pouvez aussi les cocher">
+      <div className={SECTION} data-tip="Plan validé, coché par Claude (tily_task_step) ou par vous">
         Étapes {done}/{steps.length}
       </div>
       <ul className="mt-1 flex flex-col gap-[3px]">

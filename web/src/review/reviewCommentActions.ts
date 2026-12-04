@@ -6,9 +6,9 @@ import { linesRange, useReviewStore } from '../store/reviewStore'
 import { requestReview, selectReviewFile } from './reviewActions'
 import { openReviewPublish } from './reviewPublishActions'
 
-const NO_LINE = 'Choisissez d’abord une ligne du diff (clic, Maj + clic pour une plage), puis C.'
-const EMPTY_COMMENT = 'Remarque vide : écrivez ce que Claude doit changer.'
-const NO_DRAFT = 'Aucune remarque en brouillon à envoyer.'
+const NO_LINE = 'Choisissez d’abord une ligne du diff.'
+const EMPTY_COMMENT = 'Remarque vide.'
+const NO_DRAFT = 'Aucun brouillon à envoyer.'
 
 export const pickReviewLine = (line: number, extend: boolean): void => {
   const { lines, selectLines } = useReviewStore.getState()

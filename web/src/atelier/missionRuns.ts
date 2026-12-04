@@ -13,7 +13,7 @@ import { missionRunning } from './missionLaunches'
 
 const SCHEDULED_KIND = 'scheduled'
 const MANUAL_KIND = 'manual'
-const STILL_RUNNING = 'La mission tourne encore : arrêtez-la avant d’en lancer une nouvelle exécution.'
+const STILL_RUNNING = 'Mission en cours : arrêtez-la d’abord.'
 
 const recordRun = (missionId: string, at: string): void =>
   useSessionStore.getState().change((session) => {

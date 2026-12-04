@@ -33,11 +33,11 @@ export const optionLabel = (options: ChoiceOption[], id: string): string => opti
 const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? 's' : ''}`
 
 export const publicationNotice = (branch: MergeRequestBranchInfo): string | null => {
-  const { publication, source } = branch
+  const { publication } = branch
   if (!publication.local || !publication.needsPush) {
     return null
   }
-  return publication.published ? `${plural(publication.ahead, 'commit')} de « ${source} » pas encore poussé${publication.ahead > 1 ? 's' : ''} sur origin.` : `La branche « ${source} » n’est pas publiée sur origin.`
+  return publication.published ? `${plural(publication.ahead, 'commit')} non poussé${publication.ahead > 1 ? 's' : ''} sur origin.` : 'Branche non publiée sur origin.'
 }
 
 export const commitsNotice = (branch: MergeRequestBranchInfo): string =>

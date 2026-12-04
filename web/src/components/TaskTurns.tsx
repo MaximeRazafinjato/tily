@@ -19,7 +19,7 @@ const durationOf = (turn: AgentTurn): string => {
     return 'en cours'
   }
   const minutes = Math.round((Date.parse(turn.endedAtUtc) - Date.parse(turn.startedAtUtc)) / MINUTE_MS)
-  return minutes < 1 ? 'moins d’une min' : `${minutes} min`
+  return minutes < 1 ? '< 1 min' : `${minutes} min`
 }
 
 const statsOf = (turn: AgentTurn): string => {
@@ -82,7 +82,7 @@ function TurnRow({ turn, path, agentPane }: { turn: AgentTurn; path: string; age
       {confirming && (
         <div className="mt-[6px] flex flex-col gap-[6px] rounded bg-tily-paper p-2 text-[11px] text-tily-ink-soft">
           <span>
-            {turn.files.length === 1 ? '1 fichier revient' : `${turn.files.length} fichiers reviennent`} à son état d’avant ce tour. Le tour annulé reste rétablissable.
+            {turn.files.length === 1 ? '1 fichier revient à son' : `${turn.files.length} fichiers reviennent à leur`} état d’avant ce tour (rétablissable).
           </span>
           <label className="flex items-center gap-2">
             <input type="checkbox" className="accent-tily-green" checked={notify && agentPane !== null} disabled={agentPane === null} onChange={(event) => setNotify(event.target.checked)} />
@@ -112,7 +112,7 @@ export function TaskTurns({ path, agentPane }: TaskTurnsProps) {
   return (
     <div data-task-turns="">
       <div className={SECTION}>Tours {turns?.length ? turns.length : ''}</div>
-      {!turns?.length && <p className="mt-1 text-[12px] text-tily-muted">Chaque prompt envoyé à Claude devient un tour : ce qu’il a changé, et la possibilité de l’annuler.</p>}
+      {!turns?.length && <p className="mt-1 text-[12px] text-tily-muted" data-tip="Chaque prompt à Claude devient un tour, annulable">Aucun tour.</p>}
       <ul className="mt-1 flex flex-col gap-[6px]">
         {[...(turns ?? [])].reverse().map((turn) => (
           <TurnRow key={turn.id} turn={turn} path={path} agentPane={agentPane} />

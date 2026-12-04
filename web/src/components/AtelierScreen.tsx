@@ -99,7 +99,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
           </button>
         </div>
         <div role="listbox" aria-label="Missions" className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-2 pb-2">
-          {missions.length === 0 && <p className="px-2 py-2 text-[12px] text-tily-muted">Aucune mission. Confiez un objectif à une équipe d’agents menée par un Claude chef d’orchestre.</p>}
+          {missions.length === 0 && <p className="px-2 py-2 text-[12px] text-tily-muted">Aucune mission.</p>}
           {missions.map((mission) => (
             <MissionRow key={mission.id} mission={mission} selected={mission.id === current?.id} state={missionState(mission, agents)} running={missionRunning(mission, agents, now)} />
           ))}
@@ -114,21 +114,21 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               </span>
               <span className={CHIP}>{KIND_LABELS[info.kind]}</span>
               <span className={CHIP}>{AUTONOMY_LABELS[info.autonomy]}</span>
-              <button type="button" data-mission-recurrence="" className={`${CHIP} cursor-pointer hover:bg-tily-green-hover`} data-tip="Planifier les exécutions de la mission" onClick={handleSchedule}>
+              <button type="button" data-mission-recurrence="" className={`${CHIP} cursor-pointer hover:bg-tily-green-hover`} data-tip="Planifier les exécutions" onClick={handleSchedule}>
                 {recurrence ?? 'une fois'}
               </button>
               {info.doneAtUtc && <span className="shrink-0 rounded-full bg-tily-green-soft px-[8px] py-[1px] text-[11px] text-tily-green-deep">terminée</span>}
               <span className="flex-1" />
               {running ? (
-                <button type="button" className={ACTION} data-tip="Arrêter le chef et les agents ; la mission se reprend avec leurs conversations" onClick={handleStop}>
+                <button type="button" className={ACTION} data-tip="Arrête chef et agents, conversations gardées" onClick={handleStop}>
                   Arrêter
                 </button>
               ) : (
                 <>
-                  <button type="button" className={PRIMARY} data-tip="Relancer le chef et les agents avec leur conversation" onClick={handleResume}>
+                  <button type="button" className={PRIMARY} data-tip="Relance chef et agents, mêmes conversations" onClick={handleResume}>
                     Reprendre
                   </button>
-                  <button type="button" className={ACTION} data-tip="Repartir d’un chef neuf, avec les résultats précédents ; les agents d’avant sont fermés, leurs dossiers restent" onClick={handleRunAgain}>
+                  <button type="button" className={ACTION} data-tip="Chef neuf, résultats gardés ; anciens agents fermés, dossiers gardés" onClick={handleRunAgain}>
                     Nouvelle exécution
                   </button>
                 </>
@@ -139,7 +139,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
               <button type="button" className={ACTION} data-tip={info.folder} onClick={handleReveal}>
                 Ouvrir le dossier
               </button>
-              <button type="button" className={PRIMARY} data-tip="Envoyer un message au chef d’orchestre, même pendant qu’il travaille" onClick={handleMessage}>
+              <button type="button" className={PRIMARY} data-tip="Même pendant qu’il travaille" onClick={handleMessage}>
                 Message au chef…
               </button>
               <button type="button" className={ACTION} data-tip="Fermer la mission dans Tily ; son dossier reste" onClick={handleClose}>
@@ -159,7 +159,7 @@ export function AtelierScreen({ renderPanes, onOpenTerminal }: AtelierScreenProp
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-[13px] text-tily-muted">
-            <p>Lancez une mission : un objectif, un chef d’orchestre, autant d’agents qu’il faut.</p>
+            <p data-tip="Confiez un objectif à une équipe d’agents menée par un Claude chef d’orchestre">Un objectif, un chef d’orchestre, des agents.</p>
             <button type="button" className={PRIMARY} onClick={openNewMission}>
               Nouvelle mission
             </button>

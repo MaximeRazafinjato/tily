@@ -19,14 +19,14 @@ const LABEL = 'mb-1 block text-[11px] text-tily-muted'
 const CHOICE = 'cursor-pointer rounded border px-[10px] py-[4px] text-[12px]'
 
 const KINDS: { kind: MissionKind; label: string; tip: string }[] = [
-  { kind: MissionKind.Research, label: 'Recherche et collecte', tip: 'Chercher, compiler, livrer un rapport, un CSV ou un tableau' },
-  { kind: MissionKind.Tool, label: 'Construire un outil', tip: 'Développer une application ou un script dans le dossier de la mission' },
+  { kind: MissionKind.Research, label: 'Recherche et collecte', tip: 'Livrer un rapport, un CSV ou un tableau' },
+  { kind: MissionKind.Tool, label: 'Construire un outil', tip: 'Application ou script, dans le dossier de la mission' },
 ]
 
 const AUTONOMIES: { autonomy: MissionAutonomy; label: string; tip: string }[] = [
-  { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Les agents agissent sans demander (--permission-mode bypassPermissions)' },
-  { autonomy: MissionAutonomy.Edits, label: 'Modifications sans demander', tip: 'Les commandes restent sur demande (--permission-mode acceptEdits)' },
-  { autonomy: MissionAutonomy.Ask, label: 'Tout sur demande', tip: 'Chaque action demande votre accord dans le terminal de l’agent' },
+  { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Sans demander (--permission-mode bypassPermissions)' },
+  { autonomy: MissionAutonomy.Edits, label: 'Modifications sans demander', tip: 'Commandes sur demande (--permission-mode acceptEdits)' },
+  { autonomy: MissionAutonomy.Ask, label: 'Tout sur demande', tip: 'Chaque action demande votre accord' },
 ]
 
 const change = (patch: Partial<MissionDraft>) => useAtelierStore.getState().changeDraft(patch)
@@ -92,15 +92,15 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
             <input id="mission-title" ref={titleRef} className={FIELD} value={draft.title} placeholder="Offres d’emploi .NET dans le monde" onChange={handleTitle} />
           </div>
           <div>
-            <label className={LABEL} htmlFor="mission-objective">
-              Objectif — ce que le chef d’orchestre doit obtenir
+            <label className={LABEL} htmlFor="mission-objective" data-tip="Ce que le chef d’orchestre doit obtenir">
+              Objectif
             </label>
             <textarea
               id="mission-objective"
               rows={7}
               className={`${FIELD} resize-y`}
               value={draft.objective}
-              placeholder="Trouver les offres de développeur .NET senior dans le monde, télétravail apprécié ; livrer un CSV dédoublonné et un rapport par pays."
+              placeholder="Offres .NET senior dans le monde ; livrer un CSV et un rapport par pays."
               onChange={handleObjective}
             />
           </div>
@@ -126,8 +126,8 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
           </div>
           {mcp && (!mcp.installed || mcp.error) && (
             <div data-atelier-mcp="" className="flex items-start gap-3 rounded border border-tily-warning/60 bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
-              <span className="flex-1">
-                Le serveur MCP de Tily {mcp.installed ? `ne répond pas : ${mcp.error}` : 'est désactivé'}. Sans lui, le chef d’orchestre ne peut pas lancer d’agents ni suivre la mission : il fera tout le travail seul.
+              <span className="flex-1" data-tip="Sans lui, le chef d’orchestre ne peut ni lancer d’agents ni suivre la mission">
+                Serveur MCP de Tily {mcp.installed ? `en échec : ${mcp.error}` : 'désactivé'} : le chef travaillera seul.
               </span>
               {mcp.available && !mcp.installed && (
                 <button type="button" className={SECONDARY} data-tip={`Déclarer le serveur « tily » dans ${mcp.configFile}`} onClick={installMcpServer}>
@@ -137,11 +137,14 @@ function NewMissionContent({ draft }: { draft: MissionDraft }) {
             </div>
           )}
           {root && !root.trusted && (
-            <label data-atelier-trust="" className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
+            <label
+              data-atelier-trust=""
+              data-tip="Sinon, Claude Code demande à chaque mission s’il peut faire confiance à son dossier (« No, exit » par défaut) et le chef attend votre « Yes ». Tily écrit seulement cette approbation dans ~/.claude.json, comme le documente Claude Code ; elle ne couvre que les missions de ce dossier."
+              className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft"
+            >
               <input type="checkbox" className="mt-[2px] accent-tily-green" checked={draft.trustRoot} onChange={handleTrustRoot} />
               <span>
-                Approuver le dossier de l’Atelier dans Claude Code : <span className="text-tily-ink">{root.path}</span>. Sinon, Claude Code demande à chaque nouvelle mission s’il peut faire confiance à son dossier, réponse « No, exit » proposée par défaut, et le chef
-                ne démarre qu’après votre « Yes ». Tily ne fait qu’écrire cette approbation dans ~/.claude.json, comme la documentation de Claude Code l’indique ; elle couvre les missions de ce dossier, rien d’autre.
+                Approuver le dossier de l’Atelier dans Claude Code : <span className="text-tily-ink">{root.path}</span>
               </span>
             </label>
           )}

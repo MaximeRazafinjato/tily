@@ -65,20 +65,20 @@ export function TaskAutoMerge({ path, branch, mergeRequest, blocker }: TaskAutoM
       {autoMerge && !autoMerge.allowed && <p className="text-tily-muted">{autoMerge.reason}</p>}
       {autoMerge?.allowed && autoMerge.enabled && (
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 text-tily-green-deep">✓ Fusion automatique : {reference} sera fusionnée dès que la CI et les approbations requises le permettront.</span>
+          <span className="min-w-0 flex-1 text-tily-green-deep" data-tip={`${reference} sera fusionnée dès que la CI et les approbations requises le permettront`}>✓ Fusion automatique : {reference}</span>
           <button type="button" className={SMALL} disabled={busy} onClick={handleDisable}>
             Désactiver
           </button>
         </div>
       )}
       {autoMerge?.allowed && !autoMerge.enabled && !confirming && (
-        <button type="button" className={PRIMARY} disabled={busy || blocker !== null} data-tip={blocker ? `Pas encore : ${blocker.label}` : 'La forge attend la CI et les approbations requises, puis fusionne'} onClick={handleAsk}>
+        <button type="button" className={PRIMARY} disabled={busy || blocker !== null} data-tip={blocker ? `Pas encore : ${blocker.label}` : 'La forge fusionne après la CI et les approbations'} onClick={handleAsk}>
           Fusionner quand tout est vert
         </button>
       )}
       {autoMerge?.allowed && !autoMerge.enabled && confirming && (
         <div className="flex flex-col gap-[6px]">
-          <p className="text-tily-ink">La forge fusionnera {reference} dès que la CI et les approbations requises le permettront, tout de suite si c’est déjà le cas.</p>
+          <p className="text-tily-ink" data-tip="Dès que la CI et les approbations requises le permettent, tout de suite si c’est déjà le cas">La forge fusionnera {reference} dès que possible.</p>
           <div className="flex gap-2">
             <button type="button" className={PRIMARY} onClick={handleEnable}>
               Activer la fusion automatique

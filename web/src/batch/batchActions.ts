@@ -65,7 +65,7 @@ export const removeBatchTask = (batchId: string, taskId: string): void =>
 export const openSplitNeed = (): void => {
   const folder = activeTaskFolder()
   if (!folder) {
-    useHostStore.getState().setStatus('Aucun pane actif : ouvrez un terminal dans le dépôt à découper.')
+    useHostStore.getState().setStatus('Aucun pane actif : rien à découper.')
     return
   }
   useBatchStore.getState().setDraft({ need: '', repository: '', project: '', error: null })
@@ -101,7 +101,7 @@ export const startSplit = (): void => {
   })
   closeSplitNeed()
   select(batch.id)
-  useHostStore.getState().setStatus(`Le planificateur découpe « ${batch.title} » dans l’onglet « ${PLANNER_LABEL} » : le lot s’affichera dans l’Atelier.`)
+  useHostStore.getState().setStatus(`Le planificateur découpe « ${batch.title} ».`)
 }
 
 export const proposeLot = (values: McpArguments, caller: string | undefined): unknown => {
@@ -181,7 +181,7 @@ export const startBatchWave = (id: string): void => {
     batch.tasks.filter((task) => task.after.length === 0 && !task.started).map((task) => ({ task, base: '' })),
   )
   useHostStore.getState().setStatus(
-    count > 0 ? `Vague 1 du lot « ${batch.title} » : ${plural(count)} dans la file, démarrées selon la limite d’agents.` : 'Aucune tâche de la vague 1 n’a pu entrer dans la file.',
+    count > 0 ? `Vague 1 de « ${batch.title} » : ${plural(count)} en file.` : 'Vague 1 : aucune tâche mise en file.',
     count > 0 ? StatusLevel.Info : StatusLevel.Error,
   )
 }
@@ -207,7 +207,7 @@ export const startReadyBatchTasks = (id: string, ready: { taskId: string; base: 
   })
   const count = startTasks(batch, starts)
   if (count > 0) {
-    useHostStore.getState().setStatus(`Lot « ${batch.title} » : ${plural(count)} prête${count > 1 ? 's' : ''} mise${count > 1 ? 's' : ''} dans la file.`)
+    useHostStore.getState().setStatus(`Lot « ${batch.title} » : ${plural(count)} en file.`)
   }
 }
 

@@ -13,7 +13,7 @@ const SECONDARY = `${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-
 export function TeamTrustBox({ team, onDecline, onTrust }: TeamTrustBoxProps) {
   return (
     <div data-team-trust="" className="rounded border border-tily-warning/60 bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
-      <p>Ce projet partage des commandes, lancées dans le worktree à sa création :</p>
+      <p>Commandes du projet, lancées à la création du worktree :</p>
       <ul className="my-1 font-mono text-[11px] text-tily-ink">
         {team.commands.map((command) => (
           <li key={command}>{command}</li>

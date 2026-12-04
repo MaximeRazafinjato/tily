@@ -614,3 +614,9 @@ Backlog des missions :
 
 - `trackClaudeSessions` oubliait la session d’un pane hors mission dès que son Claude disparaissait (règle pensée pour un Claude en terminal qu’on quitte) : le relecteur, le planificateur, l’essai d’un lot et le pane de conversation d’une tâche perdaient ainsi « Reprendre la conversation » et leur historique après un arrêt de leur processus. Ces panes gardent maintenant leur session, comme ceux des missions.
 - it75 étendu (9 contrôles) : Tily fermé puis rouvert, le pane du relecteur réaffiche sa conversation et propose la reprise. Ce contrôle passe aussi par la session écrite avant la fermeture ; l’arrêt du seul processus de Claude, qui déclenchait l’oubli, n’est pas provoqué par le harnais. it74 rejoué.
+
+### 79 — Textes allégés (Atelier, Tâche, revue, lots, MR)
+
+- Demande de l’utilisateur : « trop de texte un peu partout », concis comme côté terminal. Choix : Atelier et missions, vue Tâche et Nouvelle tâche, revue, lots et MR ; une ligne visible et le détail en infobulle ; infobulles et messages de statut raccourcis aussi ; boutons, onglets et titres inchangés ; consignes à Claude et messages MCP intacts.
+- 47 fichiers web. Exemples : case d’approbation du dossier de l’Atelier et case du mode bypass réduites à leur libellé (le détail, dont ce que Tily écrit et où, en infobulle) ; états vides en une ligne ; « ✓ Fusion automatique : #58 ».
+- Vérifié : lint, build, batterie e2e it51 à it75 (it51 adapté à la nouvelle confirmation ; it70 et it75 ont échoué une fois chacun par intermittence, puis passé), captures avant / après.

@@ -49,7 +49,7 @@ export function TaskIssuePicker({ repository, chosen }: TaskIssuePickerProps) {
 
   const handleSearch = (event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)
   const handleMine = (event: ChangeEvent<HTMLInputElement>) => setMine(event.target.checked)
-  const empty = mine ? 'Aucune issue ouverte ne vous est assignée.' : 'Aucune issue ouverte.'
+  const empty = mine ? 'Aucune issue ouverte assignée.' : 'Aucune issue ouverte.'
 
   return (
     <div data-task-issues="" className="flex flex-col gap-2 rounded border border-tily-line p-2">

@@ -36,7 +36,7 @@ function StartupRow({ tab, index }: { tab: TeamStartupTab; index: number }) {
 export function TeamStartupTabs({ tabs }: { tabs: TeamStartupTab[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[12px] text-tily-ink-soft">Onglets ouverts avec le workspace d’une tâche, après celui de Claude : une commande lancée dans le worktree (sur confiance), ou un pane navigateur.</p>
+      <p className="text-[12px] text-tily-ink-soft" data-tip="Après celui de Claude : une commande lancée dans le worktree (sur confiance), ou un pane navigateur">Onglets ouverts avec chaque tâche.</p>
       <ul className="flex flex-col gap-[6px]">
         {tabs.map((tab, index) => (
           <StartupRow key={index} tab={tab} index={index} />

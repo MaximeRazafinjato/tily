@@ -76,7 +76,7 @@ export function MergeRequestBranchFields({ data, fields, branch, push, comparing
         {!comparing && branch && !branch.error && <span className={SETTINGS_HINT}>{commitsNotice(branch)}</span>}
         {!comparing && existing && (
           <span className="text-[11px] text-tily-warning">
-            {`Une ${noun} est déjà ouverte depuis cette branche : `}
+            {`${noun} déjà ouverte : `}
             <button type="button" className="cursor-pointer underline" data-tip={MERGE_REQUEST_LINK_HINT} onClick={handleOpenExisting}>
               {`${existing.reference} ${existing.title}`}
             </button>

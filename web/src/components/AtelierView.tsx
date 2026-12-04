@@ -66,7 +66,7 @@ function TaskRow({ entry, selected }: { entry: TaskEntry; selected: boolean }) {
         {task?.branch}
         {entry.mergeRequest ? ` · ${entry.mergeRequest.reference}` : ''}
       </span>
-      <button type="button" className={ACTION} data-tip={entry.status === TaskStatus.Merged ? 'Supprime le worktree, la branche et ferme ses panes, après confirmation' : 'Entrée'} onClick={handlePrimary}>
+      <button type="button" className={ACTION} data-tip={entry.status === TaskStatus.Merged ? 'Supprime worktree, branche et panes, après confirmation' : 'Entrée'} onClick={handlePrimary}>
         {PRIMARY_LABELS[entry.status] ?? 'Rejoindre'}
       </button>
     </div>
@@ -134,9 +134,9 @@ export function AtelierView() {
       <header className="flex h-[40px] shrink-0 items-center gap-[10px] border-b border-tily-line pr-[6px] pl-[14px]">
         <span className="text-[13px] font-semibold text-tily-ink">Atelier</span>
         <span className="flex-1 text-[12px] text-tily-muted">
-          {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}${readyInBatches > 0 ? ` · ${readyInBatches} tâche${readyInBatches > 1 ? 's' : ''} de lot prête${readyInBatches > 1 ? 's' : ''} à démarrer` : ''}`}
+          {entries.length === 0 ? 'Aucune tâche' : `${entries.length} ${entries.length === 1 ? 'tâche' : 'tâches'}${waiting > 0 ? ` · ${waiting} ${waiting === 1 ? 'vous attend' : 'vous attendent'}` : ''}${readyInBatches > 0 ? ` · ${readyInBatches} prête${readyInBatches > 1 ? 's' : ''} en lot` : ''}`}
         </span>
-        <button type="button" className={ACTION} data-tip="Un Claude planificateur découpe un besoin en tâches et dépendances, à relire avant tout démarrage" onClick={openSplitNeed}>
+        <button type="button" className={ACTION} data-tip="Claude le découpe en tâches et dépendances, à relire" onClick={openSplitNeed}>
           Découper un besoin
         </button>
         <button type="button" className={PRIMARY} data-tip={newTaskKeys ? `Nouvelle tâche (${newTaskKeys})` : 'Nouvelle tâche'} onClick={handleNewTask}>
@@ -152,7 +152,7 @@ export function AtelierView() {
         {!selectedBatch && session && <AtelierMissionList session={session} agents={agents} now={now} />}
         {!selectedBatch && <BatchList batches={session?.batches ?? []} entries={entries} />}
         {!selectedBatch && <TaskQueueList queue={session?.taskQueue ?? []} atWork={agentsAtWork(session, agents)} limit={agentLimit()} />}
-        {!selectedBatch && entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted">Confiez un travail à Claude : une tâche crée son worktree, son workspace et lance Claude avec votre brief.</p>}
+        {!selectedBatch && entries.length === 0 && <p className="px-[14px] py-[10px] text-[12px] text-tily-muted" data-tip="Une tâche crée son worktree, son workspace et lance Claude avec votre brief">Confiez un travail à Claude.</p>}
         {!selectedBatch && TASK_GROUPS.map(({ group, title, empty }) => {
           const rows = ordered.filter((entry) => taskGroup(entry.status) === group)
           if (rows.length === 0 && (!empty || entries.length === 0)) {

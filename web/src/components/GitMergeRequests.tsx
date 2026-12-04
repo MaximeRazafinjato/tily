@@ -52,7 +52,7 @@ export function GitMergeRequests({ root, branch }: GitMergeRequestsProps) {
       openMergeRequest(listPageOf(forge), event.shiftKey)
     }
   }
-  const emptyMessage = filterActive(filter) ? `Aucune ${noun} ne correspond aux filtres.` : `Aucune ${noun} ouverte.`
+  const emptyMessage = filterActive(filter) ? 'Aucun résultat.' : `Aucune ${noun} ouverte.`
   const listLabel = forge ? `Toutes les ${noun} sur ${forge.host}` : ''
 
   return (
@@ -100,7 +100,7 @@ export function GitMergeRequests({ root, branch }: GitMergeRequestsProps) {
                     </div>
                   ))
                 )}
-                {list.truncated && <p className="px-[10px] py-[4px] text-[11px] text-tily-muted">{`Seules les ${list.items.length} ${noun} les plus récentes sont chargées.`}</p>}
+                {list.truncated && <p className="px-[10px] py-[4px] text-[11px] text-tily-muted">{`Les ${list.items.length} plus récentes seulement.`}</p>}
               </div>
             </>
           )}

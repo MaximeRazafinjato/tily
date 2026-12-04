@@ -15,9 +15,9 @@ interface ReviewHeaderProps {
 }
 
 const SCOPES: { scope: ReviewScope; label: string; tip: string }[] = [
-  { scope: ReviewScope.Branch, label: 'Toute la branche', tip: 'Tout ce que la branche change contre sa base, non commité compris' },
-  { scope: ReviewScope.SinceReview, label: 'Depuis ma revue', tip: 'Seulement ce qui a changé depuis le dernier envoi de remarques' },
-  { scope: ReviewScope.Uncommitted, label: 'Non commité', tip: 'Ce qui n’est pas encore commité' },
+  { scope: ReviewScope.Branch, label: 'Toute la branche', tip: 'Diff contre la base, non commité compris' },
+  { scope: ReviewScope.SinceReview, label: 'Depuis ma revue', tip: 'Changements depuis le dernier envoi' },
+  { scope: ReviewScope.Uncommitted, label: 'Non commité', tip: 'Changements non commités' },
 ]
 
 const plural = (count: number, one: string, several: string): string => `${count} ${count === 1 ? one : several}`
@@ -75,7 +75,7 @@ export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
             {SCOPES.map((entry) => (
               <ScopeButton key={entry.scope} {...entry} active={entry.scope === scope} />
             ))}
-            {turn && <ScopeButton scope={ReviewScope.Turn} label={turn.label.charAt(0).toUpperCase() + turn.label.slice(1)} tip="Seulement ce que Claude a changé pendant ce tour" active={scope === ReviewScope.Turn} />}
+            {turn && <ScopeButton scope={ReviewScope.Turn} label={turn.label.charAt(0).toUpperCase() + turn.label.slice(1)} tip="Changements de Claude pendant ce tour" active={scope === ReviewScope.Turn} />}
           </span>
         </>
       )}
@@ -86,14 +86,14 @@ export function ReviewHeader({ summary, scope, loading }: ReviewHeaderProps) {
       )}
       <span className="min-w-0 flex-1 truncate text-[12px] text-tily-muted">{loading ? 'Lecture…' : summary ? progressLabel(summary) : ''}</span>
       {mergeRequest && (
-        <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un worktree sur la version relue de la MR, pour lancer l’application, avec Claude si besoin ; vos remarques restent en brouillon" onClick={testMergeRequestInWorktree}>
+        <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Worktree sur la version relue ; remarques gardées en brouillon" onClick={testMergeRequestInWorktree}>
           Tester dans un worktree
         </button>
       )}
-      <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un second Claude relit la même portée dans un onglet de ce workspace, sans prendre le focus, et propose ses remarques" onClick={handleAskReviewer}>
+      <button type="button" className="shrink-0 cursor-pointer rounded border border-tily-line px-[8px] py-[2px] text-[12px] text-tily-ink hover:bg-tily-green-hover" data-tip="Un second Claude relit cette portée en arrière-plan" onClick={handleAskReviewer}>
         Faire relire par Claude
       </button>
-      <GitToolButton icon={IconName.Refresh} tip={mergeRequest ? 'Récupérer la dernière version de la MR' : 'Relire la copie de travail'} onClick={handleRefresh(scope)} />
+      <GitToolButton icon={IconName.Refresh} tip={mergeRequest ? 'Recharger la MR' : 'Recharger'} onClick={handleRefresh(scope)} />
       <button type="button" className={PANEL_HEADER_BUTTON} aria-label="Fermer la revue" data-tip="Fermer (Échap)" onClick={closeReview}>
         <Icon name={IconName.Close} />
       </button>

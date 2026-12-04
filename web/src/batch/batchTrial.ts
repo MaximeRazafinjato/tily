@@ -19,8 +19,8 @@ import { queueWorktreeTask } from '../worktree/worktreeActions'
 
 const TRIAL_TIMEOUT_MS = 5 * 60 * 1000
 const CREATION_TIMEOUT_MS = 590_000
-const TOO_FEW = `Il faut au moins ${MIN_TRIAL_BRANCHES} tâches prêtes et non fusionnées pour essayer le lot ensemble.`
-const NO_BASE = 'Tily ne connaît pas la branche de base du dépôt : choisissez-la dans les réglages des worktrees.'
+const TOO_FEW = `Au moins ${MIN_TRIAL_BRANCHES} tâches prêtes non fusionnées requises.`
+const NO_BASE = 'Branche de base inconnue : à choisir dans les réglages des worktrees.'
 
 type Created = HostMessageOf<'worktrees.created'>
 type Failed = HostMessageOf<'worktrees.failed'>
@@ -79,7 +79,7 @@ const runTrial = async (batchId: string, branches: string[]): Promise<void> => {
   if (!trial) {
     return
   }
-  setStatus(`Essai du lot : fusion de ${branches.length} branches dans le worktree d’essai…`)
+  setStatus(`Essai : fusion de ${branches.length} branches…`)
   const { trial: ran } = await askAtelier<{ trial: BatchTrialReply }>(
     'atelier.trialRan',
     (request) => bridge.send({ type: 'atelier.trial', request, path: trial.path, branch: trial.branch, base: trial.base, branches }),
@@ -95,7 +95,7 @@ const runTrial = async (batchId: string, branches: string[]): Promise<void> => {
   if (!batch || !pane) {
     return
   }
-  setStatus(`Essai du lot « ${batch.title} » : ${trialSummary(results)}. Claude construit et teste l’ensemble dans « Essai · ${batch.title} ».`)
+  setStatus(`Essai de « ${batch.title} » : ${trialSummary(results)}. Claude teste l’ensemble.`)
   deliverTrialPrompt(pane, trialPrompt(batch, trial.base, results))
 }
 
@@ -105,7 +105,7 @@ const createTrial = async (batch: Batch): Promise<void> => {
     bridge.send({ type: 'worktrees.plan', request, repository: batch.repository, branch, mode: WorktreeBranchMode.New, project: batch.project }),
   )
   if (plan.error || !plan.path) {
-    throw new Error(plan.error ?? 'Tily n’a pas pu déterminer le dossier du worktree d’essai.')
+    throw new Error(plan.error ?? 'Dossier du worktree d’essai indéterminé.')
   }
   const base = plan.defaultBase
   if (!base) {

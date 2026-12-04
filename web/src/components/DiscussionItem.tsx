@@ -62,7 +62,7 @@ export function DiscussionItem({ path, mergeRequest, discussion, claudePane, onS
           </span>
         )}
         {claudePane && (
-          <button type="button" className={SMALL} data-tip="La discussion et ses réponses, dans « Envoyer à Claude »" onClick={handleSend}>
+          <button type="button" className={SMALL} data-tip="Fil et réponses, dans « Envoyer à Claude »" onClick={handleSend}>
             Envoyer à Claude
           </button>
         )}
@@ -71,7 +71,7 @@ export function DiscussionItem({ path, mergeRequest, discussion, claudePane, onS
             Répondre
           </button>
         )}
-        <button type="button" className={SMALL} disabled={busy} data-tip={`Marque la discussion résolue sur ${mergeRequest.reference}`} onClick={handleResolve}>
+        <button type="button" className={SMALL} disabled={busy} data-tip={`Résoudre sur ${mergeRequest.reference}`} onClick={handleResolve}>
           Résoudre
         </button>
       </div>

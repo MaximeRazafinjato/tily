@@ -40,7 +40,7 @@ function CheckRow({ check, onSend }: { check: ForgeCheck; onSend: (check: ForgeC
         {check.state === ForgeCheckState.Failure ? `Job « ${check.name} » en échec` : check.name}
       </span>
       {check.state === ForgeCheckState.Failure && (
-        <button type="button" className={SMALL} data-tip="La fin du journal du job, dans « Envoyer à Claude »" onClick={() => onSend(check)}>
+        <button type="button" className={SMALL} data-tip="Fin du journal, dans « Envoyer à Claude »" onClick={() => onSend(check)}>
           Envoyer le job à Claude
         </button>
       )}
@@ -77,13 +77,13 @@ export function TaskChecks({ path, mergeRequest, claudePane }: TaskChecksProps) 
     <div data-task-checks="">
       <div className="flex items-center gap-2">
         <span className={`${SECTION} flex-1`}>CI de {mergeRequest.reference}</span>
-        <button type="button" className={SMALL} data-tip="Relire l’état de la CI" onClick={() => void refresh()}>
+        <button type="button" className={SMALL} data-tip="Relire la CI" onClick={() => void refresh()}>
           ↻
         </button>
       </div>
       {error && <p className="mt-1 text-[12px] text-tily-error">{error}</p>}
       {!error && !checks && <p className="mt-1 text-[12px] text-tily-muted">Lecture de la CI…</p>}
-      {!error && checks && checks.checks.length === 0 && <p className="mt-1 text-[12px] text-tily-muted">Aucun contrôle de CI sur cette MR.</p>}
+      {!error && checks && checks.checks.length === 0 && <p className="mt-1 text-[12px] text-tily-muted">Aucun contrôle de CI.</p>}
       {!error && checks && checks.checks.length > 0 && (
         <>
           <p className={`mt-1 text-[12px] ${checks.overall === ForgeCheckState.Failure ? 'text-tily-error' : 'text-tily-ink'}`}>{summaryOf(checks)}</p>

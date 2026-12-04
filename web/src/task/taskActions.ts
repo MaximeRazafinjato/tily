@@ -20,8 +20,8 @@ import { agentSlotsFull, forgetTaskLaunch, noteTaskLaunch, queueTaskDraft } from
 
 const REPLY_TIMEOUT_MS = 15_000
 const CREATION_TIMEOUT_MS = 590_000
-const NO_PANE = 'Aucun pane actif : ouvrez un terminal dans le dépôt de la tâche.'
-const MISSING_FIELDS = 'Donnez un titre, un brief et une branche à la tâche.'
+const NO_PANE = 'Aucun pane actif : ouvrez un terminal dans le dépôt.'
+const MISSING_FIELDS = 'Titre, brief et branche requis.'
 
 type Created = HostMessageOf<'worktrees.created'>
 type Failed = HostMessageOf<'worktrees.failed'>
@@ -31,7 +31,7 @@ export const askHost = <T>(type: string, send: (request: number) => void): Promi
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
-      reject(new Error('Tily n’a pas obtenu de réponse de Git à temps.'))
+      reject(new Error('Git n’a pas répondu à temps.'))
     }, REPLY_TIMEOUT_MS)
     const stop = listenReplies(request, (replyType, message) => {
       if (replyType === type) {
@@ -156,7 +156,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
     }
   })
   startChat(pane.id, created.path, mode, taskPrompt(task.title, task.brief, task.planFirst))
-  useHostStore.getState().setStatus(`Tâche « ${task.title} » confiée à Claude, sans terminal : suivez-la dans la vue Tâche.`)
+  useHostStore.getState().setStatus(`Tâche « ${task.title} » confiée à Claude.`)
   markOnboarding(OnboardingStep.Task)
 }
 
@@ -186,7 +186,7 @@ const planError = async (draft: TaskDraft): Promise<string | null> => {
   const { plan } = await askHost<HostMessageOf<'worktrees.planned'>>('worktrees.planned', (request) =>
     bridge.send({ type: 'worktrees.plan', request, repository: draft.repository, branch: draft.branch.trim(), mode: WorktreeBranchMode.New, base: draft.base || undefined, project: draft.project }),
   )
-  return plan.error || !plan.path ? (plan.error ?? 'Tily n’a pas pu déterminer le dossier du worktree.') : null
+  return plan.error || !plan.path ? (plan.error ?? 'Dossier du worktree indéterminé.') : null
 }
 
 const withTeam = async (draft: TaskDraft): Promise<TaskDraft> => (draft.team || !draft.repository ? draft : { ...draft, team: await loadTeamConfig(draft.repository).catch(() => null) })
@@ -270,7 +270,7 @@ export const startTask = async (): Promise<void> => {
   }
 }
 
-const NOT_A_REPOSITORY = 'Le pane actif de ce workspace n’est pas dans un dépôt Git : une tâche suit une branche.'
+const NOT_A_REPOSITORY = 'Pane actif hors d’un dépôt Git.'
 
 export const adoptWorkspaceAsTask = (workspaceId: string): void => {
   const { session, change } = useSessionStore.getState()
@@ -289,7 +289,7 @@ export const adoptWorkspaceAsTask = (workspaceId: string): void => {
       target.task = task
     }
   })
-  useHostStore.getState().setStatus(`Le workspace « ${workspace.name} » est devenu une tâche sur ${context.branch}.`)
+  useHostStore.getState().setStatus(`« ${workspace.name} » est une tâche sur ${context.branch}.`)
 }
 
 export const openTaskMergeRequestForm = async (path: string, task: WorkspaceTask): Promise<void> => {

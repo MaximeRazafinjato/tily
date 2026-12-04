@@ -56,7 +56,7 @@ export function MissionConversations({ mission, renderPanes }: MissionConversati
           aria-selected={terminals}
           data-mission-terminals=""
           className={`${TAB} ${terminals ? 'bg-tily-green-soft text-tily-ink' : 'text-tily-ink-soft hover:bg-tily-green-hover'}`}
-          data-tip="Les terminaux de la mission, en second plan"
+          data-tip="Terminaux de la mission"
           onClick={handleTerminals}
         >
           Terminaux

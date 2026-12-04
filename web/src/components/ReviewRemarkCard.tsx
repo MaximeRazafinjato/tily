@@ -15,9 +15,9 @@ const FATE_LABELS: Record<ReviewCommentFate, string> = {
 
 const FATE_TIPS: Record<ReviewCommentFate, string> = {
   [ReviewCommentFate.None]: 'Envoyée à Claude',
-  [ReviewCommentFate.Answered]: 'Claude a dit ce qu’il a fait : vérifiez, puis résolvez ou renvoyez',
-  [ReviewCommentFate.Untouched]: 'Les lignes visées n’ont pas changé depuis l’envoi : renvoyez-la si Claude l’a oubliée',
-  [ReviewCommentFate.Changed]: 'Les lignes visées ont changé, sans réponse de Claude : à vérifier',
+  [ReviewCommentFate.Answered]: 'À vérifier, puis résoudre ou renvoyer',
+  [ReviewCommentFate.Untouched]: 'Lignes inchangées depuis l’envoi',
+  [ReviewCommentFate.Changed]: 'Lignes changées sans réponse : à vérifier',
 }
 
 const FATE_CLASSES: Record<ReviewCommentFate, string> = {
@@ -31,7 +31,7 @@ const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
 const statusOf = (comment: ReviewComment, published: boolean): { label: string; tip: string; classes: string } => {
   if (comment.status === ReviewCommentStatus.Suggested) {
-    return { label: 'Suggestion', tip: 'Proposée par le relecteur Claude : gardez-la, elle devient votre remarque, ou écartez-la', classes: 'text-tily-green-deep' }
+    return { label: 'Suggestion', tip: 'Du relecteur : à garder ou écarter', classes: 'text-tily-green-deep' }
   }
   if (comment.status === ReviewCommentStatus.Draft) {
     return { label: 'Brouillon', tip: published ? 'Part avec la prochaine publication' : 'Part avec le prochain envoi', classes: 'text-tily-status-waiting' }
@@ -89,7 +89,7 @@ export function ReviewRemarkCard({ comment, published = false }: { comment: Revi
           <button type="button" className={ACTION} onClick={handleDelete}>
             Écarter
           </button>
-          <button type="button" className={ACTION} data-tip="Devient votre remarque, en brouillon : elle part avec le prochain envoi" onClick={handleResend}>
+          <button type="button" className={ACTION} data-tip="Devient votre brouillon" onClick={handleResend}>
             Garder
           </button>
         </div>
@@ -102,7 +102,7 @@ export function ReviewRemarkCard({ comment, published = false }: { comment: Revi
             </button>
           ) : (
             <>
-              <button type="button" className={ACTION} data-tip="Repasse en brouillon pour partir avec le prochain envoi" onClick={handleResend}>
+              <button type="button" className={ACTION} data-tip="Repasse en brouillon" onClick={handleResend}>
                 Renvoyer
               </button>
               <button type="button" className={ACTION} onClick={handleResolve}>

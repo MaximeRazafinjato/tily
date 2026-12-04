@@ -37,7 +37,7 @@ export const useTeamDialogStore = create<TeamDialogState>()(() => ({ open: false
 export const openTeamConfig = (): void => {
   const folder = activeTaskFolder()
   if (!folder) {
-    useHostStore.getState().setStatus('Aucun pane actif : ouvrez un terminal dans le dépôt à configurer.')
+    useHostStore.getState().setStatus('Aucun pane actif : ouvrez un terminal dans le dépôt.')
     return
   }
   useTeamDialogStore.setState({ open: true, repository: '', section: TeamSection.Tasks, config: null, instructions: '', error: null, readError: null, saving: false })
@@ -67,7 +67,7 @@ export const saveTeamConfig = (): void => {
   const request = newAgentRequest()
   const timer = setTimeout(() => {
     stop()
-    useTeamDialogStore.setState({ saving: false, error: 'Tily n’a pas enregistré la configuration à temps.' })
+    useTeamDialogStore.setState({ saving: false, error: 'Configuration non enregistrée à temps.' })
   }, SAVE_TIMEOUT_MS)
   const stop = listenReplies(request, (type, message) => {
     if (type !== 'team.saved') {
@@ -81,7 +81,7 @@ export const saveTeamConfig = (): void => {
       return
     }
     useTeamDialogStore.setState({ saving: false, open: false })
-    useHostStore.getState().setStatus('Configuration d’équipe enregistrée dans .tily/equipe.json : partagée avec l’équipe après commit.')
+    useHostStore.getState().setStatus('Configuration d’équipe enregistrée.')
   })
   bridge.send({ type: 'team.save', request, path: repository, team: config, body: instructions })
 }

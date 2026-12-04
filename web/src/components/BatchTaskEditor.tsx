@@ -25,7 +25,7 @@ export function BatchTaskEditor({ batch, task, onClose }: BatchTaskEditorProps) 
   const handleSave = () => {
     const parsed = parseZones(zones)
     if (!title.trim() || !brief.trim()) {
-      setError('Donnez un titre et un brief à la tâche.')
+      setError('Titre et brief requis.')
       return
     }
     if ('error' in parsed) {
@@ -66,7 +66,7 @@ export function BatchTaskEditor({ batch, task, onClose }: BatchTaskEditorProps) 
   return (
     <div data-batch-editor={task?.id ?? 'nouvelle'} className="flex flex-col gap-2 rounded border border-tily-green px-2 py-[6px]" onKeyDown={handleKeyDown}>
       <input className={FIELD} aria-label="Titre de la tâche" placeholder="Titre" maxLength={TASK_TITLE_MAX} value={title} autoFocus onChange={handleTitleChange} />
-      <textarea className={`${FIELD} resize-y`} aria-label="Brief de la tâche" placeholder="Brief autonome : ce que Claude doit faire et comment vérifier" rows={4} maxLength={TASK_BRIEF_MAX} value={brief} onChange={handleBriefChange} />
+      <textarea className={`${FIELD} resize-y`} aria-label="Brief de la tâche" placeholder="Brief : quoi faire, comment vérifier" rows={4} maxLength={TASK_BRIEF_MAX} value={brief} onChange={handleBriefChange} />
       <input className={`${FIELD} font-mono`} aria-label="Zones touchées" placeholder="Zones touchées, séparées par des virgules" value={zones} onChange={handleZonesChange} />
       {earlier.length > 0 && (
         <fieldset className="flex flex-col gap-[2px]">

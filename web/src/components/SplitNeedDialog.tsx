@@ -42,7 +42,7 @@ export function SplitNeedDialog() {
       <div role="dialog" aria-label={TITLE} className="flex w-[620px] max-w-[94vw] flex-col rounded-lg border border-tily-line bg-tily-panel shadow-xl" onKeyDown={handleKeyDown}>
         <div className="border-b border-tily-line px-4 py-3">
           <h2 className="text-[15px] font-semibold text-tily-ink">{TITLE}</h2>
-          <p className="mt-1 text-[12px] text-tily-muted">Un Claude planificateur lit le code, sans le modifier, et propose des tâches avec leurs dépendances. Vous relisez le lot avant tout démarrage.</p>
+          <p className="mt-1 text-[12px] text-tily-muted" data-tip="Il lit le code sans le modifier ; vous relisez le lot avant tout démarrage">Claude propose des tâches et leurs dépendances.</p>
         </div>
         <div className="flex flex-col gap-3 px-4 py-4">
           <textarea
@@ -56,7 +56,7 @@ export function SplitNeedDialog() {
             onChange={handleNeed}
           />
           <span className="truncate text-[12px] text-tily-ink-soft" data-tip={draft.repository || undefined}>
-            Dépôt : {draft.repository || 'lecture du dépôt du pane actif…'}
+            Dépôt : {draft.repository || 'lecture…'}
           </span>
           {draft.error && <p className="text-[12px] text-tily-error">{draft.error}</p>}
         </div>

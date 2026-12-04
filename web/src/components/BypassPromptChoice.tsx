@@ -12,13 +12,13 @@ export function BypassPromptChoice({ checked, onChange }: BypassPromptChoiceProp
     return null
   }
   return (
-    <label data-bypass-prompt="" className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft">
+    <label
+      data-bypass-prompt=""
+      data-tip="Sinon, chaque Claude en autonomie totale s’arrête sur un avertissement à accepter. Tily écrit skipDangerousModePermissionPrompt dans le settings.json de Claude Code, réglage documenté valable pour toutes vos sessions."
+      className="flex cursor-pointer items-start gap-2 rounded border border-tily-line bg-tily-paper px-3 py-2 text-[12px] text-tily-ink-soft"
+    >
       <input type="checkbox" className="mt-[2px] accent-tily-green" checked={checked} onChange={onChange} />
-      <span>
-        Ne plus faire confirmer le mode « Bypass Permissions » par Claude Code. Sinon, chaque Claude lancé en autonomie totale s’arrête sur un avertissement à accepter avant de travailler. Tily écrit
-        <span className="text-tily-ink"> skipDangerousModePermissionPrompt </span>
-        dans le settings.json de Claude Code, réglage documenté qui vaut pour toutes vos sessions de Claude Code.
-      </span>
+      <span>Ne plus faire confirmer le mode « Bypass Permissions » par Claude Code</span>
     </label>
   )
 }

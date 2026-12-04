@@ -96,12 +96,12 @@ export function ReviewRemarks({ forClaude, root, mergeRequest, threads, comments
       <div className="flex h-[28px] shrink-0 items-center gap-[8px] border-b border-tily-line px-[10px] text-[11px] text-tily-muted">
         <span className="flex-1">Remarques {comments.length > 0 ? comments.length : ''}</span>
         {forClaude && (
-          <button type="button" className={PRIMARY} disabled={drafts === 0} data-tip="Toutes les remarques en brouillon, en un seul message à Claude (Ctrl+Entrée)" onClick={sendReviewRemarks}>
+          <button type="button" className={PRIMARY} disabled={drafts === 0} data-tip="Brouillons en un message à Claude (Ctrl+Entrée)" onClick={sendReviewRemarks}>
             {drafts > 1 ? `Envoyer ${drafts} remarques` : 'Envoyer la remarque'}
           </button>
         )}
         {!forClaude && !publishing && (
-          <button type="button" className={PRIMARY} data-tip="Commenter, demander des modifications ou approuver, avec vos remarques en brouillon" onClick={openReviewPublish}>
+          <button type="button" className={PRIMARY} data-tip="Commenter, demander des modifications ou approuver" onClick={openReviewPublish}>
             Publier la revue{drafts > 0 ? ` (${drafts})` : ''}
           </button>
         )}
@@ -128,7 +128,7 @@ export function ReviewRemarks({ forClaude, root, mergeRequest, threads, comments
             </button>
           )
         )}
-        {comments.length === 0 && !composer && !selection && <p className="px-[10px] py-[8px] text-[12px] text-tily-muted">Cliquez une ligne du diff (Maj + clic pour une plage), puis C pour la commenter.</p>}
+        {comments.length === 0 && !composer && !selection && <p className="px-[10px] py-[8px] text-[12px] text-tily-muted" data-tip="Maj + clic pour une plage">Cliquez une ligne, puis C.</p>}
         {ordered(comments).map((comment) => (
           <ReviewRemarkCard key={comment.id} comment={comment} published={!forClaude} />
         ))}

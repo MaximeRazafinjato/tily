@@ -58,8 +58,8 @@ function TasksSection({ config }: { config: TeamConfig }) {
         <input id="team-base" className={FIELD} value={config.tasks.base ?? ''} placeholder="develop" onChange={handleBase} />
       </div>
       <div>
-        <label className={LABEL} htmlFor="team-reviewers">
-          Reviewers par défaut (logins, séparés par des espaces)
+        <label className={LABEL} htmlFor="team-reviewers" data-tip="Logins, séparés par des espaces">
+          Reviewers par défaut
         </label>
         <input id="team-reviewers" className={FIELD} defaultValue={config.tasks.reviewers.join(' ')} placeholder="camille alex" onChange={handleReviewers} />
       </div>
@@ -67,7 +67,7 @@ function TasksSection({ config }: { config: TeamConfig }) {
         <input type="checkbox" checked={config.tasks.planFirst ?? false} onChange={handlePlanFirst} />
         Plan d’abord par défaut
       </label>
-      <p className="text-[11px] text-tily-muted">Les modèles de l’équipe sont les fichiers .tily/modeles/*.md du dépôt.</p>
+      <p className="text-[11px] text-tily-muted">Modèles : .tily/modeles/*.md</p>
     </div>
   )
 }
@@ -76,18 +76,18 @@ function WorktreesSection({ config }: { config: TeamConfig }) {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <label className={LABEL} htmlFor="team-install">
-          Installation (remplace celle détectée par Tily)
+        <label className={LABEL} htmlFor="team-install" data-tip="Remplace celle détectée par Tily">
+          Installation
         </label>
         <input id="team-install" className={`${FIELD} font-mono`} value={config.worktrees.install ?? ''} placeholder="pnpm install" onChange={handleInstall} />
       </div>
       <div>
-        <label className={LABEL} htmlFor="team-after">
-          Commandes après la création, une par ligne
+        <label className={LABEL} htmlFor="team-after" data-tip="Une par ligne">
+          Commandes après la création
         </label>
         <textarea id="team-after" rows={4} className={`${FIELD} resize-y font-mono`} value={config.worktrees.afterCreate.join('\n')} placeholder={'docker compose up -d db\ndotnet ef database update'} onChange={handleAfterCreate} />
       </div>
-      <p className="text-[11px] text-tily-muted">Chaque poste demande confiance avant la première exécution de ces commandes, puis à chaque changement.</p>
+      <p className="text-[11px] text-tily-muted" data-tip="Chaque poste demande confiance avant la première exécution de ces commandes, puis à chaque changement">Confiance demandée sur chaque poste.</p>
     </div>
   )
 }
@@ -95,8 +95,8 @@ function WorktreesSection({ config }: { config: TeamConfig }) {
 function ReviewSection({ instructions }: { instructions: string }) {
   return (
     <div>
-      <label className={LABEL} htmlFor="team-reviewer">
-        Consignes du Claude relecteur (.tily/relecteur.md)
+      <label className={LABEL} htmlFor="team-reviewer" data-tip=".tily/relecteur.md">
+        Consignes du Claude relecteur
       </label>
       <textarea id="team-reviewer" rows={8} className={`${FIELD} resize-y`} value={instructions} placeholder="Vérifier les migrations, les messages d’erreur en français…" onChange={handleInstructions} />
     </div>
@@ -131,10 +131,10 @@ export function TeamConfigDialog() {
           {config && section === TeamSection.Startup && <TeamStartupTabs tabs={config.startup.tabs} />}
           {config && section === TeamSection.Review && <ReviewSection instructions={instructions} />}
         </div>
-        {readError && <p className="px-4 pb-2 text-[12px] text-tily-error">{readError} Corrigez le fichier à la main : Tily ne l’écrase pas.</p>}
+        {readError && <p className="px-4 pb-2 text-[12px] text-tily-error" data-tip="Tily ne l’écrase pas">{readError} Corrigez le fichier à la main.</p>}
         {error && <p className="px-4 pb-2 text-[12px] text-tily-error">{error}</p>}
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
-          <span className="mr-auto text-[11px] text-tily-muted">Enregistré dans le dépôt : partagé après commit.</span>
+          <span className="mr-auto text-[11px] text-tily-muted" data-tip="Enregistré dans le dépôt">Partagé après commit.</span>
           <button type="button" className={SECONDARY} data-tip="Échap" onClick={closeTeamConfig}>
             Annuler
           </button>

@@ -30,7 +30,7 @@ export function TaskQueueList({ queue, atWork, limit }: TaskQueueListProps) {
             )}
           </span>
           <span className="max-w-[220px] shrink truncate font-mono text-[11px] text-tily-muted">{queued.branch}</span>
-          <button type="button" className={ACTION} data-tip={queued.error ? 'Réessayer de la démarrer maintenant' : 'Démarrer sans attendre qu’un agent se libère'} onClick={() => startQueuedTaskNow(queued.id)}>
+          <button type="button" className={ACTION} data-tip={queued.error ? 'Réessayer maintenant' : 'Sans attendre qu’un agent se libère'} onClick={() => startQueuedTaskNow(queued.id)}>
             {queued.error ? 'Réessayer' : 'Démarrer maintenant'}
           </button>
           <button type="button" className={ACTION} onClick={() => removeQueuedTask(queued.id)}>

@@ -43,14 +43,14 @@ export function TaskCaptures({ workspaceId, claudePane, captures }: TaskCaptures
       <ul className="mt-1 flex flex-col gap-[6px]">
         {[...captures].reverse().map((capture) => (
           <li key={capture.file} data-task-capture={capture.file} className="group flex items-center gap-2">
-            <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded text-left hover:bg-tily-green-hover" data-tip="Rouvrir pour l’annoter de nouveau ou la renvoyer à Claude" onClick={() => void reopenTaskCapture(claudePane, capture)}>
+            <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded text-left hover:bg-tily-green-hover" data-tip="Rouvrir : annoter, renvoyer à Claude" onClick={() => void reopenTaskCapture(claudePane, capture)}>
               <CaptureThumbnail file={capture.file} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] text-tily-ink">{capture.source}</span>
                 <span className="block text-[11px] text-tily-muted">{timeOf(capture.atUtc)}</span>
               </span>
             </button>
-            <button type="button" className="cursor-pointer rounded px-[4px] text-tily-muted opacity-0 group-hover:opacity-100 hover:text-tily-ink focus-visible:opacity-100" aria-label="Retirer de la tâche" data-tip="Retirer de la tâche (l’image reste dans les données de Tily)" onClick={() => forgetTaskCapture(workspaceId, capture.file)}>
+            <button type="button" className="cursor-pointer rounded px-[4px] text-tily-muted opacity-0 group-hover:opacity-100 hover:text-tily-ink focus-visible:opacity-100" aria-label="Retirer de la tâche" data-tip="Retirer (l’image reste dans les données de Tily)" onClick={() => forgetTaskCapture(workspaceId, capture.file)}>
               ✕
             </button>
           </li>

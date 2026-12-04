@@ -35,7 +35,7 @@ export function BatchTrialReport({ batch }: { batch: Batch }) {
           {timeOf(trial.ranAtUtc)}
         </span>
         {workspace && (
-          <button type="button" className={ACTION} data-tip="Rejoint le Claude qui construit et teste l’ensemble" onClick={handleOpen}>
+          <button type="button" className={ACTION} data-tip="Rejoint le Claude de l’essai" onClick={handleOpen}>
             Ouvrir l’essai
           </button>
         )}
@@ -48,7 +48,7 @@ export function BatchTrialReport({ batch }: { batch: Batch }) {
           {result.message && <span className="text-tily-muted"> · {result.message}</span>}
         </div>
       ))}
-      <p className="mt-1 text-[11px] text-tily-muted">Claude construit et teste l’ensemble dans « Essai · {batch.title} » ; sa réponse se lit dans ce workspace.</p>
+      <p className="mt-1 text-[11px] text-tily-muted">Claude teste l’ensemble dans « Essai · {batch.title} ».</p>
     </div>
   )
 }

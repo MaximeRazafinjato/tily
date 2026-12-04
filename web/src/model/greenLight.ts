@@ -116,7 +116,7 @@ export const autoMergeBlocker = (items: LightItem[]): LightItem | null =>
 export const greenLightSummary = (items: LightItem[]): { state: LightState; text: string } => {
   const blocking = items.find((item) => item.state === LightState.Ko) ?? items.find((item) => item.state === LightState.Wait)
   if (!blocking) {
-    return { state: LightState.Ok, text: items[0]?.key === LightKey.MergeRequest ? 'Fusionnée : la tâche peut être nettoyée' : 'Prête à fusionner' }
+    return { state: LightState.Ok, text: items[0]?.key === LightKey.MergeRequest ? 'Fusionnée · à nettoyer' : 'Prête à fusionner' }
   }
   const label = blocking.label
   const acronym = label.length > 1 && label[1] !== label[1].toLowerCase()

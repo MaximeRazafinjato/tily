@@ -31,7 +31,7 @@ function NotATask({ workspace }: { workspace: Workspace }) {
   const handleAdopt = () => adoptWorkspaceAsTask(workspace.id)
   return (
     <div data-task-panel="" tabIndex={-1} className="flex flex-col gap-3 px-3 py-2 text-[12px] text-tily-muted outline-none">
-      <p>Ce workspace n’est pas une tâche. Une tâche suit une branche et son Claude jusqu’à la MR, et apparaît dans l’Atelier.</p>
+      <p data-tip="Une tâche suit une branche et son Claude jusqu’à la MR, et apparaît dans l’Atelier">Ce workspace n’est pas une tâche.</p>
       <button type="button" className={PRIMARY} data-tip="Titre : nom du workspace ; branche : celle du pane actif" onClick={handleAdopt}>
         Faire de ce workspace une tâche
       </button>
@@ -120,7 +120,7 @@ export function TaskPanel() {
           Message à Claude…
         </button>
         {entry.status === TaskStatus.Merged && (
-          <button type="button" className={PRIMARY} data-tip="Supprime le worktree, la branche et la base, et ferme ses panes, après confirmation" onClick={handleClean}>
+          <button type="button" className={PRIMARY} data-tip="Supprime worktree, branche et base, ferme ses panes" onClick={handleClean}>
             Nettoyer…
           </button>
         )}

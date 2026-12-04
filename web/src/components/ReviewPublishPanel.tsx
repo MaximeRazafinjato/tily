@@ -8,7 +8,7 @@ interface ReviewPublishPanelProps {
 
 const VERDICTS: { verdict: ReviewVerdict; label: string; tip: string }[] = [
   { verdict: ReviewVerdict.Comment, label: 'Commenter', tip: 'Publie le message et les remarques, sans avis' },
-  { verdict: ReviewVerdict.RequestChanges, label: 'Demander des modifications', tip: 'Le message est obligatoire. Sur GitLab, votre approbation éventuelle est retirée' },
+  { verdict: ReviewVerdict.RequestChanges, label: 'Demander des modifications', tip: 'Message requis ; retire votre approbation sur GitLab' },
   { verdict: ReviewVerdict.Approve, label: 'Approuver', tip: 'Publie et approuve la MR/PR' },
 ]
 
@@ -49,7 +49,7 @@ export function ReviewPublishPanel({ drafts }: ReviewPublishPanelProps) {
         rows={3}
         value={body}
         aria-label="Message de la revue"
-        placeholder="Message de la revue (facultatif pour commenter ou approuver)"
+        placeholder="Message de la revue"
         className="w-full resize-y rounded border border-tily-line bg-tily-panel px-[8px] py-[6px] text-[12px] text-tily-ink outline-none focus:border-tily-green"
         autoFocus
         onChange={handleBodyChange}

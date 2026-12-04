@@ -41,7 +41,7 @@ export function TaskReportCard({ path, task, mergeRequest }: TaskReportCardProps
     <div data-task-report="" className="rounded border border-tily-green px-2 py-[8px]">
       <div className="flex items-center gap-2">
         <span className="flex-1 text-[12px] font-semibold text-tily-green-deep">Tâche bouclée · {mergeRequest.reference}</span>
-        <button type="button" className={SMALL} data-tip="Copie la carte en image, comme le bilan de l’année" onClick={handleCopy}>
+        <button type="button" className={SMALL} data-tip="Copie la carte en image" onClick={handleCopy}>
           Copier l’image
         </button>
       </div>

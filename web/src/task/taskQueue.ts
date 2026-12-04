@@ -13,7 +13,7 @@ const LAUNCH_GRACE_MS = 10 * 60 * 1000
 const MAX_QUEUED = 20
 const MAX_ERROR_CHARS = 500
 const BUSY = new Set([AgentState.Working, AgentState.Waiting])
-const QUEUE_FULL = `La file est pleine (${MAX_QUEUED} tâches) : démarrez ou retirez une tâche de la file avant d’en ajouter une.`
+const QUEUE_FULL = `File pleine (${MAX_QUEUED} tâches).`
 
 const launching = new Map<string, { branch: string; at: number }>()
 let pumping = false
@@ -100,7 +100,7 @@ export const queueTaskDraft = (draft: TaskDraft): boolean => {
     queuedAtUtc: new Date().toISOString(),
   }
   changeQueue((queue) => [...queue, queued])
-  useHostStore.getState().setStatus(`« ${queued.title} » attend dans la file de l’Atelier : elle démarrera dès qu’un agent finit son tour (${agentLimit()} au travail au plus).`)
+  useHostStore.getState().setStatus(`Tâche « ${queued.title} » ajoutée à la file.`)
   pumpTaskQueue()
   return true
 }
@@ -109,7 +109,7 @@ export const removeQueuedTask = (id: string): void => changeQueue((queue) => que
 
 const putBack = (queued: QueuedTask, index: number, error: string): void => {
   changeQueue((queue) => [...queue.slice(0, index), { ...queued, error: clampText(error, MAX_ERROR_CHARS) }, ...queue.slice(index)].slice(0, MAX_QUEUED))
-  useHostStore.getState().setStatus(`Tâche « ${queued.title} » non démarrée, gardée dans la file : ${error}`, StatusLevel.Error)
+  useHostStore.getState().setStatus(`Tâche « ${queued.title} » non démarrée, gardée en file : ${error}`, StatusLevel.Error)
 }
 
 const startQueued = async (queued: QueuedTask, focus: boolean): Promise<void> => {

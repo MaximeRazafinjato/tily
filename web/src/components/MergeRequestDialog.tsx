@@ -94,7 +94,7 @@ export function MergeRequestDialog() {
           {!data && !form.loadError && (
             <span className={`${SETTINGS_HINT} flex items-center gap-2`}>
               <Spinner size={10} />
-              Lecture du projet, des membres et des labels…
+              Lecture du projet…
             </span>
           )}
           {form.loadError && <p className="text-[12px] break-words text-tily-error">{form.loadError}</p>}
@@ -117,7 +117,7 @@ export function MergeRequestDialog() {
                     {assigneesNotice && <span className={SETTINGS_HINT}>{assigneesNotice}</span>}
                   </div>
                 </div>
-                <ForgeChoicePicker label="Labels" options={labels} selected={fields.labels} multiple emptyMessage="Aucun label dans ce projet." disabled={submitting} onToggle={toggleMergeRequestFormLabel} />
+                <ForgeChoicePicker label="Labels" options={labels} selected={fields.labels} multiple emptyMessage="Aucun label." disabled={submitting} onToggle={toggleMergeRequestFormLabel} />
                 <label className={CHECK_LABEL}>
                   <input type="checkbox" checked={fields.draft} onChange={handleDraftChange} />
                   {editing ? 'Brouillon' : 'Créer en brouillon'}

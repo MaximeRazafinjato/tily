@@ -41,7 +41,7 @@ const readPublication = (path: string): Promise<ReviewPublication> =>
     const request = newAgentRequest()
     const timer = setTimeout(() => {
       stop()
-      reject(new Error('Tily n’a pas préparé la revue à temps.'))
+      reject(new Error('Revue non préparée à temps.'))
     }, REPLY_TIMEOUT_MS)
     const stop = listenReplies(request, (type, message) => {
       if (type !== 'review.publication' && type !== 'review.failed') {

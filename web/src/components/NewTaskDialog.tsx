@@ -32,9 +32,9 @@ const handleDeclineTeam = () => changeTaskDraft({ teamDeclined: true })
 const handleTrustTeam = () => void trustTeamCommands()
 const handleSkipBypass = (event: ChangeEvent<HTMLInputElement>) => changeTaskDraft({ skipBypassPrompt: event.target.checked })
 const AUTONOMIES: { autonomy: MissionAutonomy; label: string; tip: string }[] = [
-  { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Claude agit sans demander dans le worktree de la tâche (--permission-mode bypassPermissions)' },
-  { autonomy: MissionAutonomy.Edits, label: 'Modifications sans demander', tip: 'Les commandes restent sur demande (--permission-mode acceptEdits)' },
-  { autonomy: MissionAutonomy.Ask, label: 'Tout sur demande', tip: 'Chaque action demande votre accord dans le terminal de Claude' },
+  { autonomy: MissionAutonomy.All, label: 'Tout, commandes comprises', tip: 'Claude agit sans demander dans le worktree (--permission-mode bypassPermissions)' },
+  { autonomy: MissionAutonomy.Edits, label: 'Modifications sans demander', tip: 'Commandes sur demande (--permission-mode acceptEdits)' },
+  { autonomy: MissionAutonomy.Ask, label: 'Tout sur demande', tip: 'Chaque action demande votre accord' },
 ]
 const handleUnlinkIssue = () => changeTaskDraft({ issue: null })
 const SOURCES: { source: TaskSource; label: string }[] = [
@@ -112,10 +112,10 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
             <input id="task-title" ref={titleRef} className={FIELD} value={draft.title} placeholder="Pagination de la liste des dossiers" onChange={handleTitle} />
           </div>
           <div>
-            <label className={LABEL} htmlFor="task-brief">
-              Brief — premier message de Claude
+            <label className={LABEL} htmlFor="task-brief" data-tip="Premier message de Claude">
+              Brief
             </label>
-            <textarea id="task-brief" rows={6} className={`${FIELD} resize-y`} value={draft.brief} placeholder="Ce qu’il faut faire, ce qui est attendu, les contraintes." onChange={handleBrief} />
+            <textarea id="task-brief" rows={6} className={`${FIELD} resize-y`} value={draft.brief} placeholder="Objectif, attendus, contraintes" onChange={handleBrief} />
             {draft.issue !== null && draft.source !== TaskSource.Issue && (
               <p data-task-issue-link="" className="mt-1 flex items-center gap-2 text-[11px] text-tily-muted">
                 Liée à l’issue #{draft.issue} : sa MR la fermera.
@@ -128,7 +128,7 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
           <div>
             <span className={LABEL}>Dépôt</span>
             <span className="block truncate text-[12px] text-tily-ink-soft" data-tip={draft.repository || undefined}>
-              {draft.repository || 'Lecture du dépôt du pane actif…'}
+              {draft.repository || 'Lecture du dépôt…'}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -146,9 +146,9 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-4">
-            <Check label="Plan d’abord" tip="Claude propose un plan à valider avant de modifier quoi que ce soit" checked={draft.planFirst} onChange={handlePlanFirst} />
-            <Check label="pnpm install" tip="Installer les dépendances dans un pane sous Claude" checked={draft.install} onChange={handleInstall} />
-            <Check label="Base répliquée" tip="Répliquer la base de données du dépôt pour le worktree" checked={draft.database} onChange={handleDatabase} />
+            <Check label="Plan d’abord" tip="Plan à valider avant toute modification" checked={draft.planFirst} onChange={handlePlanFirst} />
+            <Check label="pnpm install" tip="Installe les dépendances dans un pane" checked={draft.install} onChange={handleInstall} />
+            <Check label="Base répliquée" tip="Réplique la base de données pour le worktree" checked={draft.database} onChange={handleDatabase} />
           </div>
           <div>
             <span className={LABEL}>Autonomie de Claude</span>
@@ -159,7 +159,7 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
                 </button>
               ))}
             </div>
-            {draft.planFirst && <p className="mt-1 text-[11px] text-tily-muted">Plan d’abord : Claude démarre en mode plan, l’autonomie se choisit à la validation du plan.</p>}
+            {draft.planFirst && <p className="mt-1 text-[11px] text-tily-muted" data-tip="Claude démarre en mode plan">Autonomie choisie à la validation du plan.</p>}
           </div>
           {draft.autonomy === MissionAutonomy.All && !draft.planFirst && <BypassPromptChoice checked={draft.skipBypassPrompt ?? false} onChange={handleSkipBypass} />}
           {draft.team && draft.team.commands.length > 0 && !draft.team.trusted && !draft.teamDeclined && (
@@ -167,15 +167,15 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
           )}
           {draft.team?.exists && !draft.team.error && (
             <p data-team-config="" className="text-[11px] text-tily-muted" data-tip={draft.team.file}>
-              Configuration d’équipe du dépôt appliquée (.tily/equipe.json){draft.team.config.tasks.branch ? ` · branches ${draft.team.config.tasks.branch}` : ''}.
+              Configuration d’équipe appliquée{draft.team.config.tasks.branch ? ` · branches ${draft.team.config.tasks.branch}` : ''}
             </p>
           )}
           {error && <p className="text-[12px] text-tily-error">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
-          <span data-agents-at-work="" className={`mr-auto text-[12px] ${full ? 'text-tily-warning' : 'text-tily-muted'}`} data-tip="Tâches dont le Claude travaille ou attend une réponse (réglage : Agents au travail en même temps)">
+          <span data-agents-at-work="" className={`mr-auto text-[12px] ${full ? 'text-tily-warning' : 'text-tily-muted'}`} data-tip="Tâches dont Claude travaille ou attend (réglage « Agents au travail en même temps »)">
             Agents au travail : {atWork}/{limit}
-            {full ? ' · la tâche partira dans la file' : ''}
+            {full ? ' · partira dans la file' : ''}
           </span>
           <button type="button" className={SECONDARY} data-tip="Échap" onClick={closeNewTask}>
             Annuler
@@ -183,7 +183,7 @@ function NewTaskContent({ draft }: { draft: TaskDraft }) {
           <button type="button" className={SECONDARY} data-tip="Ctrl+Maj+Entrée : démarre dès qu’un agent finit son tour" disabled={starting || !draft.repository} onClick={handleQueue}>
             Ajouter à la file
           </button>
-          <button type="button" className={PRIMARY} data-tip={full ? 'Ctrl+Entrée : limite atteinte, la tâche part dans la file' : 'Ctrl+Entrée'} disabled={starting || !draft.repository} onClick={handleStart}>
+          <button type="button" className={PRIMARY} data-tip={full ? 'Ctrl+Entrée : limite atteinte, part dans la file' : 'Ctrl+Entrée'} disabled={starting || !draft.repository} onClick={handleStart}>
             {starting ? 'Préparation…' : 'Démarrer'}
           </button>
         </div>

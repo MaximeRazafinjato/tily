@@ -62,33 +62,33 @@ export function BatchView({ batch, entries }: BatchViewProps) {
         </button>
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-tily-ink">Lot · {batch.title}</span>
         {!begun && batch.tasks.length > 0 && (
-          <button type="button" className={PRIMARY} data-tip="Les tâches sans dépendance passent dans la file et démarrent selon la limite d’agents" onClick={() => startBatchWave(batch.id)}>
+          <button type="button" className={PRIMARY} data-tip="Met en file les tâches sans dépendance" onClick={() => startBatchWave(batch.id)}>
             Démarrer la vague 1
           </button>
         )}
         {ready.length > 0 && (
-          <button type="button" className={PRIMARY} data-tip="Les tâches dont les dépendances sont prêtes passent dans la file" onClick={() => startReadyBatchTasks(batch.id, ready)}>
+          <button type="button" className={PRIMARY} data-tip="Met en file les tâches prêtes" onClick={() => startReadyBatchTasks(batch.id, ready)}>
             Démarrer les prêtes ({ready.length})
           </button>
         )}
         {trialCount >= MIN_TRIAL_BRANCHES && (
-          <button type="button" className={ACTION} data-tip="Réunit les branches prêtes dans un worktree d’essai, signale les conflits et fait construire et tester l’ensemble par Claude" onClick={handleTry}>
+          <button type="button" className={ACTION} data-tip="Fusionne les branches prêtes dans un worktree d’essai, que Claude construit et teste" onClick={handleTry}>
             {batch.trial?.results.length ? 'Refaire l’essai' : 'Essayer ensemble'} ({trialCount})
           </button>
         )}
-        <button type="button" className={ACTION} data-tip="Retire le lot de l’Atelier ; les tâches déjà démarrées restent" onClick={() => removeBatch(batch.id)}>
+        <button type="button" className={ACTION} data-tip="Les tâches démarrées restent" onClick={() => removeBatch(batch.id)}>
           Supprimer le lot
         </button>
       </div>
       <p className="text-[12px] whitespace-pre-wrap text-tily-ink-soft">Besoin : {batch.need}</p>
       {batch.tasks.some((task) => task.after.length > 0) && (
-        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Dès que ses dépendances sont prêtes, une tâche passe dans la file sans attendre « Démarrer », selon la limite d’agents">
+        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Met en file chaque tâche dès que ses dépendances sont prêtes">
           <input type="checkbox" data-auto-continue="" checked={batch.autoContinue ?? false} onChange={handleAutoContinue} />
           Démarrer la suite sans me demander
         </label>
       )}
       {batch.tasks.length > 0 && (
-        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Niveau d’autonomie donné au Claude de chaque tâche du lot à son démarrage">
+        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Pour le Claude de chaque tâche">
           Autonomie des tâches
           <select data-batch-autonomy="" className="rounded border border-tily-line bg-tily-paper px-2 py-[2px] text-[12px] text-tily-ink" value={batch.autonomy ?? MissionAutonomy.All} onChange={handleAutonomy}>
             <option value={MissionAutonomy.All}>Tout, commandes comprises</option>
@@ -98,7 +98,7 @@ export function BatchView({ batch, entries }: BatchViewProps) {
         </label>
       )}
       <BatchTrialReport batch={batch} />
-      {batch.tasks.length === 0 && <p className="text-[12px] text-tily-muted">Le planificateur lit le code et prépare le lot, dans l’onglet « Planificateur » du workspace où il a été lancé.</p>}
+      {batch.tasks.length === 0 && <p className="text-[12px] text-tily-muted" data-tip="Onglet « Planificateur » du workspace où il a été lancé">Le planificateur prépare le lot…</p>}
       {Array.from({ length: count }, (_, waveIndex) => waveIndex + 1).map((wave) => (
         <div key={wave} data-wave={wave}>
           <div className="text-[11px] font-semibold text-tily-muted uppercase">Vague {wave}</div>
@@ -117,7 +117,7 @@ export function BatchView({ batch, entries }: BatchViewProps) {
                   <div className="flex items-baseline gap-2">
                     <span className="min-w-0 flex-1 text-[12px] font-semibold text-tily-ink">{task.title}</span>
                     {!task.started && (
-                      <button type="button" className={SMALL} data-tip="Modifier le titre, le brief, les zones ou les dépendances" onClick={() => setEditing(task.id)}>
+                      <button type="button" className={SMALL} data-tip="Titre, brief, zones, dépendances" onClick={() => setEditing(task.id)}>
                         Modifier
                       </button>
                     )}
@@ -141,7 +141,7 @@ export function BatchView({ batch, entries }: BatchViewProps) {
       ))}
       {editing === NEW_TASK && <BatchTaskEditor batch={batch} onClose={handleEditorClose} />}
       {editing !== NEW_TASK && batch.tasks.length > 0 && batch.tasks.length < MAX_BATCH_TASKS && (
-        <button type="button" className={`${ACTION} self-start`} data-tip="Ajoute une tâche à la fin du lot ; elle peut suivre n’importe quelle tâche existante" onClick={handleAddTask}>
+        <button type="button" className={`${ACTION} self-start`} data-tip="En fin de lot, après n’importe quelle tâche" onClick={handleAddTask}>
           Ajouter une tâche
         </button>
       )}
