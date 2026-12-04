@@ -5,6 +5,7 @@ cd /d "%~dp0.."
 set CHANNEL=stable
 set INSTALLER=Tily
 set APPNAME=Tily
+set VERSION=
 if /i "%~1"=="beta" (
   if "%~2"=="" (
     echo Usage : scripts\build-installer.cmd beta ^<version^>, par exemple 2.3.0-beta.1
@@ -14,7 +15,10 @@ if /i "%~1"=="beta" (
   set INSTALLER=TilyBeta
   set APPNAME=Tily Beta
   set VERSION=%~2
-) else (
+) else if /i "%~1"=="stable" (
+  set VERSION=%~2
+)
+if "%VERSION%"=="" (
   for /f "delims=" %%v in ('dotnet msbuild src\Tily.Host\Tily.Host.csproj -getProperty:Version -nologo') do set VERSION=%%v
 )
 if "%VERSION%"=="" (

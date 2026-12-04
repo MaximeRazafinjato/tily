@@ -110,8 +110,8 @@ export function CompanionWardrobe() {
           <Icon name={IconName.Close} />
         </button>
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[124px_1fr]">
-        <nav className="flex flex-col gap-[2px] border-r border-tily-line p-[6px]" aria-label="Catégories">
+      <div className="grid min-h-0 flex-1 grid-cols-[136px_1fr]">
+        <nav className="flex min-h-0 flex-col gap-[2px] overflow-y-auto border-r border-tily-line p-[6px] [scrollbar-width:none]" aria-label="Catégories">
           {WARDROBE.map((candidate, index) => {
             const worn = outfit?.[candidate.slot]
             const fresh = candidate.items.some((item) => achievementOf(candidate.slot, item.id)?.unseen)

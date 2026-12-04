@@ -28,14 +28,50 @@ export const arc = (cx: number, cy: number, rx: number, ry: number, from: number
     return [cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry]
   })
 
-export const ring = (cx: number, cy: number, rx: number, ry: number, steps = 18): Point[] => arc(cx, cy, rx, ry, 0, TAU, steps).slice(0, -1)
+const MAX_UNIT_TABLES = 256
+const unitTables = new Map<string, Float64Array>()
+
+const unitTable = (key: string, count: number, at: (index: number) => [number, number]): Float64Array => {
+  const cached = unitTables.get(key)
+  if (cached) {
+    return cached
+  }
+  if (unitTables.size >= MAX_UNIT_TABLES) {
+    unitTables.clear()
+  }
+  const table = new Float64Array(count * 2)
+  for (let index = 0; index < count; index++) {
+    const [x, y] = at(index)
+    table[index * 2] = x
+    table[index * 2 + 1] = y
+  }
+  unitTables.set(key, table)
+  return table
+}
+
+const fromTable = (table: Float64Array, cx: number, cy: number, sx: number, sy: number): Point[] => {
+  const points: Point[] = new Array(table.length / 2)
+  for (let index = 0; index < points.length; index++) {
+    points[index] = [cx + table[index * 2] * sx, cy + table[index * 2 + 1] * sy]
+  }
+  return points
+}
+
+export const ring = (cx: number, cy: number, rx: number, ry: number, steps = 18): Point[] =>
+  fromTable(unitTable(`ring|${steps}`, steps, (index) => [Math.cos((TAU * index) / steps), Math.sin((TAU * index) / steps)]), cx, cy, rx, ry)
 
 export const star = (cx: number, cy: number, size: number, inner = 0.42, tips = 4): Point[] =>
-  Array.from({ length: tips * 2 }, (_, index) => {
-    const angle = (index * Math.PI) / tips - Math.PI / 2
-    const distance = index % 2 ? size * inner : size
-    return [cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance]
-  })
+  fromTable(
+    unitTable(`star|${tips}|${inner}`, tips * 2, (index) => {
+      const angle = (index * Math.PI) / tips - Math.PI / 2
+      const distance = index % 2 ? inner : 1
+      return [Math.cos(angle) * distance, Math.sin(angle) * distance]
+    }),
+    cx,
+    cy,
+    size,
+    size,
+  )
 
 export const roundedBox = (x0: number, y0: number, x1: number, y1: number, corner = 0.06): Point[] => [
   [x0 + corner, y0],
@@ -56,33 +92,42 @@ export const densify = (points: Point[], steps = 2): Point[] =>
     return Array.from({ length: steps }, (_, step): Point => [point[0] + ((next[0] - point[0]) * step) / steps, point[1] + ((next[1] - point[1]) * step) / steps])
   })
 
+const PUFF_POINTS = 40
+
 export const puff = (cx: number, cy: number, rx: number, ry: number, bumps: number, amount: number): Point[] =>
-  Array.from({ length: 40 }, (_, index) => {
-    const angle = (index / 40) * TAU
-    const bump = Math.sin(angle) < 0 ? 1 + amount * Math.abs(Math.sin((angle * bumps) / 2)) : 1
-    return [cx + Math.cos(angle) * rx * bump, cy + Math.sin(angle) * ry * bump]
-  })
+  fromTable(
+    unitTable(`puff|${bumps}|${amount}`, PUFF_POINTS, (index) => {
+      const angle = (index / PUFF_POINTS) * TAU
+      const bump = Math.sin(angle) < 0 ? 1 + amount * Math.abs(Math.sin((angle * bumps) / 2)) : 1
+      return [Math.cos(angle) * bump, Math.sin(angle) * bump]
+    }),
+    cx,
+    cy,
+    rx,
+    ry,
+  )
 
 export const HEART: Point[] = [[0, 0.95], [-0.95, 0.05], [-0.95, -0.5], [-0.5, -0.9], [0, -0.5], [0.5, -0.9], [0.95, -0.5], [0.95, 0.05]]
 
 export const tracePath = (context: CanvasRenderingContext2D, points: Point[], smooth: boolean, closed: boolean): void => {
   context.beginPath()
-  const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
   if (smooth && points.length > 2 && closed) {
-    const start = middle(points[points.length - 1], points[0])
-    context.moveTo(start[0], start[1])
-    points.forEach((point, index) => {
-      const next = middle(point, points[(index + 1) % points.length])
-      context.quadraticCurveTo(point[0], point[1], next[0], next[1])
-    })
+    const last = points[points.length - 1]
+    context.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2)
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]
+      const next = points[(index + 1) % points.length]
+      context.quadraticCurveTo(point[0], point[1], (point[0] + next[0]) / 2, (point[1] + next[1]) / 2)
+    }
     context.closePath()
     return
   }
   if (smooth && points.length > 2) {
     context.moveTo(points[0][0], points[0][1])
     for (let index = 1; index < points.length - 1; index++) {
-      const next = middle(points[index], points[index + 1])
-      context.quadraticCurveTo(points[index][0], points[index][1], next[0], next[1])
+      const point = points[index]
+      const next = points[index + 1]
+      context.quadraticCurveTo(point[0], point[1], (point[0] + next[0]) / 2, (point[1] + next[1]) / 2)
     }
     const last = points[points.length - 1]
     context.lineTo(last[0], last[1])
@@ -94,10 +139,45 @@ export const tracePath = (context: CanvasRenderingContext2D, points: Point[], sm
   }
 }
 
-const wobbled = (part: ClayPart, points: Point[], time: number, radius: number, seed: number): Point[] =>
-  points.map(([x, y], index) =>
-    part.sharp ? [x * radius, y * radius] : [(x + Math.sin(time * 3 + index * 1.7 + seed) * WOBBLE) * radius, (y + Math.cos(time * 2.6 + index * 1.3 + seed) * WOBBLE) * radius],
-  )
+const WOBBLE_X_STEP = 1.7
+const WOBBLE_Y_STEP = 1.3
+let wobbleSteps = new Float64Array(0)
+
+const ensureWobbleSteps = (count: number): Float64Array => {
+  if (wobbleSteps.length < count * 4) {
+    const size = Math.max(count, 64)
+    wobbleSteps = new Float64Array(size * 4)
+    for (let index = 0; index < size; index++) {
+      wobbleSteps[index * 4] = Math.sin(index * WOBBLE_X_STEP)
+      wobbleSteps[index * 4 + 1] = Math.cos(index * WOBBLE_X_STEP)
+      wobbleSteps[index * 4 + 2] = Math.sin(index * WOBBLE_Y_STEP)
+      wobbleSteps[index * 4 + 3] = Math.cos(index * WOBBLE_Y_STEP)
+    }
+  }
+  return wobbleSteps
+}
+
+const wobbled = (part: ClayPart, points: Point[], time: number, radius: number, seed: number): Point[] => {
+  const result: Point[] = new Array(points.length)
+  if (part.sharp) {
+    for (let index = 0; index < points.length; index++) {
+      result[index] = [points[index][0] * radius, points[index][1] * radius]
+    }
+    return result
+  }
+  const steps = ensureWobbleSteps(points.length)
+  const sinX = Math.sin(time * 3 + seed)
+  const cosX = Math.cos(time * 3 + seed)
+  const sinY = Math.sin(time * 2.6 + seed)
+  const cosY = Math.cos(time * 2.6 + seed)
+  for (let index = 0; index < points.length; index++) {
+    const offset = index * 4
+    const wobbleX = sinX * steps[offset + 1] + cosX * steps[offset]
+    const wobbleY = cosY * steps[offset + 3] - sinY * steps[offset + 2]
+    result[index] = [(points[index][0] + wobbleX * WOBBLE) * radius, (points[index][1] + wobbleY * WOBBLE) * radius]
+  }
+  return result
+}
 
 export const drawClayParts = (context: CanvasRenderingContext2D, parts: ClayPart[], time: number, radius: number, drawEyes?: () => void): void => {
   const line = clayLine(radius)

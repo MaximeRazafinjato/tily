@@ -1,0 +1,100 @@
+name: Version stable automatique
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version imposée (x.y.z), vide pour la calculer
+        required: false
+        default: ''
+
+concurrency:
+  group: stable
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        run: bash scripts/stable-version.sh "$REQUESTED" | tee -a "$GITHUB_OUTPUT"
+        env:
+          REQUESTED: ${{ inputs.version }}
+      - name: Notes de version
+        run: |
+          bash scripts/release-notes.sh "$PREVIOUS" "$GITHUB_SHA" > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    name: Installeur
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.1
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+      - name: Lint
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+      - name: Tests
+        run: dotnet test Tily.slnx
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - name: Installeur
+        shell: cmd
+        run: scripts\build-installer.cmd stable ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: installer/output/Tily-${{ needs.version.outputs.version }}-setup.exe
+          if-no-files-found: error
+
+  publish:
+    name: Release
+    needs: [version, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - run: gh release create "v$VERSION" "release/Tily-$VERSION-setup.exe" --repo "$GITHUB_REPOSITORY" --latest --target "$GITHUB_SHA" --title "Tily $VERSION" --notes-file release/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}

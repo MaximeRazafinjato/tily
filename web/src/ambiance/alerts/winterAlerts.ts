@@ -82,12 +82,17 @@ export const playSleighPass = (): void =>
       for (let index = 0; index < 4 * step; index++) {
         sparkles.push({ x: x - size * 1.6 + randomBetween(-8, 8), y: y + randomBetween(-size * 0.4, size * 0.6), life: 1 })
       }
-      sparkles.forEach((sparkle) => {
-        sparkle.life = Math.max(0, sparkle.life - 0.02 * step)
+      for (let index = sparkles.length - 1; index >= 0; index--) {
+        const sparkle = sparkles[index]
+        sparkle.life -= 0.02 * step
         sparkle.y += 0.4 * step
+        if (sparkle.life <= 0) {
+          sparkles.splice(index, 1)
+          continue
+        }
         context.globalAlpha = sparkle.life * fade
         drawClayParts(context, [{ points: star(sparkle.x, sparkle.y, 4 + sparkle.life * 4, 0.4), fill: GOLD, noLine: true }], 0, 1)
-      })
+      }
       context.globalAlpha = fade
       drawBlobSleigh(context, x, y, size, progress * 8)
     }

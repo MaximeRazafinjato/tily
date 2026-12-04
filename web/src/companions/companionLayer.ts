@@ -8,9 +8,9 @@ import { useSessionStore } from '../store/sessionStore'
 import { celebrateRequested } from './achievementCelebration'
 import { BlobMood, createWorld, resize, type World } from './blobModel'
 import { updateBlob, updateParticles } from './blobPhysics'
-import { drawBall, drawBasket, drawBlob, drawParticles, drawReticle, drawStains, drawTombs } from './blobRenderer'
+import { drawBall, drawBasket, drawBlob, drawParticles, drawReticle, drawStains, drawStoreSparks, drawTombs } from './blobRenderer'
 import { updateBall } from './companionBall'
-import { placeBasket, updateBasket } from './companionBasket'
+import { placeBasket, updateBasket, updateStoring } from './companionBasket'
 import { overlayOpen, startCompanionPointer } from './companionPointer'
 import { updateSocial } from './companionSocial'
 import { clearCompanions, syncCompanions } from './companionSync'
@@ -20,6 +20,7 @@ import { keepWardrobeLinked, linkWardrobe } from './wardrobeLink'
 import { shinyDemoRequested, takeShinyDemo } from './shinyDemo'
 import { spawnShinyDemo } from './shinyEffects'
 import { updateWinterWorld } from './winter/winterPhysics'
+import { isBeardResting } from './winter/beardRope'
 import { drawSnowballs } from './winter/winterRender'
 
 const LAYER_ID = 'tily-companions'
@@ -38,12 +39,13 @@ const pixelRatio = (): number => Math.min(devicePixelRatio, MAX_PIXEL_RATIO)
 
 const isCalm = (world: World): boolean =>
   world.particles.length === 0 &&
+  world.storeSparks.length === 0 &&
   !cosmeticsActive(world) &&
   !world.ball &&
   world.snowballs.length === 0 &&
   !world.dragged &&
   !world.sniper &&
-  world.blobs.every((blob) => blob.stored || (blob.perch !== null && blob.mood === BlobMood.Idle && blob.grow >= 1 && !blob.leaving && blob.exploded === 0 && blob.yawn === 0 && !blob.highFiveWith && Math.abs(blob.squash) < 0.01 && Math.abs(blob.vx) < 1))
+  world.blobs.every((blob) => blob.stored || (blob.perch !== null && blob.mood === BlobMood.Idle && blob.grow >= 1 && !blob.leaving && blob.exploded === 0 && blob.yawn === 0 && !blob.highFiveWith && Math.abs(blob.squash) < 0.01 && Math.abs(blob.vx) < 1 && isBeardResting(blob)))
 
 const insideViewport = (element: Element, y: number): boolean => {
   const viewport = element.closest('[data-perch-viewport]')
@@ -98,6 +100,7 @@ const draw = (context: CanvasRenderingContext2D, world: World): void => {
   drawBall(context, world)
   drawSnowballs(context, world)
   drawParticles(context, world)
+  drawStoreSparks(context, world)
   drawReticle(context, world)
 }
 
@@ -165,6 +168,7 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
         document.documentElement.classList.remove(SNIPER_CLASS)
       }
     }
+    world.winter = (useSeasonStore.getState().season?.active ?? false) && (useAppearanceStore.getState().ambiance?.season.winterCompanions ?? true)
     if (syncPending) {
       syncPending = false
       syncCompanions(world)
@@ -175,10 +179,10 @@ const mountLayer = (size: number, speed: number, gore: boolean): { world: World;
     if (!overlayOpen()) {
       celebrateRequested(world)
     }
-    world.winter = useSeasonStore.getState().season?.active ?? false
     updateBasket(world)
     updateSocial(world, dt)
     ;[...world.blobs].forEach((blob) => updateBlob(world, blob, dt))
+    updateStoring(world, dt)
     updateBall(world, dt)
     updateWinterWorld(world, dt)
     updateParticles(world, dt)

@@ -3,6 +3,7 @@ import { drawReindeerBlob } from '../../winter/blobSleigh'
 import { CompanionAnimation } from '../cosmeticCatalog'
 import { drawClayParts, puff, ring, roundedBox, TAU, type ClayPart } from '../clayShapes'
 import type { FigurePose } from '../cosmeticState'
+import { drawGlow } from '../glowSprite'
 
 export enum MotionKind {
   Move = 'move',
@@ -44,24 +45,18 @@ export const drawParts = (context: CanvasRenderingContext2D, x: number, y: numbe
   context.restore()
 }
 
-export const warmGlow = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number): void => {
-  const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-  gradient.addColorStop(0, `rgba(255, 170, 80, ${0.35 * strength})`)
-  gradient.addColorStop(1, 'rgba(255, 170, 80, 0)')
-  context.fillStyle = gradient
-  context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-}
+export const warmGlow = (context: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number): void => drawGlow(context, '255, 170, 80', x, y, radius, radius, 0, 0.35 * strength)
 
 export const frontParts = (parts: (blob: Blob) => ClayPart[]): WinterMotion['front'] => (context, blob, pose, radius) => drawParts(context, blob.x + pose.dx, blob.y - radius, radius, sideOf(blob), parts(blob), blob.clock)
 
-const sled = (): ClayPart[] => [
+const SLED_PARTS: ClayPart[] = [
   { stroke: [[-1.0, 1.02], [0.95, 1.02], [1.15, 0.84]], color: GOLD, width: 0.08 },
   { stroke: [[-0.6, 0.86], [-0.6, 1.0]], color: GOLD, width: 0.06 },
   { stroke: [[0.5, 0.86], [0.5, 1.0]], color: GOLD, width: 0.06 },
   { points: roundedBox(-1.0, 0.7, 1.0, 0.88, 0.06), fill: WOOD },
 ]
 
-const sleighBody = (): ClayPart[] => [
+const SLEIGH_PARTS: ClayPart[] = [
   { stroke: [[-1.15, 1.04], [1.05, 1.04], [1.28, 0.78]], color: GOLD, width: 0.09 },
   { points: [[-1.2, 0.3], [-1.0, 0.96], [0.95, 0.96], [1.12, 0.56], [0.82, 0.6], [-0.92, 0.6], [-1.02, 0.26]], fill: SLED },
   { points: roundedBox(-0.9, 0.7, 0.8, 0.78, 0.03), fill: SLED_DARK, noLine: true },
@@ -96,7 +91,7 @@ export const WINTER_MOTIONS: Record<string, WinterMotion> = {
   },
   [CompanionAnimation.Sledding]: {
     pose: (blob, pose, radius) => ({ ...pose, dy: -radius * 0.26, rotation: clamp(blob.vx / 1100, -0.15, 0.15) }),
-    front: frontParts(sled),
+    front: frontParts(() => SLED_PARTS),
   },
   [CompanionAnimation.Sleigh]: {
     pose: (blob, pose, radius) => ({ ...pose, dy: -radius * 0.3, rotation: Math.sin(blob.clock * 3) * 0.03 }),
@@ -113,7 +108,7 @@ export const WINTER_MOTIONS: Record<string, WinterMotion> = {
       context.restore()
       drawReindeerBlob(context, deerX, blob.y, radius * 0.62, blob.clock, side * 0.8)
     },
-    front: frontParts(sleighBody),
+    front: frontParts(() => SLEIGH_PARTS),
   },
   [CompanionAnimation.Fireside]: {
     period: { kind: MotionKind.Stay, duration: 7, every: [10, 18] },
