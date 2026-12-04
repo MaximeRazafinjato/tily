@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { useWizardStore } from '../onboarding/onboardingWizard'
 import { OnboardingWizard } from './OnboardingWizard'
+import { useTeamDialogStore } from '../team/teamConfigActions'
+import { TeamConfigDialog } from './TeamConfigDialog'
 import { recordStat } from '../achievements/achievementActions'
 import { StatKind } from '../bridge/achievementMessages'
 import { useShallow } from 'zustand/react/shallow'
@@ -217,7 +219,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || useWizardStore.getState().open || claudeSendOpen() || newTaskOpen() || newMissionOpen() || captureOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || useWizardStore.getState().open || useTeamDialogStore.getState().open || claudeSendOpen() || newTaskOpen() || newMissionOpen() || captureOpen() || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
 }
 
 const modalOpen = (): boolean => {
@@ -468,6 +470,7 @@ export function AppShell({ session }: AppShellProps) {
       <ClaudeSendDialog />
       <NewTaskDialog />
       <OnboardingWizard />
+      <TeamConfigDialog />
       <SplitNeedDialog />
       <NewMissionDialog />
       <CaptureEditor />

@@ -74,6 +74,38 @@ public sealed class TeamConfigTests : IDisposable
     }
 
     [Fact]
+    public void Save_WhenRepository_ThenNormalizedConfigAndReviewerInstructionsWritten()
+    {
+        Directory.CreateDirectory(Path.Combine(_repository, ".git"));
+        var config = new TeamConfigModel { Tasks = new TeamTasksModel { Branch = "feat/{titre}", Base = "--x", Reviewers = ["camille", "camille"] } };
+
+        var saved = TeamConfig.Save(_repository, config, "  Vérifier les migrations.  ");
+
+        Assert.Equal(("feat/{titre}", null, "camille", "Vérifier les migrations."), (saved.Config.Tasks.Branch, saved.Config.Tasks.Base, string.Join(",", saved.Config.Tasks.Reviewers), TeamConfig.ReviewerInstructions(_repository).Trim()));
+    }
+
+    [Fact]
+    public void Save_WhenInstructionsEmptied_ThenReviewerFileRemoved()
+    {
+        Directory.CreateDirectory(Path.Combine(_repository, ".git"));
+        TeamConfig.Save(_repository, new TeamConfigModel(), "Consigne.");
+
+        TeamConfig.Save(_repository, new TeamConfigModel(), " ");
+
+        Assert.False(File.Exists(TeamConfig.ReviewerFileOf(_repository)));
+    }
+
+    [Fact]
+    public void Save_WhenNotARepository_ThenRefusedInFrench()
+    {
+        Directory.CreateDirectory(_repository);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => TeamConfig.Save(_repository, new TeamConfigModel(), null));
+
+        Assert.StartsWith("Aucun dépôt Git", exception.Message);
+    }
+
+    [Fact]
     public void Read_WhenUnreadable_ThenDefaultsAndFrenchError()
     {
         WriteConfig("{ illisible");

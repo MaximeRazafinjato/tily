@@ -514,3 +514,10 @@ Backlog des missions :
 - Workspace d’une tâche : onglets ajoutés après celui de Claude, terminal lancé en arrière-plan dans le worktree, pane navigateur sur l’adresse.
 - Vérifié dans une instance isolée (vrai worktree, 4 contrôles et capture) : confiance demandée pour la commande, trois onglets, « Front » navigateur sur `http://localhost:5173`, « Serveur » qui a lancé sa commande dans le worktree sans être affiché.
 - Décision de l’utilisateur (4 décembre 2026) : pas de succès 3.0.
+
+### 65 — Écran « Configurer le projet pour l’équipe… » (bêta 3, É15)
+
+- `TeamConfig.Save` (normalisé, `.tily/equipe.json` et `.tily/relecteur.md`), relais `team.save` ; 3 tests.
+- Écran à quatre sections (Tâches, Worktrees, Démarrage, Revue), ouvert par la palette, Ctrl + Entrée enregistre.
+- Vérifié dans une instance isolée (6 contrôles et capture) : ouverture sur le dépôt, saisie de toutes les sections, fichiers écrits, message, relecture à la réouverture.
+- L’É15 est complète, hors « Enregistrer et créer la MR » et les commandes partagées dans le formulaire de worktree manuel.

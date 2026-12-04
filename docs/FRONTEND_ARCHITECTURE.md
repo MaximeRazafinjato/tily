@@ -269,6 +269,10 @@ Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche 
 - `TaskPanel` (vue « Tâche ») : statut tiré de `model/tasks.ts` avec une horloge de 30 s pour la fin de la préparation, MR/PR de la branche par `forge.branch` avec les fusionnées (`taskBranchKey` dans `forgeStore`, distincte des pastilles), « Nettoyer… » par `requestWorktreeRemoval`, actions de l’Atelier ; `adoptWorkspaceAsTask` fait d’un workspace une tâche depuis le contexte Git de son pane actif.
 - `atelierActions.ts` et `AtelierView` : vue par-dessus les terminaux, exclusive avec la revue ; rejoindre le pane de Claude ou ouvrir la revue de la tâche ferme l'Atelier.
 
+### `src/team/`
+
+`teamConfigActions.ts` (`useTeamDialogStore` : dépôt, section, configuration en cours, consignes, erreur) et `TeamConfigDialog`, `TeamStartupTabs` : « Configurer le projet pour l’équipe… » lit la configuration du dépôt du pane actif et l’enregistre par `team.save` ; monté par `AppShell` et compté parmi les fenêtres modales.
+
 ### `src/onboarding/`
 
 `onboardingWizard.ts` (`useWizardStore` : étape, outils détectés, dossier saisi qui suit les préférences tant qu’il n’est pas modifié ; `openWizardOnFirstLaunch` à `app.hello`, `finishOnboardingWizard` envoie `onboarding.wizardDone`) et `OnboardingWizard`, monté par `AppShell` et compté parmi les fenêtres modales. `onboardingActions.ts` (`useOnboardingStore`, `markOnboarding`, qui n’envoie un geste qu’une fois, `trackOnboardingClaude`, monté par `App`) et `onboardingGestures.ts` (geste lancé d’un clic) ; `StartGuide` en tête de l’Atelier. Les gestes sont marqués là où ils aboutissent : `openFolder` (`projectOpenActions.ts`), `openTaskWorkspace`, livraison d’« Envoyer à Claude » avec pastilles, `useReviewStore.start`.

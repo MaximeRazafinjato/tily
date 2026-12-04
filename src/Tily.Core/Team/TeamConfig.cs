@@ -61,7 +61,48 @@ public static class TeamConfig
     private static readonly JsonSerializerOptions ReadOptions = new(SessionRepository.JsonOptions) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly string[] Placeholders = ["{issue}", "{titre}"];
 
+    public const int MaxReviewerInstructions = 4000;
+
+    private static readonly JsonSerializerOptions WriteOptions = new(SessionRepository.JsonOptions) { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
     public static string FileOf(string repository) => Path.Combine(repository, ".tily", "equipe.json");
+
+    public static string ReviewerFileOf(string repository) => Path.Combine(repository, ".tily", "relecteur.md");
+
+    public static string ReviewerInstructions(string repository)
+    {
+        var file = ReviewerFileOf(repository);
+        return File.Exists(file) ? File.ReadAllText(file) : string.Empty;
+    }
+
+    public static TeamConfigReadModel Save(string repository, TeamConfigModel? config, string? reviewerInstructions)
+    {
+        if (!Directory.Exists(Path.Combine(repository, ".git")) && !File.Exists(Path.Combine(repository, ".git")))
+        {
+            throw new InvalidOperationException($"Aucun dépôt Git dans {repository} : la configuration d’équipe se range dans un dépôt.");
+        }
+
+        var instructions = reviewerInstructions?.Trim() ?? string.Empty;
+        if (instructions.Length > MaxReviewerInstructions)
+        {
+            throw new InvalidOperationException($"Consignes du relecteur trop longues : {MaxReviewerInstructions} caractères au plus.");
+        }
+
+        var normalized = Normalized(config ?? new TeamConfigModel());
+        Directory.CreateDirectory(Path.Combine(repository, ".tily"));
+        AtomicFile.Write(FileOf(repository), JsonSerializer.Serialize(normalized, WriteOptions));
+        var reviewerFile = ReviewerFileOf(repository);
+        if (instructions.Length > 0)
+        {
+            AtomicFile.Write(reviewerFile, instructions + Environment.NewLine);
+        }
+        else if (File.Exists(reviewerFile))
+        {
+            File.Delete(reviewerFile);
+        }
+
+        return Read(repository);
+    }
 
     public static TeamConfigReadModel Read(string repository)
     {

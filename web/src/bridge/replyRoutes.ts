@@ -35,6 +35,7 @@ const REPLY_TYPES: HostMessageType[] = [
   'atelier.bypassPrompt',
   'onboarding.tools',
   'team.config',
+  'team.saved',
   'atelier.bypassPromptSkipped',
   'atelier.reran',
   'atelier.claudeResumed',

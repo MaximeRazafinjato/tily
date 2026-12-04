@@ -294,7 +294,25 @@ public sealed class HostBridge : IDisposable
                         teamTrust.Trust(teamPath, read.Config);
                     }
 
-                    Post(new { type = "team.config", request = teamRequest, team = read, commands = TeamTrust.CommandsOf(read.Config), trusted = teamTrust.IsTrusted(teamPath, read.Config) });
+                    Post(new { type = "team.config", request = teamRequest, team = read, commands = TeamTrust.CommandsOf(read.Config), trusted = teamTrust.IsTrusted(teamPath, read.Config), reviewerInstructions = TeamConfig.ReviewerInstructions(teamPath) });
+                });
+                break;
+            case "team.save":
+                var saveRequest = command.Request;
+                var savePath = command.Path ?? string.Empty;
+                var saveConfig = command.Team;
+                var saveInstructions = command.Body;
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        var saved = TeamConfig.Save(savePath, saveConfig, saveInstructions);
+                        Post(new { type = "team.saved", request = saveRequest, team = saved });
+                    }
+                    catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+                    {
+                        Post(new { type = "team.saved", request = saveRequest, error = exception.Message });
+                    }
                 });
                 break;
             case "app.ready":

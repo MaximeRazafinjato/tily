@@ -5,6 +5,7 @@ using Tily.Core.Git;
 using Tily.Core.Review;
 using Tily.Core.Settings;
 using Tily.Core.Stats;
+using Tily.Core.Team;
 
 namespace Tily.Host.Bridge;
 
@@ -65,6 +66,7 @@ public sealed class BridgeCommandModel
     public MergeRequestInputModel? Original { get; init; }
     public ReviewMergeRequestModel? ReviewTarget { get; init; }
     public ForgeReviewRequestModel? ForgeReview { get; init; }
+    public TeamConfigModel? Team { get; init; }
     public CompanionOutfitModel? Outfit { get; init; }
     public FeatureFlagsModel? Flags { get; init; }
     public StatKind? Stat { get; init; }

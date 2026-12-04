@@ -1,6 +1,6 @@
 import type { Session } from '../model/session'
 import type { OnboardingState } from '../onboarding/onboardingActions'
-import type { TeamConfigRead } from '../task/teamConfig'
+import type { TeamConfig, TeamConfigRead } from '../task/teamConfig'
 import type { AchievementHostMessage, AchievementsSnapshot, AchievementWebMessage } from './achievementMessages'
 import type { ActivityHostMessage, ActivityWebMessage } from './activityMessages'
 import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
@@ -233,7 +233,8 @@ export type HostToWebMessage =
   | { type: 'featureFlags.changed'; flags: FeatureFlags }
   | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; claudeMcpConfig?: string | null; onboarding?: OnboardingState; firstLaunch?: boolean; recovery?: string }
   | { type: 'onboarding.state'; state: OnboardingState }
-  | { type: 'team.config'; request: number; team: TeamConfigRead; commands: string[]; trusted: boolean }
+  | { type: 'team.config'; request: number; team: TeamConfigRead; commands: string[]; trusted: boolean; reviewerInstructions: string }
+  | { type: 'team.saved'; request: number; team?: TeamConfigRead; error?: string }
   | { type: 'onboarding.tools'; request: number; tools: { id: string; label: string; found: boolean; hint: string }[] }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
@@ -290,6 +291,7 @@ export type WebToHostMessage =
   | { type: 'onboarding.wizardDone' }
   | { type: 'onboarding.tools'; request: number }
   | { type: 'team.config'; request: number; path: string; enabled: boolean }
+  | { type: 'team.save'; request: number; path: string; team: TeamConfig; body: string }
   | { type: 'session.save'; session: Session }
   | { type: 'text.save'; text: Record<string, string>; keep: string[] }
   | { type: 'settings.get' }
