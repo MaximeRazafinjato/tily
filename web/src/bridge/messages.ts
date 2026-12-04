@@ -1,4 +1,5 @@
 import type { Session } from '../model/session'
+import type { OnboardingState } from '../onboarding/onboardingActions'
 import type { AchievementHostMessage, AchievementsSnapshot, AchievementWebMessage } from './achievementMessages'
 import type { ActivityHostMessage, ActivityWebMessage } from './activityMessages'
 import type { AmbianceSettings, AppearanceCatalog, CompanionOutfit, AppearanceHostMessage, AppearanceWebMessage } from './appearanceMessages'
@@ -229,7 +230,8 @@ export type FeatureFlags = Record<string, boolean>
 export type HostToWebMessage =
   | { type: 'appearance.changed'; fontSize: number }
   | { type: 'featureFlags.changed'; flags: FeatureFlags }
-  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; claudeMcpConfig?: string | null; recovery?: string }
+  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; claudeMcpConfig?: string | null; onboarding?: OnboardingState; recovery?: string }
+  | { type: 'onboarding.state'; state: OnboardingState }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
   | { type: 'session.saveFailed'; message: string }
@@ -280,6 +282,9 @@ export type HostToWebMessage =
 
 export type WebToHostMessage =
   | { type: 'app.ready' }
+  | { type: 'onboarding.mark'; name: string }
+  | { type: 'onboarding.hide'; enabled: boolean }
+  | { type: 'onboarding.wizardDone' }
   | { type: 'session.save'; session: Session }
   | { type: 'text.save'; text: Record<string, string>; keep: string[] }
   | { type: 'settings.get' }

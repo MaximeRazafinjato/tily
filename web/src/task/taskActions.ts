@@ -1,3 +1,4 @@
+import { markOnboarding, OnboardingStep } from '../onboarding/onboardingActions'
 import { bridge } from '../bridge/bridge'
 import type { HostMessageOf } from '../bridge/messages'
 import { listenReplies, newAgentRequest } from '../bridge/requestListeners'
@@ -129,6 +130,7 @@ const openTaskWorkspace = (created: Created, draft: TaskDraft, focus: boolean): 
     panesOf(tab.tree).forEach((started) => terminalRegistry.startDetached(started))
   }
   void deliverBrief(pane.id, task.title, task.brief, task.planFirst)
+  markOnboarding(OnboardingStep.Task)
 }
 
 const runTaskCreation = (draft: TaskDraft, focus: boolean, onFailed?: (message: string) => void): void => {

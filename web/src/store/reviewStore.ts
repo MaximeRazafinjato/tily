@@ -1,3 +1,4 @@
+import { markOnboarding, OnboardingStep } from '../onboarding/onboardingActions'
 import { create } from 'zustand'
 import type { GitDiff } from '../bridge/gitMessages'
 import { ReviewScope, type ReviewMergeRequest, type ReviewSummary, type ReviewTurn } from '../bridge/reviewMessages'
@@ -73,7 +74,10 @@ export const useReviewStore = create<ReviewState>()((set, get) => ({
   ...closed,
   request: 0,
   diffRequest: FIRST_DIFF_REQUEST,
-  start: (folder, originPaneId) => set({ ...closed, open: true, folder, originPaneId }),
+  start: (folder, originPaneId) => {
+    markOnboarding(OnboardingStep.Review)
+    set({ ...closed, open: true, folder, originPaneId })
+  },
   setTurn: (turn) => set({ turn }),
   setMergeRequest: (mergeRequest) => set({ mergeRequest }),
   requestSummary: (scope) => {

@@ -207,6 +207,10 @@ Clonage d'un dépôt (spec, §9, « Cloner un dépôt ») : `CloneAddress`, `Clo
 - Compagnons chromatiques : `ShinyRoll` tire une chance sur 512 à partir des quatre premiers octets du SHA-256 de l'identifiant de session (nom du fichier `transcript`, lu par `AgentStateRepository`) ou de sous-agent, jamais par `GetHashCode`, qui change d'un processus à l'autre. Le tirage reste stable après un redémarrage ou une reprise ; `ClaudeCodeAdapter` marque `shiny` l'agent et ses sous-agents. `ShinyEncounterRepository` (`shiny.json`) compte chaque identifiant chromatique une seule fois et retient les 1 000 derniers vus ; un fichier illisible est mis en quarantaine, un fichier impossible à lire n'est pas réécrit pendant la session.
 - `PreviewRequestRepository` consomme les demandes d'aperçu du hook dans l'ordre d'écriture et ignore un `.tmp` ou tout chemin qui n'est pas une page `.html` / `.htm` existante.
 
+### Onboarding/
+
+`OnboardingRepository` (`onboarding.json`, verrou statique) : gestes de « Bien démarrer » faits (`project`, `claude`, `task`, `show`, `review`, rangés dans cet ordre, un geste inconnu refusé en français, un fichier illisible donnant l’état vide), carte masquée, fin de l’assistant de premier lancement. `OnboardingFeed` (hôte) traite `onboarding.mark` (`name`), `onboarding.hide` (`enabled`) et `onboarding.wizardDone`, porte la statistique `firstSteps` au nombre de gestes faits (succès « Premiers pas », casque de chantier) et diffuse `onboarding.state` à toutes les fenêtres ; l’état part aussi dans `app.hello`.
+
 ### Stats/
 
 Statistiques et succès (spec, §3, « Ambiance ») : `StatCatalog` (libellé et famille de chaque statistique, celles que l'interface rapporte), `AchievementCatalog` (succès, seuil, cosmétique récompensé, cosmétiques offerts), `StatsRepository` (`stats.json`), `AgentStatsObserver`, `StatsTracker`.

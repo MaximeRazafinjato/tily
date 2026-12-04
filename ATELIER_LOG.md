@@ -475,3 +475,11 @@ Backlog des missions :
 - Tâches et missions en autonomie totale : case « Ne plus faire confirmer le mode Bypass Permissions » (décochée, absente une fois réglé), qui écrit `skipDangerousModePermissionPrompt: true` dans le `settings.json` de Claude Code (`ClaudeBypassPrompt`, 3 tests), comme l’a choisi l’utilisateur.
 - Vérifié dans une instance isolée (`CLAUDE_CONFIG_DIR` jetable, faux `claude`, 7 contrôles et capture) : défaut, case masquée hors autonomie totale, réglage écrit, Claude lancé en `bypassPermissions` avec `--mcp-config`, case absente ensuite, seconde tâche en `acceptEdits`.
 - Non vérifié : que le vrai Claude Code saute bien l’avertissement avec ce réglage (documenté, portée utilisateur).
+
+### 60 — « Bien démarrer » (bêta 3, É14)
+
+- `OnboardingRepository` (`onboarding.json`) et `OnboardingFeed` ; statistique `firstSteps`, succès « Premiers pas » (5 gestes) qui offre un nouveau chapeau, le casque de chantier (`hardHat`, dessiné en pâte à modeler, lampe qui clignote) ; 4 tests.
+- Carte « Bien démarrer n/5 » en tête de l’Atelier : gestes cochés en les faisant (projet ouvert, Claude signalé dans un pane, tâche créée, « Envoyer à Claude » avec pastilles, revue ouverte), lancés d’un clic, repliable, « Masquer ».
+- Vérifié dans deux instances isolées (10 contrôles et capture) : 0/5, `claude` tapé avec `--mcp-config`, geste coché quand Claude se signale, repli ; reprise à 4/5, « Relire une tâche » ouvre la revue, 5/5, succès débloqué (« Casque de chantier rejoint la garde-robe »), « Masquer » retenu.
+- Non vérifié à l’œil : le dessin du casque sur un compagnon.
+- Reste de l’É14 : l’assistant de premier lancement (projets, outils, intégration Claude, visite).

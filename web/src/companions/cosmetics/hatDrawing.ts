@@ -11,6 +11,13 @@ const HATS: Partial<Record<CompanionHat, (time: number) => ClayPart[]>> = {
     { points: ring(0.55, -0.76, 0.55, 0.15), fill: '#e0605a' },
     { points: ring(0, -1.36, 0.1, 0.1, 8), fill: '#f07a70' },
   ],
+  [CompanionHat.HardHat]: (time) => [
+    { points: arc(0, -0.72, 0.7, 0.7, Math.PI, TAU, 14), fill: '#ffc93c' },
+    { points: ring(0, -0.76, 0.9, 0.13, 20), fill: '#e8a92a' },
+    { stroke: [[0, -1.4], [0, -0.82]], color: '#ffe08a', width: 0.12, bare: true },
+    { points: roundedBox(-0.2, -1.12, 0.2, -0.86, 0.06), fill: '#5a5a66' },
+    { points: ring(0, -0.99, 0.11, 0.09, 10), fill: Math.sin(time * 3) > 0 ? '#fff6c2' : '#d8d2a8', lineScale: 0.6 },
+  ],
   [CompanionHat.Crown]: () => [
     { points: densify([[-0.62, -0.68], [-0.72, -1.48], [-0.32, -1.1], [0, -1.66], [0.32, -1.1], [0.72, -1.48], [0.62, -0.68]]), fill: '#ffd84a' },
     { points: ring(0, -0.95, 0.13, 0.13, 10), fill: '#f07a70' },

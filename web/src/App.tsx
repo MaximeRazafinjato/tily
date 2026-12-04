@@ -70,6 +70,7 @@ import { trackClaudeSessions } from './claude/claudeSessions'
 import { receiveTurnsChanged, trackAgentTurns } from './task/agentTurns'
 import { trackTaskQueue } from './task/taskQueue'
 import { receiveClaudeMcpConfig } from './claude/claudeCli'
+import { receiveOnboarding, trackOnboardingClaude } from './onboarding/onboardingActions'
 import { trackBatchContinuations } from './batch/batchContinuation'
 import { trackTaskSteps } from './task/taskSteps'
 import { receivePointed } from './browser/browserPointer'
@@ -103,6 +104,7 @@ export default function App() {
       bridge.on('app.hello', (message) => {
         useWindowStore.getState().setWindow(message.window)
         receiveClaudeMcpConfig(message.claudeMcpConfig)
+        receiveOnboarding(message.onboarding)
         const session = message.session ?? emptySession()
         setHello(message.version, message.name, message.shells, message.home, message.persistence)
         receiveAppearanceCatalog(message.theme)
@@ -270,6 +272,7 @@ export default function App() {
       bridge.on('clone.progress', (message) => receiveCloneProgress(message.message)),
       bridge.on('clone.done', (message) => receiveCloneDone(message.request, message.path, message.name, message.install, message.claude, message.message)),
       bridge.on('clone.failed', (message) => receiveCloneFailed(message.request, message.message, message.output)),
+      bridge.on('onboarding.state', (message) => receiveOnboarding(message.state)),
       bridge.on('review.summary', (message) => receiveReviewSummary(message.request, message.summary)),
       bridge.on('review.diffLoaded', (message) => receiveReviewDiff(message.request, message.diff)),
       bridge.on('review.failed', (message) => {
@@ -331,6 +334,7 @@ export default function App() {
 
   useEffect(() => trackTaskQueue(), [])
   useEffect(() => trackBatchContinuations(), [])
+  useEffect(() => trackOnboardingClaude(), [])
   useEffect(() => trackTaskConversations(), [])
 
   useEffect(() => trackTaskSteps(), [])

@@ -42,6 +42,7 @@ export enum StatKind {
   SleighGreetings = 'sleighGreetings',
   HotChocolates = 'hotChocolates',
   SleighGifts = 'sleighGifts',
+  FirstSteps = 'firstSteps',
 }
 
 export enum StatGroup {

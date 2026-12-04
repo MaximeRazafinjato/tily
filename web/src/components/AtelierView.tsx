@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { StartGuide } from './StartGuide'
 import { useShallow } from 'zustand/react/shallow'
 import type { Workspace } from '../model/session'
 import { TASK_GROUPS, TASK_STATUS_ICONS, TASK_STATUS_LABELS, taskEntries, taskForgeKey, taskGroup, TaskStatus, type TaskEntry } from '../model/tasks'
@@ -145,6 +146,7 @@ export function AtelierView() {
           <Icon name={IconName.Close} />
         </button>
       </header>
+      <StartGuide />
       <div role="listbox" aria-label="Tâches" className="min-h-0 flex-1 overflow-y-auto py-[6px]">
         {selectedBatch && <BatchView batch={selectedBatch} entries={entries} />}
         {!selectedBatch && session && <AtelierMissionList session={session} agents={agents} now={now} />}

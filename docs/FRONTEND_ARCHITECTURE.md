@@ -268,6 +268,10 @@ Tâches et Atelier (section 11 de la spec, « Tâches et Atelier »). La tâche 
 - `TaskPanel` (vue « Tâche ») : statut tiré de `model/tasks.ts` avec une horloge de 30 s pour la fin de la préparation, MR/PR de la branche par `forge.branch` avec les fusionnées (`taskBranchKey` dans `forgeStore`, distincte des pastilles), « Nettoyer… » par `requestWorktreeRemoval`, actions de l’Atelier ; `adoptWorkspaceAsTask` fait d’un workspace une tâche depuis le contexte Git de son pane actif.
 - `atelierActions.ts` et `AtelierView` : vue par-dessus les terminaux, exclusive avec la revue ; rejoindre le pane de Claude ou ouvrir la revue de la tâche ferme l'Atelier.
 
+### `src/onboarding/`
+
+`onboardingActions.ts` (`useOnboardingStore`, `markOnboarding`, qui n’envoie un geste qu’une fois, `trackOnboardingClaude`, monté par `App`) et `onboardingGestures.ts` (geste lancé d’un clic) ; `StartGuide` en tête de l’Atelier. Les gestes sont marqués là où ils aboutissent : `openFolder` (`projectOpenActions.ts`), `openTaskWorkspace`, livraison d’« Envoyer à Claude » avec pastilles, `useReviewStore.start`.
+
 ### `src/review/`
 
 Revue de branche (section 10 de la spec, « Revue de branche »). L'hôte lit la branche, prend l'instantané et garde les fichiers vus ; le web affiche et navigue.

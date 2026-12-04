@@ -1,3 +1,4 @@
+import { markOnboarding, OnboardingStep } from '../onboarding/onboardingActions'
 import { bridge } from '../bridge/bridge'
 import { PickTarget, type Project } from '../bridge/messages'
 import type { WorktreeSources } from '../bridge/worktreeMessages'
@@ -20,6 +21,7 @@ const openFolder = (project: Project, path: string, inActiveWorkspace: boolean):
   } else {
     newWorkspace(project.name, path, DEFAULT_SHELL)
   }
+  markOnboarding(OnboardingStep.Project)
 }
 
 const pendingChoice = () => (useUiStore.getState().projectPickerOpen ? useProjectOpenStore.getState().choice : null)

@@ -28,6 +28,7 @@ public static class StatCatalog
         new(StatKind.NightMinutes, StatGroup.Usage, "Minutes entre minuit et 5 h"),
         new(StatKind.DaysUsed, StatGroup.Usage, "Jours d’utilisation"),
         new(StatKind.BestStreak, StatGroup.Usage, "Meilleure série de jours"),
+        new(StatKind.FirstSteps, StatGroup.Usage, "Gestes de « Bien démarrer » faits"),
         new(StatKind.WorkspacesCreated, StatGroup.Usage, "Workspaces créés"),
         new(StatKind.TabsCreated, StatGroup.Usage, "Onglets créés"),
         new(StatKind.PanesCreated, StatGroup.Usage, "Panes créés"),

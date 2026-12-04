@@ -46,7 +46,8 @@ public enum StatKind
     [JsonStringEnumMemberName("truces")] Truces,
     [JsonStringEnumMemberName("sleighGreetings")] SleighGreetings,
     [JsonStringEnumMemberName("hotChocolates")] HotChocolates,
-    [JsonStringEnumMemberName("sleighGifts")] SleighGifts
+    [JsonStringEnumMemberName("sleighGifts")] SleighGifts,
+    [JsonStringEnumMemberName("firstSteps")] FirstSteps
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<StatGroup>))]

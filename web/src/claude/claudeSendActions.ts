@@ -1,3 +1,4 @@
+import { markOnboarding, OnboardingStep } from '../onboarding/onboardingActions'
 import type { Terminal } from '@xterm/xterm'
 import { bridge } from '../bridge/bridge'
 import { AgentState } from '../bridge/messages'
@@ -192,6 +193,9 @@ const deliverToNewClaude = (originPaneId: string, text: string, submit: boolean,
     if (paneId && terminal) {
       terminal.paste(text)
       confirmReviewPieces(pieces)
+      if (pieces.length > 0) {
+        markOnboarding(OnboardingStep.Show)
+      }
       if (submit) {
         submitPrompt(terminal, !paneHasFocus(paneId))
       }
@@ -226,6 +230,9 @@ export const deliverToClaude = (submit: boolean): void => {
     close()
     terminal.paste(text)
     const fromReview = confirmReviewPieces(request.pieces)
+    if (request.pieces.length > 0) {
+      markOnboarding(OnboardingStep.Show)
+    }
     if (submit) {
       submitPrompt(terminal, recipient.paneId !== request.originPaneId || fromReview)
       setStatus(`Envoyé à Claude « ${recipient.tabName} ».`)

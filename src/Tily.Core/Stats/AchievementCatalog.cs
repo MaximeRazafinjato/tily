@@ -21,6 +21,7 @@ public static class AchievementCatalog
 
     public static readonly IReadOnlyList<AchievementDefinitionModel> All =
     [
+        new("firstSteps", "Premiers pas", "Faire les cinq gestes de « Bien démarrer ».", Common, StatKind.FirstSteps, 5, Hat("hardHat")),
         new("firstTurn", "Premier tour", "Mener un tour d’agent jusqu’au bout.", Common, StatKind.AgentTurns, 1, Hat("beanie")),
         new("triggerHappy", "Gâchette facile", "Faire lancer 100 commandes Bash à vos agents.", Common, StatKind.BashUses, 100, Hat("cowboy")),
         new("inTheKitchen", "Aux fourneaux", "Faire modifier 50 fichiers à vos agents.", Common, StatKind.EditUses, 50, Hat("chef")),
