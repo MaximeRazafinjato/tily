@@ -14,4 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tily.Core\Tily.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="ClaudeStream\Traces\*.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

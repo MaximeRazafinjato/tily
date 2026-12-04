@@ -555,3 +555,14 @@ Backlog des missions :
 
 - Demande de l’utilisateur (4 décembre 2026) : s’écarter des terminaux, dans la 3.0 — parler à Claude sans terminal (conversation dans la vue Tâche), l’Atelier au centre, Claude en arrière-plan, bascule complète des tâches et missions, terminaux en second plan, « Ouvrir dans un terminal » pour reprendre la conversation, rouvrir le dernier écran utilisé.
 - `session.screen` (`atelier`, `missions`) retenu et rouvert au démarrage ; vérifié dans une instance isolée (3 contrôles).
+
+### 71 — Protocole de Claude Code sans terminal (virage, étape 1)
+
+- Sondes réelles (Claude Code 2.1.336, modèle haiku, dépôt jetable), accord de l’utilisateur. Constaté :
+  - `claude -p --input-format stream-json --output-format stream-json --verbose` garde un processus sur plusieurs tours ; entrée : `{"type":"user","message":{"role":"user","content":"…"},"parent_tool_use_id":null}` par ligne ; chaque tour émet `system/init` (session, `permissionMode`), `assistant`, `user` (résultats d’outils), `result`. Même `session_id` d’un tour à l’autre. Sans option, le mode vaut `auto`.
+  - `--permission-prompt-tool stdio` : les autorisations arrivent en `control_request` `can_use_tool` (`request_id`, `tool_name`, `input`, `description`, `permission_suggestions`, `tool_use_id`) ; réponse `{"type":"control_response","response":{"subtype":"success","request_id":…,"response":{"behavior":"allow","updatedInput":…}}}` (ou `deny` + `message`). `echo` est approuvé d’office ; `Write` demande.
+  - `AskUserQuestion` et `ExitPlanMode` passent par le même `can_use_tool` ; on répond par `updatedInput.answers` (question → libellé) ou par `allow` du plan.
+  - Interruption : `{"type":"control_request","request_id":…,"request":{"subtype":"interrupt"}}` → `control_response` puis `user` « [Request interrupted by user] » et `result` `error_during_execution` (`is_error`, sans `result`).
+  - `--include-partial-messages` : `stream_event` `content_block_delta` / `text_delta`.
+  - Les hooks de l’utilisateur (SessionStart) tournent aussi en `-p`.
+- `ClaudeStreamParser` (événements `ChatEventModel` : started, text, textDelta, tool, toolResult, permission, question, plan, finished, interrupted), `ClaudeStreamInput` (message, allow, deny, réponses, interruption, arguments) ; 11 tests sur les traces anonymisées (`tests/…/ClaudeStream/Traces`).
