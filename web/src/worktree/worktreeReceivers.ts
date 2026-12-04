@@ -24,10 +24,10 @@ const createdStatus = (name: string, install: string | undefined, claude: string
   return install ? `${opened} : ${install} tourne ${claude ? 'dans le pane du dessous' : 'dans son terminal'}.` : `${opened}.`
 }
 
-export const receiveWorktreeCreated = (path: string, name: string, install: string | undefined, claude: string | undefined): void => {
-  const team = useWorktreeStore.getState().draft?.team
+export const receiveWorktreeCreated = (request: number | undefined, path: string, name: string, install: string | undefined, claude: string | undefined): void => {
+  const task = useWorktreeStore.getState().tasks.find((candidate) => candidate.request === request)
   useWorktreeStore.getState().setDraft(null)
-  const commands = withTeamCommands(install, team)
+  const commands = task ? withTeamCommands(install, task.team, task.install ?? Boolean(install)) : install
   openCreatedWorktree(path, name, commands, claude)
   useHostStore.getState().setStatus(createdStatus(name, commands, claude))
 }

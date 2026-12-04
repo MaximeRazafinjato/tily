@@ -32,8 +32,15 @@ public static class ClaudeCli
         return path;
     }
 
+    private static readonly char[] UnsafeInDoubleQuotes = ['"', '“', '”', '„', '$', '`', '%'];
+
     public static string WithTily(string command) => WithServer(command, _mcpConfig);
 
     public static string WithServer(string command, string? mcpConfig) =>
-        mcpConfig is null ? command : $"{command} --mcp-config '{mcpConfig.Replace("'", "''", StringComparison.Ordinal)}'";
+        OptionFor(mcpConfig) is { } option ? $"{command} {option}" : command;
+
+    public static string? Option() => OptionFor(_mcpConfig);
+
+    public static string? OptionFor(string? mcpConfig) =>
+        mcpConfig is null || mcpConfig.IndexOfAny(UnsafeInDoubleQuotes) >= 0 ? null : $"--mcp-config \"{mcpConfig}\"";
 }

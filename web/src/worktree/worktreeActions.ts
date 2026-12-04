@@ -65,23 +65,23 @@ export const loadWorktreeTeam = (repository: string): void => {
   void loadTeamConfig(repository).then(
     (team) => {
       if (useWorktreeStore.getState().draft?.repository === repository) {
-        changeWorktreeDraft({ team })
+        changeWorktreeDraft({ team, ...(team.config.worktrees.replicateDatabase === false || team.config.worktrees.replicateDatabase === true ? { database: team.config.worktrees.replicateDatabase } : {}) })
       }
     },
-    () => undefined,
+    () => changeWorktreeDraft({ team: null }),
   )
 }
 
 export const trustWorktreeTeam = async (): Promise<void> => {
-  const repository = useWorktreeStore.getState().draft?.repository
-  if (repository) {
-    changeWorktreeDraft({ team: await loadTeamConfig(repository, true) })
+  const draft = useWorktreeStore.getState().draft
+  if (draft?.repository) {
+    changeWorktreeDraft({ team: await loadTeamConfig(draft.repository, draft.team?.commands ?? []) })
   }
 }
 
-export const withTeamCommands = (install: string | undefined, team: TeamConfigRead | null | undefined): string | undefined => {
+export const withTeamCommands = (detected: string | undefined, team: TeamConfigRead | null | undefined, installRequested: boolean): string | undefined => {
   const shared = team?.trusted ? team.config.worktrees : null
-  const commands = [install ? (shared?.install ?? install) : undefined, ...(shared?.afterCreate ?? [])].filter((command): command is string => Boolean(command))
+  const commands = [installRequested ? (shared?.install ?? detected) : undefined, ...(shared?.afterCreate ?? [])].filter((command): command is string => Boolean(command))
   return commands.length > 0 ? commands.join(' ; ') : undefined
 }
 
@@ -90,7 +90,7 @@ export const changeWorktreeDraft = (patch: Partial<WorktreeDraft>): void => {
   if (!draft) {
     return
   }
-  setDraft({ ...draft, ...patch })
+  setDraft({ ...draft, ...patch, ...('repository' in patch && patch.repository !== draft.repository ? { team: null, teamDeclined: false } : {}) })
   if (sources && ('branch' in patch || 'mode' in patch || 'base' in patch || 'folder' in patch || 'repository' in patch)) {
     schedulePlan(PLAN_DELAY_MS)
   }
@@ -128,7 +128,7 @@ export const submitWorktree = (): void => {
   }
   setCreateFailure(null)
   const request = newAgentRequest()
-  queueWorktreeTask({ request, operation: WorktreeOperation.Create, fromDialog: true }, 'Création du worktree')
+  queueWorktreeTask({ request, operation: WorktreeOperation.Create, fromDialog: true, team: draft.team, install: draft.install }, 'Création du worktree')
   bridge.send({ type: 'worktrees.create', request, repository: draft.repository, branch: draft.branch, mode: draft.mode, base: draft.base || undefined, install: draft.install, claude: draft.claude, claudePrompt: draft.claudePrompt || undefined, database: draft.database, project: draft.project, remember: draft.remember, folder: draft.folder ?? undefined, rememberFolder: draft.rememberFolder && folderChanged(draft, plan) })
 }
 

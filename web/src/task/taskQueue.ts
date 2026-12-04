@@ -62,7 +62,7 @@ const draftOf = (queued: QueuedTask): TaskDraft => ({
   project: queued.project,
   base: queued.base,
   planFirst: queued.planFirst,
-  autonomy: queued.autonomy ?? MissionAutonomy.All,
+  autonomy: queued.autonomy ?? MissionAutonomy.Ask,
   install: queued.install,
   database: queued.database,
   source: queued.issue !== undefined ? TaskSource.Issue : TaskSource.Text,

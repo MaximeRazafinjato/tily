@@ -286,10 +286,11 @@ public sealed class HostBridge : IDisposable
                 var teamPath = command.Path ?? string.Empty;
                 var teamTrust = new TeamTrust(_services.DataDirectory);
                 var trustAsked = command.Enabled;
+                var shownCommands = command.Ids ?? [];
                 Task.Run(() =>
                 {
                     var read = TeamConfig.Read(teamPath);
-                    if (trustAsked && read.Error is null)
+                    if (trustAsked && read.Error is null && TeamTrust.CommandsOf(read.Config).SequenceEqual(shownCommands))
                     {
                         teamTrust.Trust(teamPath, read.Config);
                     }

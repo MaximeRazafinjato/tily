@@ -64,6 +64,7 @@ export const overlapsOf = (tasks: BatchTask[], waves: number[]): Map<string, { t
 }
 
 const READY = new Set([TaskStatus.ToReview, TaskStatus.InMergeRequest, TaskStatus.Merged])
+const READY_FOR_AUTOMATIC_START = new Set([TaskStatus.InMergeRequest, TaskStatus.Merged])
 
 export interface BatchTaskState {
   status?: TaskStatus
@@ -74,7 +75,8 @@ export interface BatchTaskState {
   waiting: string[]
 }
 
-export const batchStates = (batch: Batch, entries: TaskEntry[]): Map<string, BatchTaskState> => {
+export const batchStates = (batch: Batch, entries: TaskEntry[], automatic = false): Map<string, BatchTaskState> => {
+  const readyStatuses = automatic ? READY_FOR_AUTOMATIC_START : READY
   const states = new Map<string, BatchTaskState>()
   for (const task of batch.tasks) {
     const status = task.branch ? entries.find((entry) => entry.workspace.task?.branch === task.branch && entry.workspace.task?.repository === batch.repository)?.status : undefined
@@ -86,7 +88,7 @@ export const batchStates = (batch: Batch, entries: TaskEntry[]): Map<string, Bat
     const unmerged = dependencies.filter((dependency) => dependency.state?.ready && !dependency.state.merged)
     states.set(task.id, {
       status,
-      ready: status !== undefined && READY.has(status),
+      ready: status !== undefined && readyStatuses.has(status),
       merged: status === TaskStatus.Merged,
       startable: !task.started && notReady.length === 0 && unmerged.length <= 1,
       base: unmerged[0]?.task.branch ?? '',
@@ -96,11 +98,11 @@ export const batchStates = (batch: Batch, entries: TaskEntry[]): Map<string, Bat
   return states
 }
 
-export const readyTasksOf = (batch: Batch, entries: TaskEntry[]): { taskId: string; base: string }[] => {
+export const readyTasksOf = (batch: Batch, entries: TaskEntry[], automatic = false): { taskId: string; base: string }[] => {
   if (!batch.tasks.some((task) => task.started)) {
     return []
   }
-  const states = batchStates(batch, entries)
+  const states = batchStates(batch, entries, automatic)
   return batch.tasks.flatMap((task) => {
     const state = states.get(task.id)
     return state?.startable ? [{ taskId: task.id, base: state.base }] : []

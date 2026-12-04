@@ -104,7 +104,7 @@ function ReviewSection({ instructions }: { instructions: string }) {
 }
 
 export function TeamConfigDialog() {
-  const { open, repository, section, config, instructions, error, saving } = useTeamDialogStore()
+  const { open, repository, section, config, instructions, error, readError, saving } = useTeamDialogStore()
   if (!open) {
     return null
   }
@@ -131,13 +131,14 @@ export function TeamConfigDialog() {
           {config && section === TeamSection.Startup && <TeamStartupTabs tabs={config.startup.tabs} />}
           {config && section === TeamSection.Review && <ReviewSection instructions={instructions} />}
         </div>
+        {readError && <p className="px-4 pb-2 text-[12px] text-tily-error">{readError} Corrigez le fichier à la main : Tily ne l’écrase pas.</p>}
         {error && <p className="px-4 pb-2 text-[12px] text-tily-error">{error}</p>}
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
           <span className="mr-auto text-[11px] text-tily-muted">Enregistré dans le dépôt : partagé après commit.</span>
           <button type="button" className={SECONDARY} data-tip="Échap" onClick={closeTeamConfig}>
             Annuler
           </button>
-          <button type="button" className={PRIMARY} disabled={!config || !repository || saving} data-tip="Ctrl+Entrée" onClick={saveTeamConfig}>
+          <button type="button" className={PRIMARY} disabled={!config || !repository || saving || readError !== null} data-tip="Ctrl+Entrée" onClick={saveTeamConfig}>
             {saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>

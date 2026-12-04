@@ -1,3 +1,4 @@
+import { withTilyServer } from './claudeCli'
 import { AgentState } from '../bridge/messages'
 import { createPane, findPane, SplitAxis } from '../model/session'
 import { useAgentStore } from '../store/agentStore'
@@ -50,6 +51,6 @@ export const openClaudeBeside = async (originPaneId: string): Promise<string | n
   }
   const pane = createPane(origin.path, origin.shell)
   insertPaneBeside(origin.id, SplitAxis.Horizontal, pane)
-  terminalRegistry.runAtStart(pane.id, CLAUDE_COMMAND)
+  terminalRegistry.runAtStart(pane.id, withTilyServer(CLAUDE_COMMAND))
   return (await awaitReadyClaude(pane.id)) ? pane.id : null
 }

@@ -19,7 +19,7 @@ export interface TeamConfigRead {
   reviewerInstructions?: string
 }
 
-export const loadTeamConfig = (repository: string, trust = false): Promise<TeamConfigRead> =>
+export const loadTeamConfig = (repository: string, trusted: string[] | null = null): Promise<TeamConfigRead> =>
   new Promise((resolve, reject) => {
     const request = newAgentRequest()
     const timer = setTimeout(() => {
@@ -34,5 +34,5 @@ export const loadTeamConfig = (repository: string, trust = false): Promise<TeamC
         resolve({ ...team, commands, trusted, reviewerInstructions })
       }
     })
-    bridge.send({ type: 'team.config', request, path: repository, enabled: trust })
+    bridge.send({ type: 'team.config', request, path: repository, enabled: trusted !== null, ids: trusted ?? [] })
   })

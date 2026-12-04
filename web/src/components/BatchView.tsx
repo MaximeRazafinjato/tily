@@ -1,10 +1,10 @@
 import { useState, type ChangeEvent } from 'react'
-import { changeBatchAutoContinue, removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
+import { changeBatchAutonomy, changeBatchAutoContinue, removeBatch, startBatchWave, startReadyBatchTasks, useBatchStore } from '../batch/batchActions'
 import { continueBatches } from '../batch/batchContinuation'
 import { tryBatchTogether } from '../batch/batchTrial'
 import { MIN_TRIAL_BRANCHES, trialBranches } from '../model/batchTrial'
 import { batchStates, MAX_BATCH_TASKS, overlapsOf, readyTasksOf, wavesOf, type BatchTaskState } from '../model/batches'
-import type { Batch, BatchTask } from '../model/session'
+import { MissionAutonomy, type Batch, type BatchTask } from '../model/session'
 import { TASK_STATUS_LABELS, type TaskEntry } from '../model/tasks'
 import { BatchTaskEditor } from './BatchTaskEditor'
 import { BatchTrialReport } from './BatchTrialReport'
@@ -48,6 +48,7 @@ export function BatchView({ batch, entries }: BatchViewProps) {
   const handleAddTask = () => setEditing(NEW_TASK)
   const trialCount = trialBranches(batch, entries).length
   const handleTry = () => void tryBatchTogether(batch.id, entries)
+  const handleAutonomy = (event: ChangeEvent<HTMLSelectElement>) => changeBatchAutonomy(batch.id, event.target.value as MissionAutonomy)
   const handleAutoContinue = (event: ChangeEvent<HTMLInputElement>) => {
     changeBatchAutoContinue(batch.id, event.target.checked)
     continueBatches()
@@ -84,6 +85,16 @@ export function BatchView({ batch, entries }: BatchViewProps) {
         <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Dès que ses dépendances sont prêtes, une tâche passe dans la file sans attendre « Démarrer », selon la limite d’agents">
           <input type="checkbox" data-auto-continue="" checked={batch.autoContinue ?? false} onChange={handleAutoContinue} />
           Démarrer la suite sans me demander
+        </label>
+      )}
+      {batch.tasks.length > 0 && (
+        <label className="flex items-center gap-2 self-start text-[12px] text-tily-ink" data-tip="Niveau d’autonomie donné au Claude de chaque tâche du lot à son démarrage">
+          Autonomie des tâches
+          <select data-batch-autonomy="" className="rounded border border-tily-line bg-tily-paper px-2 py-[2px] text-[12px] text-tily-ink" value={batch.autonomy ?? MissionAutonomy.All} onChange={handleAutonomy}>
+            <option value={MissionAutonomy.All}>Tout, commandes comprises</option>
+            <option value={MissionAutonomy.Edits}>Modifications sans demander</option>
+            <option value={MissionAutonomy.Ask}>Tout sur demande</option>
+          </select>
         </label>
       )}
       <BatchTrialReport batch={batch} />

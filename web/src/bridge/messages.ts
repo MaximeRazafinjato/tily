@@ -290,7 +290,7 @@ export type WebToHostMessage =
   | { type: 'onboarding.hide'; enabled: boolean }
   | { type: 'onboarding.wizardDone' }
   | { type: 'onboarding.tools'; request: number }
-  | { type: 'team.config'; request: number; path: string; enabled: boolean }
+  | { type: 'team.config'; request: number; path: string; enabled: boolean; ids: string[] }
   | { type: 'team.save'; request: number; path: string; team: TeamConfig; body: string }
   | { type: 'session.save'; session: Session }
   | { type: 'text.save'; text: Record<string, string>; keep: string[] }

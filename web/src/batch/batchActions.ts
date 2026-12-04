@@ -136,7 +136,7 @@ const draftOf = (batch: Batch, task: BatchTask, base: string, group: string): Ta
     project: batch.project,
     base,
     planFirst: false,
-    autonomy: MissionAutonomy.All,
+    autonomy: batch.autonomy ?? MissionAutonomy.All,
     install: true,
     database: true,
     source: TaskSource.Text,
@@ -186,6 +186,11 @@ export const startBatchWave = (id: string): void => {
     count > 0 ? StatusLevel.Info : StatusLevel.Error,
   )
 }
+
+export const changeBatchAutonomy = (id: string, autonomy: MissionAutonomy): void =>
+  changeBatch(id, (batch) => {
+    batch.autonomy = autonomy
+  })
 
 export const changeBatchAutoContinue = (id: string, autoContinue: boolean): void =>
   changeBatch(id, (batch) => {

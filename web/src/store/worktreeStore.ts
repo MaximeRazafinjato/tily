@@ -41,6 +41,8 @@ export interface WorktreeTask {
   operation: WorktreeOperation
   fromDialog: boolean
   removal?: WorktreeRemoval
+  team?: TeamConfigRead | null
+  install?: boolean
 }
 
 export interface WorktreePurge {

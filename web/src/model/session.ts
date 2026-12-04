@@ -246,6 +246,7 @@ export interface Batch {
   tasks: BatchTask[]
   trial?: BatchTrial
   autoContinue?: boolean
+  autonomy?: MissionAutonomy
   createdAtUtc: string
 }
 

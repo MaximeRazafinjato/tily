@@ -9,11 +9,20 @@ public sealed class ClaudeCliTests : IDisposable
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "tily-claude-cli-" + Guid.NewGuid().ToString("N"), "données d’été");
 
     [Fact]
-    public void WithServer_WhenConfigKnown_ThenAppendedAfterThePromptWithQuotesDoubled()
+    public void WithServer_WhenConfigKnown_ThenAppendedInDoubleQuotesReadByEveryShell()
     {
-        var command = ClaudeCli.WithServer("claude 'Corrige le bug'", @"C:\Users\O'Neil\Tily\claude-mcp.json");
+        var command = ClaudeCli.WithServer("claude 'Corrige le bug'", @"C:\Users\O'Neil\Mes données\claude-mcp.json");
 
-        Assert.Equal(@"claude 'Corrige le bug' --mcp-config 'C:\Users\O''Neil\Tily\claude-mcp.json'", command);
+        Assert.Equal(@"claude 'Corrige le bug' --mcp-config ""C:\Users\O'Neil\Mes données\claude-mcp.json""", command);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Users\a$b\claude-mcp.json")]
+    [InlineData(@"C:\Users\“ab”\claude-mcp.json")]
+    [InlineData(@"C:\Users\100%\claude-mcp.json")]
+    public void WithServer_WhenPathUnsafeInQuotes_ThenOptionLeftOut(string path)
+    {
+        Assert.Equal("claude", ClaudeCli.WithServer("claude", path));
     }
 
     [Fact]

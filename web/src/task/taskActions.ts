@@ -93,6 +93,7 @@ const applyTeamConfig = (team: TeamConfigRead): void => {
     team,
     base: draft.base || tasks.base || '',
     planFirst: tasks.planFirst ?? draft.planFirst,
+    database: team.config.worktrees.replicateDatabase ?? draft.database,
     ...(draft.branchEdited || !draft.title ? {} : { branch: taskBranch(tasks.branch, draft.title, draft.issue) }),
   })
   if (team.error) {
@@ -106,7 +107,7 @@ export const trustTeamCommands = async (): Promise<void> => {
     return
   }
   try {
-    changeDraft({ team: await loadTeamConfig(draft.repository, true) })
+    changeDraft({ team: await loadTeamConfig(draft.repository, draft.team?.commands ?? []) })
   } catch (error) {
     setError((error as Error).message)
   }

@@ -25,13 +25,14 @@ interface TeamDialogState {
   config: TeamConfig | null
   instructions: string
   error: string | null
+  readError: string | null
   saving: boolean
 }
 
 const EMPTY_CONFIG: TeamConfig = { tasks: { reviewers: [] }, worktrees: { afterCreate: [] }, startup: { tabs: [] } }
 const SAVE_TIMEOUT_MS = 15_000
 
-export const useTeamDialogStore = create<TeamDialogState>()(() => ({ open: false, repository: '', section: TeamSection.Tasks, config: null, instructions: '', error: null, saving: false }))
+export const useTeamDialogStore = create<TeamDialogState>()(() => ({ open: false, repository: '', section: TeamSection.Tasks, config: null, instructions: '', error: null, readError: null, saving: false }))
 
 export const openTeamConfig = (): void => {
   const folder = activeTaskFolder()
@@ -39,11 +40,11 @@ export const openTeamConfig = (): void => {
     useHostStore.getState().setStatus('Aucun pane actif : ouvrez un terminal dans le dépôt à configurer.')
     return
   }
-  useTeamDialogStore.setState({ open: true, repository: '', section: TeamSection.Tasks, config: null, instructions: '', error: null, saving: false })
+  useTeamDialogStore.setState({ open: true, repository: '', section: TeamSection.Tasks, config: null, instructions: '', error: null, readError: null, saving: false })
   void repositoryOf(folder)
     .then(async ({ repository }) => {
       const team = await loadTeamConfig(repository)
-      useTeamDialogStore.setState({ repository, config: team.config ?? EMPTY_CONFIG, instructions: team.reviewerInstructions ?? '', error: team.error ?? null })
+      useTeamDialogStore.setState({ repository, config: team.config ?? EMPTY_CONFIG, instructions: team.reviewerInstructions ?? '', readError: team.error ?? null })
     })
     .catch((error: Error) => useTeamDialogStore.setState({ config: EMPTY_CONFIG, error: error.message }))
 }
@@ -58,8 +59,8 @@ export const changeTeamConfig = (change: (config: TeamConfig) => TeamConfig): vo
 export const changeReviewerInstructions = (instructions: string): void => useTeamDialogStore.setState({ instructions })
 
 export const saveTeamConfig = (): void => {
-  const { repository, config, instructions, saving } = useTeamDialogStore.getState()
-  if (!repository || !config || saving) {
+  const { repository, config, instructions, saving, readError } = useTeamDialogStore.getState()
+  if (!repository || !config || saving || readError) {
     return
   }
   useTeamDialogStore.setState({ saving: true, error: null })

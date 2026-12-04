@@ -75,6 +75,34 @@ public static class TeamConfig
         return File.Exists(file) ? File.ReadAllText(file) : string.Empty;
     }
 
+    private static void RequireKept(TeamConfigModel requested, TeamConfigModel normalized)
+    {
+        if (!string.IsNullOrWhiteSpace(requested.Tasks?.Branch) && normalized.Tasks.Branch is null)
+        {
+            throw new InvalidOperationException($"Convention de branche invalide : « {requested.Tasks.Branch.Trim()} ». Elle doit contenir {{titre}}, sans espace ni « .. », et seulement {{issue}} comme autre marqueur.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(requested.Tasks?.Base) && normalized.Tasks.Base is null)
+        {
+            throw new InvalidOperationException($"Base invalide : « {requested.Tasks.Base.Trim()} ».");
+        }
+
+        if (!string.IsNullOrWhiteSpace(requested.Worktrees?.Install) && normalized.Worktrees.Install is null)
+        {
+            throw new InvalidOperationException($"Commande d’installation invalide ({MaxCommandChars} caractères au plus, sur une ligne).");
+        }
+
+        if ((requested.Worktrees?.AfterCreate ?? []).Count(command => !string.IsNullOrWhiteSpace(command)) != normalized.Worktrees.AfterCreate.Count)
+        {
+            throw new InvalidOperationException($"Une commande après la création est invalide ({MaxCommands} commandes de {MaxCommandChars} caractères au plus).");
+        }
+
+        if ((requested.Startup?.Tabs ?? []).Count != normalized.Startup.Tabs.Count)
+        {
+            throw new InvalidOperationException($"Un onglet de démarrage est invalide : un nom de {MaxTabNameChars} caractères au plus, et soit une commande, soit une adresse http:// ou https:// ({MaxStartupTabs} onglets au plus).");
+        }
+    }
+
     public static TeamConfigReadModel Save(string repository, TeamConfigModel? config, string? reviewerInstructions)
     {
         if (!Directory.Exists(Path.Combine(repository, ".git")) && !File.Exists(Path.Combine(repository, ".git")))
@@ -88,7 +116,9 @@ public static class TeamConfig
             throw new InvalidOperationException($"Consignes du relecteur trop longues : {MaxReviewerInstructions} caractères au plus.");
         }
 
-        var normalized = Normalized(config ?? new TeamConfigModel());
+        var requested = config ?? new TeamConfigModel();
+        var normalized = Normalized(requested);
+        RequireKept(requested, normalized);
         Directory.CreateDirectory(Path.Combine(repository, ".tily"));
         AtomicFile.Write(FileOf(repository), JsonSerializer.Serialize(normalized, WriteOptions));
         var reviewerFile = ReviewerFileOf(repository);

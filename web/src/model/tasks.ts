@@ -147,7 +147,7 @@ export const branchOfPattern = (pattern: string, title: string, issue: number | 
     return ''
   }
   const withIssue = issue ? pattern.replaceAll('{issue}', String(issue)) : pattern.replace(/[-_/]?\{issue\}[-_]?/g, (match) => (match.startsWith('/') ? '/' : ''))
-  return withIssue.replaceAll('{titre}', slug)
+  return withIssue.replaceAll('{titre}', slug).replace(/\/{2,}/g, '/').replace(/^[-_/]+/, '')
 }
 
 export const taskBranch = (pattern: string | null | undefined, title: string, issue: number | null): string =>

@@ -30,6 +30,7 @@ public sealed class BatchModel
     public List<BatchTaskModel> Tasks { get; set; } = new();
     public BatchTrialStateModel? Trial { get; set; }
     public bool AutoContinue { get; set; }
+    public string? Autonomy { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 

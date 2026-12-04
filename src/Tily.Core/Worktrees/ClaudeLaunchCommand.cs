@@ -30,8 +30,13 @@ public static partial class ClaudeLaunchCommand
             throw new WorktreeException($"Le texte pour Claude Code dépasse {PromptMaxLength} caractères.", WorktreeSteps.Verification);
         }
 
-        var separator = text.StartsWith('-') ? EndOfOptions : string.Empty;
-        return ClaudeCli.WithTily($"{Executable}{separator} '{DoublePowerShellQuotes(EscapeNativeArgument(text))}'");
+        var quoted = $"'{DoublePowerShellQuotes(EscapeNativeArgument(text))}'";
+        if (!text.StartsWith('-'))
+        {
+            return ClaudeCli.WithTily($"{Executable} {quoted}");
+        }
+
+        return ClaudeCli.Option() is { } option ? $"{Executable} {option}{EndOfOptions} {quoted}" : $"{Executable}{EndOfOptions} {quoted}";
     }
 
     private static string Flatten(string? prompt) =>

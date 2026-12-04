@@ -541,3 +541,12 @@ Backlog des missions :
 - « Créer un worktree » : configuration d’équipe du dépôt chargée, `TeamTrustBox` (extrait de « Nouvelle tâche »), commandes approuvées composées avec l’installation à la création.
 - Banc : le `.claude.json` jetable déclare le serveur `tily` (sinon, depuis que `ClaudeMcpInstaller` suit `CLAUDE_CONFIG_DIR`, le relais MCP de l’instance n’écoute pas et la lecture des panes échoue) ; it63 et it64 rejoués.
 - Vérifié dans une instance isolée (vrai worktree, 3 contrôles) : commandes proposées, confiance, `echo apres-worktree` lancé dans le terminal du worktree.
+
+### 69 — Correctifs de la relecture indépendante des itérations 51 à 68
+
+- `--mcp-config` entre guillemets doubles (PowerShell, cmd, bash ; omis si le chemin contient `" “ ” „ $ `` ` `` %`), placé avant `--` quand le message commence par « - » ; ajouté aussi à « Claude à côté », à l’onglet Claude et à l’essai de lot.
+- Commandes d’équipe du worktree rangées avec l’opération de création (plus lues sur le brouillon courant) ; dépôt changé : configuration remise à zéro ; installation d’équipe selon la case cochée ; `replicateDatabase` appliqué ; confiance accordée seulement aux commandes affichées.
+- Autonomie : entrée de file ancienne → « Tout sur demande » ; autonomie des tâches d’un lot choisie dans la vue du lot ; suite automatique seulement quand les dépendances ont une MR.
+- Panneau de publication remis à zéro à la fermeture et à l’ouverture d’une revue ; branche sans `//` ; écran d’équipe : saisie invalide refusée en français, fichier illisible jamais écrasé.
+- Non corrigé, connu : publication GitLab non atomique (un échec en cours laisse des notes en brouillon, publiées au nouvel essai) ; l’issue est close avant la suppression du worktree même si celle-ci échoue ensuite.
+- Rejoués : it53 (adapté : la suite attend la MR), it55, it59, it62, it63, it65, it68.

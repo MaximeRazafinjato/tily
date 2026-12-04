@@ -50,7 +50,7 @@ export const continueBatches = (): void => {
     return
   }
   for (const batch of batches) {
-    const ready = readyTasksOf(batch, entries)
+    const ready = readyTasksOf(batch, entries, true)
     if (ready.length > 0) {
       startReadyBatchTasks(batch.id, ready)
     }

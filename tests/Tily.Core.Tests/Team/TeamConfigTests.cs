@@ -77,11 +77,22 @@ public sealed class TeamConfigTests : IDisposable
     public void Save_WhenRepository_ThenNormalizedConfigAndReviewerInstructionsWritten()
     {
         Directory.CreateDirectory(Path.Combine(_repository, ".git"));
-        var config = new TeamConfigModel { Tasks = new TeamTasksModel { Branch = "feat/{titre}", Base = "--x", Reviewers = ["camille", "camille"] } };
+        var config = new TeamConfigModel { Tasks = new TeamTasksModel { Branch = "feat/{titre}", Base = "develop", Reviewers = ["camille", "camille"] } };
 
         var saved = TeamConfig.Save(_repository, config, "  Vérifier les migrations.  ");
 
-        Assert.Equal(("feat/{titre}", null, "camille", "Vérifier les migrations."), (saved.Config.Tasks.Branch, saved.Config.Tasks.Base, string.Join(",", saved.Config.Tasks.Reviewers), TeamConfig.ReviewerInstructions(_repository).Trim()));
+        Assert.Equal(("feat/{titre}", "develop", "camille", "Vérifier les migrations."), (saved.Config.Tasks.Branch, saved.Config.Tasks.Base, string.Join(",", saved.Config.Tasks.Reviewers), TeamConfig.ReviewerInstructions(_repository).Trim()));
+    }
+
+    [Fact]
+    public void Save_WhenValueWouldBeDropped_ThenRefusedInFrenchWithoutWriting()
+    {
+        Directory.CreateDirectory(Path.Combine(_repository, ".git"));
+        var config = new TeamConfigModel { Startup = new TeamStartupModel { Tabs = [new TeamStartupTabModel { Name = "Front", Url = "localhost:5173" }] } };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => TeamConfig.Save(_repository, config, null));
+
+        Assert.Equal((true, false), (exception.Message.StartsWith("Un onglet de démarrage est invalide", StringComparison.Ordinal), File.Exists(TeamConfig.FileOf(_repository))));
     }
 
     [Fact]

@@ -43,6 +43,7 @@ public static class SessionValidator
             .Take(SessionLimits.MaxBatches)
             .ToList();
         session.Batches.ForEach(ValidateBatchTasks);
+        session.Batches.Where(batch => batch.Autonomy is not null && !KnownAutonomies.Contains(batch.Autonomy)).ToList().ForEach(batch => batch.Autonomy = null);
         session.DoneTasks = ValidDoneTasks(session.DoneTasks);
 
         var groupsResult = ValidateGroups(session);

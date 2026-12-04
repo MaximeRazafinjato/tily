@@ -78,6 +78,7 @@ export const testMergeRequestInWorktree = (): void => {
 
 export const closeReview = (): void => {
   const { originPaneId, close } = useReviewStore.getState()
+  closeReviewPublish()
   close()
   if (originPaneId) {
     focusPane(originPaneId)
@@ -96,6 +97,7 @@ export const openReview = (paneId: string | undefined = activePaneId()): void =>
     useHostStore.getState().setStatus(NO_PANE)
     return
   }
+  closeReviewPublish()
   store.start(pane.path, pane.id)
   requestReview(ReviewScope.Branch)
 }

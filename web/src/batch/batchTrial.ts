@@ -1,3 +1,4 @@
+import { withTilyServer } from '../claude/claudeCli'
 import { askAtelier, typeToClaude } from '../atelier/missionActions'
 import { bridge } from '../bridge/bridge'
 import type { BatchTrialReply } from '../bridge/atelierMessages'
@@ -117,7 +118,7 @@ const createTrial = async (batch: Batch): Promise<void> => {
       if (type === 'worktrees.created') {
         const done = message as Created
         created = true
-        openTrialWorkspace(batch, done.path, done.claude ?? CLAUDE_COMMAND, { path: done.path, branch: done.branch, base })
+        openTrialWorkspace(batch, done.path, done.claude ?? withTilyServer(CLAUDE_COMMAND), { path: done.path, branch: done.branch, base })
         return
       }
       if (type === 'worktrees.done' || type === 'worktrees.failed') {
@@ -150,7 +151,7 @@ export const tryBatchTogether = async (batchId: string, entries: TaskEntry[]): P
     if (!batch.trial) {
       await createTrial(batch)
     } else if (!trialPane(batch.trial)) {
-      openTrialWorkspace(batch, batch.trial.path, CLAUDE_COMMAND, batch.trial)
+      openTrialWorkspace(batch, batch.trial.path, withTilyServer(CLAUDE_COMMAND), batch.trial)
     }
     await runTrial(batchId, branches)
   } catch (error) {
