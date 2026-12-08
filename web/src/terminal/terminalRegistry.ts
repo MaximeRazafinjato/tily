@@ -102,6 +102,22 @@ const loadWebgl = (handle: TerminalHandle): void => {
   }
 }
 
+let glyphAtlasRebuildPending = false
+
+const rebuildGlyphAtlases = (): void => {
+  glyphAtlasRebuildPending = false
+  handles.forEach((handle) => handle.rendererAddon?.clearTextureAtlas())
+}
+
+const scheduleGlyphAtlasRebuild = (): void => {
+  if (!glyphAtlasRebuildPending) {
+    glyphAtlasRebuildPending = true
+    setTimeout(rebuildGlyphAtlases)
+  }
+}
+
+window.addEventListener('webglcontextrestored', scheduleGlyphAtlasRebuild, true)
+
 const releaseLeastRecentlyShownWebgl = (): void => {
   const withWebgl = [...handles.values()].filter((handle) => handle.renderer === Renderer.WebGl)
   const hidden = withWebgl.filter((handle) => !isShown(handle)).sort((left, right) => right.shownAt - left.shownAt)
