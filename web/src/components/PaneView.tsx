@@ -5,7 +5,9 @@ import { openPanelView } from '../panel/rightPanel'
 import { useAgentStore } from '../store/agentStore'
 import { useHostStore } from '../store/hostStore'
 import { usePaneStore } from '../store/paneStore'
+import { useSyncStore } from '../store/syncStore'
 import { useTerminalSearchStore } from '../store/terminalSearchStore'
+import { paneTextQuarantined } from '../sync/syncQuarantine'
 import { copyPaneBranch, copyPanePath, gitSummary, openPaneFolder, queryContext } from '../terminal/contextActions'
 import { clearPaneScrollback, copyLastCommandOutput, copyPaneSelection, focusPane, hasPaneSelection, pasteIntoPane, selectAllInPane, setPaneTerminalTabbable } from '../terminal/terminalActions'
 import { movePaneToNewTab } from '../terminal/tabLifecycle'
@@ -18,6 +20,7 @@ import { MergeRequestPill } from './MergeRequestPill'
 import { AgentOwnerMark } from './AgentOwnerMark'
 import { PaneOverlay } from './PaneOverlay'
 import { PaneSearchBar } from './PaneSearchBar'
+import { SyncReceivedTextBar } from './SyncReceivedTextBar'
 import { TerminalContextMenu, type TerminalMenuActions, type TerminalMenuRequest } from './TerminalContextMenu'
 import { Command } from '../keyboard/commands'
 import { useShortcutText, withShortcut } from '../keyboard/shortcutLabels'
@@ -107,6 +110,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
   const context = useHostStore((state) => state.contexts[pane.id])
   const agent = useAgentStore((state) => state.agents[pane.id])
   const searching = useTerminalSearchStore((state) => state.paneId === pane.id)
+  const textReceived = useSyncStore((state) => paneTextQuarantined(pane.id, state.quarantine))
   const [menu, setMenu] = useState<TerminalMenuRequest | null>(null)
   const tips = usePaneHeaderTips()
   const gitShortcut = useShortcutText(Command.ToggleGit)
@@ -187,7 +191,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
     <section
       data-pane-id={pane.id}
       data-surface="terminal"
-      className={`grid h-full min-h-0 grid-cols-1 grid-rows-[24px_1fr] overflow-hidden rounded-md border bg-tily-terminal ${active ? 'border-tily-green' : 'border-tily-line'}`}
+      className={`grid h-full min-h-0 grid-cols-1 ${textReceived ? 'grid-rows-[24px_auto_1fr]' : 'grid-rows-[24px_1fr]'} overflow-hidden rounded-md border bg-tily-terminal ${active ? 'border-tily-green' : 'border-tily-line'}`}
       onFocus={handleFocusWithin}
     >
       <header
@@ -254,6 +258,7 @@ export const PaneView = memo(function PaneView({ pane, active, zoomed, onToggleZ
           <CloseIcon />
         </button>
       </header>
+      {textReceived && <SyncReceivedTextBar paneId={pane.id} />}
       <div className="relative min-h-0">
         <TerminalPane pane={pane} active={active} onFocus={onFocus} onContextMenu={handleContextMenu} />
         {searching && !paneState && <PaneSearchBar />}
