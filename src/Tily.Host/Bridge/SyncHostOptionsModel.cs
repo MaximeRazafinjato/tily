@@ -11,7 +11,7 @@ public sealed record SyncHostOptionsModel(
     Func<SettingsModel> Settings,
     Action ReloadSettings,
     Func<int> DetachedWindows,
-    Func<int> RunningPanes,
+    Func<IReadOnlyCollection<string>> RunningPanes,
     Action<object> PostMain,
     Action<object> Broadcast,
     Action Activate,

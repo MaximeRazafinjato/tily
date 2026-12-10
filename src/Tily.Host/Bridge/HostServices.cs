@@ -50,7 +50,7 @@ public sealed class HostServices : IDisposable
             () => Settings,
             ReloadSettings,
             () => Volatile.Read(ref _detachedCount),
-            () => Terminals.Activity().Count,
+            RunningMainPanes,
             message => Dispatcher.TryEnqueue(() => Main?.Post(message)),
             message => Dispatcher.TryEnqueue(() => Broadcast(message)),
             () => Dispatcher.TryEnqueue(() => Main?.Activate()),
@@ -156,6 +156,9 @@ public sealed class HostServices : IDisposable
             Broadcast(new { type = "appearance.ambiance", ambiance = settings.Appearance.Ambiance });
         });
     }
+
+    private IReadOnlyCollection<string> RunningMainPanes() =>
+        Main is { } main ? Terminals.Activity(Panes.PanesOf(main)).Select(activity => activity.PaneId).ToList() : [];
 
     private void CopySecret(string text)
     {

@@ -4,7 +4,7 @@ using Tily.Core.Sync.Local;
 
 namespace Tily.Core.Sync;
 
-public sealed record SyncFetchRequestModel(SettingsModel Settings, bool Automatic = false, int RunningPanes = 0, int DetachedWindows = 0);
+public sealed record SyncFetchRequestModel(SettingsModel Settings, bool Automatic = false, IReadOnlyCollection<string>? RunningPanes = null, int DetachedWindows = 0);
 
 public sealed record SyncFetchResultModel(
     SyncRegistryUpdateModel Registry,

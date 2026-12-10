@@ -118,7 +118,7 @@ public sealed partial class SyncCoordinator
                 entry.Key is SyncCategory.Preferences or SyncCategory.Shortcuts ? downloads[entry.Key].Payload : null)).ToList(),
             LocalSession = exports.Session,
             Session = reception.Import,
-            RunningPanes = request.RunningPanes,
+            RunningPanes = request.RunningPanes ?? [],
             DetachedWindows = request.DetachedWindows,
             Conflicts = received.Keys.Where(category => IsLocallyChanged(category, exports, sync)).ToList(),
             Warnings = warnings.Distinct(StringComparer.Ordinal).ToList()

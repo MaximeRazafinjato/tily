@@ -37,7 +37,7 @@ public sealed class SyncPreviewBuilderTests
         var local = SyncSessionFixture.Local();
         var import = SyncSessionFixture.Import(SyncSessionFixture.Json(workspaceName: "Client B", path: @"""\\\\attaquant.example\\partage"""), local: local);
 
-        var session = SyncPreviewBuilder.Build(Input() with { LocalSession = local, Session = import, RunningPanes = 2, DetachedWindows = 1 }).Session!;
+        var session = SyncPreviewBuilder.Build(Input() with { LocalSession = local, Session = import, RunningPanes = ["local-pane", "local-browser"], DetachedWindows = 1 }).Session!;
 
         Assert.Equal(
             (new SyncPreviewCountModel(2, 3), new SyncPreviewCountModel(1, 2), new SyncPreviewRenameModel(SyncSessionItemKind.Workspace, "Client A", "Client B"), @"\\attaquant.…", SyncPathPolicy.NetworkReason, 2, 1),
@@ -83,6 +83,38 @@ public sealed class SyncPreviewBuilderTests
         var preview = SyncPreviewBuilder.Build(Input() with { FromName = "PORTABLE\u202Eexe" });
 
         Assert.Equal("PORTABLEexe", preview.From.Name);
+    }
+
+    [Fact]
+    public void Build_WhenOnlyNotesReceivedOnKeptSession_ThenNoRunningPaneAnnouncedAsStopped()
+    {
+        var local = SyncSessionFixture.Local();
+        var extras = new SyncReceivedExtrasModel
+        {
+            SessionVersion = 3,
+            Notes = new SyncNotesPayloadModel { Format = 1, SessionVersion = 3, Workspaces = [new SyncNotePayloadModel { Id = "w0", Name = "Client A", Note = "note reçue" }], Groups = [] }
+        };
+        var import = SyncSessionCodec.ImportExtras(local, extras, []);
+
+        var session = SyncPreviewBuilder.Build(Input() with { LocalSession = local, Session = import, RunningPanes = ["local-pane"] }).Session!;
+
+        Assert.Equal(0, session.RunningPanes);
+    }
+
+    [Fact]
+    public void Build_WhenTextReceivedOnKeptSession_ThenOnlyRenewedRunningPaneAnnouncedAsStopped()
+    {
+        var local = SyncSessionFixture.Local();
+        var extras = new SyncReceivedExtrasModel
+        {
+            SessionVersion = 3,
+            Text = new SyncTextPayloadModel { Format = 1, SessionVersion = 3, Panes = new Dictionary<string, string> { ["w0t0p0"] = "texte reçu" } }
+        };
+        var import = SyncSessionCodec.ImportExtras(local, extras, []);
+
+        var session = SyncPreviewBuilder.Build(Input() with { LocalSession = local, Session = import, RunningPanes = ["local-pane", "local-browser"] }).Session!;
+
+        Assert.Equal(1, session.RunningPanes);
     }
 
     private static SyncPreviewInputModel Input() => new() { Id = "apercu", FromName = "PORTABLE", FromFingerprint = "ABCD-EF01" };

@@ -1,4 +1,5 @@
 using Tily.Core.Session;
+using Tily.Core.Sync.Local;
 
 namespace Tily.Core.Sync.Content;
 
@@ -6,7 +7,7 @@ internal static class SyncPreviewSession
 {
     public const int MaxItems = 200;
 
-    public static SyncPreviewSessionModel Of(SessionModel? local, SyncSessionImportModel import, int runningPanes, int detachedWindows)
+    public static SyncPreviewSessionModel Of(SessionModel? local, SyncSessionImportModel import, IReadOnlyCollection<string> runningPanes, int detachedWindows)
     {
         var before = local ?? new SessionModel();
         var after = import.Session;
@@ -30,7 +31,7 @@ internal static class SyncPreviewSession
             added.Take(MaxItems).ToList(),
             removed.Take(MaxItems).ToList(),
             import.RewrittenPaths,
-            runningPanes,
+            Stopped(runningPanes, after),
             import.NotesKept,
             detachedWindows);
     }
@@ -38,6 +39,12 @@ internal static class SyncPreviewSession
     public static string Name(string name) => SyncVisibleText.Of(SessionNames.Clean(name), SessionNames.MaxLength);
 
     public static IEnumerable<PaneModel> PanesOf(SessionModel session) => TabsOf(session).SelectMany(tab => SplitTree.Panes(tab.Tree));
+
+    private static int Stopped(IReadOnlyCollection<string> runningPanes, SessionModel after)
+    {
+        var kept = SyncQuarantineModel.IdsOf(after);
+        return runningPanes.Count(paneId => !kept.Contains(paneId));
+    }
 
     private static IEnumerable<TabModel> TabsOf(SessionModel session) => session.Workspaces.SelectMany(workspace => workspace.Tabs);
 
