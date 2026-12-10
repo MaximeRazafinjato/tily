@@ -30,8 +30,18 @@ public sealed partial class SyncEngine
     {
         var state = await MemberStateAsync(token);
         var sealedBlob = await SealAsync(state, category, payload, version, token);
-        var others = (await store.ListAsync(token)).Where(file => file.Id != sealedBlob.File.Id).ToList();
-        var rivals = await ReadBlobsAsync(state, others, category, token);
+        IReadOnlyList<SyncBlobModel> rivals;
+        try
+        {
+            var others = (await store.ListAsync(token)).Where(file => file.Id != sealedBlob.File.Id).ToList();
+            rivals = await ReadBlobsAsync(state, others, category, token);
+        }
+        catch (Exception)
+        {
+            await store.DeleteAsync(sealedBlob.File.Id, token);
+            throw;
+        }
+
         var conflict = rivals.Any(rival => rival.IsValid
             && rival.Header!.Version >= version
             && !string.Equals(rival.Header.Emitter, state.Device.DeviceId, StringComparison.Ordinal));
@@ -141,16 +151,20 @@ public sealed partial class SyncEngine
         var blobs = new List<SyncBlobModel>();
         foreach (var file in listing.Where(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal)))
         {
+            byte[]? content;
             try
             {
-                if (await store.ReadAsync(file, SyncCategories.MaxPayloadBytes(category) + BlobMargin, token) is { } content)
-                {
-                    blobs.Add(Checked(state.Head, file, content, category, knownKeyIds));
-                }
+                content = await store.ReadAsync(file, SyncCategories.MaxPayloadBytes(category) + BlobMargin, token);
             }
-            catch (SyncException exception)
+            catch (SyncException exception) when (IsRefusal(exception))
             {
                 blobs.Add(new SyncBlobModel(file, [], null, string.Empty, exception.Message, false));
+                continue;
+            }
+
+            if (content is not null)
+            {
+                blobs.Add(Checked(state.Head, file, content, category, knownKeyIds));
             }
         }
 
@@ -160,7 +174,16 @@ public sealed partial class SyncEngine
     private static SyncBlobModel Checked(SyncRegistryEntryModel head, SyncRemoteFileModel file, byte[] content, SyncCategory category, IReadOnlySet<string> knownKeyIds)
     {
         var hash = SyncHex.Hash(content);
-        var header = SyncBlobCodec.ReadHeader(content);
+        SyncBlobHeaderModel header;
+        try
+        {
+            header = SyncBlobCodec.ReadHeader(content);
+        }
+        catch (SyncException exception)
+        {
+            return new SyncBlobModel(file, content, null, hash, exception.Message, false);
+        }
+
         if (header.Category != category)
         {
             return new SyncBlobModel(file, content, null, hash, SyncMessages.Invalid, false);

@@ -71,6 +71,28 @@ public sealed class SyncEngineConcurrencyTests
         Assert.All(files, file => Assert.Contains(file.Size % SyncPadding.MinBucket, new long[] { 0, SyncBlobCodec.Overhead }));
     }
 
+    [Fact]
+    public async Task RenameAsync_WhenRivalRegistryUnreadable_ThenFailsAndOwnFilesWithdrawn()
+    {
+        using var network = new SyncEngineNetwork();
+        var (desktop, _) = await network.ActivatedAsync("PC-BUREAU");
+        var laptop = await network.PairedAsync(desktop, "PORTABLE");
+        var interceptor = new InterceptingSyncStore(network.Drive);
+        var racer = network.Restarted(desktop, interceptor);
+        var headBefore = racer.Registry.Load()!.HeadHash;
+        interceptor.BeforeCreate = async _ =>
+        {
+            await laptop.Engine.RenameAsync("PORTABLE-2", network.Token);
+            interceptor.FailsReading = file => file.Name == SyncDriveNames.Registry(2);
+        };
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => racer.Engine.RenameAsync("BUREAU-2", network.Token));
+
+        Assert.Equal(InterceptingSyncStore.UnavailableMessage, exception.Message);
+        Assert.Equal(headBefore, racer.Registry.Load()!.HeadHash);
+        Assert.Equal(2, (await network.FilesAsync()).Count);
+    }
+
     private static async Task<(SyncEngineTestPc Racer, SyncEngineTestPc Rival)> RaceAsync(SyncEngineNetwork network)
     {
         var (desktop, _) = await network.ActivatedAsync("PC-BUREAU");

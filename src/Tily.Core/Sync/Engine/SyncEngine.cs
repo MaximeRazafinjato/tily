@@ -105,23 +105,46 @@ public sealed partial class SyncEngine(ISyncStore store, SyncKeyStore keys, Sync
         registry.Load() is { Entries: [var genesis, ..] } ? SyncRegistryChain.HashOf(genesis) : null;
 
     private async Task<IReadOnlyList<(SyncRemoteFileModel File, T Content)>> ReadNamedAsync<T>(IReadOnlyList<SyncRemoteFileModel> listing, string name, long maxBytes, CancellationToken token)
+        where T : class
     {
         var contents = new List<(SyncRemoteFileModel File, T Content)>();
         foreach (var file in listing.Where(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal)))
         {
-            try
+            if (await ReadAcceptedAsync(file, maxBytes, token) is { } bytes && Parsed<T>(bytes) is { } content)
             {
-                if (await store.ReadAsync(file, maxBytes, token) is { } bytes)
-                {
-                    contents.Add((file, SyncJson.Read<T>(bytes)));
-                }
-            }
-            catch (SyncException)
-            {
+                contents.Add((file, content));
             }
         }
 
         return contents;
+    }
+
+    private async Task<byte[]?> ReadAcceptedAsync(SyncRemoteFileModel file, long maxBytes, CancellationToken token)
+    {
+        try
+        {
+            return await store.ReadAsync(file, maxBytes, token);
+        }
+        catch (SyncException exception) when (IsRefusal(exception))
+        {
+            return null;
+        }
+    }
+
+    private static bool IsRefusal(SyncException exception) =>
+        string.Equals(exception.Message, SyncMessages.TooLarge, StringComparison.Ordinal);
+
+    private static T? Parsed<T>(byte[] bytes)
+        where T : class
+    {
+        try
+        {
+            return SyncJson.Read<T>(bytes);
+        }
+        catch (SyncException)
+        {
+            return null;
+        }
     }
 
     private Task<SyncRemoteFileModel> CreateJsonAsync<T>(string name, T value, CancellationToken token) =>

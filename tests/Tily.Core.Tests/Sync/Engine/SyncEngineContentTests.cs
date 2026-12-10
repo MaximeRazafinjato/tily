@@ -122,6 +122,22 @@ public sealed class SyncEngineContentTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadAsync_WhenRivalFileUnreadable_ThenFailsKeepsRivalAndWithdrawsOwnFile()
+    {
+        var (desktop, laptop) = await PairAsync();
+        var theirs = await laptop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("portable"), 2, _network.Token);
+        var name = SyncContentKeys.FileNameOf(desktop.CurrentDataKey(), SyncCategory.Session);
+        var rival = await _network.FileNamedAsync(name);
+        var interceptor = new InterceptingSyncStore(_network.Drive) { FailsReading = file => file.Id == rival.Id };
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => _network.Restarted(desktop, interceptor).Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("bureau"), 3, _network.Token));
+
+        Assert.Equal(InterceptingSyncStore.UnavailableMessage, exception.Message);
+        Assert.Equal(rival.Id, (await _network.FileNamedAsync(name)).Id);
+        Assert.Equal(theirs.Blob, (await laptop.Engine.DownloadAsync(SyncCategory.Session, null, 0, _network.Token))!.Blob);
+    }
+
+    [Fact]
     public async Task VersionsAsync_WhenUploaded_ThenVersionAndEmitterPerCategory()
     {
         var (desktop, laptop) = await PairAsync();

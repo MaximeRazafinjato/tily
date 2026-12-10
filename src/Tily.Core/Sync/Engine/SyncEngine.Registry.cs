@@ -178,17 +178,11 @@ public sealed partial class SyncEngine
         var files = new List<SyncRegistryFileModel>();
         foreach (var (_, remote) in registries.TakeWhile(candidate => candidate.Sequence == sequence))
         {
-            try
+            if (await ReadAcceptedAsync(remote, MaxRegistryBytes, token) is { } bytes
+                && Parsed<SyncRegistryFileModel>(bytes) is { } file
+                && file.Entries.Count == sequence + 1)
             {
-                if (await store.ReadAsync(remote, MaxRegistryBytes, token) is { } bytes
-                    && SyncJson.Read<SyncRegistryFileModel>(bytes) is { } file
-                    && file.Entries.Count == sequence + 1)
-                {
-                    files.Add(file);
-                }
-            }
-            catch (SyncException)
-            {
+                files.Add(file);
             }
         }
 

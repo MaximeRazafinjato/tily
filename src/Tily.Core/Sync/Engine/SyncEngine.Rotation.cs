@@ -81,17 +81,10 @@ public sealed partial class SyncEngine
     {
         var best = Best(blobs);
         var nextVersion = Math.Min(blobs.Select(blob => blob.Header?.Version ?? 0).Max() + 1, SyncBlobCodec.MaxVersion);
-        if (best is not null && SyncRegistryRules.Contains(after.Head.Devices, best.Header!.Emitter))
+        if (best is not null && SyncRegistryRules.Contains(after.Head.Devices, best.Header!.Emitter) && Opened(best, before, category) is { } payload)
         {
-            try
-            {
-                var payload = SyncBlobCodec.Open(best.Content, before.DataKey, SyncCategories.MaxPayloadBytes(category));
-                var resealed = await SealAsync(after, category, payload, Math.Min(best.Header.Version + 1, SyncBlobCodec.MaxVersion), token);
-                return (resealed.File.Id, new SyncRotatedCategoryModel(category, resealed.Version, resealed.Blob, best.Hash, false));
-            }
-            catch (SyncException)
-            {
-            }
+            var resealed = await SealAsync(after, category, payload, Math.Min(best.Header.Version + 1, SyncBlobCodec.MaxVersion), token);
+            return (resealed.File.Id, new SyncRotatedCategoryModel(category, resealed.Version, resealed.Blob, best.Hash, false));
         }
 
         if (localExport(category) is not { } export)
@@ -101,6 +94,18 @@ public sealed partial class SyncEngine
 
         var exported = await SealAsync(after, category, export, nextVersion, token);
         return (exported.File.Id, new SyncRotatedCategoryModel(category, exported.Version, exported.Blob, best?.Hash, true));
+    }
+
+    private static byte[]? Opened(SyncBlobModel blob, SyncEngineStateModel state, SyncCategory category)
+    {
+        try
+        {
+            return SyncBlobCodec.Open(blob.Content, state.DataKey, SyncCategories.MaxPayloadBytes(category));
+        }
+        catch (SyncException)
+        {
+            return null;
+        }
     }
 
     private SyncRegistryChangeModel RotationChange(

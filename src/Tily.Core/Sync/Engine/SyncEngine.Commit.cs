@@ -45,10 +45,22 @@ public sealed partial class SyncEngine
         var keyring = KeyringOf(change.Entry, headHash, change.DataKey, change.Device, change.Entry.Signer, change.SigningPrivate);
         var keyringFile = await CreateJsonAsync(SyncDriveNames.Keyring(headHash), keyring, token);
         var registryFile = await CreateJsonAsync(SyncDriveNames.Registry(sequence), file, token);
-        if (!await WinsAsync(state, sequence, registryFile, mine, known, token))
+        var wins = false;
+        try
         {
-            await store.DeleteAsync(registryFile.Id, token);
-            await store.DeleteAsync(keyringFile.Id, token);
+            wins = await WinsAsync(state, sequence, registryFile, mine, known, token);
+        }
+        finally
+        {
+            if (!wins)
+            {
+                await store.DeleteAsync(registryFile.Id, token);
+                await store.DeleteAsync(keyringFile.Id, token);
+            }
+        }
+
+        if (!wins)
+        {
             return null;
         }
 
