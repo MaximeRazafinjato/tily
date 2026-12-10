@@ -26,7 +26,7 @@ const DEFAULT_SCROLLBACK_LINES = 3000
 const NEWLINE = String.fromCharCode(13, 10)
 const ERASE_SCROLLBACK = '\x1b[3J'
 const ABORT_PENDING_SEQUENCE = '\x18'
-const RESTORE_RESET = '\x1b[!p\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?9l\x1b[?1049l'
+const RESTORE_RESET = '\x1b7\x1b[?1049l\x1b[!p\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?9l'
 const RESTORE_IGNORED_OSC = [52, COMMAND_DONE_OSC, 7, 8]
 
 export enum RestoreKind {
