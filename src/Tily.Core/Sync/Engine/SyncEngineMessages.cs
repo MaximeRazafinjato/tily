@@ -11,6 +11,7 @@ public static class SyncEngineMessages
     public const string NoPairing = "Aucun appairage en cours.";
     public const string JoinExpired = "Vérification expirée : recommencez.";
     public const string JoinReviewOutdated = "La liste des PC a changé depuis votre vérification : vérifiez-la à nouveau.";
+    public const string LocalStatePresent = "Ce PC garde déjà un état de synchronisation : republiez-le ou repartez de zéro.";
 
     public static string CategoryDeleted(SyncCategory category) =>
         $"Catégorie « {LabelOf(category)} » supprimée du Drive : renvoyez-la depuis un PC qui l'utilise.";

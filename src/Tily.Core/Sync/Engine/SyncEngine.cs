@@ -48,6 +48,11 @@ public sealed partial class SyncEngine(ISyncStore store, SyncKeyStore keys, Sync
     public async Task<string> ActivateAsync(string deviceName, CancellationToken token)
     {
         RequireDeviceName(deviceName);
+        if (registry.Load() is not null || keys.Exists)
+        {
+            throw new SyncException(SyncEngineMessages.LocalStatePresent);
+        }
+
         if (SyncDriveNames.Registries(await store.ListAsync(token)).Count > 0)
         {
             throw new SyncException(SyncEngineMessages.AlreadyInitialized);

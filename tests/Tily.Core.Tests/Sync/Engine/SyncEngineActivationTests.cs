@@ -68,6 +68,20 @@ public sealed class SyncEngineActivationTests : IDisposable
     }
 
     [Fact]
+    public async Task ActivateAsync_WhenPairedPcFindsDriveEmptied_ThenRefusedAndLocalStateKept()
+    {
+        var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var local = desktop.Registry.Load()!;
+        await _network.Drive.DeleteAllAsync(_network.Token);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.ActivateAsync("PC-BUREAU", _network.Token));
+
+        Assert.Equal(SyncEngineMessages.LocalStatePresent, exception.Message);
+        Assert.Equal(local.HeadHash, desktop.Registry.Load()!.HeadHash);
+        Assert.Empty(await _network.FilesAsync());
+    }
+
+    [Fact]
     public async Task ActivateAsync_WhenNameInvalid_ThenRefusedInFrench()
     {
         var pc = _network.Pc("PC");
