@@ -24,6 +24,9 @@ const SNAPSHOT_SCROLLBACK_LINES = 2000
 const DEFAULT_SCROLLBACK_LINES = 3000
 const NEWLINE = String.fromCharCode(13, 10)
 const ERASE_SCROLLBACK = '\x1b[3J'
+const ABORT_PENDING_SEQUENCE = '\x18'
+const RESTORE_RESET = '\x1b[!p\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?9l\x1b[?1049l'
+const RESTORE_IGNORED_OSC = [52, COMMAND_DONE_OSC, 7, 8]
 
 export enum RestoreKind {
   Tab = 'tab',
@@ -56,6 +59,9 @@ export interface TerminalHandle {
   rendererAddon?: WebglAddon
   shownAt: number
   started: boolean
+  created: boolean
+  restoring: boolean
+  restoredEnd?: IMarker
   unackedChars: number
   dirty: boolean
   chunks: TextChunk[]
@@ -65,6 +71,8 @@ export interface TerminalHandle {
 const handles = new Map<string, TerminalHandle>()
 const primedText = new Map<string, { text: string; kind: RestoreKind }>()
 const initialCommands = new Map<string, string>()
+const heldStarts = new Map<string, { handle: TerminalHandle; pane: Pane }>()
+let startsHeld = false
 let scrollbackLines = DEFAULT_SCROLLBACK_LINES
 let fontSize = DEFAULT_FONT_SIZE
 let theme: ITheme = {}
@@ -73,6 +81,7 @@ let webglUnavailable = false
 
 const start = (handle: TerminalHandle, pane: Pane): void => {
   handle.started = true
+  handle.created = true
   const command = initialCommands.get(pane.id)
   initialCommands.delete(pane.id)
   bridge.send({ type: 'terminal.create', pane: pane.id, shell: pane.shell, cwd: pane.path, cols: handle.terminal.cols, rows: handle.terminal.rows, command })
@@ -186,9 +195,27 @@ const snapshotOf = (handle: TerminalHandle): string => {
   return [...handle.chunks.map((chunk) => chunk.text), tail].join(CHUNK_SEPARATOR)
 }
 
-const currentPath = (pane: Pane): string => {
+const latestPane = (pane: Pane): Pane => {
   const { session } = useSessionStore.getState()
-  return (session ? allPanes(session).find((candidate) => candidate.id === pane.id)?.path : undefined) ?? pane.path
+  return (session ? allPanes(session).find((candidate) => candidate.id === pane.id) : undefined) ?? pane
+}
+
+const currentPath = (pane: Pane): string => latestPane(pane).path
+
+const requestStart = (handle: TerminalHandle, pane: Pane): void => {
+  if (startsHeld) {
+    heldStarts.set(pane.id, { handle, pane })
+  } else {
+    start(handle, pane)
+  }
+}
+
+const writeRestored = (handle: TerminalHandle, text: string, done?: () => void): void => {
+  handle.restoring = true
+  handle.terminal.write(text, () => {
+    handle.restoring = false
+    done?.()
+  })
 }
 
 const openLinkOnCtrlClick = (event: MouseEvent, url: string): void => {
@@ -217,8 +244,12 @@ const createHandle = (pane: Pane, size?: { cols: number; rows: number }): Termin
   terminal.loadAddon(new ClipboardAddon(undefined, terminalClipboard))
   terminal.loadAddon(new WebLinksAddon(openLinkOnCtrlClick, { urlRegex: LINK_PATTERN }))
   terminal.unicode.activeVersion = '11'
-  const handle: TerminalHandle = { paneId: pane.id, terminal, fit, serializer, renderer: Renderer.Dom, shownAt: 0, started: false, unackedChars: 0, dirty: true, chunks: [] }
-  terminal.onData((data) => bridge.send({ type: 'terminal.input', pane: pane.id, data }))
+  const handle: TerminalHandle = { paneId: pane.id, terminal, fit, serializer, renderer: Renderer.Dom, shownAt: 0, started: false, created: false, restoring: false, unackedChars: 0, dirty: true, chunks: [] }
+  terminal.onData((data) => {
+    if (!handle.restoring) {
+      bridge.send({ type: 'terminal.input', pane: pane.id, data })
+    }
+  })
   terminal.parser.registerOscHandler(COMMAND_DONE_OSC, (data) => {
     receiveCommandDone(pane.id, data)
     return true
@@ -228,11 +259,12 @@ const createHandle = (pane: Pane, size?: { cols: number; rows: number }): Termin
   terminal.buffer.onBufferChange(() => forgetChunks(handle))
   terminal.onResize(({ cols, rows }) => {
     forgetChunks(handle)
-    if (handle.started) {
+    if (handle.created) {
       bridge.send({ type: 'terminal.resize', pane: pane.id, cols, rows })
     }
   })
   terminal.attachCustomKeyEventHandler((event) => handle.keyHandler?.(event) ?? true)
+  RESTORE_IGNORED_OSC.forEach((identifier) => terminal.parser.registerOscHandler(identifier, () => handle.restoring))
   return handle
 }
 
@@ -300,11 +332,18 @@ export const terminalRegistry = {
     if (!handle.started) {
       handle.started = true
       const restored = primedText.get(pane.id)
-      if (restored !== undefined) {
+      if (restored === undefined) {
+        requestStart(handle, pane)
+      } else {
         primedText.delete(pane.id)
-        handle.terminal.write(restored.text + RESTORE_SEPARATORS[restored.kind] + NEWLINE.repeat(handle.terminal.rows))
+        const restoredHandle = handle
+        writeRestored(restoredHandle, restored.text + ABORT_PENDING_SEQUENCE + RESTORE_RESET + RESTORE_SEPARATORS[restored.kind] + NEWLINE.repeat(restoredHandle.terminal.rows), () => {
+          restoredHandle.restoredEnd = restoredHandle.terminal.registerMarker(0)
+          if (handles.get(pane.id) === restoredHandle) {
+            requestStart(restoredHandle, pane)
+          }
+        })
       }
-      start(handle, pane)
     }
     return handle
   },
@@ -401,7 +440,7 @@ export const terminalRegistry = {
       return primed ? { pane: paneId, text: primed.text, cols: 0, rows: 0, started: false } : undefined
     }
     await new Promise<void>((resolve) => handle.terminal.write('', resolve))
-    return { pane: paneId, text: handle.serializer.serialize({ scrollback: scrollbackLines }), cols: handle.terminal.cols, rows: handle.terminal.rows, started: handle.started }
+    return { pane: paneId, text: handle.serializer.serialize({ scrollback: scrollbackLines }), cols: handle.terminal.cols, rows: handle.terminal.rows, started: handle.created }
   },
 
   adopt(pane: Pane, transferred: TransferredTerminal): void {
@@ -411,8 +450,20 @@ export const terminalRegistry = {
     }
     const handle = createHandle(pane, { cols: transferred.cols, rows: transferred.rows })
     handle.started = true
+    handle.created = true
     handles.set(pane.id, handle)
-    handle.terminal.write(transferred.text)
+    writeRestored(handle, transferred.text)
+  },
+
+  holdStarts(): void {
+    startsHeld = true
+  },
+
+  releaseStarts(): void {
+    startsHeld = false
+    const held = [...heldStarts.values()]
+    heldStarts.clear()
+    held.forEach(({ handle, pane }) => start(handle, latestPane(pane)))
   },
 
   release(paneIds: string[]): void {
@@ -421,6 +472,7 @@ export const terminalRegistry = {
       handles.delete(paneId)
       primedText.delete(paneId)
       initialCommands.delete(paneId)
+      heldStarts.delete(paneId)
     }
   },
 
@@ -432,6 +484,7 @@ export const terminalRegistry = {
     bridge.send({ type: 'terminal.close', pane: paneId })
     handle.terminal.dispose()
     handles.delete(paneId)
+    heldStarts.delete(paneId)
   },
 
   disposeMissing(livePaneIds: Set<string>): boolean {
