@@ -87,6 +87,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   const appliedAt = useSyncStore((state) => state.appliedAt)
   const [seenAppliedAt, setSeenAppliedAt] = useState(appliedAt)
   const [receivedWhileEditing, setReceivedWhileEditing] = useState(false)
+  const [settingsMovedWhileEditing, setSettingsMovedWhileEditing] = useState(false)
+  let settingsMoved = settingsMovedWhileEditing
   if (snapshot !== seenSnapshot) {
     const edited = Boolean(draft && seenSnapshot && (importSource !== null || differs(draft, seenSnapshot.settings)))
     setSeenSnapshot(snapshot)
@@ -96,7 +98,11 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
       setImportWarnings([])
       setNumberTexts({})
       setReceivedWhileEditing(false)
+      settingsMoved = false
+    } else if (seenSnapshot && differs(seenSnapshot.settings, snapshot.settings)) {
+      settingsMoved = true
     }
+    setSettingsMovedWhileEditing(settingsMoved)
   }
   if (imported !== seenImport) {
     setSeenImport(imported)
@@ -161,7 +167,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   }
   if (appliedAt !== seenAppliedAt) {
     setSeenAppliedAt(appliedAt)
-    setReceivedWhileEditing(unsaved)
+    setReceivedWhileEditing(receivedWhileEditing || (unsaved && settingsMoved))
+    setSettingsMovedWhileEditing(false)
   }
   if (receivedWhileEditing && !unsaved) {
     setReceivedWhileEditing(false)
