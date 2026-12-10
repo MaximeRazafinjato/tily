@@ -121,6 +121,16 @@ public sealed class SyncPreferencesCodecTests : IDisposable
     }
 
     [Fact]
+    public void Apply_WhenRefusedOnEmptyDirectory_ThenNoFileCreated()
+    {
+        var refused = SyncJson.Read<SyncPreferencesPayloadModel>(Encoding.UTF8.GetBytes(Json(Received()).Replace("\"fit\":\"contain\"", "\"fit\":\"COVER\"")));
+
+        Assert.Throws<SyncException>(() => SyncPreferencesCodec.Apply(refused, _directory));
+
+        Assert.Empty(Directory.GetFileSystemEntries(_directory));
+    }
+
+    [Fact]
     public void Apply_WhenSameAsLocal_ThenNothingWritten()
     {
         WriteLocal();

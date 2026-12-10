@@ -105,6 +105,14 @@ public sealed class SyncShortcutsCodecTests : IDisposable
     }
 
     [Fact]
+    public void Apply_WhenRefusedOnEmptyDirectory_ThenNoFileCreated()
+    {
+        Assert.Throws<SyncException>(() => SyncShortcutsCodec.Apply(Payload(bindings: new() { ["palette"] = ("Ctrl+C", null) }), _directory));
+
+        Assert.Empty(Directory.GetFileSystemEntries(_directory));
+    }
+
+    [Fact]
     public void Apply_WhenSameAsLocal_ThenNotWritten()
     {
         var repository = new ShortcutSettingsRepository(_directory);
