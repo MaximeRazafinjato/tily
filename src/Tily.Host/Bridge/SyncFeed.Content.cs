@@ -12,6 +12,7 @@ public sealed partial class SyncFeed
     private long? _appliedRequest;
     private long? _rescueRequest;
     private IReadOnlySet<string>? _appliedIds;
+    private SyncApplicationModel? _awaitedApplication;
     private bool _awaitingSave;
 
     private async Task SendCoreAsync(bool force, bool automatic, CancellationToken token)
@@ -147,19 +148,25 @@ public sealed partial class SyncFeed
                 _appliedRequest = request;
                 _appliedIds = SyncQuarantineModel.IdsOf(applied);
                 _awaitingSave = false;
+                _awaitedApplication = application;
             }
         }
 
         if (application.Session is { } session)
         {
             _options.PostMain(new { type = "sync.applySession", request, session, text = application.Text, restore });
+            return;
         }
 
-        _options.PostMain(new { type = "sync.applied", categories = application.Categories.Select(SyncCategories.Id).ToList(), warnings = application.Warnings });
+        PostApplied(application.Categories, application.Warnings);
     }
+
+    private void PostApplied(IEnumerable<SyncCategory> categories, IReadOnlyList<string> warnings) =>
+        _options.PostMain(new { type = "sync.applied", categories = categories.Select(SyncCategories.Id).ToList(), warnings });
 
     private void SessionApplied(long request)
     {
+        SyncApplicationModel? application;
         lock (_lock)
         {
             if (_appliedRequest != request)
@@ -168,6 +175,8 @@ public sealed partial class SyncFeed
             }
 
             _awaitingSave = true;
+            application = _awaitedApplication;
+            _awaitedApplication = null;
             if (_rescueRequest == request)
             {
                 _rescueRequest = null;
@@ -175,11 +184,16 @@ public sealed partial class SyncFeed
         }
 
         _marker.Advance(SyncRescuePhase.Applied);
+        if (application is not null)
+        {
+            PostApplied(application.Categories, application.Warnings);
+        }
     }
 
     private void ApplyFailed(long request)
     {
         bool rescue;
+        SyncApplicationModel? application;
         lock (_lock)
         {
             if (_appliedRequest != request)
@@ -188,17 +202,30 @@ public sealed partial class SyncFeed
             }
 
             rescue = _rescueRequest == request;
+            application = _awaitedApplication;
             _appliedRequest = null;
             _appliedIds = null;
             _awaitingSave = false;
+            _awaitedApplication = null;
             _rescueRequest = null;
         }
 
         _marker.Delete();
-        _options.PostMain(rescue
-            ? new { type = "sync.rescueFailed", message = SyncFeedMessages.RescueFailed }
-            : new { type = "sync.warning", message = SyncFeedMessages.ApplyFailed });
+        if (rescue)
+        {
+            _options.PostMain(new { type = "sync.rescueFailed", message = SyncFeedMessages.RescueFailed });
+        }
+        else if (application is { SettingsChanged: true })
+        {
+            PostApplied(application.Categories.Where(category => !CarriedBySession(category)), application.Warnings.Prepend(SyncFeedMessages.SessionApplyFailed).ToList());
+        }
+        else
+        {
+            _options.PostMain(new { type = "sync.warning", message = SyncFeedMessages.ApplyFailed });
+        }
     }
+
+    private static bool CarriedBySession(SyncCategory category) => category == SyncCategory.Session || SyncCategories.DependsOnSession(category);
 
     private bool TakeAppliedSave(SessionModel session)
     {
