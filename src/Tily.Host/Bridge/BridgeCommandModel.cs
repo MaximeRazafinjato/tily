@@ -63,6 +63,7 @@ public sealed class BridgeCommandModel
     public string[]? Tabs { get; init; }
     public IReadOnlyList<string>? Items { get; init; }
     public Dictionary<string, bool>? Categories { get; init; }
+    public Dictionary<string, Dictionary<string, string>>? Successors { get; init; }
     public GitHunkSelectionModel[]? Selection { get; init; }
     public MergeRequestInputModel? MergeRequest { get; init; }
     public MergeRequestInputModel? Original { get; init; }

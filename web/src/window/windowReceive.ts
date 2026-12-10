@@ -5,6 +5,7 @@ import { activePane, panesOf, type Pane } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { insertTransfer } from '../store/windowTransfers'
 import { isDetachedWindow } from '../store/windowStore'
+import { moveTabIntoPaneKeepingQuarantine, moveTabKeepingQuarantine } from '../sync/syncInheritance'
 import { joinPane } from '../terminal/terminalActions'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { transferDropAt } from './windowDrag'
@@ -23,15 +24,14 @@ const dropAt = (payload: TransferPayload, x: number, y: number): TransferDrop | 
 }
 
 const applyDrop = (payload: TransferPayload, drop: TransferDrop): void => {
-  const store = useSessionStore.getState()
   const tabIds = movedTabIds(payload)
   const singleTab = tabIds.length === 1 ? tabIds[0] : undefined
   if (drop.kind === TransferDropKind.Tab && singleTab && drop.workspaceId) {
-    store.moveTab(singleTab, drop.workspaceId, drop.beforeTabId)
+    moveTabKeepingQuarantine(singleTab, drop.workspaceId, drop.beforeTabId)
   } else if (drop.kind === TransferDropKind.Pane && singleTab && drop.paneId && drop.edge) {
-    store.moveTabIntoPane(singleTab, drop.paneId, drop.edge)
+    moveTabIntoPaneKeepingQuarantine(singleTab, drop.paneId, drop.edge)
   } else if (drop.kind === TransferDropKind.Workspace && payload.workspaces.length === 1) {
-    store.moveWorkspaceBefore(payload.workspaces[0].id, drop.beforeWorkspaceId, drop.groupId)
+    useSessionStore.getState().moveWorkspaceBefore(payload.workspaces[0].id, drop.beforeWorkspaceId, drop.groupId)
   }
 }
 

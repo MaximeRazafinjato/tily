@@ -33,6 +33,7 @@ import { globalSearchOpen } from '../store/terminalSearchStore'
 import { downloadConfirmationOpen } from '../store/browserStore'
 import { syncDialogOpen } from '../store/syncStore'
 import { SyncReleaseKind } from '../bridge/syncMessages'
+import { moveTabKeepingQuarantine } from '../sync/syncInheritance'
 import { renameReleasingQuarantine } from '../sync/syncRenames'
 import { changePaneShell, dismissPaneState, restartPane, restartPaneIn } from '../terminal/paneLifecycle'
 import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, closeWorkspaceKeepingText, duplicateTabKeepingLayout, restoreClosedTab } from '../terminal/tabLifecycle'
@@ -237,14 +238,14 @@ const panelActions: WorkspacePanelActions = {
   commitRenameTab: handleCommitTabRename,
   cancelRenameTab: finishTabRename,
   closeTab: closeTabKeepingText,
-  moveTab: (tabId, workspaceId, beforeTabId) => useSessionStore.getState().moveTab(tabId, workspaceId, beforeTabId),
+  moveTab: moveTabKeepingQuarantine,
   joinPane: handleJoinPane,
   newWorkspace: handleNewWorkspace,
   openProjects: handleOpenProjects,
 }
 
 export function AppShell({ session }: AppShellProps) {
-  const { selectTab, selectPane, toggleSidebar, setSidebarWidth, setExplorerWidth, newTab, moveTab, shiftTab, setSplitRatio } = useSessionStore.getState()
+  const { selectTab, selectPane, toggleSidebar, setSidebarWidth, setExplorerWidth, newTab, shiftTab, setSplitRatio } = useSessionStore.getState()
   const { leaderActive, shells, settingsSnapshot, pickedPath, importedPreferences } = useHostStore(
     useShallow((state) => ({
       leaderActive: state.leaderActive,
@@ -372,7 +373,7 @@ export function AppShell({ session }: AppShellProps) {
           onShift={shiftTab}
           onDuplicate={duplicateTabKeepingLayout}
           onNew={newTab}
-          onMove={moveTab}
+          onMove={moveTabKeepingQuarantine}
         />
         <div data-surface="panel" data-perch="" className="relative min-h-0 flex-1 border-t border-tily-line bg-tily-panel p-1">
           <SplitView key={currentTab.id} node={zoomedPane ? { pane: zoomedPane } : currentTab.tree} zoomed={zoomedPane !== undefined} onToggleZoom={togglePaneZoom} activePaneId={currentTab.active} onFocus={selectPane} onClose={closePaneKeepingText} onSplit={handleSplit} onResize={handleResize} shells={availableShells} onRestart={restartPane} onRestartIn={restartPaneIn} onChangeShell={changePaneShell} onDismissState={dismissPaneState} />

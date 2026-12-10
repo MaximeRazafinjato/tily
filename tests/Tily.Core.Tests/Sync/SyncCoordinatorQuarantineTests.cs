@@ -21,6 +21,22 @@ public sealed class SyncCoordinatorQuarantineTests : IDisposable
     }
 
     [Fact]
+    public async Task Inherit_WhenTabReopenedWithNewIds_ThenNewIdsSavedInQuarantine()
+    {
+        var pc = await QuarantinedAsync(new SyncQuarantineModel { Tabs = ["local-tab"], TextPanes = ["local-pane"], UrlPanes = ["local-browser"] });
+        var successors = new Dictionary<SyncReleaseKind, IReadOnlyDictionary<string, string>>
+        {
+            [SyncReleaseKind.Tab] = new Dictionary<string, string> { ["local-tab"] = "tab-rouvert" },
+            [SyncReleaseKind.PaneText] = new Dictionary<string, string> { ["local-pane"] = "pane-rouvert", ["local-browser"] = "browser-rouvert" }
+        };
+
+        pc.Coordinator.Inherit(successors);
+
+        var quarantine = pc.Settings.Load().Quarantine;
+        Assert.Equal(("local-tab,tab-rouvert", "local-pane,pane-rouvert", "local-browser"), (string.Join(",", quarantine.Tabs), string.Join(",", quarantine.TextPanes), string.Join(",", quarantine.UrlPanes)));
+    }
+
+    [Fact]
     public async Task ValidateAll_WhenNamesNotesAddressesAndTextQuarantined_ThenOnlyTextKept()
     {
         var pc = await QuarantinedAsync(new SyncQuarantineModel { Workspaces = ["local-ws"], WorkspaceNotes = ["local-ws"], UrlPanes = ["local-browser"], TextPanes = ["local-pane"] });

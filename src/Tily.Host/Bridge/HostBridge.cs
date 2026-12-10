@@ -256,7 +256,7 @@ public sealed class HostBridge : IDisposable
                 return;
             }
 
-            if (MainWindowCommands.Contains(command.Type) || command.Type.StartsWith("update.", StringComparison.Ordinal) || (command.Type.StartsWith(SyncFeed.Prefix, StringComparison.Ordinal) && command.Type != SyncFeed.ReleaseCommand))
+            if (MainWindowCommands.Contains(command.Type) || command.Type.StartsWith("update.", StringComparison.Ordinal) || (command.Type.StartsWith(SyncFeed.Prefix, StringComparison.Ordinal) && !SyncFeed.DetachedCommands.Contains(command.Type)))
             {
                 throw new InvalidOperationException(MainWindowOnly);
             }

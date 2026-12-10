@@ -12,6 +12,8 @@ public sealed partial class SyncFeed : IDisposable
 {
     public const string Prefix = "sync.";
     public const string ReleaseCommand = "sync.release";
+    public const string InheritCommand = "sync.inherit";
+    public static readonly IReadOnlySet<string> DetachedCommands = new HashSet<string>(StringComparer.Ordinal) { ReleaseCommand, InheritCommand };
     private static readonly TimeSpan RegistryCheckPeriod = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan AutomaticSendDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan StableStartupDelay = TimeSpan.FromSeconds(30);

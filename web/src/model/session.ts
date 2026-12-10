@@ -351,10 +351,16 @@ export const disownTab = (tab: Tab): Tab => {
   return { ...rest, tree: disownNode(tab.tree) }
 }
 
-export const cloneTabWithNewIds = (tab: Tab): { tab: Tab; paneIds: Record<string, string> } => {
+export interface ClonedTab {
+  tab: Tab
+  paneIds: Record<string, string>
+  sourceTabId: string
+}
+
+export const cloneTabWithNewIds = (tab: Tab): ClonedTab => {
   const paneIds: Record<string, string> = {}
   const tree = renewPaneIds(tab.tree, paneIds)
-  return { tab: { ...tab, id: newId(), tree, active: paneIds[tab.active] ?? panesOf(tree)[0].id }, paneIds }
+  return { tab: { ...tab, id: newId(), tree, active: paneIds[tab.active] ?? panesOf(tree)[0].id }, paneIds, sourceTabId: tab.id }
 }
 
 export const isManuallyNamed = (session: Session | null, tabId: string): boolean =>

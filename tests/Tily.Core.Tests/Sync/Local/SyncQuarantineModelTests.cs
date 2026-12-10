@@ -113,6 +113,31 @@ public sealed class SyncQuarantineModelTests
     }
 
     [Fact]
+    public void Inherit_WhenOldIdQuarantined_ThenAddsItsSuccessorForThatKindOnly()
+    {
+        var inherited = Sample.Inherit(SyncReleaseKind.Tab, new Dictionary<string, string> { ["TAB-1"] = "tab-copie", ["tab-absent"] = "tab-libre" });
+
+        Assert.Equal(["tab-1", "tab-2", "tab-copie"], inherited.Tabs);
+        Assert.Equal(Sample.WorkspaceNotes, inherited.WorkspaceNotes);
+    }
+
+    [Fact]
+    public void Inherit_WhenSuccessorInvalidOrAlreadyQuarantined_ThenReturnsSameModel()
+    {
+        var inherited = Sample.Inherit(SyncReleaseKind.PaneText, new Dictionary<string, string> { ["pane-1"] = "..\\x", ["PANE-1"] = "pane-1" });
+
+        Assert.Same(Sample, inherited);
+    }
+
+    [Fact]
+    public void Inherit_WhenNoteMergedIntoAnotherWorkspace_ThenNeverReleasesTheSource()
+    {
+        var inherited = Sample.Inherit(SyncReleaseKind.WorkspaceNote, new Dictionary<string, string> { ["ws-1"] = "ws-local" });
+
+        Assert.Equal(["ws-1", "ws-local"], inherited.WorkspaceNotes);
+    }
+
+    [Fact]
     public void Serialize_WhenWritten_ThenOmitsComputedProperties()
     {
         var json = JsonSerializer.Serialize(Sample, SessionRepository.JsonOptions);

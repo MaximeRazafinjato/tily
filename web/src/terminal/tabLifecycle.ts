@@ -8,6 +8,7 @@ import { terminalRegistry } from './terminalRegistry'
 import { keepClosedTabText, takeClosedTabText } from './textPersistence'
 import { focusPane } from './terminalActions'
 import { restoreHint } from '../keyboard/shortcutLabels'
+import { inheritDuplicatedTabQuarantine, inheritReopenedTabQuarantine } from '../sync/syncInheritance'
 
 const PANE_ALONE_STATUS = 'Ce pane est déjà seul dans son onglet.'
 const PANE_MOVED_STATUS = 'Pane déplacé dans un nouvel onglet : son terminal continue de tourner.'
@@ -198,10 +199,10 @@ export const closePaneKeepingText = (paneId: string): void => {
 }
 
 export const duplicateTabKeepingLayout = (tabId: string): void => {
-  const tab = tabOf(tabId)
-  if (tab) {
-    useSessionStore.getState().duplicateTab(tabId)
-    useHostStore.getState().setStatus(`Onglet « ${tab.name} » dupliqué : nouveaux terminaux dans les mêmes dossiers.`)
+  const duplicated = useSessionStore.getState().duplicateTab(tabId)
+  if (duplicated) {
+    inheritDuplicatedTabQuarantine(duplicated)
+    useHostStore.getState().setStatus(`Onglet « ${duplicated.tab.name} » dupliqué : nouveaux terminaux dans les mêmes dossiers.`)
   }
 }
 
@@ -211,6 +212,7 @@ const reopenClosedTab = (position?: number): void => {
     useHostStore.getState().setStatus('Aucun onglet fermé à rouvrir.')
     return
   }
+  inheritReopenedTabQuarantine(restored)
   for (const [paneId, text] of Object.entries(takeClosedTabText(restored.paneIds))) {
     terminalRegistry.prime(paneId, text)
   }

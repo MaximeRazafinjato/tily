@@ -1,6 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import { PickTarget } from '../bridge/messages'
-import { SyncCategory, SyncPhase, SyncReleaseKind, type SyncAlertKind, type SyncMode, type SyncState } from '../bridge/syncMessages'
+import { SyncCategory, SyncPhase, SyncReleaseKind, type SyncAlertKind, type SyncMode, type SyncState, type SyncSuccessors } from '../bridge/syncMessages'
 import { allPanes } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { useSyncStore } from '../store/syncStore'
@@ -223,6 +223,20 @@ export const confirmSyncConfirmation = (options: SyncDisconnectOptions = NO_DISC
 export const releaseSyncQuarantine = (kind: SyncReleaseKind, id: string): void => {
   if (useSyncStore.getState().quarantine[RELEASE_LISTS[kind]].includes(id)) {
     bridge.send({ type: 'sync.release', kind, id })
+  }
+}
+
+export const inheritSyncQuarantine = (successors: SyncSuccessors): void => {
+  const { quarantine } = useSyncStore.getState()
+  const inherited: SyncSuccessors = {}
+  for (const kind of Object.values(SyncReleaseKind)) {
+    const quarantined = Object.entries(successors[kind] ?? {}).filter(([previous]) => quarantine[RELEASE_LISTS[kind]].includes(previous))
+    if (quarantined.length > 0) {
+      inherited[kind] = Object.fromEntries(quarantined)
+    }
+  }
+  if (Object.keys(inherited).length > 0) {
+    bridge.send({ type: 'sync.inherit', successors: inherited })
   }
 }
 

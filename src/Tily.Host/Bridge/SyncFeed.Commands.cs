@@ -15,7 +15,7 @@ public sealed partial class SyncFeed
             throw new InvalidOperationException(SyncFeedMessages.UntrustedSource);
         }
 
-        if (role != WindowRole.Main && command.Type != ReleaseCommand)
+        if (role != WindowRole.Main && !DetachedCommands.Contains(command.Type))
         {
             throw new InvalidOperationException(HostBridge.MainWindowOnly);
         }
@@ -140,6 +140,10 @@ public sealed partial class SyncFeed
                 var id = command.Id ?? throw new InvalidOperationException(SyncFeedMessages.InvalidValue);
                 _queue.Enqueue(() => SetQuarantine(_coordinator.Release(releaseKind, id), true));
                 break;
+            case InheritCommand:
+                var successors = Successors(command.Successors);
+                _queue.Enqueue(() => SetQuarantine(_coordinator.Inherit(successors), true));
+                break;
             default:
                 throw new InvalidOperationException(SyncFeedMessages.UnknownCommand(command.Type));
         }
@@ -188,6 +192,10 @@ public sealed partial class SyncFeed
         change();
         PostStateNow();
     });
+
+    private static Dictionary<SyncReleaseKind, IReadOnlyDictionary<string, string>> Successors(Dictionary<string, Dictionary<string, string>>? successors) =>
+        (successors ?? throw new InvalidOperationException(SyncFeedMessages.InvalidValue))
+            .ToDictionary(entry => SyncCommandValues.Parse<SyncReleaseKind>(entry.Key), entry => (IReadOnlyDictionary<string, string>)entry.Value);
 
     private static string Secret(string? value) =>
         value is { Length: > 0 and <= MaxSecretLength } ? value : throw new InvalidOperationException(SyncFeedMessages.InvalidValue);

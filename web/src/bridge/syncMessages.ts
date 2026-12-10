@@ -50,6 +50,8 @@ export enum SyncReleaseKind {
   PaneUrl = 'paneUrl',
 }
 
+export type SyncSuccessors = Partial<Record<SyncReleaseKind, Record<string, string>>>
+
 export enum SyncJoinMethod {
   Code = 'code',
   Passphrase = 'passphrase',
@@ -282,6 +284,7 @@ export type SyncWebMessage =
   | { type: 'sync.rescue'; confirmed: boolean }
   | { type: 'sync.disconnect'; erase: boolean; removeThisPc: boolean }
   | { type: 'sync.release'; kind: SyncReleaseKind; id: string }
+  | { type: 'sync.inherit'; successors: SyncSuccessors }
   | { type: 'sync.validateAll' }
   | { type: 'sync.approveFolder'; path: string }
   | { type: 'sync.forgetFolder'; path: string }

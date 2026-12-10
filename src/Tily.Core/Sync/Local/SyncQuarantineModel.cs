@@ -49,6 +49,16 @@ public sealed record SyncQuarantineModel
     public SyncQuarantineModel Without(SyncReleaseKind kind, string id) =>
         Replace(kind, Of(kind).Where(candidate => !string.Equals(candidate, id, StringComparison.OrdinalIgnoreCase)).ToList());
 
+    public SyncQuarantineModel Inherit(SyncReleaseKind kind, IReadOnlyDictionary<string, string> successors)
+    {
+        var heirs = successors
+            .Where(pair => Contains(kind, pair.Key) && SessionIds.IsValid(pair.Value) && !Contains(kind, pair.Value))
+            .Select(pair => pair.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return heirs.Count == 0 ? this : Replace(kind, [.. Of(kind), .. heirs]);
+    }
+
     public SyncQuarantineModel Within(IReadOnlySet<string> ids)
     {
         var kept = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);

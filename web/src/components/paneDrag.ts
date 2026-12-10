@@ -2,6 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { paneName, panesOf } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { useUiStore } from '../store/uiStore'
+import { moveTabKeepingQuarantine } from '../sync/syncInheritance'
 import { trackOutsideDrag } from '../window/windowDrag'
 import { detachPane } from '../window/windowTransfer'
 import { trackPointerDrag } from './pointerDrag'
@@ -20,7 +21,7 @@ export const beginPaneDrag = (event: ReactPointerEvent<HTMLElement>, paneId: str
     return
   }
   if (panesOf(tab.tree).length === 1) {
-    beginTabDrag(event, tab.id, store.moveTab)
+    beginTabDrag(event, tab.id, moveTabKeepingQuarantine)
     return
   }
   let outside = false

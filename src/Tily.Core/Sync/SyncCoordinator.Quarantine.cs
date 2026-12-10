@@ -9,6 +9,13 @@ public sealed partial class SyncCoordinator
     public SyncQuarantineModel Release(SyncReleaseKind kind, string id) =>
         Update(current => current.Quarantine.Contains(kind, id) ? current with { Quarantine = current.Quarantine.Without(kind, id) } : current).Quarantine;
 
+    public SyncQuarantineModel Inherit(IReadOnlyDictionary<SyncReleaseKind, IReadOnlyDictionary<string, string>> successors) =>
+        Update(current =>
+        {
+            var quarantine = successors.Aggregate(current.Quarantine, (inherited, entry) => inherited.Inherit(entry.Key, entry.Value));
+            return ReferenceEquals(quarantine, current.Quarantine) ? current : current with { Quarantine = quarantine };
+        }).Quarantine;
+
     public SyncQuarantineModel ValidateAll() =>
         Update(current => current with { Quarantine = new SyncQuarantineModel { TextPanes = current.Quarantine.TextPanes } }).Quarantine;
 
