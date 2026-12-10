@@ -87,7 +87,8 @@ Fermetures et dépôts :
 
 Autres modules :
 
-- `terminalActions.ts` : `focusPane` vise le bouton par défaut du message qui recouvre le pane, sinon son terminal ; tout retour de focus vers un pane passe par lui. `joinPane` acquitte l'état de l'agent, sélectionne workspace, onglet et pane, et masque le graphe Git s'il recouvre les terminaux. Un collage de plusieurs lignes demande confirmation quand le programme n'a pas activé le collage délimité.
+- `terminalActions.ts` : `focusPane` vise le bouton par défaut du message qui recouvre le pane, sinon son terminal ; tout retour de focus vers un pane passe par lui. `joinPane` acquitte l'état de l'agent, sélectionne workspace, onglet et pane, et masque le graphe Git s'il recouvre les terminaux. Un collage de plusieurs lignes demande confirmation, sauf dans un pane où tourne un agent : le collage délimité qu'un programme active ne compte pas, une sortie pouvant l'activer dans un shell qui ne le gère pas.
+- `terminalClipboard.ts` : fournisseur de presse-papiers de `@xterm/addon-clipboard` (OSC 52). Une lecture rend toujours une chaîne vide ; une écriture d'au plus un million de caractères est acceptée et signalée dans la barre de statut.
 - `contextActions.ts` agit sur le dossier réel du pane et relit son contexte Git à chaque `terminal.cwd`, donc après chaque commande ; `gitSummary` n'invente jamais de valeur.
 - `paneSearch.ts` charge `@xterm/addon-search` à la première recherche d'un terminal, hors `terminalRegistry` ; `globalSearch.ts` relève les lignes des terminaux créés à l'ouverture de la recherche globale.
 - `paneZoom.ts` n'agrandit que le pane actif d'un onglet d'au moins deux panes : `SplitView` ne rend que lui, les autres terminaux restant dans `terminalRegistry`. Le zoom cesse dès que le pane actif ou l'onglet change.
