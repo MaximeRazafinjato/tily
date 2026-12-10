@@ -1,0 +1,41 @@
+namespace Tily.Core.Browser;
+
+public static class DownloadPolicy
+{
+    private const string BlobScheme = "blob";
+    private static readonly char[] TrailingIgnored = ['.', ' '];
+
+    private static readonly HashSet<string> BlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".bat", ".cmd", ".com", ".scr", ".pif",
+        ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".lnk", ".url", ".reg",
+        ".cpl", ".msc", ".jar", ".dll", ".sys", ".iso", ".img", ".vhd", ".vhdx", ".application", ".appref-ms",
+        ".settingcontent-ms", ".library-ms", ".scf", ".chm", ".inf", ".gadget", ".xll", ".xla", ".xlam",
+    };
+
+    public static bool IsBlocked(string? fileName)
+    {
+        var name = Path.GetFileName(fileName ?? string.Empty).TrimEnd(TrailingIgnored);
+        return BlockedExtensions.Contains(Path.GetExtension(name));
+    }
+
+    public static string? HostOf(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return null;
+        }
+
+        if (uri.Scheme == BlobScheme)
+        {
+            return HostOf(uri.AbsolutePath);
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+        {
+            return null;
+        }
+
+        return uri.IsDefaultPort ? uri.IdnHost : $"{uri.IdnHost}:{uri.Port}";
+    }
+}
