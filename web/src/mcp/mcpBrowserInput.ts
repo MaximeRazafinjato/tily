@@ -2,6 +2,7 @@ import type { BrowserTarget } from '../bridge/browserMessages'
 import { requestBrowser } from '../browser/browserRequests'
 import { flagArgument, numberArgument, textArgument, type McpArguments } from './mcpArguments'
 import { describe, startedBrowser } from './mcpBrowser'
+import type { McpCaller } from './mcpConsent'
 
 const INPUT_TIMEOUT_MS = 45_000
 
@@ -12,12 +13,12 @@ const targetArgument = (values: McpArguments): BrowserTarget | undefined => {
 
 const amountArgument = (values: McpArguments): number | undefined => (typeof values.amount === 'number' && Number.isFinite(values.amount) ? values.amount : undefined)
 
-export const browserSnapshot = async (values: McpArguments, caller: string | undefined) => {
+export const browserSnapshot = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   return { ...describe(place), ...(await requestBrowser<object>({ type: 'browser.elements', pane: place.pane.id, scope: textArgument(values, 'scope') }, INPUT_TIMEOUT_MS)) }
 }
 
-export const browserClick = async (values: McpArguments, caller: string | undefined) => {
+export const browserClick = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   const target = targetArgument(values)
   if (!target) {
@@ -26,7 +27,7 @@ export const browserClick = async (values: McpArguments, caller: string | undefi
   return { ...describe(place), ...(await requestBrowser<object>({ type: 'browser.click', pane: place.pane.id, target, doubleClick: flagArgument(values, 'doubleClick') }, INPUT_TIMEOUT_MS)) }
 }
 
-export const browserType = async (values: McpArguments, caller: string | undefined) => {
+export const browserType = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   const text = typeof values.text === 'string' ? values.text : ''
   return {
@@ -35,7 +36,7 @@ export const browserType = async (values: McpArguments, caller: string | undefin
   }
 }
 
-export const browserPress = async (values: McpArguments, caller: string | undefined) => {
+export const browserPress = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   const keys = textArgument(values, 'keys')
   if (!keys) {
@@ -44,7 +45,7 @@ export const browserPress = async (values: McpArguments, caller: string | undefi
   return { ...describe(place), ...(await requestBrowser<object>({ type: 'browser.press', pane: place.pane.id, target: targetArgument(values), keys, repeat: numberArgument(values, 'repeat') ?? 1 }, INPUT_TIMEOUT_MS)) }
 }
 
-export const browserScroll = async (values: McpArguments, caller: string | undefined) => {
+export const browserScroll = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   return {
     ...describe(place),
@@ -52,7 +53,7 @@ export const browserScroll = async (values: McpArguments, caller: string | undef
   }
 }
 
-export const browserEvaluate = async (values: McpArguments, caller: string | undefined) => {
+export const browserEvaluate = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   const expression = textArgument(values, 'expression')
   if (!expression) {

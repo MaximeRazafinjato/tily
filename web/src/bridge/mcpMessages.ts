@@ -1,3 +1,5 @@
+import type { SyncQuarantine } from '../sync/syncQuarantine'
+
 export enum McpTool {
   Layout = 'layout',
   ReadPane = 'readPane',
@@ -39,6 +41,11 @@ export interface McpServerInfo {
   error?: string
 }
 
-export type McpHostMessage = { type: 'mcp.request'; id: string; tool: string; pane?: string; arguments?: unknown }
+export interface McpOwned {
+  panes: string[]
+  tabs: string[]
+}
+
+export type McpHostMessage = { type: 'mcp.request'; id: string; tool: string; pane?: string; arguments?: unknown; owned?: McpOwned; quarantine?: SyncQuarantine }
 
 export type McpWebMessage = { type: 'mcp.install' } | { type: 'mcp.remove' } | { type: 'mcp.response'; id: string; result?: unknown; error?: string }

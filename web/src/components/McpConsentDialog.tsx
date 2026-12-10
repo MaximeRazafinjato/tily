@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { answerConsent, ConsentAnswer } from '../mcp/mcpConsent'
+import { answerConsent, ConsentAnswer, ConsentOrigin } from '../mcp/mcpConsent'
 import { useMcpConsentStore, type McpConsentRequest } from '../store/mcpConsentStore'
 import { keepTabInside } from './focusTrap'
 
@@ -8,8 +8,15 @@ const BUTTON = 'cursor-pointer rounded border px-3 py-1.5 text-[12px]'
 const PRIMARY = `${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft aria-disabled:cursor-default aria-disabled:opacity-50`
 const SECONDARY = `${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-hover`
 const LABEL = 'text-[11px] text-tily-muted'
-const VALUE = 'text-[12px] text-tily-ink'
+const VALUE = 'text-[12px] text-tily-ink break-all'
+const RECEIVED_VALUE = 'text-[12px] font-semibold text-tily-warning'
 const TITLE = 'Claude Code demande votre accord'
+
+const ORIGIN_LABELS: Record<ConsentOrigin, string> = {
+  [ConsentOrigin.Claude]: 'Créé par Claude',
+  [ConsentOrigin.User]: 'Ouvert par vous',
+  [ConsentOrigin.Received]: 'Contenu reçu d’un autre PC, non validé',
+}
 
 const waitingLabel = (waiting: number): string => (waiting === 1 ? 'Une autre demande attend après celle-ci.' : `${waiting} autres demandes attendent après celle-ci.`)
 
@@ -56,8 +63,18 @@ function McpConsentContent({ request, waiting }: { request: McpConsentRequest; w
             <dd className={VALUE}>{request.agent}</dd>
             <dt className={LABEL}>Action</dt>
             <dd className={`${VALUE} font-semibold`}>{request.action}</dd>
-            <dt className={LABEL}>Cible</dt>
-            <dd className={VALUE}>{request.target}</dd>
+            <dt className={LABEL}>Workspace</dt>
+            <dd className={VALUE}>{request.workspace}</dd>
+            <dt className={LABEL}>Onglet</dt>
+            <dd className={VALUE}>{request.tab}</dd>
+            {request.path !== undefined && (
+              <>
+                <dt className={LABEL}>Dossier</dt>
+                <dd className={VALUE}>{request.path}</dd>
+              </>
+            )}
+            <dt className={LABEL}>Provenance</dt>
+            <dd className={request.origin === ConsentOrigin.Received ? RECEIVED_VALUE : VALUE}>{ORIGIN_LABELS[request.origin]}</dd>
           </dl>
           {request.detail && <pre className="overflow-x-auto rounded border border-tily-line bg-tily-terminal px-3 py-2 font-mono text-[12px] whitespace-pre-wrap text-tily-terminal-ink">{request.detail}</pre>}
           <p className="text-[11px] text-tily-muted">Sans réponse dans les 2 minutes, la demande est refusée.{waiting > 0 ? ` ${waitingLabel(waiting)}` : ''}</p>

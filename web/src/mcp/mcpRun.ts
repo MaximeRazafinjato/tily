@@ -3,7 +3,7 @@ import { formatCommandDuration } from '../terminal/commandNotices'
 import { commandTracking } from '../terminal/commandOutput'
 import { textArgument, type McpArguments } from './mcpArguments'
 import { describeCommand, type McpCommand } from './mcpCommands'
-import { paneLabel, requireConsent } from './mcpConsent'
+import { ownsPane, paneTarget, requireConsent, type McpCaller } from './mcpConsent'
 import { locationOf, requireStartedPane, type McpPaneTarget } from './mcpPanes'
 import { localIsoTime } from './mcpTime'
 import { outputSettled } from './mcpWaitFor'
@@ -49,14 +49,14 @@ const pollUntil = (condition: () => boolean, timeoutMs: number): Promise<boolean
     }, POLL_MS)
   })
 
-const requirePermission = async (target: McpPaneTarget, caller: string | undefined, action: string, detail: string | undefined): Promise<boolean> => {
-  if (target.pane.id === caller) {
+const requirePermission = async (target: McpPaneTarget, caller: McpCaller, action: string, detail: string | undefined): Promise<boolean> => {
+  if (target.pane.id === caller.pane) {
     throw new Error('Vous ne pouvez pas écrire dans votre propre pane ni l’interrompre : Claude Code s’y exécute.')
   }
-  if (caller && target.pane.owner === caller) {
+  if (ownsPane(caller, target)) {
     return false
   }
-  await requireConsent({ caller, action, target: paneLabel(target), detail })
+  await requireConsent({ caller: caller.pane, action, target: paneTarget(target, caller), detail })
   return true
 }
 
@@ -74,7 +74,7 @@ const requireReady = (target: McpPaneTarget): McpPaneTarget => {
   return target
 }
 
-export const runCommand = async (values: McpArguments, caller: string | undefined): Promise<McpRunResult> => {
+export const runCommand = async (values: McpArguments, caller: McpCaller): Promise<McpRunResult> => {
   const paneId = textArgument(values, 'pane')
   const command = textArgument(values, 'command')
   if (!command) {
@@ -112,7 +112,7 @@ const send = async (target: McpPaneTarget, command: string): Promise<McpRunResul
     : { pane: target.pane.id, outcome: RunOutcome.Sent, message: 'Commande envoyée, mais son démarrage n’a pas été signalé dans les 3 s : vérifiez avec tily_read_pane.' }
 }
 
-export const interruptPane = async (values: McpArguments, caller: string | undefined): Promise<McpInterruptResult> => {
+export const interruptPane = async (values: McpArguments, caller: McpCaller): Promise<McpInterruptResult> => {
   const paneId = textArgument(values, 'pane')
   const running = commandTracking(requireStartedPane(paneId).handle.terminal).running
   const approved = await requirePermission(requireStartedPane(paneId), caller, 'Envoyer Ctrl+C', running?.command ? `Commande en cours : ${running.command}` : undefined)

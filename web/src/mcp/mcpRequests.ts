@@ -9,6 +9,7 @@ import { argumentsOf } from './mcpArguments'
 import { browserConsole, browserNetwork, browserScreenshot, navigateBrowserPane, openBrowserPane, reloadBrowserPane, resizeBrowserPane } from './mcpBrowser'
 import { browserClick, browserEvaluate, browserPress, browserScroll, browserSnapshot, browserType } from './mcpBrowserInput'
 import { closeElement } from './mcpClose'
+import { callerOf } from './mcpConsent'
 import { listCommands } from './mcpCommands'
 import { layoutOf } from './mcpLayout'
 import { focusElement, newTab, openWorkspace, renameElement, splitPane } from './mcpOrganize'
@@ -21,6 +22,7 @@ import { createWorktree, listWorktrees, removeWorktree } from './mcpWorktrees'
 type McpRequest = HostMessageOf<'mcp.request'>
 
 const answer = async (request: McpRequest): Promise<unknown> => {
+  const caller = callerOf(request)
   switch (request.tool) {
     case McpTool.Layout:
       return layoutOf(requireSession(), useAgentStore.getState().agents, useBrowserStore.getState().states, request.pane, (paneId) => (terminalRegistry.get(paneId)?.started ?? false) || isBrowserStarted(paneId))
@@ -41,11 +43,11 @@ const answer = async (request: McpRequest): Promise<unknown> => {
     case McpTool.Rename:
       return renameElement(argumentsOf(request.arguments))
     case McpTool.Run:
-      return runCommand(argumentsOf(request.arguments), request.pane)
+      return runCommand(argumentsOf(request.arguments), caller)
     case McpTool.Interrupt:
-      return interruptPane(argumentsOf(request.arguments), request.pane)
+      return interruptPane(argumentsOf(request.arguments), caller)
     case McpTool.Close:
-      return closeElement(argumentsOf(request.arguments), request.pane)
+      return closeElement(argumentsOf(request.arguments), caller)
     case McpTool.Worktrees:
       return listWorktrees(argumentsOf(request.arguments), request.pane)
     case McpTool.CreateWorktree:
@@ -53,31 +55,31 @@ const answer = async (request: McpRequest): Promise<unknown> => {
     case McpTool.RemoveWorktree:
       return removeWorktree(argumentsOf(request.arguments), request.pane)
     case McpTool.BrowserOpen:
-      return openBrowserPane(argumentsOf(request.arguments), request.pane)
+      return openBrowserPane(argumentsOf(request.arguments), caller)
     case McpTool.BrowserNavigate:
-      return navigateBrowserPane(argumentsOf(request.arguments), request.pane)
+      return navigateBrowserPane(argumentsOf(request.arguments), caller)
     case McpTool.BrowserReload:
-      return reloadBrowserPane(argumentsOf(request.arguments), request.pane)
+      return reloadBrowserPane(argumentsOf(request.arguments), caller)
     case McpTool.BrowserResize:
-      return resizeBrowserPane(argumentsOf(request.arguments), request.pane)
+      return resizeBrowserPane(argumentsOf(request.arguments), caller)
     case McpTool.BrowserConsole:
-      return browserConsole(argumentsOf(request.arguments), request.pane)
+      return browserConsole(argumentsOf(request.arguments), caller)
     case McpTool.BrowserNetwork:
-      return browserNetwork(argumentsOf(request.arguments), request.pane)
+      return browserNetwork(argumentsOf(request.arguments), caller)
     case McpTool.BrowserScreenshot:
-      return browserScreenshot(argumentsOf(request.arguments), request.pane)
+      return browserScreenshot(argumentsOf(request.arguments), caller)
     case McpTool.BrowserSnapshot:
-      return browserSnapshot(argumentsOf(request.arguments), request.pane)
+      return browserSnapshot(argumentsOf(request.arguments), caller)
     case McpTool.BrowserClick:
-      return browserClick(argumentsOf(request.arguments), request.pane)
+      return browserClick(argumentsOf(request.arguments), caller)
     case McpTool.BrowserType:
-      return browserType(argumentsOf(request.arguments), request.pane)
+      return browserType(argumentsOf(request.arguments), caller)
     case McpTool.BrowserPress:
-      return browserPress(argumentsOf(request.arguments), request.pane)
+      return browserPress(argumentsOf(request.arguments), caller)
     case McpTool.BrowserScroll:
-      return browserScroll(argumentsOf(request.arguments), request.pane)
+      return browserScroll(argumentsOf(request.arguments), caller)
     case McpTool.BrowserEvaluate:
-      return browserEvaluate(argumentsOf(request.arguments), request.pane)
+      return browserEvaluate(argumentsOf(request.arguments), caller)
     default:
       throw new Error(`Outil Tily inconnu : ${request.tool}. Mettez Tily à jour.`)
   }
