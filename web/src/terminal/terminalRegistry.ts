@@ -90,6 +90,12 @@ const start = (handle: TerminalHandle, pane: Pane): void => {
 
 const isShown = (handle: TerminalHandle): boolean => handle.terminal.element?.isConnected === true
 
+const fitWhenReady = (handle: TerminalHandle): void => {
+  if (!handle.restoring) {
+    handle.fit.fit()
+  }
+}
+
 const releaseRenderer = (handle: TerminalHandle): void => {
   handle.rendererAddon?.dispose()
   handle.rendererAddon = undefined
@@ -237,6 +243,9 @@ const writeRestored = (handle: TerminalHandle, text: string, done?: () => void):
   handle.terminal.write(text, () => {
     handle.restoring = false
     done?.()
+    if (isShown(handle)) {
+      handle.fit.fit()
+    }
   })
 }
 
@@ -313,8 +322,8 @@ export const terminalRegistry = {
     fontSize = size
     handles.forEach((handle) => {
       handle.terminal.options.fontSize = size
-      if (handle.terminal.element?.isConnected) {
-        handle.fit.fit()
+      if (isShown(handle)) {
+        fitWhenReady(handle)
       }
     })
   },
@@ -327,11 +336,13 @@ export const terminalRegistry = {
     fontFamily = next
     handles.forEach((handle) => {
       handle.terminal.options.fontFamily = next
-      if (handle.terminal.element?.isConnected) {
-        handle.fit.fit()
+      if (isShown(handle)) {
+        fitWhenReady(handle)
       }
     })
   },
+
+  fitWhenReady,
 
   get(paneId: string): TerminalHandle | undefined {
     return handles.get(paneId)
@@ -350,7 +361,7 @@ export const terminalRegistry = {
       resyncViewportScroll(handle.terminal)
     }
     showWithGpu(handle)
-    handle.fit.fit()
+    fitWhenReady(handle)
     if (!handle.started) {
       handle.started = true
       const restored = primedText.get(pane.id)

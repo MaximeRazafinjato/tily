@@ -46,7 +46,7 @@ export function TerminalPane({ pane, active, onFocus, onContextMenu }: TerminalP
       pasteTextIntoPane(paneId, event.clipboardData?.getData(PLAIN_TEXT) ?? '')
     }
     host.addEventListener('paste', handleNativePaste, true)
-    const observer = new ResizeObserver(() => handle.fit.fit())
+    const observer = new ResizeObserver(() => terminalRegistry.fitWhenReady(handle))
     observer.observe(host)
     return () => {
       host.removeEventListener('paste', handleNativePaste, true)
