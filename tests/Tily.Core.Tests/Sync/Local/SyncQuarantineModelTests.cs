@@ -61,6 +61,36 @@ public sealed class SyncQuarantineModelTests
     }
 
     [Fact]
+    public void Merge_WhenAKindWouldExceedMax_ThenRefusesInFrench()
+    {
+        var pending = new SyncQuarantineModel { GroupNotes = ManyIds(SyncQuarantineModel.MaxIdsPerKind) };
+
+        var exception = Assert.Throws<SyncException>(() => pending.Merge(new SyncQuarantineModel { GroupNotes = ["group-new"] }));
+
+        Assert.Equal("Trop d'éléments reçus en attente de validation : réception refusée.", exception.Message);
+    }
+
+    [Fact]
+    public void Merge_WhenAtMax_ThenKeepsEveryId()
+    {
+        var pending = new SyncQuarantineModel { GroupNotes = ManyIds(SyncQuarantineModel.MaxIdsPerKind - 1) };
+
+        var merged = pending.Merge(new SyncQuarantineModel { GroupNotes = ["group-new"] });
+
+        Assert.Equal((SyncQuarantineModel.MaxIdsPerKind, "id-0", "group-new"), (merged.GroupNotes.Count, merged.GroupNotes[0], merged.GroupNotes[^1]));
+    }
+
+    [Fact]
+    public void Normalized_WhenMoreThanMaxIds_ThenNeverDropsAValidId()
+    {
+        var pending = new SyncQuarantineModel { Tabs = ManyIds(SyncQuarantineModel.MaxIdsPerKind + 10) };
+
+        var normalized = pending.Normalized();
+
+        Assert.Equal((SyncQuarantineModel.MaxIdsPerKind + 10, "id-0"), (normalized.Tabs.Count, normalized.Tabs[0]));
+    }
+
+    [Fact]
     public void Serialize_WhenWritten_ThenOmitsComputedProperties()
     {
         var json = JsonSerializer.Serialize(Sample, SessionRepository.JsonOptions);
@@ -68,4 +98,6 @@ public sealed class SyncQuarantineModelTests
         Assert.DoesNotContain("count", json, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("\"workspaceNotes\"", json);
     }
+
+    private static IReadOnlyList<string> ManyIds(int count) => Enumerable.Range(0, count).Select(index => $"id-{index}").ToList();
 }

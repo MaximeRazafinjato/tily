@@ -58,7 +58,13 @@ public sealed record SyncQuarantineModel
         var addition = other.Normalized();
         foreach (var kind in Enum.GetValues<SyncReleaseKind>())
         {
-            merged = merged.Replace(kind, Clean([.. merged.Of(kind), .. addition.Of(kind)]));
+            var ids = Clean([.. merged.Of(kind), .. addition.Of(kind)]);
+            if (ids.Count > MaxIdsPerKind)
+            {
+                throw new SyncException("Trop d'éléments reçus en attente de validation : réception refusée.");
+            }
+
+            merged = merged.Replace(kind, ids);
         }
 
         return merged;
@@ -92,7 +98,7 @@ public sealed record SyncQuarantineModel
     private IEnumerable<IReadOnlyList<string>?> AllLists() => [Workspaces, Groups, Tabs, WorkspaceNotes, GroupNotes, TextPanes, UrlPanes];
 
     private static IReadOnlyList<string> Clean(IReadOnlyList<string> ids) =>
-        ids.Where(SessionIds.IsValid).Distinct(StringComparer.OrdinalIgnoreCase).TakeLast(MaxIdsPerKind).ToList();
+        ids.Where(SessionIds.IsValid).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     private static ArgumentOutOfRangeException UnknownKind() => new(null, "Type d'élément en quarantaine inconnu.");
 }
