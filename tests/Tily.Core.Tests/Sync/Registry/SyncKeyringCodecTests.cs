@@ -70,6 +70,57 @@ public sealed class SyncKeyringCodecTests
     }
 
     [Fact]
+    public void Verify_WhenPassphraseEnvelopeMissingWhileHeadHasPassphrase_ThenInconsistent()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.SetPassphrase(_desktop);
+        var keyring = KeyringFor(fixture,
+        [
+            SyncKeyWrap.Wrap(_desktop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(_desktop.Id), fixture.DataKey, fixture.DataKeyId),
+            SyncKeyWrap.Wrap(fixture.RecoveryExchange.PublicKey, SyncKeyringCodec.RecoveryRecipient, fixture.DataKey, fixture.DataKeyId)
+        ]);
+        var file = SyncKeyringCodec.Sign(keyring, _desktop.Id, _desktop.Signing.PrivateKey);
+
+        var exception = Assert.Throws<SyncException>(() => SyncKeyringCodec.Verify(file, fixture.Head, fixture.HeadHash));
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, exception.Message);
+    }
+
+    [Fact]
+    public void Verify_WhenExtraRecipient_ThenInconsistent()
+    {
+        var keyring = Keyring();
+        var extra = SyncKeyWrap.Wrap(_desktop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(SyncKeys.NewId()), _fixture.DataKey, _fixture.DataKeyId);
+        var file = SyncKeyringCodec.Sign(keyring with { Envelopes = [.. keyring.Envelopes, extra] }, _desktop.Id, _desktop.Signing.PrivateKey);
+
+        var exception = Assert.Throws<SyncException>(() => SyncKeyringCodec.Verify(file, _fixture.Head, _fixture.HeadHash));
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, exception.Message);
+    }
+
+    [Fact]
+    public void Verify_WhenRecipientDuplicatedInsteadOfAnother_ThenInconsistent()
+    {
+        var keyring = Keyring();
+        var duplicated = keyring with { Envelopes = [keyring.Envelopes[0], keyring.Envelopes[0], keyring.Envelopes[2]] };
+        var file = SyncKeyringCodec.Sign(duplicated, _desktop.Id, _desktop.Signing.PrivateKey);
+
+        var exception = Assert.Throws<SyncException>(() => SyncKeyringCodec.Verify(file, _fixture.Head, _fixture.HeadHash));
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, exception.Message);
+    }
+
+    [Fact]
+    public void Verify_WhenNewerFormat_ThenAsksForUpdate()
+    {
+        var file = SyncKeyringCodec.Sign(Keyring(), _desktop.Id, _desktop.Signing.PrivateKey);
+
+        var exception = Assert.Throws<SyncException>(() => SyncKeyringCodec.Verify(file with { Format = 2 }, _fixture.Head, _fixture.HeadHash));
+
+        Assert.Equal(SyncMessages.NewerFormat, exception.Message);
+    }
+
+    [Fact]
     public void Verify_WhenPayloadAltered_ThenUnknownDevice()
     {
         var file = SyncKeyringCodec.Sign(Keyring(), _desktop.Id, _desktop.Signing.PrivateKey);
@@ -103,19 +154,21 @@ public sealed class SyncKeyringCodecTests
         Assert.Equal(SyncMessages.Undecryptable, exception.Message);
     }
 
-    private SyncKeyringModel Keyring() => new()
+    private SyncKeyringModel Keyring() => KeyringFor(_fixture,
+    [
+        SyncKeyWrap.Wrap(_desktop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(_desktop.Id), _fixture.DataKey, _fixture.DataKeyId),
+        SyncKeyWrap.Wrap(_laptop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(_laptop.Id), _fixture.DataKey, _fixture.DataKeyId),
+        SyncKeyWrap.Wrap(_fixture.RecoveryExchange.PublicKey, SyncKeyringCodec.RecoveryRecipient, _fixture.DataKey, _fixture.DataKeyId)
+    ]);
+
+    private static SyncKeyringModel KeyringFor(SyncRegistryFixture fixture, IReadOnlyList<SyncEnvelopeModel> envelopes) => new()
     {
         Format = 1,
         Signer = string.Empty,
-        RegistrySequence = _fixture.Head.Sequence,
-        RegistryHead = _fixture.HeadHash,
-        DataKeyId = _fixture.DataKeyId,
-        Envelopes =
-        [
-            SyncKeyWrap.Wrap(_desktop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(_desktop.Id), _fixture.DataKey, _fixture.DataKeyId),
-            SyncKeyWrap.Wrap(_laptop.Exchange.PublicKey, SyncKeyringCodec.DeviceRecipient(_laptop.Id), _fixture.DataKey, _fixture.DataKeyId),
-            SyncKeyWrap.Wrap(_fixture.RecoveryExchange.PublicKey, SyncKeyringCodec.RecoveryRecipient, _fixture.DataKey, _fixture.DataKeyId)
-        ],
-        Previous = SyncKeyringCodec.SealPrevious(_fixture.DataKey, _fixture.DataKeyId, [])
+        RegistrySequence = fixture.Head.Sequence,
+        RegistryHead = fixture.HeadHash,
+        DataKeyId = fixture.DataKeyId,
+        Envelopes = envelopes,
+        Previous = SyncKeyringCodec.SealPrevious(fixture.DataKey, fixture.DataKeyId, [])
     };
 }
