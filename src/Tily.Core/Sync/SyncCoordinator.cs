@@ -35,6 +35,8 @@ public sealed partial class SyncCoordinator(string dataDirectory, SyncEngine eng
 
     public string? StructureFingerprint(SessionModel session) => SyncLocalExports.StructureOf(session);
 
+    public SessionModel? ReadSession() => SyncLocalExports.ReadSession(dataDirectory);
+
     public byte[]? LocalExport(SyncCategory category, SettingsModel local, long? publishedSessionVersion = null)
     {
         var sync = Settings();

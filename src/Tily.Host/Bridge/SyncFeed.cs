@@ -93,7 +93,7 @@ public sealed partial class SyncFeed : IDisposable
         try
         {
             var rescue = _marker.CountStartup();
-            var session = ReadSession();
+            var session = _coordinator.ReadSession();
             var quarantine = session is null ? _coordinator.Settings().Quarantine : _coordinator.Prune(session);
             lock (_lock)
             {
@@ -318,20 +318,6 @@ public sealed partial class SyncFeed : IDisposable
 
     private static bool SameQuarantine(SyncQuarantineModel current, SyncQuarantineModel next) =>
         string.Equals(JsonSerializer.Serialize(current, HostBridge.JsonOptions), JsonSerializer.Serialize(next, HostBridge.JsonOptions), StringComparison.Ordinal);
-
-    private SessionModel? ReadSession()
-    {
-        var path = Path.Combine(_options.DataDirectory, SyncBackupStore.SessionFileName);
-        try
-        {
-            var session = File.Exists(path) ? JsonSerializer.Deserialize<SessionModel>(File.ReadAllText(path), SessionRepository.JsonOptions) : null;
-            return session is not null && SessionValidator.Validate(session).IsValid ? session : null;
-        }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
 
     private void ForgetStableMarker()
     {
