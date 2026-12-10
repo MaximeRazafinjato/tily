@@ -219,15 +219,25 @@ public sealed partial class SyncFeed : IDisposable
         _queue.Enqueue(() => _coordinator.ForgetUrl(paneId));
     }
 
-    private void RunInBackground(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work) => _ = Task.Run(() => RunAsync(busy, quiet, work));
+    private void RunInBackground(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work)
+    {
+        var token = ConnectionToken();
+        var entered = _gate.WaitAsync(token);
+        _ = Task.Run(() => RunEnteredAsync(entered, token, busy, quiet, work, true));
+    }
 
-    private async Task RunAsync(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work, bool announce = true)
+    private Task RunAsync(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work, bool announce = true)
+    {
+        var token = ConnectionToken();
+        return RunEnteredAsync(_gate.WaitAsync(token), token, busy, quiet, work, announce);
+    }
+
+    private async Task RunEnteredAsync(Task entered, CancellationToken token, SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work, bool announce)
     {
         var failed = false;
-        var token = ConnectionToken();
         try
         {
-            await _gate.WaitAsync(token);
+            await entered;
         }
         catch (OperationCanceledException)
         {
