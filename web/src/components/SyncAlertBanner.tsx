@@ -5,10 +5,9 @@ import { dismissSyncAlert } from '../sync/syncActions'
 import { formatSyncDate, SYNC_ALERT_TEXTS } from '../sync/syncLabels'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
-import type { SettingsSection } from './settingsSections'
+import { SettingsSection } from './settingsSections'
 import { SYNC_DANGER } from './syncDialogStyles'
 
-const SYNC_SETTINGS_SECTION = 'sync' as SettingsSection
 const TOAST_POSITION = 'pointer-events-none absolute top-11 left-1/2 z-20 w-[420px] -translate-x-1/2 max-w-[calc(100vw-24px)]'
 
 interface SyncAlertBannerProps {
@@ -18,7 +17,7 @@ interface SyncAlertBannerProps {
 
 const openSyncSettings = (): void => {
   bridge.send({ type: 'settings.get' })
-  useUiStore.getState().openSettings(SYNC_SETTINGS_SECTION)
+  useUiStore.getState().openSettings(SettingsSection.Sync)
 }
 
 export function SyncAlertBanner({ toast = false, onShowDevices = openSyncSettings }: SyncAlertBannerProps) {

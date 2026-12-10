@@ -27,6 +27,7 @@ import { SettingsGroupTitle } from './SettingsGroupTitle'
 import { SettingsPanel } from './SettingsPanel'
 import { SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_LABEL, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
 import { Spinner } from './Spinner'
+import { SyncAlertBanner } from './SyncAlertBanner'
 import { SyncApprovedFolders } from './SyncApprovedFolders'
 import { SyncBackupList } from './SyncBackupList'
 import { SyncCategoryFields } from './SyncCategoryFields'
@@ -336,6 +337,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
 
   return (
     <SettingsPanel title={title} tip={PANEL_TIP}>
+      <SyncAlertBanner />
       {phaseMessage(state.phase)}
       {statusField(state)}
       {renderPhase()}
