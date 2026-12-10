@@ -1,11 +1,26 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Tily.Core.Browser;
+
+public sealed record BrowserPageKeyModel(string Key, string Code, bool CtrlKey, bool ShiftKey, bool AltKey);
+
+internal sealed record BrowserPageKeyMessageModel(
+    [property: JsonPropertyName("type")] string? Type,
+    [property: JsonPropertyName("secret")] string? Secret,
+    [property: JsonPropertyName("key")] string? Key,
+    [property: JsonPropertyName("code")] string? Code,
+    [property: JsonPropertyName("ctrlKey")] bool CtrlKey,
+    [property: JsonPropertyName("shiftKey")] bool ShiftKey,
+    [property: JsonPropertyName("altKey")] bool AltKey);
 
 public static class BrowserPageScript
 {
     public const string KeyMessage = "tily.key";
     private const string ChordsToken = "__CHORDS__";
+    private const string SecretToken = "__SECRET__";
 
     private const string Template = """
         (() => {
@@ -17,6 +32,9 @@ public static class BrowserPageScript
             return;
           }
           window.__tilyKeys = true;
+          const secret = __SECRET__;
+          const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
+          const stringify = JSON.stringify;
           const modifiers = ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'];
           const keyOf = (event) => {
             const key = event.key;
@@ -51,16 +69,53 @@ public static class BrowserPageScript
             return [event.ctrlKey && 'Ctrl', event.altKey && 'Alt', event.shiftKey && !character && 'Shift', key].filter(Boolean).join('+');
           };
           window.addEventListener('keydown', (event) => {
-            if (event.isComposing || window.__tilyDriving || !window.__tilyChords.has(chordOf(event))) {
+            if (!event.isTrusted || event.isComposing || window.__tilyDriving || !window.__tilyChords.has(chordOf(event))) {
               return;
             }
             event.preventDefault();
             event.stopImmediatePropagation();
-            window.chrome.webview.postMessage({ type: 'tily.key', key: event.key, code: event.code, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey });
+            post('{"type":"tily.key","secret":' + stringify(secret) + ',"key":' + stringify(String(event.key)) + ',"code":' + stringify(String(event.code)) + ',"ctrlKey":' + (event.ctrlKey === true) + ',"shiftKey":' + (event.shiftKey === true) + ',"altKey":' + (event.altKey === true) + '}');
           }, true);
         })();
         """;
 
-    public static string Keys(IEnumerable<string> chords) =>
-        Template.Replace(ChordsToken, JsonSerializer.Serialize(chords.Distinct().ToArray()), StringComparison.Ordinal);
+    private const string ChordsTemplate = """
+        (() => {
+          if (window.top === window && window.__tilyKeys) {
+            window.__tilyChords = new Set(__CHORDS__);
+          }
+        })();
+        """;
+
+    public static string Keys(IEnumerable<string> chords, string secret) =>
+        Template
+            .Replace(ChordsToken, SerializedChords(chords), StringComparison.Ordinal)
+            .Replace(SecretToken, JsonSerializer.Serialize(secret), StringComparison.Ordinal);
+
+    public static string Chords(IEnumerable<string> chords) => ChordsTemplate.Replace(ChordsToken, SerializedChords(chords), StringComparison.Ordinal);
+
+    public static BrowserPageKeyModel? ReadKey(string? message, string secret)
+    {
+        if (message is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var key = JsonSerializer.Deserialize<BrowserPageKeyMessageModel>(message);
+            return key is { Type: KeyMessage, Secret: { } received, Key: { } name, Code: { } code } && SameSecret(received, secret)
+                ? new BrowserPageKeyModel(name, code, key.CtrlKey, key.ShiftKey, key.AltKey)
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool SameSecret(string received, string secret) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(received), Encoding.UTF8.GetBytes(secret));
+
+    private static string SerializedChords(IEnumerable<string> chords) => JsonSerializer.Serialize(chords.Distinct().ToArray());
 }

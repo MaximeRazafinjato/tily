@@ -125,7 +125,7 @@ public sealed class BrowserFeed : IDisposable
 
     private async Task AttachAsync(BrowserCommandModel command)
     {
-        var paneId = command.Pane ?? throw new InvalidOperationException("Identifiant de pane manquant.");
+        var paneId = command.Pane is null ? throw new InvalidOperationException("Identifiant de pane manquant.") : SessionIds.Require(command.Pane);
         if (_views.ContainsKey(paneId))
         {
             return;
@@ -203,7 +203,7 @@ public sealed class BrowserFeed : IDisposable
 
     private void PostFocused(BrowserView view) => _post(new { type = "browser.focused", pane = view.PaneId });
 
-    private void PostKey(BrowserView view, JsonElement key)
+    private void PostKey(BrowserView view, BrowserPageKeyModel key)
     {
         _focusInterface();
         _post(new { type = "browser.key", pane = view.PaneId, key });

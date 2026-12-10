@@ -22,7 +22,7 @@ public static class BrowserAddress
 
         if (Path.IsPathFullyQualified(text) && !text.Contains(SchemeSeparator, StringComparison.Ordinal))
         {
-            return new Uri(text).AbsoluteUri;
+            return Local(new Uri(text), text).AbsoluteUri;
         }
 
         var candidate = text.Contains(SchemeSeparator, StringComparison.Ordinal) ? text : $"{DefaultScheme(text)}{SchemeSeparator}{text}";
@@ -31,13 +31,20 @@ public static class BrowserAddress
             throw new InvalidOperationException($"Adresse invalide : « {text} ». Le navigateur de Tily ouvre les adresses http, https et file.");
         }
 
-        return uri.AbsoluteUri;
+        return Local(uri, text).AbsoluteUri;
     }
 
     public static bool IsAllowed(string? url) =>
         url is not null
         && (url.Equals(Blank, StringComparison.OrdinalIgnoreCase)
-            || (Uri.TryCreate(url, UriKind.Absolute, out var uri) && AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase)));
+            || (Uri.TryCreate(url, UriKind.Absolute, out var uri) && AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase) && !IsNetworkFile(uri)));
+
+    public static bool IsNetworkFile(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsNetworkFile(uri);
+
+    private static bool IsNetworkFile(Uri uri) => uri.IsFile && (uri.IsUnc || uri.Host.Length > 0);
+
+    private static Uri Local(Uri uri, string text) =>
+        IsNetworkFile(uri) ? throw new InvalidOperationException($"Adresse refusée : « {text} ». Le navigateur de Tily n’ouvre pas les fichiers d’un partage réseau.") : uri;
 
     private static string DefaultScheme(string text)
     {

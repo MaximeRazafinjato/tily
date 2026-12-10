@@ -51,6 +51,17 @@ public sealed class BrowserAddressTests
         Assert.StartsWith("Adresse invalide", error.Message);
     }
 
+    [Theory]
+    [InlineData("file://serveur/partage/page.html")]
+    [InlineData("file:////serveur/partage/page.html")]
+    [InlineData(@"\\serveur\partage\page.html")]
+    public void Normalize_WhenFileOnNetworkShare_ThenRefusedInFrench(string input)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => BrowserAddress.Normalize(input));
+
+        Assert.StartsWith("Adresse refusée", error.Message);
+    }
+
     [Fact]
     public void Normalize_WhenTooLong_ThenFails()
     {
@@ -63,6 +74,8 @@ public sealed class BrowserAddressTests
     [InlineData("https://example.com/", true)]
     [InlineData("about:blank", true)]
     [InlineData("file:///C:/page.html", true)]
+    [InlineData("file://serveur/partage/page.html", false)]
+    [InlineData("file://localhost/C$/page.html", false)]
     [InlineData("mailto:moi@example.com", false)]
     [InlineData(null, false)]
     public void IsAllowed_WhenUrl_ThenOnlyWebAndFileSchemes(string? url, bool expected)
@@ -70,5 +83,17 @@ public sealed class BrowserAddressTests
         var allowed = BrowserAddress.IsAllowed(url);
 
         Assert.Equal(expected, allowed);
+    }
+
+    [Theory]
+    [InlineData("file://serveur/partage/page.html", true)]
+    [InlineData("file:///C:/page.html", false)]
+    [InlineData("https://serveur/partage", false)]
+    [InlineData("chemin invalide", false)]
+    public void IsNetworkFile_WhenUrl_ThenOnlyFileWithHost(string url, bool expected)
+    {
+        var network = BrowserAddress.IsNetworkFile(url);
+
+        Assert.Equal(expected, network);
     }
 }
