@@ -93,11 +93,11 @@ public sealed partial class SyncEngine
             : throw new SyncException(SyncEngineMessages.JoinReviewOutdated);
     }
 
-    public async Task<SyncRotationModel> SetPassphraseAsync(string phrase, Func<SyncCategory, byte[]?> localExport, CancellationToken token)
+    public async Task<SyncRotationModel> SetPassphraseAsync(string phrase, string? email, Func<SyncCategory, byte[]?> localExport, CancellationToken token)
     {
         var state = await FreshMemberStateAsync(token);
         var ownName = NamesOf(state).FirstOrDefault(name => name.Id == state.Device.DeviceId)?.Name ?? string.Empty;
-        if (SyncPassphrasePolicy.Problem(phrase, ownName, null) is { } problem)
+        if (SyncPassphrasePolicy.Problem(phrase, ownName, email) is { } problem)
         {
             throw new SyncException(problem);
         }

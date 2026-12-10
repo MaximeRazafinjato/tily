@@ -82,7 +82,7 @@ public sealed class SyncEngineJoinTests : IDisposable
     public async Task CompleteJoinAsync_WhenPassphraseSet_ThenJoinsWithPassphraseMethod()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
         var laptop = _network.Pc("PORTABLE");
 
         var review = await laptop.Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Passphrase, Passphrase), _network.Token);
@@ -107,7 +107,7 @@ public sealed class SyncEngineJoinTests : IDisposable
     public async Task PrepareJoinAsync_WhenPassphraseWrong_ThenWrongPassphrase()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
 
         var exception = await Assert.ThrowsAsync<SyncException>(() => _network.Pc("PORTABLE").Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Passphrase, OtherPassphrase), _network.Token));
 
@@ -118,8 +118,8 @@ public sealed class SyncEngineJoinTests : IDisposable
     public async Task PrepareJoinAsync_WhenPassphraseChanged_ThenOldPassphraseRefused()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
-        await desktop.Engine.SetPassphraseAsync(OtherPassphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(OtherPassphrase, null, _ => null, _network.Token);
 
         var exception = await Assert.ThrowsAsync<SyncException>(() => _network.Pc("PORTABLE").Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Passphrase, Passphrase), _network.Token));
 
@@ -130,10 +130,10 @@ public sealed class SyncEngineJoinTests : IDisposable
     public async Task SetPassphraseAsync_WhenPhraseAlreadyUsed_ThenReused()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
-        await desktop.Engine.SetPassphraseAsync(OtherPassphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(OtherPassphrase, null, _ => null, _network.Token);
 
-        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token));
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token));
 
         Assert.Equal(SyncMessages.ReusedPassphrase, exception.Message);
     }
@@ -144,9 +144,22 @@ public sealed class SyncEngineJoinTests : IDisposable
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
         var before = await _network.FilesAsync();
 
-        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.SetPassphraseAsync("MotDePasse2026!!", _ => null, _network.Token));
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.SetPassphraseAsync("MotDePasse2026!!", null, _ => null, _network.Token));
 
         Assert.StartsWith("Phrase secrète trop faible", exception.Message);
+        Assert.Equal(before.Select(file => file.Id).Order(), (await _network.FilesAsync()).Select(file => file.Id).Order());
+    }
+
+    [Fact]
+    public async Task SetPassphraseAsync_WhenPhraseContainsAccountEmail_ThenRefusedBeforeAnyWrite()
+    {
+        var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var before = await _network.FilesAsync();
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.SetPassphraseAsync(
+            "jean.dupont aime les longues randonnées en montagne", "jean.dupont@gmail.com", _ => null, _network.Token));
+
+        Assert.Equal("Phrase secrète trop faible : elle contient votre adresse de courriel.", exception.Message);
         Assert.Equal(before.Select(file => file.Id).Order(), (await _network.FilesAsync()).Select(file => file.Id).Order());
     }
 
@@ -157,7 +170,7 @@ public sealed class SyncEngineJoinTests : IDisposable
         var laptop = await _network.PairedAsync(desktop, "PORTABLE");
         var before = desktop.Head().DataKeyId;
 
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
         var update = await laptop.Engine.RefreshRegistryAsync(_network.Token);
 
         Assert.NotEqual(before, desktop.Head().DataKeyId);

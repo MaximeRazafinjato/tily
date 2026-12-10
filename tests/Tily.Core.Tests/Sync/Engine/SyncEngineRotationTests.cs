@@ -42,7 +42,7 @@ public sealed class SyncEngineRotationTests : IDisposable
     public async Task RemoveDeviceAsync_WhenOtherPc_ThenNewRecoveryKeyAndPassphraseInvalidated()
     {
         var (desktop, laptop, _) = await ThreePcsAsync();
-        await desktop.Engine.SetPassphraseAsync("girafe velours tonnerre lanterne cerise boussole", _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync("girafe velours tonnerre lanterne cerise boussole", null, _ => null, _network.Token);
 
         var rotation = await desktop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
         var registry = await _network.RegistryAsync();
@@ -74,7 +74,7 @@ public sealed class SyncEngineRotationTests : IDisposable
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
         var laptop = await _network.PairedAsync(desktop, "PORTABLE");
-        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
+        await desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, _network.Token);
         var before = Directory.GetFiles(_network.DriveDirectory).Select(path => (Path: path, Content: File.ReadAllBytes(path))).ToList();
         await desktop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
         before.ForEach(file => File.WriteAllBytes(file.Path, file.Content));

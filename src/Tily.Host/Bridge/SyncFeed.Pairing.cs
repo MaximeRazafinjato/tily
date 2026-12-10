@@ -235,7 +235,7 @@ public sealed partial class SyncFeed
     private async Task SetPassphraseAsync(string? passphrase, CancellationToken token)
     {
         RequireReady();
-        var rotation = await _coordinator.RotateAsync(_options.Settings(), export => _engine.SetPassphraseAsync(passphrase ?? string.Empty, export, token), token);
+        var rotation = await _coordinator.RotateAsync(_options.Settings(), export => _engine.SetPassphraseAsync(passphrase ?? string.Empty, _coordinator.Settings().Account?.Email, export, token), token);
         lock (_lock)
         {
             _suggestPassphrase = false;

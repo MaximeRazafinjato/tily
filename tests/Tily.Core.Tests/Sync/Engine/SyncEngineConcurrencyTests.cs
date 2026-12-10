@@ -90,7 +90,7 @@ public sealed class SyncEngineConcurrencyTests
         await (operation switch
         {
             "remove" => desktop.Engine.RemoveDeviceAsync(tower.Id, _ => null, network.Token),
-            "passphrase" => desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, network.Token),
+            "passphrase" => desktop.Engine.SetPassphraseAsync(Passphrase, null, _ => null, network.Token),
             _ => desktop.Engine.RenewRecoveryKeyAsync(_ => null, network.Token)
         });
         var fork = ForkedRename(parent, parentKey, tower, desktop.Registry.Load()!.HeadHash);
