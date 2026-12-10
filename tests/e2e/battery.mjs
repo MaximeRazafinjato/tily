@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { connect, recorder, tool } from './lib.mjs'
 import { createSession, launch, sleep, assert, countImage, keyChar, T as SHORT_T, HERE, processAlive } from './helpers.mjs'
 import { realpathSync } from 'node:fs'
+import { syncSection } from './sync.mjs'
 const T = realpathSync.native(SHORT_T)
 const FX = T + '\\' + (process.env.FXDIR ?? 'fx')
 
@@ -17,7 +18,7 @@ const shot = async (name) => s.c.shot(`${out}\\${name}.png`)
 let s
 const sections = {}
 let forced = false
-const SPECIAL = ['FRESH', 'PRE', 'RESTORE', 'CORRUPT1', 'CORRUPT2']
+const SPECIAL = ['FRESH', 'PRE', 'RESTORE', 'CORRUPT1', 'CORRUPT2', 'Y']
 const want = (id) => forced || !only || only.split(',').some((prefix) => id.startsWith(prefix))
 const visibleRows = () => s.c.eval(`[...document.querySelectorAll('[data-git-row]')].filter(r => r.getBoundingClientRect().width > 0).map(r => r.dataset.gitRow.split(String.fromCharCode(10)).join(':') + '[' + [...r.querySelectorAll('button')].map(b => b.getAttribute('aria-label')).join(',') + ']').join(' ')`)
 const test = async (id, fn) => {
@@ -1590,6 +1591,8 @@ sections.CORRUPT2 = async () => {
   })
 }
 
+sections.Y = () => syncSection({ test, out, port: Number(port) })
+
 const resetUi = async () => {
   for (let i = 0; i < 3; i++) {
     const cancelled = await s.c.eval(`(() => { const d = document.querySelector('[role=alertdialog]'); const b = d && [...d.querySelectorAll('button')].find(b => /^(Annuler|Refuser)/.test(b.textContent.trim())); if (b) { b.click(); return true } return false })()`)
@@ -1600,18 +1603,21 @@ const resetUi = async () => {
 }
 
 const main = async () => {
-  s = createSession(await connect(port), dataDir)
-  s.caller = await s.firstPane()
+  const twoInstances = only === 'Y'
+  if (!twoInstances) {
+    s = createSession(await connect(port), dataDir)
+    s.caller = await s.firstPane()
+  }
   for (const [name, fn] of Object.entries(sections)) {
     const explicit = (only ?? '').split(',').includes(name)
     const selected = SPECIAL.includes(name) ? explicit : !only || explicit || only.split(',').some((p) => p.startsWith(name))
     if (selected) {
       forced = explicit
-      await resetUi()
+      if (s) await resetUi()
       try { await fn() } catch (e) { rec.results.push({ id: name, status: 'KO', detail: 'section interrompue : ' + e.message }); console.log('KO section', name, e.message) }
     }
   }
-  s.c.close()
+  s?.c.close()
 }
 
 await main()
