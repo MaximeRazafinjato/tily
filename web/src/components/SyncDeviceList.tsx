@@ -1,12 +1,12 @@
 import type { SyncDevice, SyncPairingState } from '../bridge/syncMessages'
 import { askSyncConfirmation, cancelSyncPairing, startSyncPairing } from '../sync/syncActions'
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
-import { formatSyncCountdown, formatSyncDate, SYNC_METHOD_LABELS, syncSecondsLeft } from '../sync/syncSettingsText'
+import { formatSyncDate, SYNC_METHOD_LABELS } from '../sync/syncSettingsText'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SettingsField } from './SettingsField'
 import { SETTINGS_HINT, SETTINGS_LABEL, SETTINGS_SECONDARY } from './settingsStyles'
-import { SYNC_DANGER, SYNC_FINGERPRINT, SYNC_WARNING } from './syncSettingsStyles'
-import { useClock } from './useClock'
+import { SyncPairingCountdown } from './SyncPairingCountdown'
+import { SYNC_DANGER, SYNC_FINGERPRINT } from './syncSettingsStyles'
 
 interface SyncDeviceListProps {
   devices: SyncDevice[]
@@ -15,7 +15,6 @@ interface SyncDeviceListProps {
 }
 
 const NAME_MAX = 64
-const CLOCK_MS = 1000
 const DEVICES_TIP = 'Comparez l’empreinte de chaque PC avec celle affichée sur ce PC, dans Paramètres > Synchronisation. Retirer un PC change la clé de chiffrement : il ne peut plus rien lire de ce qui est envoyé ensuite.'
 const PAIRING_TIP = 'Saisissez ce code sur le nouveau PC, dans Paramètres > Synchronisation. Il ne passe jamais par Google et ne sert qu’une fois.'
 
@@ -31,8 +30,6 @@ const addedText = ({ addedAt, method }: SyncDevice): string => {
 
 export function SyncDeviceList({ devices, pairing, busy }: SyncDeviceListProps) {
   const code = pairing?.code
-  const now = useClock(Boolean(code), CLOCK_MS)
-  const secondsLeft = syncSecondsLeft(pairing?.expiresAt, now)
 
   return (
     <>
@@ -60,7 +57,7 @@ export function SyncDeviceList({ devices, pairing, busy }: SyncDeviceListProps) 
         {code ? (
           <span className="flex items-center gap-3">
             <span className="font-mono text-[15px] tracking-wider text-tily-ink select-all">{code}</span>
-            <span className={secondsLeft > 0 ? SETTINGS_HINT : SYNC_WARNING}>{secondsLeft > 0 ? `Expire dans ${formatSyncCountdown(secondsLeft)}` : 'Code expiré'}</span>
+            <SyncPairingCountdown key={code} expiresAt={pairing?.expiresAt} />
             <button type="button" className={`${SETTINGS_SECONDARY} ml-auto`} onClick={cancelSyncPairing}>
               Annuler
             </button>
