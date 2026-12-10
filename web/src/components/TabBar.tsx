@@ -17,6 +17,7 @@ import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { InlineNameEditor } from './InlineNameEditor'
 import { ShellMenu } from './ShellMenu'
+import { SyncReceivedMark } from './SyncReceivedMark'
 import { TabContextMenu, type TabMenuActions, type TabMenuRequest } from './TabContextMenu'
 import { beginTabDrag, isDropTarget, type MoveTabHandler } from './tabDrag'
 import { Command } from '../keyboard/commands'
@@ -245,6 +246,7 @@ export function TabBar({ workspace, shells, renamingTabId, panelView, onTogglePa
                       {tab.name}
                     </span>
                     {tab.owner && <AgentOwnerMark owner={tab.owner} />}
+                    <SyncReceivedMark workspaceId={workspace.id} tab={tab} />
                   </button>
                 )}
                 <button type="button" className={`flex shrink-0 cursor-pointer items-center self-stretch px-2 hover:text-tily-error ${active ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`} aria-label="Fermer l’onglet" data-tip="Fermer l’onglet" onClick={handleClose}>
