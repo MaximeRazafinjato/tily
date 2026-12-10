@@ -169,6 +169,24 @@ public sealed class SyncCoordinatorSendTests : IDisposable
     }
 
     [Fact]
+    public async Task SendAsync_WhenNoteChangedHereButOtherPcSentNewerSession_ThenAskedToFetchWithoutUnresolvableConflict()
+    {
+        var categories = SyncCategoriesModel.Default with { Notes = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        await desktop.SendAsync();
+        await laptop.ReceiveAsync();
+        desktop.WriteSession(Renamed(SyncSessionFixture.Local(), "Client B"));
+        await desktop.SendAsync();
+        var session = laptop.ReadSession();
+        session.Workspaces[0].Note = "note écrite ici";
+        laptop.WriteSession(session);
+
+        var result = await laptop.SendAsync(force: true);
+
+        Assert.Equal((0, 0, SyncCoordinatorMessages.FetchSessionFirst), (result.Sent.Count, result.Conflicts.Count, result.Warnings.Single()));
+    }
+
+    [Fact]
     public async Task LocalExport_WhenCategoryUnchecked_ThenNull()
     {
         var (desktop, _) = await _network.PairAsync(SyncCategoriesModel.Default with { Shortcuts = false });

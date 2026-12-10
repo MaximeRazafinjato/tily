@@ -12,6 +12,7 @@ public static class SyncCoordinatorMessages
     public const string BackupTextOmitted = "Une partie du texte des panes n'avait pas été sauvegardée.";
     public const string InvalidFolder = "Dossier refusé : indiquez un chemin local complet (X:\\…).";
     public const string UnknownDevice = "PC inconnu";
+    public const string FetchSessionFirst = "Récupérez d'abord la session la plus récente pour envoyer les adresses, notes ou texte.";
 
     public static string Refused(SyncCategory category, string reason) => $"{LabelOf(category)} : {reason}";
 

@@ -25,6 +25,11 @@ public sealed partial class SyncCoordinator
         }
 
         var plan = PlanOf(included, exports, sync, versions, request.Force);
+        if (plan.AwaitingSession)
+        {
+            warnings.Add(SyncCoordinatorMessages.FetchSessionFirst);
+        }
+
         var conflicts = new List<SyncCategory>(plan.Conflicts);
         var sent = new List<SyncUploadModel>();
         var sessionVersion = plan.SessionKept ? sync.AcceptedFor(SyncCategory.Session)?.Version : null;
@@ -72,6 +77,7 @@ public sealed partial class SyncCoordinator
     {
         var send = new List<SyncCategory>();
         var conflicts = new List<SyncCategory>();
+        var awaitingSession = false;
         var session = included.Contains(SyncCategory.Session) ? DecisionOf(SyncCategory.Session, exports, sync, versions, force) : SyncSendDecision.Skip;
         var sessionAccepted = sync.AcceptedFor(SyncCategory.Session);
         var sessionKept = session == SyncSendDecision.Unchanged && versions.VersionOf(SyncCategory.Session) <= sessionAccepted!.Version;
@@ -83,7 +89,7 @@ public sealed partial class SyncCoordinator
                 _ when !SyncCategories.DependsOnSession(category) => DecisionOf(category, exports, sync, versions, force),
                 _ when session == SyncSendDecision.Send => AlongWithSession(category, exports, sync, versions, force),
                 _ when sessionKept => CarriedAgain(category, DecisionOf(category, exports, sync, versions, force), sessionAccepted!.Version, sync, versions),
-                _ => Blocked(category, exports, sync)
+                _ => Blocked(category, exports, sync, session)
             };
             if (decision == SyncSendDecision.Send)
             {
@@ -93,9 +99,11 @@ public sealed partial class SyncCoordinator
             {
                 conflicts.Add(category);
             }
+
+            awaitingSession |= decision == SyncSendDecision.AwaitingSession;
         }
 
-        return new SyncSendPlanModel(send.Order().ToList(), conflicts, sessionKept);
+        return new SyncSendPlanModel(send.Order().ToList(), conflicts, sessionKept, awaitingSession);
     }
 
     private static SyncSendDecision DecisionOf(SyncCategory category, SyncLocalExports exports, SyncSettingsModel sync, SyncRemoteVersionsModel versions, bool force)
@@ -132,16 +140,19 @@ public sealed partial class SyncCoordinator
         return IsBehind(category, sync.AcceptedFor(category), versions) && !force ? SyncSendDecision.Conflict : SyncSendDecision.Send;
     }
 
-    private static SyncSendDecision Blocked(SyncCategory category, SyncLocalExports exports, SyncSettingsModel sync)
+    private static SyncSendDecision Blocked(SyncCategory category, SyncLocalExports exports, SyncSettingsModel sync, SyncSendDecision session)
     {
         if (exports.Fingerprint(category) is not { } fingerprint)
         {
             return SyncSendDecision.Skip;
         }
 
-        return string.Equals(fingerprint, sync.AcceptedFor(category)?.Fingerprint, StringComparison.Ordinal)
-            ? SyncSendDecision.Unchanged
-            : SyncSendDecision.Conflict;
+        if (string.Equals(fingerprint, sync.AcceptedFor(category)?.Fingerprint, StringComparison.Ordinal))
+        {
+            return SyncSendDecision.Unchanged;
+        }
+
+        return session == SyncSendDecision.Unchanged ? SyncSendDecision.AwaitingSession : SyncSendDecision.Conflict;
     }
 
     private static bool IsBehind(SyncCategory category, SyncAcceptedModel? accepted, SyncRemoteVersionsModel versions) =>
@@ -152,8 +163,9 @@ public sealed partial class SyncCoordinator
         Skip,
         Unchanged,
         Conflict,
+        AwaitingSession,
         Send
     }
 
-    private sealed record SyncSendPlanModel(IReadOnlyList<SyncCategory> Send, IReadOnlyList<SyncCategory> Conflicts, bool SessionKept);
+    private sealed record SyncSendPlanModel(IReadOnlyList<SyncCategory> Send, IReadOnlyList<SyncCategory> Conflicts, bool SessionKept, bool AwaitingSession);
 }
