@@ -1,6 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import { PickTarget } from '../bridge/messages'
-import { SyncCategory, SyncReleaseKind, type SyncAlertKind, type SyncMode } from '../bridge/syncMessages'
+import { SyncCategory, SyncPhase, SyncReleaseKind, type SyncAlertKind, type SyncMode, type SyncState } from '../bridge/syncMessages'
 import { allPanes } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { useSyncStore } from '../store/syncStore'
@@ -40,10 +40,13 @@ export const cancelSyncConnect = (): void => bridge.send({ type: 'sync.cancelCon
 export const requestSyncActivation = (name: string, categories: Record<SyncCategory, boolean>): void =>
   useSyncStore.getState().setWarning({ kind: SyncWarningKind.Activation, categories: effectiveSyncCategories(categories), name })
 
+const activationWarningFollows = (state: SyncState): boolean => state.phase === SyncPhase.Disconnected && !state.device
+
 export const changeSyncCategories = (categories: Record<SyncCategory, boolean>): void => {
   const store = useSyncStore.getState()
+  const { state } = store
   const next = effectiveSyncCategories(categories)
-  if (store.state?.enabled && syncCategoryWarnings(store.state.categories, next).length > 0) {
+  if (state && !activationWarningFollows(state) && syncCategoryWarnings(state.categories, next).length > 0) {
     store.setWarning({ kind: SyncWarningKind.Categories, categories: next })
     return
   }
