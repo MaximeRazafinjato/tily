@@ -130,9 +130,32 @@ public sealed partial class SyncFeed
 
     private void PostStateNow()
     {
-        var sync = _coordinator.Settings();
+        try
+        {
+            PostSnapshot(LocalOr(_coordinator.Settings, SyncSettingsModel.Default), LocalOr<IReadOnlyList<SyncBackupModel>>(_backups.List, []));
+        }
+        catch (Exception exception)
+        {
+            _options.PostMain(new { type = "sync.warning", message = MessageOf(exception) });
+        }
+    }
+
+    private T LocalOr<T>(Func<T> read, T fallback)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            SetError(SyncFeedMessages.LocalFiles);
+            return fallback;
+        }
+    }
+
+    private void PostSnapshot(SyncSettingsModel sync, IReadOnlyList<SyncBackupModel> backups)
+    {
         var connected = IsConnected;
-        var backups = _backups.List();
         var detached = _options.DetachedWindows();
         lock (_lock)
         {
