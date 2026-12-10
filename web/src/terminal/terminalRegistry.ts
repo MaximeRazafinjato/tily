@@ -238,11 +238,22 @@ const markRestoredEndInNormalBuffer = (handle: TerminalHandle, row: number): voi
   })
 }
 
-const restoredRowsOf = (handle: TerminalHandle): number | undefined => {
+const restoredRowOf = (handle: TerminalHandle): number | undefined => {
   if (handle.restoredPending) {
     return rowAfterText(handle.terminal.buffer.normal)
   }
   return handle.restoredEnd && !handle.restoredEnd.isDisposed ? handle.restoredEnd.line : undefined
+}
+
+const restoredRowsOf = (handle: TerminalHandle): number | undefined => {
+  const row = restoredRowOf(handle)
+  if (row === undefined) {
+    return undefined
+  }
+  const serializedRows = scrollbackLines + handle.terminal.rows
+  const droppedRows = Math.max(0, handle.terminal.buffer.normal.length - serializedRows)
+  const keptRow = row - droppedRows
+  return keptRow > 0 ? keptRow : undefined
 }
 
 const writeRestored = (handle: TerminalHandle, text: string, done?: () => void): void => {
