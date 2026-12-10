@@ -7,6 +7,7 @@ import {
   cancelSyncPairing,
   connectSync,
   fetchSyncContent,
+  openGooglePermissions,
   renameSyncDevice,
   republishSync,
   requestSyncActivation,
@@ -51,7 +52,7 @@ const FINGERPRINT_TIP = 'Comparez-la avec celle affichée par l’autre PC avant
 const TRANSFER_TIP = 'Envoyer remplace sur le Drive les catégories cochées par la configuration enregistrée de ce PC. Récupérer affiche d’abord un aperçu de ce qui changerait ici.'
 const UNSAVED_DRAFT = 'Modifications des Paramètres non enregistrées : l’envoi part des réglages enregistrés.'
 const QUARANTINE_TIP = 'Les noms, notes et adresses reçus restent masqués pour Claude Code jusqu’à leur validation, ou jusqu’à ce que vous les modifiiez. Le texte des panes se valide pane par pane, depuis son bandeau.'
-const REVOKE_TIP = 'Révoque le jeton Google de ce PC, qui devra se reconnecter. Pour couper l’accès d’un PC retiré, retirez aussi Tily des applications autorisées de votre compte Google (myaccount.google.com/permissions), puis reconnectez vos autres PC.'
+const REVOKE_TIP = 'Révoque le jeton Google de ce PC, qui devra se reconnecter. Pour couper l’accès d’un PC retiré, retirez aussi Tily des autorisations de votre compte Google, puis reconnectez vos autres PC.'
 const JOIN_PHASES = [SyncPhase.NeedsPairing, SyncPhase.KeysLost, SyncPhase.Removed, SyncPhase.Diverged]
 
 const askReset = (): void => askSyncConfirmation({ kind: SyncConfirmationKind.Reset })
@@ -293,9 +294,12 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
       <SyncDeviceList devices={state.devices} pairing={state.pairing} busy={busy} />
       {state.suggestRevokeAccess && (
         <SettingsField label="Accès Google" tip={REVOKE_TIP}>
-          <span>
+          <span className={SYNC_ACTIONS}>
             <button type="button" className={SYNC_DANGER} aria-disabled={busy} onClick={busy ? undefined : revokeSyncAccess}>
               Révoquer l’accès Google de ce PC
+            </button>
+            <button type="button" className={SETTINGS_SECONDARY} onClick={openGooglePermissions}>
+              Ouvrir les autorisations du compte Google
             </button>
           </span>
         </SettingsField>

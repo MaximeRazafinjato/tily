@@ -10,6 +10,7 @@ import type { SyncQuarantine } from './syncQuarantine'
 import { effectiveSyncCategories, syncCategoryWarnings, SyncWarningKind } from './syncWarnings'
 
 export const SYNC_FOLDER_FIELD = 'sync.approvedFolder'
+const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions'
 
 const APPLY_TITLE = 'Appliquer la configuration reçue ?'
 const APPLY_LABEL = 'Arrêter et appliquer'
@@ -179,6 +180,8 @@ export const dismissSyncAlert = (kind: SyncAlertKind): void => {
 }
 
 export const revokeSyncAccess = (): void => bridge.send({ type: 'sync.revokeAccess' })
+
+export const openGooglePermissions = (): void => bridge.send({ type: 'link.open', url: GOOGLE_PERMISSIONS_URL })
 
 export const askSyncConfirmation = (confirmation: SyncConfirmation): void => useSyncStore.getState().setConfirmation(confirmation)
 
