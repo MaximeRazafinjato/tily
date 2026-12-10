@@ -75,16 +75,27 @@ public sealed class SyncKeyStoreTests : IDisposable
         Assert.Null(loaded);
     }
 
-    [Fact]
-    public void Save_WhenDataKeyHasWrongLength_ThenRefusesInFrench()
+    public static TheoryData<string, SyncDeviceKeysModel> InvalidKeys => new()
+    {
+        { "clé de données trop courte", NewKeys() with { DataKeys = [new SyncStoredDataKeyModel(FirstKeyId, [1, 2, 3])] } },
+        { "plus de 64 clés de données", NewKeys() with { DataKeys = Enumerable.Range(0, SyncDeviceKeysModel.MaxDataKeys + 1).Select(index => new SyncStoredDataKeyModel(index.ToString("x32"), RandomNumberGenerator.GetBytes(32))).ToList() } },
+        { "ids de clés en double à la casse près", NewKeys() with { DataKeys = [new SyncStoredDataKeyModel("abcdefabcdefabcdefabcdefabcdefab", RandomNumberGenerator.GetBytes(32)), new SyncStoredDataKeyModel("ABCDEFABCDEFABCDEFABCDEFABCDEFAB", RandomNumberGenerator.GetBytes(32))] } },
+        { "id de PC de 31 caractères", NewKeys() with { DeviceId = DeviceId[..31] } },
+        { "id de PC non hexadécimal", NewKeys() with { DeviceId = "0123456789abcdef0123456789abcdeg" } },
+        { "clé privée de signature vide", NewKeys() with { SigningPrivate = [] } },
+        { "clé privée d'échange vide", NewKeys() with { ExchangePrivate = [] } }
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidKeys))]
+    public void Save_WhenKeysInvalid_ThenRefusesInFrench(string problem, SyncDeviceKeysModel keys)
     {
         var store = new SyncKeyStore(_directory);
-        var keys = NewKeys() with { DataKeys = [new SyncStoredDataKeyModel(FirstKeyId, [1, 2, 3])] };
 
         var exception = Assert.Throws<ArgumentException>(() => store.Save(keys));
 
         Assert.StartsWith("Clés de synchronisation de ce PC invalides", exception.Message);
-        Assert.False(store.Exists);
+        Assert.False(store.Exists, problem);
     }
 
     [Fact]
