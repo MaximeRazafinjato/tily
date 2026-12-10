@@ -1,13 +1,12 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tool } from './lib.mjs'
 import { assert, sleep } from './helpers.mjs'
-import { driveFiles, hashOf, panesOf, workspaceNamed } from './syncDriver.mjs'
+import { changedLocalFiles, driveFiles, hashOf, LOCAL_ONLY_FILES, panesOf, shellChildren, workspaceNamed } from './syncDriver.mjs'
 
 const SESSION_CATEGORY = 3
 const TEXT_LABEL = 'Texte des panes'
 const RESCUE = 'Démarrage de secours'
 const PROMPT = /PS [A-Z]:\\/
-const LOCAL_ONLY_FILES = ['shells.json', 'editor.json', 'updates.json']
 
 const waitFile = async (path, predicate, timeout = 30000) => {
   const end = Date.now() + timeout
@@ -27,6 +26,20 @@ const hiddenBefore = (text, marker) => {
   const index = text.indexOf(marker)
   const before = text.slice(Math.max(0, index - 24), index)
   return /\x1b\[(?:[0-9;]*;)?8m$/.test(before)
+}
+
+const shownOnScreen = async (b, pane, text) => {
+  const screen = `document.querySelector('[data-pane-id="${pane}"] .xterm-screen')`
+  const rows = `(${screen}?.querySelector('.xterm-rows')?.innerText ?? '')`
+  await b.c.eval(`(() => { for (const canvas of ${screen}?.querySelectorAll('canvas') ?? []) canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); return true })()`)
+  await b.c.waitFor(`${rows}.trim().length > 0`, 10000)
+  const [x, y] = await b.c.center(`[data-pane-id="${pane}"] .xterm-screen`)
+  for (let step = 0; step < 40; step++) {
+    if (await b.c.eval(`${rows}.includes(${JSON.stringify(text)})`)) return true
+    await b.c.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: -400 })
+    await sleep(150)
+  }
+  return false
 }
 
 const paneText = (ctx) => ctx.test('Y-05', async () => {
@@ -57,13 +70,14 @@ const paneText = (ctx) => ctx.test('Y-05', async () => {
   assert(!(commands.commands ?? []).length, 'commandes rejouées depuis le texte restauré : ' + JSON.stringify(commands).slice(0, 200))
   const masked = await b.s.read(pane)
   assert(!masked.includes(`cache-${rid}`) && !masked.includes(`texte-${rid}`), 'texte restauré lisible par read_pane avant validation')
+  assert(await shownOnScreen(b, pane, `cache-${rid}`), 'texte restauré non visible à l’écran avant validation')
   await b.c.shot(`${ctx.out}\\Y-05-texte-restaure.png`)
   await b.clickButton('Valider le texte', `[data-pane-id="${pane}"]`)
   await b.c.waitFor(`!document.querySelector('[data-pane-id="${pane}"]')?.innerText.includes('Valider le texte')`, 8000)
   const released = await b.s.waitText(pane, `cache-${rid}`, 10000)
   assert(released.includes(`texte-${rid}`), 'texte validé incomplet')
   assert(/Texte|texte/.test(preview), 'aperçu sans le texte reçu')
-  return 'OSC 52 et 6973 sans effet, aucun accès au presse-papiers, aucune commande, masquage retiré, read_pane vide avant « Valider le texte » puis complet'
+  return 'OSC 52 et 6973 sans effet, aucun accès au presse-papiers, aucune commande, texte masqué visible à l’écran, read_pane vide avant « Valider le texte » puis complet'
 })
 
 const tampered = (ctx) => ctx.test('Y-06', async () => {
@@ -88,7 +102,7 @@ const tampered = (ctx) => ctx.test('Y-06', async () => {
     await b.waitState(() => true, 30000, 'fin de la réception')
     await sleep(1500)
     const warning = (await b.warnings(applied, warned)).join(' | ')
-    assert(warning, 'aucun avertissement')
+    assert(/Signature invalide/.test(warning), 'avertissement sans « Signature invalide » : ' + warning)
     const preview = (await b.messages('sync.preview')).slice(previews)
     assert(!preview.some((m) => m.preview.categories.some((c) => c.category === 'session')), 'session falsifiée proposée à l’application')
     assert(hashOf(`${b.dataDir}\\session.json`) === sessionBefore, 'session.json de B modifié')
@@ -101,7 +115,6 @@ const tampered = (ctx) => ctx.test('Y-06', async () => {
 
 const preferences = (ctx) => ctx.test('Y-07', async () => {
   const { a, b } = ctx
-  const before = Object.fromEntries(LOCAL_ONLY_FILES.map((name) => [name, hashOf(`${b.dataDir}\\${name}`)]))
   const fontSize = JSON.parse(readFileSync(`${a.dataDir}\\appearance.json`, 'utf8')).fontSize === 17 ? 16 : 17
   await a.post({ type: 'appearance.fontSize', fontSize })
   await waitFile(`${a.dataDir}\\appearance.json`, (text) => JSON.parse(text).fontSize === fontSize, 10000)
@@ -109,9 +122,9 @@ const preferences = (ctx) => ctx.test('Y-07', async () => {
   await b.receive()
   await b.applyPreview()
   await waitFile(`${b.dataDir}\\appearance.json`, (text) => JSON.parse(text).fontSize === fontSize, 15000)
-  const changed = LOCAL_ONLY_FILES.filter((name) => hashOf(`${b.dataDir}\\${name}`) !== before[name])
-  assert(changed.length === 0, 'fichiers propres au PC modifiés : ' + changed.join(', '))
-  return `taille de police ${fontSize} appliquée sur B ; ${LOCAL_ONLY_FILES.join(', ')} identiques octet pour octet`
+  const changed = changedLocalFiles(b.dataDir, ctx.bLocalHashes)
+  assert(changed.length === 0, 'fichiers propres au PC modifiés depuis avant la première application : ' + changed.join(', '))
+  return `taille de police ${fontSize} appliquée sur B ; ${LOCAL_ONLY_FILES.join(', ')} identiques octet pour octet à leur état d’avant la première application`
 })
 
 const rescue = (ctx) => ctx.test('Y-09', async () => {
@@ -124,19 +137,22 @@ const rescue = (ctx) => ctx.test('Y-09', async () => {
   const b = await ctx.launch('b')
   const dialog = await b.dialog(RESCUE, 20000)
   await sleep(3000)
-  const sentWhileHeld = await b.sent()
-  assert(!sentWhileHeld.includes('terminal.create'), 'terminal.create envoyé pendant le dialogue de secours')
+  const shellsWhileHeld = shellChildren(b.pid)
+  assert(shellsWhileHeld.length === 0, 'shell lancé par Tily pendant le dialogue de secours : ' + shellsWhileHeld.join(', '))
   const panes = await b.s.panes()
   for (const pane of panes.filter((p) => p.kind !== 'browser')) {
     const text = await b.s.read(pane.id).catch((e) => e.message)
     assert(!PROMPT.test(text), `shell déjà lancé dans ${pane.id} : ${text.slice(-120)}`)
   }
+  const shellsBeforeChoice = shellChildren(b.pid)
+  assert(shellsBeforeChoice.length === 0, 'shell lancé par Tily avant le choix : ' + shellsBeforeChoice.join(', '))
   await b.clickButton('Garder la configuration reçue', `[role=alertdialog][aria-label="${RESCUE}"]`)
   await b.c.waitFor(`window.__e2eSent.includes('terminal.create')`, 15000)
   await b.s.waitText(b.s.caller, PROMPT, 20000)
+  assert(shellChildren(b.pid).length > 0, 'aucun shell lancé par Tily après « Garder la configuration reçue »')
   await sleep(1000)
   assert(!existsSync(marker), 'marqueur de secours conservé après le choix')
-  return `dialogue « ${dialog.split('\n')[0]} » affiché, ${panes.length} panes sans terminal.create ni shell avant le choix, shells lancés après « Garder la configuration reçue »`
+  return `dialogue « ${dialog.split('\n')[0]} » affiché, aucun shell enfant de Tily ni invite dans ${panes.length} panes avant le choix, shells lancés après « Garder la configuration reçue »`
 })
 
 export async function contentScenarios(ctx) {

@@ -40,6 +40,19 @@ export function filesOf(dir) {
 
 export const hashOf = (path) => (existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : 'absent')
 
+export const LOCAL_ONLY_FILES = ['shells.json', 'editor.json', 'updates.json']
+
+export const localHashes = (dataDir) => Object.fromEntries(LOCAL_ONLY_FILES.map((name) => [name, hashOf(`${dataDir}\\${name}`)]))
+
+export const changedLocalFiles = (dataDir, before) => LOCAL_ONLY_FILES.filter((name) => hashOf(`${dataDir}\\${name}`) !== before[name])
+
+const SHELLS = ['powershell.exe', 'pwsh.exe', 'cmd.exe']
+
+export function shellChildren(pid) {
+  const names = execSync(`powershell.exe -NoProfile -NonInteractive -Command "Get-CimInstance Win32_Process -Filter 'ParentProcessId=${Number(pid)}' | ForEach-Object Name"`, { encoding: 'utf8' })
+  return names.split(/\r?\n/).map((name) => name.trim().toLowerCase()).filter((name) => SHELLS.includes(name))
+}
+
 export function freePort(start) {
   const used = execSync('netstat -ano', { encoding: 'utf8' })
   let port = start

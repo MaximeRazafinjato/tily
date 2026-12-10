@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { assert, sleep } from './helpers.mjs'
 import { mcpClient } from './mcpcli.mjs'
 import { contentScenarios } from './syncContent.mjs'
-import { debugExe, driveFiles, filesContaining, filesOf, freePort, keyVariants, panesOf, RECOVERY, startInstance, stopInstance, WARNING_ACTIVATION, workspaceNamed } from './syncDriver.mjs'
+import { changedLocalFiles, debugExe, driveFiles, filesContaining, filesOf, freePort, keyVariants, localHashes, panesOf, RECOVERY, startInstance, stopInstance, WARNING_ACTIVATION, workspaceNamed } from './syncDriver.mjs'
 import { safetyScenarios } from './syncSafety.mjs'
 
 const TEMP = realpathSync.native(process.env.TEMP)
@@ -102,11 +102,16 @@ const pairing = (ctx) => ctx.test('Y-03', async () => {
   await a.answer('Un PC demande à rejoindre la synchronisation', 'Ajouter', 900)
   await a.waitState((s) => s.devices.length === 2, 30000, 'deux PC sur A')
   await b.waitState((s) => s.phase === 'ready', 60000, 'B appairé')
+  ctx.bLocalHashes = localHashes(b.dataDir)
+  const missing = Object.entries(ctx.bLocalHashes).filter(([, hash]) => hash === 'absent').map(([name]) => name)
+  assert(missing.length === 0, 'fichiers propres au PC absents de B avant la première application : ' + missing.join(', '))
   const preview = await b.applyPreview()
   assert(preview.includes('PC-A'), 'émetteur absent de l’aperçu')
+  const changed = changedLocalFiles(b.dataDir, ctx.bLocalHashes)
+  assert(changed.length === 0, 'fichiers propres au PC modifiés par la configuration complète : ' + changed.join(', '))
   const session = await b.waitSession((current) => !!workspaceNamed(current, ctx.alpha))
   ctx.bWorkspace = workspaceNamed(session, ctx.alpha).id
-  return `code saisi sur B, demande affichée sur A avec le nom « ${ctx.bShownName} » et l’empreinte ${fingerprint}, aperçu appliqué sur B sans validation`
+  return `code saisi sur B, demande affichée sur A avec le nom « ${ctx.bShownName} » et l’empreinte ${fingerprint}, aperçu appliqué sur B sans validation, shells.json, editor.json et updates.json de B inchangés`
 })
 
 const pairingName = (ctx) => ctx.test('Y-03-nom', async () => {
