@@ -23,7 +23,7 @@ export function SyncDeviceToasts() {
         const handleRemove = () => askSyncConfirmation({ kind: SyncConfirmationKind.RemoveDevice, id: device.id, name: syncVisibleText(device.name) })
         const handleAcknowledge = () => acknowledgeSyncDevice(device.id)
         return (
-          <div key={device.id} role="status" className="pointer-events-auto flex flex-col gap-2 rounded-lg border border-tily-warning/60 bg-tily-panel px-3 py-2 text-[12px] shadow-xl">
+          <div key={device.id} role="status" data-floating-toast className="pointer-events-auto flex flex-col gap-2 rounded-lg border border-tily-warning/60 bg-tily-panel px-3 py-2 text-[12px] shadow-xl">
             <p className="break-words text-tily-ink">{noticeText(device)}</p>
             <div className="flex items-center justify-end gap-2">
               <button type="button" className={SYNC_DANGER} onClick={handleRemove}>

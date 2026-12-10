@@ -32,7 +32,7 @@ export function SyncAlertBanner({ toast = false, onShowDevices = openSyncSetting
       {alerts.map(({ kind, at }) => {
         const handleDismiss = () => dismissSyncAlert(kind)
         return (
-          <div key={kind} role="alert" className="pointer-events-auto flex items-start gap-2 rounded-lg border border-tily-error bg-tily-panel px-3 py-2 text-[12px] shadow-xl">
+          <div key={kind} role="alert" data-floating-toast={toast || undefined} className="pointer-events-auto flex items-start gap-2 rounded-lg border border-tily-error bg-tily-panel px-3 py-2 text-[12px] shadow-xl">
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="break-words text-tily-error">{SYNC_ALERT_TEXTS[kind]}</span>
               <span className="text-[11px] text-tily-muted">{`Détectée le ${formatSyncDate(at)}`}</span>

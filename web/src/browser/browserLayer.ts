@@ -9,7 +9,7 @@ import { requestBrowser } from './browserRequests'
 
 const BODY_SELECTOR = '[data-browser-body]'
 const MODAL_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"]'
-const FLOATING_SELECTOR = '[role="tooltip"]'
+const FLOATING_SELECTOR = '[role="tooltip"], [data-floating-toast]'
 const SAMPLES_PER_SIDE = 4
 const SNAPSHOT_RELEASE_MS = 150
 const HIDDEN_CHECK_MS = 250
