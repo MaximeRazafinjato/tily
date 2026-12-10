@@ -130,6 +130,11 @@ public static class SyncRegistryChain
         for (var sequence = chain.Count; sequence < remote.Entries.Count; sequence++)
         {
             var previous = chain[^1];
+            if (remote.Entries[sequence].Proof is not null && keys.Find(previous.DataKeyId) is null)
+            {
+                return SyncRegistryVerificationModel.MissingKey(previous.DataKeyId);
+            }
+
             var entry = Verified(remote.Entries[sequence], previous, keys);
             var kind = SyncRegistryRules.Structure(entry, sequence);
             if (!string.Equals(entry.Previous, HashOf(remote.Entries[sequence - 1]), StringComparison.Ordinal))
@@ -175,7 +180,7 @@ public static class SyncRegistryChain
                 : throw new SyncException(SyncMessages.RegistryInconsistent);
         }
 
-        var proofDataKey = keys.Find(previous.DataKeyId) ?? throw new SyncException(SyncMessages.RegistryInconsistent);
+        var proofDataKey = keys.Find(previous.DataKeyId) ?? throw new SyncException(SyncMessages.MissingDataKey);
         var proof = SyncBase64.DecodeExact(record.Proof, ProofBytes);
         if (!CryptographicOperations.FixedTimeEquals(proof, ProofOf(proofDataKey, payload)))
         {

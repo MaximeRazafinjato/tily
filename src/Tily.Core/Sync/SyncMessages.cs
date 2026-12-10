@@ -14,6 +14,7 @@ public static class SyncMessages
     public const string RegistryInconsistent = "Registre des PC incohérent : il est refusé.";
     public const string RegistryRollback = "Registre revenu en arrière : refusé.";
     public const string RegistryDiverged = "Registre divergent : un PC retiré tente peut-être de se maintenir. Vérifiez la liste des PC.";
+    public const string MissingDataKey = "Le registre des PC dépend d'une clé de synchronisation que ce PC ne possède pas encore.";
     public const string RegistryChanged = "Le registre a changé pendant l'opération : réessayez.";
     public const string StaleKey = "Un PC envoie avec une ancienne clé : un PC retiré tente peut-être de se maintenir.";
     public const string WrongPassphrase = "Phrase secrète incorrecte.";

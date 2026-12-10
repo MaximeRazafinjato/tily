@@ -12,9 +12,12 @@ public sealed record SyncRegistryVerificationModel
     public bool Rotated { get; init; }
     public bool ThisDeviceRemoved { get; init; }
     public bool Diverged { get; init; }
+    public string? MissingDataKeyId { get; init; }
     public string? Error { get; init; }
 
     public bool IsValid => Error is null;
 
     public static SyncRegistryVerificationModel Failure(string error, bool diverged = false) => new() { Error = error, Diverged = diverged };
+
+    public static SyncRegistryVerificationModel MissingKey(string dataKeyId) => new() { Error = SyncMessages.MissingDataKey, MissingDataKeyId = dataKeyId };
 }

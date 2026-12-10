@@ -12,6 +12,7 @@ public sealed class SyncRegistryChainTests
     private readonly SyncTestDevice _desktop = new("PC-BUREAU");
     private readonly SyncTestDevice _laptop = new("PORTABLE");
     private readonly SyncTestDevice _intruder = new("INTRUS");
+    private readonly SyncTestDevice _tablet = new("TABLETTE");
 
     [Fact]
     public void VerifyFromTrusted_WhenPairedDeviceAppended_ThenAddedWithCodeMethod()
@@ -269,6 +270,24 @@ public sealed class SyncRegistryChainTests
 
         Assert.True(result.IsValid, result.Error);
         Assert.True(result.ThisDeviceRemoved);
+    }
+
+    [Fact]
+    public void VerifyFromTrusted_WhenJoinFollowsUnknownRotation_ThenMissingDataKeyUntilNewKeyGiven()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.Pair(_desktop, _laptop);
+        var local = fixture.Local();
+        var laptopKeys = fixture.Keys;
+        fixture.SetPassphrase(_desktop);
+        fixture.Join(_tablet, SyncJoinMethod.Passphrase);
+
+        var missing = SyncRegistryChain.VerifyFromTrusted(fixture.File, local, laptopKeys, _laptop.Id);
+        var completed = SyncRegistryChain.VerifyFromTrusted(fixture.File, local, new SyncDataKeysModel([.. laptopKeys.Keys, fixture.DataKeys[^1]]), _laptop.Id);
+
+        Assert.Equal(fixture.DataKeyId, missing.MissingDataKeyId);
+        Assert.Equal(SyncMessages.MissingDataKey, missing.Error);
+        Assert.True(completed.IsValid, completed.Error);
     }
 
     [Fact]
