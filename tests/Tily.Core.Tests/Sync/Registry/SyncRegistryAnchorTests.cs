@@ -203,6 +203,28 @@ public sealed class SyncRegistryAnchorTests
     }
 
     [Fact]
+    public void VerifyFromEndorsement_WhenEndorsementsRemovedAndHeadCarriesKeys_ThenNotStale()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.Pair(_desktop, _laptop);
+        var stripped = fixture.File with { Endorsements = [] };
+
+        var result = SyncRegistryChain.VerifyFromEndorsement(stripped, SyncEndorsementKind.Recovery, fixture.RecoverySigning.PublicKey, fixture.RecoveryExchange.PublicKey, fixture.Keys);
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, result.Error);
+    }
+
+    [Fact]
+    public void VerifyFromEndorsement_WhenNoEndorsementAndKeysUnknown_ThenWrongPassphrase()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+
+        var result = SyncRegistryChain.VerifyFromEndorsement(fixture.File, SyncEndorsementKind.Passphrase, SyncKeys.NewSigning().PublicKey, SyncKeys.NewExchange().PublicKey, fixture.Keys);
+
+        Assert.Equal(SyncMessages.WrongPassphrase, result.Error);
+    }
+
+    [Fact]
     public void Winner_WhenSeveralValidHeads_ThenSmallestHeadHash()
     {
         var fixture = SyncRegistryFixture.Genesis(_desktop);

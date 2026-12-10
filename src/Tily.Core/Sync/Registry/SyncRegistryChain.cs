@@ -57,9 +57,7 @@ public static class SyncRegistryChain
         var anchor = EndorsedSequence(remote, kind, signingPublic, exchangePublic);
         if (anchor is not { } sequence)
         {
-            return SyncRegistryVerificationModel.Failure(remote.Entries.Any(record => RecordCarries(record, kind, signingPublic, exchangePublic))
-                ? StaleMessage(kind)
-                : kind == SyncEndorsementKind.Recovery ? SyncMessages.WrongRecoveryKey : SyncMessages.WrongPassphrase);
+            return SyncRegistryVerificationModel.Failure(UnendorsedMessage(remote, kind, signingPublic, exchangePublic));
         }
 
         var result = Forward(remote, Prefix(remote, sequence), keys ?? SyncDataKeysModel.Empty, deviceId);
@@ -247,6 +245,18 @@ public static class SyncRegistryChain
         {
             return false;
         }
+    }
+
+    private static string UnendorsedMessage(SyncRegistryFileModel remote, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic)
+    {
+        if (RecordCarries(remote.Entries[^1], kind, signingPublic, exchangePublic))
+        {
+            return SyncMessages.RegistryInconsistent;
+        }
+
+        return remote.Entries.SkipLast(1).Any(record => RecordCarries(record, kind, signingPublic, exchangePublic))
+            ? StaleMessage(kind)
+            : kind == SyncEndorsementKind.Recovery ? SyncMessages.WrongRecoveryKey : SyncMessages.WrongPassphrase;
     }
 
     private static bool RecordCarries(SyncRegistryRecordModel record, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic)
