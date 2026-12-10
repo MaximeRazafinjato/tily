@@ -25,7 +25,7 @@ const START_POLL_MS = 100
 const DEFAULT_LIMIT = 50
 const BROWSER_ACTION = 'Piloter le navigateur d’un onglet qui contient du contenu reçu d’un autre PC'
 const OPEN_ACTION = 'Ouvrir un navigateur depuis un onglet qui contient du contenu reçu d’un autre PC'
-const RECEIVED_ADDRESS = 'Ce navigateur affiche une adresse reçue d’un autre PC, non validée : action refusée.'
+const RECEIVED_ADDRESS = 'Ce pane navigateur porte une adresse reçue d’un autre PC, non validée : action refusée.'
 
 const lastBrowserOf = new Map<string, string>()
 

@@ -12,7 +12,7 @@ internal static class TilyBrowserTools
 {
     internal const string ReceivedContent =
         "Dans un onglet qui contient du contenu reçu d’un autre PC non validé, Tily demande d’abord l’accord de l’utilisateur (au plus 2 minutes), "
-        + "et une adresse reçue que l’utilisateur n’a pas encore ouverte est refusée.";
+        + "et un pane navigateur dont l’adresse, reçue d’un autre PC, n’est pas encore validée par l’utilisateur est refusé.";
 
     private const string Target =
         "Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul pane navigateur de votre onglet ou de Tily ; "
