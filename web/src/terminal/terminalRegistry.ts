@@ -14,6 +14,7 @@ import { COMMAND_DONE_OSC, receiveCommandDone } from './commandNotices'
 import { trackCommandOutput } from './commandOutput'
 import { registerFileLinks } from './fileLinks'
 import { terminalClipboard } from './terminalClipboard'
+import { rowAfterText } from './terminalText'
 
 const ACK_THRESHOLD = 256 * 1024
 const MAX_WEBGL_CONTEXTS = 14
@@ -210,6 +211,27 @@ const requestStart = (handle: TerminalHandle, pane: Pane): void => {
   }
 }
 
+const markRestoredEnd = (handle: TerminalHandle, row: number): void => {
+  const { terminal } = handle
+  const normal = terminal.buffer.normal
+  handle.restoredEnd = terminal.registerMarker(row - (normal.baseY + normal.cursorY))
+}
+
+const markRestoredEndInNormalBuffer = (handle: TerminalHandle, row: number): void => {
+  const { terminal } = handle
+  if (terminal.buffer.active === terminal.buffer.normal) {
+    markRestoredEnd(handle, row)
+    return
+  }
+  const subscription = terminal.buffer.onBufferChange(() => {
+    subscription.dispose()
+    markRestoredEndInNormalBuffer(handle, rowAfterText(terminal.buffer.normal))
+  })
+}
+
+const restoredRowsOf = (handle: TerminalHandle): number | undefined =>
+  handle.restoredEnd && !handle.restoredEnd.isDisposed ? handle.restoredEnd.line : undefined
+
 const writeRestored = (handle: TerminalHandle, text: string, done?: () => void): void => {
   handle.restoring = true
   handle.terminal.write(text, () => {
@@ -338,7 +360,7 @@ export const terminalRegistry = {
         primedText.delete(pane.id)
         const restoredHandle = handle
         writeRestored(restoredHandle, restored.text + ABORT_PENDING_SEQUENCE + RESTORE_RESET + RESTORE_SEPARATORS[restored.kind] + NEWLINE.repeat(restoredHandle.terminal.rows), () => {
-          restoredHandle.restoredEnd = restoredHandle.terminal.registerMarker(0)
+          markRestoredEnd(restoredHandle, rowAfterText(restoredHandle.terminal.buffer.normal))
           if (handles.get(pane.id) === restoredHandle) {
             requestStart(restoredHandle, latestPane(pane))
           }
@@ -440,7 +462,14 @@ export const terminalRegistry = {
       return primed ? { pane: paneId, text: primed.text, cols: 0, rows: 0, started: false } : undefined
     }
     await new Promise<void>((resolve) => handle.terminal.write('', resolve))
-    return { pane: paneId, text: handle.serializer.serialize({ scrollback: scrollbackLines }), cols: handle.terminal.cols, rows: handle.terminal.rows, started: handle.created }
+    return {
+      pane: paneId,
+      text: handle.serializer.serialize({ scrollback: scrollbackLines }),
+      cols: handle.terminal.cols,
+      rows: handle.terminal.rows,
+      started: handle.created,
+      restoredRows: restoredRowsOf(handle),
+    }
   },
 
   adopt(pane: Pane, transferred: TransferredTerminal): void {
@@ -452,7 +481,8 @@ export const terminalRegistry = {
     handle.started = true
     handle.created = true
     handles.set(pane.id, handle)
-    writeRestored(handle, transferred.text)
+    const { restoredRows } = transferred
+    writeRestored(handle, transferred.text, restoredRows === undefined ? undefined : () => markRestoredEndInNormalBuffer(handle, restoredRows))
   },
 
   holdStarts(): void {

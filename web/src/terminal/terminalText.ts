@@ -23,9 +23,17 @@ export const lastContentRow = (buffer: IBuffer): number => {
   return row
 }
 
-export const logicalLinesBetween = (buffer: IBuffer, from: number, to: number): LogicalLine[] => {
-  let start = Math.max(0, from)
-  while (start > 0 && buffer.getLine(start)?.isWrapped) {
+export const rowAfterText = (buffer: IBuffer): number => {
+  let row = buffer.length - 1
+  while (row >= 0 && (buffer.getLine(row)?.translateToString(true) ?? '') === '') {
+    row--
+  }
+  return row + 1
+}
+
+export const logicalLinesBetween = (buffer: IBuffer, from: number, to: number, floor = 0): LogicalLine[] => {
+  let start = Math.max(floor, from)
+  while (start > floor && buffer.getLine(start)?.isWrapped) {
     start--
   }
   const lines: LogicalLine[] = []
@@ -70,10 +78,10 @@ export const capText = (text: string, maxChars: number): CappedText => {
 
 export const lastLines = (text: string, count: number): string => text.split(LINE_BREAK).slice(-count).join(LINE_BREAK)
 
-export const recentText = (terminal: Terminal, count: number): string => {
+export const recentText = (terminal: Terminal, count: number, floor = 0): string => {
   const buffer = terminal.buffer.active
   const end = lastContentRow(buffer)
-  return logicalLinesBetween(buffer, firstRowOfLastLines(buffer, end, count), end)
+  return logicalLinesBetween(buffer, firstRowOfLastLines(buffer, end, count), end, floor)
     .map((line) => line.text.trimEnd())
     .join(LINE_BREAK)
     .replace(BLANK_EDGES, '')
