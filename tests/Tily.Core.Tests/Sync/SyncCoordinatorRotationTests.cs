@@ -48,6 +48,40 @@ public sealed class SyncCoordinatorRotationTests : IDisposable
     }
 
     [Fact]
+    public async Task RotateAsync_WhenAddressesNotCheckedOnRotatingPc_ThenResealedAddressesFollowTheNewSession()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync();
+        var tablet = _network.Wrap(await _network.Engines.PairedAsync(desktop.Pc, "TABLETTE"), categories);
+        laptop.SetCategories(categories);
+        await laptop.SendAsync();
+        await desktop.ReceiveAsync();
+        await tablet.ReceiveAsync();
+
+        await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RenewRecoveryKeyAsync(export, _network.Token), _network.Token);
+
+        var fetched = await tablet.FetchAsync();
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    [Fact]
+    public async Task RotateAsync_WhenAddressesChangedLocallyOnRotatingPc_ThenResealedAddressesFollowTheNewSession()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        var tablet = _network.Wrap(await _network.Engines.PairedAsync(desktop.Pc, "TABLETTE"), categories);
+        await laptop.SendAsync();
+        await desktop.ReceiveAsync();
+        await tablet.ReceiveAsync();
+        desktop.WriteSession(SyncCoordinatorSendTests.Browsing(desktop.ReadSession(), "https://docs.example.com/locale"));
+
+        await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RenewRecoveryKeyAsync(export, _network.Token), _network.Token);
+
+        var fetched = await tablet.FetchAsync();
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    [Fact]
     public async Task RotateAsync_WhenThisPcBehindOnSession_ThenDependentsNotResealedFromLocalExport()
     {
         var (desktop, laptop, _) = await SessionFromTabletAddressesFromLaptopAsync();

@@ -1,4 +1,5 @@
 using Tily.Core.Settings;
+using Tily.Core.Sync.Content;
 using Tily.Core.Sync.Engine;
 using Tily.Core.Sync.Local;
 
@@ -46,23 +47,17 @@ public sealed partial class SyncCoordinator
             }
         }
 
-        var session = rotation.Categories.FirstOrDefault(rotated => rotated.Category == SyncCategory.Session);
-        if (session is not null && accepted.ContainsKey(SyncCategory.Session))
+        if (rotation.Categories.FirstOrDefault(rotated => rotated.Category == SyncCategory.Session) is { } session)
         {
-            KeepStructure(session, sync.AcceptedFor(SyncCategory.Session), exports.Structure);
-            foreach (var dependent in rotation.Categories.Where(rotated => SyncCategories.DependsOnSession(rotated.Category) && accepted.ContainsKey(rotated.Category)))
+            var sessionTracked = accepted.ContainsKey(SyncCategory.Session);
+            if (sessionTracked)
             {
-                if (dependent.FromLocalExport && exportedSessionVersion == session.Version)
-                {
-                    _structure.Carry([dependent.Category], session.Version);
-                    continue;
-                }
+                KeepStructure(session, sync.AcceptedFor(SyncCategory.Session), exports.Structure);
+            }
 
-                if (await ReattachedAsync(dependent, session.Version, exports, accepted[dependent.Category], deviceId, token) is { } reattached)
-                {
-                    accepted[dependent.Category] = reattached;
-                    _structure.Carry([dependent.Category], session.Version);
-                }
+            foreach (var dependent in rotation.Categories.Where(rotated => SyncCategories.DependsOnSession(rotated.Category)))
+            {
+                await ReattachAsync(dependent, session, sessionTracked, exportedSessionVersion, exports, accepted, deviceId, token);
             }
         }
 
@@ -131,22 +126,71 @@ public sealed partial class SyncCoordinator
         }
     }
 
-    private async Task<SyncAcceptedModel?> ReattachedAsync(
+    private async Task ReattachAsync(
         SyncRotatedCategoryModel dependent,
-        long sessionVersion,
+        SyncRotatedCategoryModel session,
+        bool sessionTracked,
+        long exportedSessionVersion,
         SyncLocalExports exports,
-        SyncAcceptedModel accepted,
+        Dictionary<SyncCategory, SyncAcceptedModel> accepted,
         string deviceId,
         CancellationToken token)
     {
-        if (!string.Equals(exports.Fingerprint(dependent.Category), accepted.Fingerprint, StringComparison.Ordinal)
-            || exports.Payload(dependent.Category, sessionVersion) is not { } payload
-            || dependent.Version >= SyncAcceptedModel.MaxVersion)
+        var fromLocal = session.FromLocalExport || dependent.FromLocalExport;
+        var tracked = accepted.GetValueOrDefault(dependent.Category);
+        if (dependent.FromLocalExport && exportedSessionVersion == session.Version)
+        {
+            if (sessionTracked && tracked is not null)
+            {
+                _structure.Carry([dependent.Category], session.Version);
+            }
+
+            return;
+        }
+
+        if (dependent.Version >= SyncAcceptedModel.MaxVersion || (fromLocal && (!sessionTracked || tracked is null)))
+        {
+            return;
+        }
+
+        SyncUploadModel? upload;
+        try
+        {
+            upload = fromLocal
+                ? await LocalReattachedAsync(dependent, session.Version, exports, tracked!, token)
+                : await RemoteReattachedAsync(dependent, session.Version, token);
+        }
+        catch (SyncException)
+        {
+            return;
+        }
+
+        if (upload is null || upload.Conflict || tracked is null)
+        {
+            return;
+        }
+
+        accepted[dependent.Category] = new SyncAcceptedModel(upload.Version, tracked.Fingerprint, upload.Blob, deviceId, time.GetUtcNow());
+        if (sessionTracked)
+        {
+            _structure.Carry([dependent.Category], session.Version);
+        }
+    }
+
+    private async Task<SyncUploadModel?> LocalReattachedAsync(SyncRotatedCategoryModel dependent, long sessionVersion, SyncLocalExports exports, SyncAcceptedModel accepted, CancellationToken token) =>
+        string.Equals(exports.Fingerprint(dependent.Category), accepted.Fingerprint, StringComparison.Ordinal) && exports.Payload(dependent.Category, sessionVersion) is { } payload
+            ? await engine.UploadAsync(dependent.Category, payload, dependent.Version + 1, token)
+            : null;
+
+    private async Task<SyncUploadModel?> RemoteReattachedAsync(SyncRotatedCategoryModel dependent, long sessionVersion, CancellationToken token)
+    {
+        var resealed = await engine.DownloadAsync(dependent.Category, null, dependent.Version, token);
+        if (resealed is null || !string.Equals(resealed.Blob, dependent.Blob, StringComparison.Ordinal)
+            || SyncDependentPayloads.Reattached(dependent.Category, resealed.Payload, sessionVersion - 1, sessionVersion) is not { } payload)
         {
             return null;
         }
 
-        var upload = await engine.UploadAsync(dependent.Category, payload, dependent.Version + 1, token);
-        return upload.Conflict ? null : new SyncAcceptedModel(upload.Version, accepted.Fingerprint, upload.Blob, deviceId, time.GetUtcNow());
+        return await engine.UploadAsync(dependent.Category, payload, dependent.Version + 1, token);
     }
 }
