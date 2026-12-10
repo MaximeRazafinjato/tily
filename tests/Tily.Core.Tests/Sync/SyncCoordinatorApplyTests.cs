@@ -59,6 +59,22 @@ public sealed class SyncCoordinatorApplyTests : IDisposable
     }
 
     [Fact]
+    public async Task Apply_WhenWritingSettingsFails_ThenRescueMarkerRemoved()
+    {
+        var (desktop, laptop) = await _network.PairAsync();
+        Customize(desktop);
+        await desktop.SendAsync();
+        var pending = (await laptop.FetchAsync()).Pending!;
+
+        using (File.Open(Path.Combine(laptop.Directory, AppearanceSettingsRepository.FileName), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.ThrowsAny<UnauthorizedAccessException>(() => laptop.Coordinator.Apply(pending, false, 1));
+        }
+
+        Assert.Null(new SyncRescueMarker(laptop.Directory).Read());
+    }
+
+    [Fact]
     public async Task Apply_WhenNotValidated_ThenReceivedNamesQuarantined()
     {
         var (desktop, laptop) = await _network.PairAsync();

@@ -22,6 +22,38 @@ public sealed partial class SyncCoordinator
             _marker.Write(new SyncRescueModel(request, backup.Id, time.GetUtcNow(), SyncRescuePhase.Sent, 0));
         }
 
+        (bool SettingsChanged, SyncSettingsModel Saved) applied;
+        try
+        {
+            applied = ApplySettings(pending, received);
+        }
+        catch
+        {
+            if (import is not null)
+            {
+                _marker.Delete();
+            }
+
+            throw;
+        }
+
+        _awaiting = import is null
+            ? null
+            : new SyncAwaitingSessionModel(
+                pending.SessionVersion,
+                pending.Received.Where(entry => entry.Key == SyncCategory.Session || SyncCategories.DependsOnSession(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value));
+        return new SyncApplicationModel(
+            backup.Id,
+            pending.Received.Keys.Order().ToList(),
+            applied.SettingsChanged,
+            import?.Session,
+            import?.Text ?? new Dictionary<string, string>(),
+            applied.Saved.Quarantine,
+            import?.Warnings ?? []);
+    }
+
+    private (bool SettingsChanged, SyncSettingsModel Saved) ApplySettings(SyncPendingModel pending, SyncQuarantineModel received)
+    {
         var settingsChanged = false;
         var accepted = new Dictionary<SyncCategory, SyncAcceptedModel>();
         if (pending.Preferences is { } preferences)
@@ -38,25 +70,13 @@ public sealed partial class SyncCoordinator
             accepted[SyncCategory.Shortcuts] = AcceptedOf(pending.Received[SyncCategory.Shortcuts], SyncLocalExports.FingerprintOf(result.Applied));
         }
 
-        var pendingUrls = import?.PendingUrls ?? new Dictionary<string, string>();
+        var pendingUrls = pending.Session?.PendingUrls ?? new Dictionary<string, string>();
         var saved = Update(current => accepted.Aggregate(current, (model, entry) => model.WithAccepted(entry.Key, entry.Value)) with
         {
             Quarantine = current.Quarantine.Merge(received),
             PendingUrls = MergedUrls(current.PendingUrls, pendingUrls)
         });
-        _awaiting = import is null
-            ? null
-            : new SyncAwaitingSessionModel(
-                pending.SessionVersion,
-                pending.Received.Where(entry => entry.Key == SyncCategory.Session || SyncCategories.DependsOnSession(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value));
-        return new SyncApplicationModel(
-            backup.Id,
-            pending.Received.Keys.Order().ToList(),
-            settingsChanged,
-            import?.Session,
-            import?.Text ?? new Dictionary<string, string>(),
-            saved.Quarantine,
-            import?.Warnings ?? []);
+        return (settingsChanged, saved);
     }
 
     public void SessionApplied(SessionModel appliedSession, SettingsModel local)
