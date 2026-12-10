@@ -190,9 +190,14 @@ public sealed partial class SyncEngine
         }
 
         var emitter = head.Devices.FirstOrDefault(device => string.Equals(device.Id, header.Emitter, StringComparison.Ordinal));
-        if (emitter is null || !SyncBlobCodec.VerifySignature(content, SyncPublicKeys.Import(emitter.SigningKey, SyncKeyUse.Signing)))
+        if (emitter is null)
         {
             return new SyncBlobModel(file, content, null, hash, SyncMessages.UnknownDevice, false);
+        }
+
+        if (!SyncBlobCodec.VerifySignature(content, SyncPublicKeys.Import(emitter.SigningKey, SyncKeyUse.Signing)))
+        {
+            return new SyncBlobModel(file, content, null, hash, SyncMessages.BadSignature, false);
         }
 
         if (!string.Equals(header.DataKeyId, head.DataKeyId, StringComparison.Ordinal))

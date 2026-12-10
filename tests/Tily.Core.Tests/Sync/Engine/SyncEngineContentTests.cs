@@ -80,7 +80,7 @@ public sealed class SyncEngineContentTests : IDisposable
     }
 
     [Fact]
-    public async Task DownloadAsync_WhenBlobTampered_ThenRefusedWholeAsUnknownSigner()
+    public async Task DownloadAsync_WhenBlobTampered_ThenRefusedWholeAsBadSignature()
     {
         var (desktop, laptop) = await PairAsync();
         var upload = await desktop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session"), 3, _network.Token);
@@ -91,7 +91,7 @@ public sealed class SyncEngineContentTests : IDisposable
 
         var exception = await Assert.ThrowsAsync<SyncException>(() => laptop.Engine.DownloadAsync(SyncCategory.Session, null, 0, _network.Token));
 
-        Assert.Equal(SyncMessages.UnknownDevice, exception.Message);
+        Assert.Equal(SyncMessages.BadSignature, exception.Message);
     }
 
     [Fact]
