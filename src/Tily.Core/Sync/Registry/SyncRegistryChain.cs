@@ -151,13 +151,17 @@ public static class SyncRegistryChain
 
             usedDataKeyIds.Add(entry.DataKeyId);
             chain.Add(entry);
+            if (RemovesDevice(previous, entry, deviceId))
+            {
+                break;
+            }
         }
 
         var head = chain[^1];
         return new SyncRegistryVerificationModel
         {
             Head = head,
-            HeadHash = HashOf(remote.Entries[^1]),
+            HeadHash = HashOf(remote.Entries[chain.Count - 1]),
             Chain = chain,
             Added = Added(anchor, head, keys, deviceId),
             Removed = anchor.Devices.Where(device => !SyncRegistryRules.Contains(head.Devices, device.Id)).Select(device => device.Id).ToList(),
@@ -198,6 +202,9 @@ public static class SyncRegistryChain
             ? joined
             : throw new SyncException(SyncMessages.UnknownDevice);
     }
+
+    private static bool RemovesDevice(SyncRegistryEntryModel previous, SyncRegistryEntryModel entry, string? deviceId) =>
+        deviceId is not null && SyncRegistryRules.Contains(previous.Devices, deviceId) && !SyncRegistryRules.Contains(entry.Devices, deviceId);
 
     private static List<SyncRegistryEntryModel> Prefix(SyncRegistryFileModel remote, int anchor)
     {

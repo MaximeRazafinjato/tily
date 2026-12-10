@@ -291,6 +291,24 @@ public sealed class SyncRegistryChainTests
     }
 
     [Fact]
+    public void VerifyFromTrusted_WhenJoinFollowsRemovalOfThisDevice_ThenThisDeviceRemoved()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.Pair(_desktop, _laptop);
+        var local = fixture.Local();
+        var laptopKeys = fixture.Keys;
+        fixture.Remove(_desktop, _laptop);
+        var removalHash = fixture.HeadHash;
+        fixture.Join(_tablet, SyncJoinMethod.Recovery);
+
+        var result = SyncRegistryChain.VerifyFromTrusted(fixture.File, local, laptopKeys, _laptop.Id);
+
+        Assert.True(result.ThisDeviceRemoved, result.Error);
+        Assert.Equal(removalHash, result.HeadHash);
+        Assert.Equal(3, result.Chain.Count);
+    }
+
+    [Fact]
     public void VerifyFromTrusted_WhenDeviceLeavesByItself_ThenValid()
     {
         var fixture = SyncRegistryFixture.Genesis(_desktop);
