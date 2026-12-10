@@ -33,7 +33,7 @@ public static class SyncCategories
         SyncCategory.Addresses => "addresses",
         SyncCategory.Notes => "notes",
         SyncCategory.Text => "text",
-        _ => throw Unknown(category)
+        _ => throw Unknown()
     };
 
     public static bool TryParse(string? id, out SyncCategory category)
@@ -62,11 +62,11 @@ public static class SyncCategories
         SyncCategory.Addresses => 256 * Kibibyte,
         SyncCategory.Notes => 8 * Mebibyte,
         SyncCategory.Text => 32 * Mebibyte,
-        _ => throw Unknown(category)
+        _ => throw Unknown()
     };
 
-    private static ArgumentOutOfRangeException Unknown(SyncCategory category) =>
-        new(nameof(category), category, "Catégorie de synchronisation inconnue.");
+    private static ArgumentOutOfRangeException Unknown() =>
+        new(null, "Catégorie de synchronisation inconnue.");
 }
 
 public class SyncException(string message) : Exception(message);

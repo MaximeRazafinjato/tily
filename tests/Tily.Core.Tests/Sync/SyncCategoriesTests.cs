@@ -44,12 +44,16 @@ public sealed class SyncCategoriesTests
         Assert.False(parsed);
     }
 
-    [Fact]
-    public void Id_WhenUnknownCategory_ThenThrows()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public void Id_WhenUnknownCategory_ThenThrowsFrenchMessage(int value)
     {
-        var unknown = (SyncCategory)99;
+        var unknown = (SyncCategory)value;
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => SyncCategories.Id(unknown));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => SyncCategories.Id(unknown));
+
+        Assert.Equal("Catégorie de synchronisation inconnue.", exception.Message);
     }
 
     [Theory]
