@@ -25,7 +25,7 @@ public static class SyncKeyringCodec
         };
     }
 
-    public static SyncKeyringModel Verify(SyncKeyringFileModel file, SyncRegistryEntryModel head, string headHash)
+    public static SyncKeyringModel Verify(SyncKeyringFileModel file, SyncRegistryEntryModel head, string headHash, SyncRegistryDeviceModel? departedSigner = null)
     {
         if (file.Format != SyncJson.CurrentFormat)
         {
@@ -34,7 +34,7 @@ public static class SyncKeyringCodec
 
         var payload = SyncBase64.Decode(file.Payload, MaxPayloadBytes);
         var signature = SyncBase64.Decode(file.Signature, SyncSignature.Length);
-        var signer = head.Devices.FirstOrDefault(device =>
+        var signer = SignersOf(head, departedSigner).FirstOrDefault(device =>
             SyncSignature.Verify(SyncPublicKeys.Import(device.SigningKey, SyncKeyUse.Signing), SyncSigned.Trousseau, payload, signature))
             ?? throw new SyncException(SyncMessages.UnknownDevice);
         var keyring = SyncJson.Read<SyncKeyringModel>(payload);
@@ -78,6 +78,13 @@ public static class SyncKeyringCodec
             ? keys
             : throw new SyncException(SyncMessages.Undecryptable);
     }
+
+    private static IEnumerable<SyncRegistryDeviceModel> SignersOf(SyncRegistryEntryModel head, SyncRegistryDeviceModel? departedSigner) =>
+        departedSigner is not null
+        && string.Equals(departedSigner.Id, head.Signer, StringComparison.Ordinal)
+        && !SyncRegistryRules.Contains(head.Devices, head.Signer)
+            ? head.Devices.Append(departedSigner)
+            : head.Devices;
 
     private static bool HasExpectedRecipients(SyncKeyringModel keyring, SyncRegistryEntryModel head)
     {
