@@ -189,6 +189,7 @@ public sealed class TerminalSession : IDisposable
             environment[pair.Key] = pair.Value;
         }
 
+        environment["NoDefaultCurrentDirectoryInExePath"] = "1";
         return environment;
     }
 
