@@ -1,7 +1,7 @@
 import { panesOf, type Tab, type Workspace } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { useSyncStore } from '../store/syncStore'
-import { noteQuarantined, paneTextQuarantined, paneUrlQuarantined, SyncNoteKind, type SyncQuarantine } from '../sync/syncQuarantine'
+import { noteQuarantined, paneTextQuarantined, paneUrlQuarantined, SyncNoteKind, tabQuarantined, type SyncQuarantine } from '../sync/syncQuarantine'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 
@@ -29,8 +29,10 @@ const receivedPartsOf = (tab: Tab, workspace: Workspace, quarantine: SyncQuarant
 }
 
 const receivedTipOf = (tab: Tab, workspace: Workspace | undefined, quarantine: SyncQuarantine): string | null => {
-  const parts = workspace ? receivedPartsOf(tab, workspace, quarantine) : []
-  return parts.length > 0 ? `Reçu d’un autre PC, non validé : ${parts.join(', ')}. Masqué pour Claude Code, qui demande votre accord pour agir dans cet onglet.` : null
+  if (!workspace || !tabQuarantined(tab, workspace, workspace.group, quarantine)) {
+    return null
+  }
+  return `Reçu d’un autre PC, non validé : ${receivedPartsOf(tab, workspace, quarantine).join(', ')}. Masqué pour Claude Code, qui demande votre accord pour agir dans cet onglet.`
 }
 
 export function SyncReceivedMark({ workspaceId, tab }: SyncReceivedMarkProps) {
