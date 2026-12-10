@@ -1,13 +1,17 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { SyncReleaseKind } from '../bridge/syncMessages'
 import { setGroupNote } from '../groups/workspaceGroupActions'
 import { NOTE_MAX_CHARS } from '../model/session'
 import { findGroup } from '../model/workspaceGroups'
 import { changeNote, handleNoteKeys, leaveNote, type NoteEditor } from '../notes/noteEditing'
 import { useSessionStore } from '../store/sessionStore'
+import { useSyncStore } from '../store/syncStore'
 import { useUiStore } from '../store/uiStore'
+import { noteQuarantined, SyncNoteKind } from '../sync/syncQuarantine'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { NOTE_SUBTITLE, NOTE_TEXTAREA } from './noteStyles'
+import { SyncReceivedBanner } from './SyncReceivedBanner'
 
 interface GroupNoteProps {
   groupId: string
@@ -16,6 +20,7 @@ interface GroupNoteProps {
 export function GroupNote({ groupId }: GroupNoteProps) {
   const group = useSessionStore((state) => (state.session ? findGroup(state.session, groupId) : undefined))
   const requested = useUiStore((state) => state.groupNoteRequest === groupId)
+  const received = useSyncStore((state) => noteQuarantined(SyncNoteKind.Group, groupId, state.quarantine))
   const note = group?.note ?? ''
   const [open, setOpen] = useState(() => note !== '' || requested)
   if (requested && !open) {
@@ -24,7 +29,7 @@ export function GroupNote({ groupId }: GroupNoteProps) {
   if (!group) {
     return null
   }
-  const editor: NoteEditor = { ownerId: groupId, note, readOnly: false, save: setGroupNote }
+  const editor: NoteEditor = { ownerId: groupId, note, readOnly: false, received, releaseKind: SyncReleaseKind.GroupNote, save: setGroupNote }
   const label = `Notes du groupe ${group.name}`
 
   const handleToggle = () => setOpen(!open)
@@ -39,6 +44,7 @@ export function GroupNote({ groupId }: GroupNoteProps) {
         <span className={NOTE_SUBTITLE}>Notes du groupe</span>
         {!open && note && <Icon name={IconName.Note} size={11} />}
       </button>
+      {open && received && <SyncReceivedBanner />}
       {open && (
         <textarea
           data-group-note=""

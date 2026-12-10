@@ -1,5 +1,7 @@
 import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { SyncReleaseKind } from '../bridge/syncMessages'
 import { focusActivePane } from '../explorer/fileExplorerActions'
+import { releaseSyncQuarantine } from '../sync/syncActions'
 import { sendTextToActivePane } from '../terminal/terminalActions'
 import { closeNoteTyping, NoteHistoryCommand, noteHistoryCommandOf, recordNoteEdit, redoNoteEdit, undoNoteEdit } from './noteHistory'
 
@@ -10,7 +12,15 @@ export interface NoteEditor {
   ownerId: string | undefined
   note: string
   readOnly: boolean
+  received: boolean
+  releaseKind: SyncReleaseKind
   save: (ownerId: string, note: string) => void
+}
+
+const releaseReceivedNote = ({ received, releaseKind }: NoteEditor, ownerId: string): void => {
+  if (received) {
+    releaseSyncQuarantine(releaseKind, ownerId)
+  }
 }
 
 const noteTextToSend = (value: string, start: number, end: number): string => {
@@ -27,7 +37,8 @@ const revealSelection = (textarea: HTMLTextAreaElement): void => {
   textarea.focus()
 }
 
-const applyNoteHistory = (textarea: HTMLTextAreaElement, { ownerId, save }: NoteEditor, command: NoteHistoryCommand): void => {
+const applyNoteHistory = (textarea: HTMLTextAreaElement, editor: NoteEditor, command: NoteHistoryCommand): void => {
+  const { ownerId, save } = editor
   if (!ownerId) {
     return
   }
@@ -36,6 +47,7 @@ const applyNoteHistory = (textarea: HTMLTextAreaElement, { ownerId, save }: Note
     textarea.value = restore.value
     textarea.setSelectionRange(restore.selectionStart, restore.selectionEnd)
     revealSelection(textarea)
+    releaseReceivedNote(editor, ownerId)
     save(ownerId, restore.value)
   }
 }
@@ -45,6 +57,7 @@ export const changeNote = (editor: NoteEditor, event: ChangeEvent<HTMLTextAreaEl
     const { value, selectionEnd } = event.target
     const inputType = event.nativeEvent instanceof InputEvent ? event.nativeEvent.inputType : ''
     recordNoteEdit(editor.ownerId, editor.note, value, selectionEnd, inputType)
+    releaseReceivedNote(editor, editor.ownerId)
     editor.save(editor.ownerId, value)
   }
 }
@@ -68,6 +81,6 @@ export const handleNoteKeys = (editor: NoteEditor, event: KeyboardEvent<HTMLText
   } else if (event.key === 'Enter' && event.ctrlKey && !event.altKey) {
     event.preventDefault()
     const { value, selectionStart, selectionEnd } = event.currentTarget
-    sendTextToActivePane(noteTextToSend(value, selectionStart, selectionEnd), event.shiftKey)
+    sendTextToActivePane(noteTextToSend(value, selectionStart, selectionEnd), event.shiftKey, editor.received)
   }
 }

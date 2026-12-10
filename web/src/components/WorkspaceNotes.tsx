@@ -1,11 +1,15 @@
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { SyncReleaseKind } from '../bridge/syncMessages'
 import { activeWorkspace, NOTE_MAX_CHARS } from '../model/session'
 import { changeNote, handleNoteKeys, leaveNote, type NoteEditor } from '../notes/noteEditing'
 import { useSessionStore } from '../store/sessionStore'
+import { useSyncStore } from '../store/syncStore'
+import { noteQuarantined, SyncNoteKind } from '../sync/syncQuarantine'
 import { GroupNote } from './GroupNote'
 import { InfoTip } from './InfoTip'
 import { LinkedNoteBanner } from './LinkedNoteBanner'
+import { SyncReceivedBanner } from './SyncReceivedBanner'
 import { NOTE_HELP, NOTE_SUBTITLE, NOTE_TEXTAREA } from './noteStyles'
 
 const NOTE_HINT_ID = 'workspace-note-hint'
@@ -19,7 +23,8 @@ export function WorkspaceNotes() {
       return { id: workspace?.id, name: workspace?.name ?? '', note: workspace?.note ?? '', linked: workspace?.linkedNote === true, group: workspace?.group }
     }),
   )
-  const editor: NoteEditor = { ownerId: id, note, readOnly: linked, save: saveWorkspaceNote }
+  const received = useSyncStore((state) => id !== undefined && noteQuarantined(SyncNoteKind.Workspace, id, state.quarantine))
+  const editor: NoteEditor = { ownerId: id, note, readOnly: linked, received, releaseKind: SyncReleaseKind.WorkspaceNote, save: saveWorkspaceNote }
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => changeNote(editor, event)
   const handleBlur = () => leaveNote(editor)
@@ -30,6 +35,7 @@ export function WorkspaceNotes() {
       {group && <GroupNote key={group} groupId={group} />}
       {group && <h3 className={`flex h-[22px] shrink-0 items-center text-tily-muted ${NOTE_SUBTITLE}`}>Notes du workspace</h3>}
       {linked && id && <LinkedNoteBanner workspaceId={id} workspaceName={name} />}
+      {received && <SyncReceivedBanner />}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <textarea
           readOnly={linked}
