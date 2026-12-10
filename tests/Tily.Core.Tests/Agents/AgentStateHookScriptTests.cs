@@ -244,6 +244,32 @@ public sealed class AgentStateHookScriptTests : IDisposable
         Assert.False(Directory.Exists(_directory), "Le hook ne doit rien écrire pour un identifiant de pane non conforme.");
     }
 
+    [Fact]
+    public void Run_WhenPaneIdHasSixtyFiveCharacters_ThenWritesNothing()
+    {
+        Execute("{ \"hook_event_name\": \"UserPromptSubmit\" }", new string('a', 65));
+
+        Assert.False(Directory.Exists(_directory), "Le hook ne doit rien écrire pour un identifiant de pane de plus de 64 caractères.");
+    }
+
+    [Fact]
+    public void Run_WhenSubagentIdHasHundredCharacters_ThenWritesItsFile()
+    {
+        var agentId = new string('b', 100);
+
+        Execute($"{{ \"hook_event_name\": \"SubagentStart\", \"agent_id\": \"{agentId}\", \"agent_type\": \"Explore\" }}");
+
+        Assert.True(File.Exists(SubagentPath(agentId)), "Le hook doit suivre un sous-agent dont l’identifiant fait 100 caractères.");
+    }
+
+    [Fact]
+    public void Run_WhenSubagentIdHasHundredTwentyNineCharacters_ThenWritesNoSubagentFile()
+    {
+        Execute($"{{ \"hook_event_name\": \"SubagentStart\", \"agent_id\": \"{new string('b', 129)}\", \"agent_type\": \"Explore\" }}");
+
+        Assert.Empty(Directory.Exists(Path.Combine(_directory, "agents")) ? Directory.GetFiles(Path.Combine(_directory, "agents"), $"{PaneId}.sub.*") : []);
+    }
+
     private string SubagentPath(string agentId) => Path.Combine(_directory, "agents", $"{PaneId}.sub.{agentId}.json");
 
     private JsonNode Subagent(string agentId) => JsonNode.Parse(File.ReadAllText(SubagentPath(agentId), Encoding.UTF8))!;

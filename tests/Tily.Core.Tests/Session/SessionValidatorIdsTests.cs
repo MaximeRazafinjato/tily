@@ -61,6 +61,48 @@ public sealed class SessionValidatorIdsTests
     }
 
     [Fact]
+    public void Validate_WhenTwoPanesIdsDifferOnlyByCase_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var other = SessionFactory.Workspace("Autre", "C:\\", "powershell");
+        var sharedId = session.Workspaces[0].Tabs[0].Tree.Pane!.Id;
+        other.Tabs[0].Tree.Pane!.Id = sharedId.ToUpperInvariant();
+        other.Tabs[0].Active = sharedId.ToUpperInvariant();
+        session.Workspaces.Add(other);
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Identifiant en double dans la session.", result.Error);
+    }
+
+    [Fact]
+    public void Validate_WhenTabSharesWorkspaceId_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var workspace = session.Workspaces[0];
+        workspace.Tabs[0].Id = workspace.Id;
+        workspace.Active = workspace.Id;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Identifiant en double dans la session.", result.Error);
+    }
+
+    [Fact]
+    public void Validate_WhenGroupSharesWorkspaceIdWithOtherCase_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var workspace = session.Workspaces[0];
+        var groupId = workspace.Id.ToUpperInvariant();
+        session.Groups.Add(new WorkspaceGroupModel { Id = groupId, Name = "Équipe" });
+        workspace.Group = groupId;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Identifiant en double dans la session.", result.Error);
+    }
+
+    [Fact]
     public void Validate_WhenClosedTabTextKeyForbidden_ThenFails()
     {
         var session = SessionFactory.Initial();

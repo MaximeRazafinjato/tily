@@ -2,7 +2,7 @@ namespace Tily.Core.Session;
 
 public static class SessionIds
 {
-    public const int MaxLength = 128;
+    public const int MaxLength = 64;
 
     public static bool IsValid(string? id) =>
         id is { Length: > 0 and <= MaxLength } && id.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');

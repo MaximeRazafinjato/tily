@@ -74,7 +74,7 @@ public sealed class AgentStateRepository
         return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 
-    public string SubagentFilePathFor(string paneId, string agentId) => Path.Combine(Directory, $"{SessionIds.Require(paneId)}{SubagentInfix}{SessionIds.Require(agentId)}.json");
+    public string SubagentFilePathFor(string paneId, string agentId) => Path.Combine(Directory, $"{SessionIds.Require(paneId)}{SubagentInfix}{AgentIds.Require(agentId)}.json");
 
     private IReadOnlyList<SubagentModel>? ReadSubagents(string paneId, DateTime notBeforeUtc)
     {

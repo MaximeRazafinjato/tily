@@ -32,6 +32,26 @@ public sealed class SessionIdsTests
     }
 
     [Fact]
+    public void IsValid_WhenSixtyFourCharacters_ThenTrue()
+    {
+        var id = new string('a', 64);
+
+        var valid = SessionIds.IsValid(id);
+
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void IsValid_WhenSixtyFiveCharacters_ThenFalse()
+    {
+        var id = new string('a', 65);
+
+        var valid = SessionIds.IsValid(id);
+
+        Assert.False(valid);
+    }
+
+    [Fact]
     public void IsValid_WhenLongerThanMaximum_ThenFalse()
     {
         var id = new string('a', SessionIds.MaxLength + 1);

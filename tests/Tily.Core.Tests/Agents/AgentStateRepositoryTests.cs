@@ -41,6 +41,22 @@ public sealed class AgentStateRepositoryTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _states.FilePathFor(EscapingPaneId));
     }
 
+    [Fact]
+    public void SubagentFilePathFor_WhenAgentIdHasHundredCharacters_ThenStaysInAgentsFolder()
+    {
+        var agentId = new string('b', 100);
+
+        var path = _states.SubagentFilePathFor("pane", agentId);
+
+        Assert.Equal(Path.Combine(_states.Directory, $"pane.sub.{agentId}.json"), path);
+    }
+
+    [Fact]
+    public void SubagentFilePathFor_WhenAgentIdEscapesFolder_ThenThrows()
+    {
+        Assert.Throws<InvalidOperationException>(() => _states.SubagentFilePathFor("pane", EscapingPaneId));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))

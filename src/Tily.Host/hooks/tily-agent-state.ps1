@@ -1,5 +1,5 @@
 ﻿$paneId = $env:TILY_PANE_ID
-if ($paneId -cnotmatch '^[A-Za-z0-9_-]{1,128}\z') { exit 0 }
+if ($paneId -cnotmatch '^[A-Za-z0-9_-]{1,64}\z') { exit 0 }
 
 $raw = [System.IO.StreamReader]::new([Console]::OpenStandardInput(), [System.Text.UTF8Encoding]::new($false)).ReadToEnd()
 try { $hook = $raw | ConvertFrom-Json } catch { exit 0 }
@@ -9,7 +9,7 @@ $directory = Join-Path $dataDirectory 'agents'
 $file = Join-Path $directory "$paneId.json"
 $eventName = [string]$hook.hook_event_name
 $agentId = [string]$hook.agent_id
-if ($agentId -notmatch '^[A-Za-z0-9_-]+$') { $agentId = '' }
+if ($agentId -cnotmatch '^[A-Za-z0-9_-]{1,128}\z') { $agentId = '' }
 
 if ($eventName -eq 'SessionEnd') {
     Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue

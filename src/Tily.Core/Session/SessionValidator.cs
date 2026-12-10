@@ -28,15 +28,15 @@ public static class SessionValidator
             }
         }
 
-        if (!LiveIdsAreUnique(session))
-        {
-            return ValidationResultModel.Fail("Identifiant en double dans la session.");
-        }
-
         var groupsResult = ValidateGroups(session);
         if (!groupsResult.IsValid)
         {
             return groupsResult;
+        }
+
+        if (!LiveIdsAreUnique(session))
+        {
+            return ValidationResultModel.Fail("Identifiant en double dans la session.");
         }
 
         var activeIsValid = session.Workspaces.Count == 0 ? string.IsNullOrEmpty(session.Active) : session.Workspaces.Any(workspace => workspace.Id == session.Active);
@@ -66,13 +66,15 @@ public static class SessionValidator
     private static bool LiveIdsAreUnique(SessionModel session)
     {
         var tabs = session.Workspaces.SelectMany(workspace => workspace.Tabs).ToList();
-        var paneIds = tabs.SelectMany(tab => SplitTree.Panes(tab.Tree)).Select(pane => pane.Id).ToList();
-        return AreDistinct(session.Workspaces.Select(workspace => workspace.Id).ToList())
-            && AreDistinct(tabs.Select(tab => tab.Id).ToList())
-            && AreDistinct(paneIds);
+        var ids = session.Workspaces.Select(workspace => workspace.Id)
+            .Concat(session.Groups.Select(group => group.Id))
+            .Concat(tabs.Select(tab => tab.Id))
+            .Concat(tabs.SelectMany(tab => SplitTree.Panes(tab.Tree)).Select(pane => pane.Id))
+            .ToList();
+        return AreDistinct(ids);
     }
 
-    private static bool AreDistinct(IReadOnlyCollection<string> ids) => ids.Distinct().Count() == ids.Count;
+    private static bool AreDistinct(IReadOnlyCollection<string> ids) => ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() == ids.Count;
 
     private static GitGraphLayoutModel ClampGitGraph(GitGraphLayoutModel layout)
     {
@@ -103,7 +105,7 @@ public static class SessionValidator
             group.Color = HexColor.Normalize(group.Color);
         }
 
-        if (session.Groups.Select(group => group.Id).Distinct().Count() != session.Groups.Count)
+        if (!AreDistinct(session.Groups.Select(group => group.Id).ToList()))
         {
             return ValidationResultModel.Fail("Groupe de workspaces en double.");
         }
