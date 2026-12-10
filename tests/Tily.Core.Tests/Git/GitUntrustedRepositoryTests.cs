@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Tily.Core.Files;
 using Tily.Core.Git;
 using Xunit;
 
@@ -68,15 +70,23 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void Read_WhenRepositoryDeclaresHooks_ThenStateReadWithoutRunningThem()
+    public void Read_WhenAutomaticReaders_ThenEveryGitCommandRunsWithoutHooks()
     {
-        _sandbox.Commit("Base", ("a.txt", "a\n"));
-        var markers = new[] { "pre-commit", "post-checkout", "reference-transaction", "post-index-change" }.Select(TrapHook).ToList();
-        _sandbox.Write("a.txt", "modifié\n");
+        CreateConflict();
+        var trace = Path.Combine(_sandbox.Root, "trace2.json");
+        var runner = TracedRunner(trace);
+        var repository = new GitRepository(runner, _sandbox.Repository.Location);
 
-        GitStateReader.Read(_sandbox.Repository, null, _ => false);
+        var state = GitStateReader.Read(repository, null, _ => false);
+        GitRefsReader.Read(repository);
+        GitHistoryReader.Read(repository, GitHistoryScope.All, 50, state);
+        GitDiffReader.ReadCommit(repository, "HEAD");
+        GitDiffReader.Read(repository, new GitDiffRequestModel(GitDiffSource.Unstaged, "a.txt", null, null, false));
+        GitConflictReader.Read(repository, "f.txt");
+        GitAutoFetchGuard.RunnableSetting(repository);
+        ProjectFiles.List(runner, _sandbox.Work);
 
-        Assert.DoesNotContain(markers, File.Exists);
+        Assert.DoesNotContain(StartedCommands(trace), arguments => !arguments.Contains("core.hooksPath=NUL"));
     }
 
     [Fact]
@@ -125,6 +135,32 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
 
         Assert.Null(setting);
     }
+
+    private void CreateConflict()
+    {
+        _sandbox.Commit("Base", ("f.txt", "base\n"), ("a.txt", "a\n"));
+        _sandbox.Git("checkout", "-q", "-b", "feature");
+        _sandbox.Commit("Feature", ("f.txt", "theirs\n"));
+        _sandbox.Git("checkout", "-q", "main");
+        _sandbox.Commit("Main", ("f.txt", "ours\n"));
+        _sandbox.Repository.Run("merge", "feature");
+        _sandbox.Write("a.txt", "modifié\n");
+    }
+
+    private GitRunner TracedRunner(string trace) =>
+        new(new Dictionary<string, string?>
+        {
+            ["GIT_CONFIG_GLOBAL"] = Path.Combine(_sandbox.Root, "gitconfig"),
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+            ["GIT_TRACE2_EVENT"] = trace
+        });
+
+    private static List<List<string>> StartedCommands(string trace) =>
+        File.ReadAllLines(trace)
+            .Select(line => JsonDocument.Parse(line).RootElement)
+            .Where(entry => entry.GetProperty("event").GetString() == "start")
+            .Select(entry => entry.GetProperty("argv").EnumerateArray().Select(argument => argument.GetString() ?? string.Empty).ToList())
+            .ToList();
 
     private string TrapHook(string hook)
     {
