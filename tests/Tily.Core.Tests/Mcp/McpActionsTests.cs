@@ -76,11 +76,15 @@ public sealed class McpActionsTests
     }
 
     [Fact]
-    public void ConsentAnswerTimeout_WhenBrowserActionFollowsConsent_ThenCoversConsentAndNavigation()
+    public void ConsentAnswerTimeout_WhenBrowserActionFollowsConsent_ThenExceedsWebConsentStartAndLongestActionDelays()
     {
+        var webConsentDelay = TimeSpan.FromSeconds(120);
+        var browserStartDelay = TimeSpan.FromSeconds(15);
+        var longestBrowserActionDelay = TimeSpan.FromSeconds(45);
+
         var timeout = McpActions.ConsentAnswerTimeout;
 
-        Assert.Equal(TimeSpan.FromSeconds(170), timeout);
+        Assert.True(timeout > webConsentDelay + browserStartDelay + longestBrowserActionDelay);
     }
 
     [Fact]
