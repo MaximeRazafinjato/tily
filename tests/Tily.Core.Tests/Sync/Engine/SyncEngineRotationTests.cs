@@ -99,6 +99,30 @@ public sealed class SyncEngineRotationTests : IDisposable
     }
 
     [Fact]
+    public async Task RemoveDeviceAsync_WhenContentUnreadableOnceRegistryCommitted_ThenContentReadBeforeAndMigrated()
+    {
+        var (desktop, laptop, tower) = await ThreePcsAsync();
+        await tower.Engine.UploadAsync(SyncCategory.Preferences, SyncEngineNetwork.Payload("préférences"), 2, _network.Token);
+        var name = SyncContentKeys.FileNameOf(tower.CurrentDataKey(), SyncCategory.Preferences);
+        var committing = false;
+        var interceptor = new InterceptingSyncStore(_network.Drive)
+        {
+            BeforeCreate = _ =>
+            {
+                committing = true;
+                return Task.CompletedTask;
+            },
+            FailsReading = file => committing && file.Name == name
+        };
+
+        await _network.Restarted(desktop, interceptor).Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+        await tower.Engine.RefreshRegistryAsync(_network.Token);
+        var received = await tower.Engine.DownloadAsync(SyncCategory.Preferences, null, 0, _network.Token);
+
+        Assert.Equal(("préférences", 3L), (Encoding.UTF8.GetString(received!.Payload), received.Version));
+    }
+
+    [Fact]
     public async Task RemoveDeviceAsync_WhenRemovedPcEmittedCategory_ThenNeverResignedButDeletedWithWarning()
     {
         var (desktop, laptop, tower) = await ThreePcsAsync();

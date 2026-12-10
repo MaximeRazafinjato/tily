@@ -41,16 +41,21 @@ public sealed partial class SyncEngine
         string? recoveryKey,
         CancellationToken token)
     {
+        var read = await FreshMemberStateAsync(token);
+        var contents = await ReadContentsAsync(read, token);
         var commit = await CommitAsync(FreshMemberStateAsync, state => build(state!, SyncKeys.NewDataKey()), token);
         var before = commit.Base!;
         var after = commit.State;
-        var listing = await store.ListAsync(token);
+        if (!string.Equals(before.Head.DataKeyId, read.Head.DataKeyId, StringComparison.Ordinal))
+        {
+            contents = await ReadContentsAsync(before, token);
+        }
+
         var rotated = new List<SyncRotatedCategoryModel>();
         var deleted = new List<SyncCategory>();
         var kept = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var category in SyncCategories.All)
+        foreach (var (category, blobs) in contents)
         {
-            var blobs = await ReadBlobsAsync(before, listing, category, token);
             if (blobs.Count == 0)
             {
                 continue;
@@ -69,6 +74,18 @@ public sealed partial class SyncEngine
 
         await DeleteUnreferencedAsync(after, kept, token);
         return new SyncRotationModel(recoveryKey, rotated, deleted, deleted.Select(SyncEngineMessages.CategoryDeleted).ToList());
+    }
+
+    private async Task<IReadOnlyList<(SyncCategory Category, IReadOnlyList<SyncBlobModel> Blobs)>> ReadContentsAsync(SyncEngineStateModel state, CancellationToken token)
+    {
+        var listing = await store.ListAsync(token);
+        var contents = new List<(SyncCategory Category, IReadOnlyList<SyncBlobModel> Blobs)>();
+        foreach (var category in SyncCategories.All)
+        {
+            contents.Add((category, await ReadBlobsAsync(state, listing, category, token)));
+        }
+
+        return contents;
     }
 
     private async Task<(string FileId, SyncRotatedCategoryModel Category)?> MigrateAsync(
