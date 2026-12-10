@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { syncDialogOpen } from '../store/syncStore'
 import { keepTabInside } from './focusTrap'
 
@@ -26,6 +26,12 @@ export const useSyncArmed = (): boolean => {
   }, [])
 
   return armed
+}
+
+export const keepSyncDialogFocus = (event: MouseEvent<HTMLElement>): void => {
+  if (event.target === event.currentTarget) {
+    event.preventDefault()
+  }
 }
 
 export const syncDialogKeyDown =

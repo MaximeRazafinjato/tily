@@ -4,7 +4,7 @@ import { useSyncStore } from '../store/syncStore'
 import { closeSyncRecoveryKey, copySyncRecoveryKey } from '../sync/syncActions'
 import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_BODY, SYNC_CHECKBOX, SYNC_DIALOG, SYNC_FOOTER, SYNC_HEADER, SYNC_HINT, SYNC_OVERLAY, SYNC_PRIMARY, SYNC_SECONDARY, SYNC_TEXT, SYNC_TITLE, SYNC_WARNING_TEXT } from './syncDialogStyles'
-import { syncDialogKeyDown, useSyncDialogFocus } from './useSyncDialog'
+import { keepSyncDialogFocus, syncDialogKeyDown, useSyncDialogFocus } from './useSyncDialog'
 
 const TITLE = 'Votre clé de secours'
 const PRINT_ROOT_ID = 'tily-print-root'
@@ -35,7 +35,7 @@ export function SyncRecoveryKeyDialog({ recoveryKey }: SyncRecoveryKeyDialogProp
   const handleKeyDown = syncDialogKeyDown(handleClose)
 
   return (
-    <div className={SYNC_OVERLAY}>
+    <div className={SYNC_OVERLAY} onMouseDown={keepSyncDialogFocus}>
       <div role="alertdialog" aria-label={TITLE} tabIndex={-1} className={`${SYNC_DIALOG} w-[560px]`} onKeyDown={handleKeyDown}>
         <div className={SYNC_HEADER}>
           <h2 className={SYNC_TITLE}>{TITLE}</h2>

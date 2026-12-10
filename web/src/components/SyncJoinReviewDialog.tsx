@@ -20,7 +20,7 @@ import {
   SYNC_TITLE,
   SYNC_WARNING_TEXT,
 } from './syncDialogStyles'
-import { syncDialogKeyDown, useSyncArmed, useSyncDialogFocus } from './useSyncDialog'
+import { keepSyncDialogFocus, syncDialogKeyDown, useSyncArmed, useSyncDialogFocus } from './useSyncDialog'
 
 const TITLE = 'Rejoindre la synchronisation ?'
 
@@ -44,7 +44,7 @@ export function SyncJoinReviewDialog({ review }: SyncJoinReviewDialogProps) {
   }
 
   return (
-    <div className={SYNC_OVERLAY}>
+    <div className={SYNC_OVERLAY} onMouseDown={keepSyncDialogFocus}>
       <div role="alertdialog" aria-label={TITLE} tabIndex={-1} className={`${SYNC_DIALOG} w-[560px]`} onKeyDown={handleKeyDown}>
         <div className={SYNC_HEADER}>
           <h2 className={SYNC_TITLE}>{TITLE}</h2>

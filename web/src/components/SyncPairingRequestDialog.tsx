@@ -3,7 +3,7 @@ import type { SyncPairingRequest } from '../bridge/syncMessages'
 import { answerSyncPairing } from '../sync/syncActions'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SYNC_BODY, SYNC_DIALOG, SYNC_FINGERPRINT, SYNC_FOOTER, SYNC_HEADER, SYNC_HINT, SYNC_LABEL, SYNC_OVERLAY, SYNC_PRIMARY, SYNC_SECONDARY, SYNC_TEXT, SYNC_TITLE, SYNC_VALUE, SYNC_WARNING_TEXT } from './syncDialogStyles'
-import { syncDialogKeyDown, useSyncArmed, useSyncDialogFocus } from './useSyncDialog'
+import { keepSyncDialogFocus, syncDialogKeyDown, useSyncArmed, useSyncDialogFocus } from './useSyncDialog'
 
 const TITLE = 'Un PC demande à rejoindre la synchronisation'
 
@@ -27,7 +27,7 @@ export function SyncPairingRequestDialog({ request }: SyncPairingRequestDialogPr
   }
 
   return (
-    <div className={SYNC_OVERLAY}>
+    <div className={SYNC_OVERLAY} onMouseDown={keepSyncDialogFocus}>
       <div role="alertdialog" aria-label={TITLE} tabIndex={-1} className={`${SYNC_DIALOG} w-[520px]`} onKeyDown={handleKeyDown}>
         <div className={SYNC_HEADER}>
           <h2 className={SYNC_TITLE}>{TITLE}</h2>

@@ -3,7 +3,7 @@ import type { SyncRescue } from '../bridge/syncMessages'
 import { answerSyncRescue } from '../sync/syncReceivers'
 import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_BODY, SYNC_DIALOG, SYNC_FOOTER, SYNC_HEADER, SYNC_HINT, SYNC_OVERLAY, SYNC_PRIMARY, SYNC_SECONDARY, SYNC_TEXT, SYNC_TITLE } from './syncDialogStyles'
-import { syncDialogKeyDown, useSyncDialogFocus } from './useSyncDialog'
+import { keepSyncDialogFocus, syncDialogKeyDown, useSyncDialogFocus } from './useSyncDialog'
 
 const TITLE = 'Démarrage de secours'
 
@@ -22,7 +22,7 @@ export function SyncRescueDialog({ rescue }: SyncRescueDialogProps) {
   useSyncDialogFocus(restoreRef)
 
   return (
-    <div className={SYNC_OVERLAY}>
+    <div className={SYNC_OVERLAY} onMouseDown={keepSyncDialogFocus}>
       <div role="alertdialog" aria-label={TITLE} tabIndex={-1} className={`${SYNC_DIALOG} w-[520px]`} onKeyDown={handleKeyDown}>
         <div className={SYNC_HEADER}>
           <h2 className={SYNC_TITLE}>{TITLE}</h2>
