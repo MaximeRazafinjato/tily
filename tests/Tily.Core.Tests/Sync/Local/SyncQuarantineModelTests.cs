@@ -105,6 +105,14 @@ public sealed class SyncQuarantineModelTests
     }
 
     [Fact]
+    public void ValidatableCount_WhenTextPanesQuarantined_ThenLeavesThemOut()
+    {
+        var count = Sample.ValidatableCount;
+
+        Assert.Equal(7, count);
+    }
+
+    [Fact]
     public void Serialize_WhenWritten_ThenOmitsComputedProperties()
     {
         var json = JsonSerializer.Serialize(Sample, SessionRepository.JsonOptions);

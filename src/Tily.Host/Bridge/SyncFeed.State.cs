@@ -186,7 +186,8 @@ public sealed partial class SyncFeed
                 alerts = sync.Alerts.Select(alert => new { kind = alert.Kind, at = alert.At }).ToList(),
                 backups = backups.Select(backup => new { id = backup.Id, at = backup.At, reason = backup.Reason, categories = backup.Categories.Select(SyncCategories.Id).ToList(), textOmitted = backup.TextOmitted ? true : (bool?)null }).ToList(),
                 approvedFolders = sync.ApprovedFolders,
-                quarantined = sync.Quarantine.Count,
+                quarantined = sync.Quarantine.ValidatableCount,
+                quarantinedText = sync.Quarantine.TextPanes.Count,
                 detachedWindows = detached,
                 pairing = PairingState()
             });

@@ -27,6 +27,9 @@ public sealed record SyncQuarantineModel
     public int Count => AllLists().Sum(ids => ids?.Count ?? 0);
 
     [JsonIgnore]
+    public int ValidatableCount => Count - (TextPanes?.Count ?? 0);
+
+    [JsonIgnore]
     public bool IsEmpty => Count == 0;
 
     public IReadOnlyList<string> Of(SyncReleaseKind kind) => kind switch

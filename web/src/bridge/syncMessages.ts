@@ -127,6 +127,7 @@ export interface SyncState {
   backups: SyncBackup[]
   approvedFolders: string[]
   quarantined: number
+  quarantinedText: number
   detachedWindows: number
   pairing?: SyncPairingState
 }

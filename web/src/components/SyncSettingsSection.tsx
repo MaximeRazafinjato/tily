@@ -79,7 +79,10 @@ const transferText = (state: SyncState): string => {
 const conflictText = (conflicts: SyncCategory[]): string =>
   `Conflit : ${conflicts.map((category) => SYNC_CATEGORY_LABELS[category]).join(', ')} ${conflicts.length > 1 ? 'ont été modifiées' : 'a été modifiée'} ici et sur un autre PC. Récupérez pour voir l’autre version, ou envoyez quand même pour la remplacer.`
 
-const quarantineText = (count: number): string => (count > 1 ? `${count} éléments reçus ne sont pas encore validés pour Claude Code.` : 'Un élément reçu n’est pas encore validé pour Claude Code.')
+const quarantineText = (count: number): string => (count > 1 ? `${count} noms, notes ou adresses reçus ne sont pas encore validés pour Claude Code.` : 'Un élément reçu (nom, note ou adresse) n’est pas encore validé pour Claude Code.')
+
+const quarantinedTextText = (count: number): string =>
+  `${count > 1 ? `${count} panes gardent` : 'Un pane garde'} un texte reçu masqué pour Claude Code : validez-le depuis le bandeau « Valider le texte » de ${count > 1 ? 'chaque' : 'ce'} pane.`
 
 const accountField = (state: SyncState): ReactNode => (
   <SettingsField label="Compte">
@@ -282,14 +285,19 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
           </span>
         </SettingsField>
       )}
-      {state.quarantined > 0 && (
+      {(state.quarantined > 0 || state.quarantinedText > 0) && (
         <SettingsField label="Contenu reçu" tip={QUARANTINE_TIP}>
-          <span className={SETTINGS_LABEL}>{quarantineText(state.quarantined)}</span>
-          <span>
-            <button type="button" className={SETTINGS_SECONDARY} onClick={validateAllSyncContent}>
-              Valider les noms, notes et adresses pour Claude Code
-            </button>
-          </span>
+          {state.quarantined > 0 && (
+            <>
+              <span className={SETTINGS_LABEL}>{quarantineText(state.quarantined)}</span>
+              <span>
+                <button type="button" className={SETTINGS_SECONDARY} onClick={validateAllSyncContent}>
+                  Valider les noms, notes et adresses pour Claude Code
+                </button>
+              </span>
+            </>
+          )}
+          {state.quarantinedText > 0 && <span className={SETTINGS_HINT}>{quarantinedTextText(state.quarantinedText)}</span>}
         </SettingsField>
       )}
       <SettingsGroupTitle title="PC synchronisés" />
