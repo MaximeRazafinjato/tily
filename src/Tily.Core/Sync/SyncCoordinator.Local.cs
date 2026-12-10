@@ -15,6 +15,11 @@ public sealed partial class SyncCoordinator
 
     public SyncSettingsModel Change(Func<SyncSettingsModel, SyncSettingsModel> change) => Update(change);
 
+    public string UseDeviceName(string name) =>
+        SyncDeviceNames.IsValid(name)
+            ? Update(current => string.Equals(current.DeviceName, name, StringComparison.Ordinal) ? current : current with { DeviceName = name }).DeviceName
+            : throw new SyncException(SyncEngineMessages.InvalidDeviceName);
+
     public SyncSettingsModel SetCategories(IReadOnlyDictionary<string, bool> categories) =>
         Update(current =>
         {

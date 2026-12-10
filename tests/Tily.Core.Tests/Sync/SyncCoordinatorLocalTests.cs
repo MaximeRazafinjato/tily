@@ -1,4 +1,5 @@
 using Tily.Core.Sync;
+using Tily.Core.Sync.Engine;
 using Tily.Core.Sync.Local;
 using Tily.Core.Tests.Sync.Content;
 using Xunit;
@@ -38,6 +39,31 @@ public sealed class SyncCoordinatorLocalTests : IDisposable
 
         var categories = desktop.Settings.Load().Categories;
         Assert.Equal((true, false), (categories.Text, categories.Shortcuts));
+    }
+
+    [Fact]
+    public async Task UseDeviceName_WhenDriveAlreadyInitialized_ThenDepositAnnouncesTheTypedName()
+    {
+        var (desktop, _) = await _network.Engines.ActivatedAsync("BUREAU");
+        var laptop = _network.Wrap(_network.Engines.Pc("PORTABLE"));
+        var session = desktop.Engine.StartPairing();
+
+        laptop.Coordinator.UseDeviceName("PC-B");
+        await laptop.Pc.Engine.DepositAsync(session.Code, laptop.Coordinator.Settings().DeviceName, _network.Token);
+        var request = await desktop.Engine.PollDepositAsync(session, _network.Token);
+
+        Assert.Equal("PC-B", request?.Name);
+    }
+
+    [Fact]
+    public async Task UseDeviceName_WhenNameInvalid_ThenRefusedAndPreviousNameKept()
+    {
+        var (desktop, _) = await _network.PairAsync();
+        var before = desktop.Settings.Load().DeviceName;
+
+        var exception = Record.Exception(() => desktop.Coordinator.UseDeviceName("PC‮B"));
+
+        Assert.Equal((SyncEngineMessages.InvalidDeviceName, before), (exception?.Message, desktop.Settings.Load().DeviceName));
     }
 
     [Fact]

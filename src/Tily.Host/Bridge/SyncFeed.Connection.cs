@@ -168,7 +168,7 @@ public sealed partial class SyncFeed
             return;
         }
 
-        var name = string.IsNullOrWhiteSpace(requestedName) ? _coordinator.Settings().DeviceName : requestedName.Trim();
+        var name = string.IsNullOrWhiteSpace(requestedName) ? _coordinator.Settings().DeviceName : _coordinator.UseDeviceName(requestedName.Trim());
         var status = await _engine.InspectAsync(token);
         if (status.Status != SyncRemoteStatus.Empty)
         {
