@@ -34,13 +34,14 @@ function DownloadConfirmContent({ download, waiting }: { download: BrowserDownlo
     const handleDocumentKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
+        event.stopPropagation()
         answerBrowserDownload(download, false)
       }
     }
-    document.addEventListener('keydown', handleDocumentKeyDown)
+    document.addEventListener('keydown', handleDocumentKeyDown, true)
     return () => {
       clearTimeout(timer)
-      document.removeEventListener('keydown', handleDocumentKeyDown)
+      document.removeEventListener('keydown', handleDocumentKeyDown, true)
       if (previous?.isConnected && !downloadConfirmationOpen()) {
         previous.focus()
       }
