@@ -9,7 +9,7 @@ using Tily.Core.Sync.Store;
 
 namespace Tily.Core.Sync.Google;
 
-public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Task<string>> accessToken, Action? accessTokenRejected = null) : ISyncStore
+public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Task<string>> accessToken, Action? accessTokenRejected = null, TimeSpan? requestTimeout = null) : ISyncStore
 {
     public const string FilesEndpoint = "https://www.googleapis.com/drive/v3/files";
     public const string UploadEndpoint = "https://www.googleapis.com/upload/drive/v3/files";
@@ -19,6 +19,8 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
     private const long MaxMetadataBytes = 4 * 1024 * 1024;
     private const int MaxPages = 100;
     private const int MaxFileIdLength = 256;
+
+    private readonly TimeSpan _requestTimeout = requestTimeout ?? GoogleHttp.RequestTimeout;
 
     public async Task<IReadOnlyList<SyncRemoteFileModel>> ListAsync(CancellationToken token) =>
         (await ListEntriesAsync(token)).Where(file => SyncStoreNames.IsValid(file.Name)).ToList();
@@ -31,7 +33,7 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
         {
             var url = $"{FilesEndpoint}?spaces={AppDataFolder}&fields={Uri.EscapeDataString("nextPageToken,files(id,name,size)")}&pageSize=1000"
                 + (pageToken is null ? string.Empty : "&pageToken=" + Uri.EscapeDataString(pageToken));
-            using var document = await ReadJsonAsync(() => new HttpRequestMessage(HttpMethod.Get, url), token);
+            using var document = await ReadJsonAsync(() => new HttpRequestMessage(HttpMethod.Get, url), _requestTimeout, token);
             var root = document.RootElement;
             if (!root.TryGetProperty("files", out var entries) || entries.ValueKind != JsonValueKind.Array)
             {
@@ -56,14 +58,14 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
             return null;
         }
 
-        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, FileUrl(file.Id) + "?alt=media"), HttpCompletionOption.ResponseHeadersRead, token);
+        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, FileUrl(file.Id) + "?alt=media"), _requestTimeout, token);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
         }
 
         EnsureSuccess(response);
-        return await GoogleHttp.ReadAsync(response.Content, maxBytes, SyncMessages.TooLarge, token);
+        return await GoogleHttp.ReadAsync(response.Content, maxBytes, SyncMessages.TooLarge, _requestTimeout, token);
     }
 
     public async Task<SyncRemoteFileModel> CreateAsync(string name, byte[] content, CancellationToken token)
@@ -76,7 +78,7 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
         var boundary = RandomNumberGenerator.GetHexString(32, true);
         var body = MultipartBody(name, content, boundary);
         var url = $"{UploadEndpoint}?uploadType=multipart&fields={Uri.EscapeDataString("id,name")}";
-        using var document = await ReadJsonAsync(() => new HttpRequestMessage(HttpMethod.Post, url) { Content = MultipartContentOf(body, boundary) }, token);
+        using var document = await ReadJsonAsync(() => new HttpRequestMessage(HttpMethod.Post, url) { Content = MultipartContentOf(body, boundary) }, GoogleHttp.UploadTimeout(_requestTimeout, body.LongLength), token);
         var id = GoogleHttp.StringOf(document.RootElement, "id");
         if (!IsFileId(id) || GoogleHttp.StringOf(document.RootElement, "name") != name)
         {
@@ -93,7 +95,7 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
             return;
         }
 
-        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, FileUrl(id)), HttpCompletionOption.ResponseContentRead, token);
+        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, FileUrl(id)), _requestTimeout, token);
         if (response.StatusCode != HttpStatusCode.NotFound)
         {
             EnsureSuccess(response);
@@ -111,14 +113,14 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
     public async Task<GoogleAccountModel?> AccountAsync(CancellationToken token)
     {
         var url = $"{AboutEndpoint}?fields={Uri.EscapeDataString("user(emailAddress,displayName)")}";
-        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, url), HttpCompletionOption.ResponseContentRead, token);
+        using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, url), _requestTimeout, token);
         if (response.StatusCode == HttpStatusCode.Forbidden)
         {
             return null;
         }
 
         EnsureSuccess(response);
-        using var document = GoogleHttp.ParseJson(await GoogleHttp.ReadAsync(response.Content, MaxMetadataBytes, GoogleMessages.InvalidResponse, token));
+        using var document = GoogleHttp.ParseJson(await GoogleHttp.ReadAsync(response.Content, MaxMetadataBytes, GoogleMessages.InvalidResponse, _requestTimeout, token));
         if (!document.RootElement.TryGetProperty("user", out var user))
         {
             return null;
@@ -129,16 +131,16 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
         return email is null && name is null ? null : new GoogleAccountModel(email, name);
     }
 
-    private async Task<JsonDocument> ReadJsonAsync(Func<HttpRequestMessage> request, CancellationToken token)
+    private async Task<JsonDocument> ReadJsonAsync(Func<HttpRequestMessage> request, TimeSpan timeout, CancellationToken token)
     {
-        using var response = await SendAsync(request, HttpCompletionOption.ResponseContentRead, token);
+        using var response = await SendAsync(request, timeout, token);
         EnsureSuccess(response);
-        return GoogleHttp.ParseJson(await GoogleHttp.ReadAsync(response.Content, MaxMetadataBytes, GoogleMessages.InvalidResponse, token));
+        return GoogleHttp.ParseJson(await GoogleHttp.ReadAsync(response.Content, MaxMetadataBytes, GoogleMessages.InvalidResponse, _requestTimeout, token));
     }
 
-    private async Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> create, HttpCompletionOption completion, CancellationToken token)
+    private async Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> create, TimeSpan timeout, CancellationToken token)
     {
-        var response = await SendOnceAsync(create, completion, token);
+        var response = await SendOnceAsync(create, timeout, token);
         if (response.StatusCode != HttpStatusCode.Unauthorized || accessTokenRejected is null)
         {
             return response;
@@ -146,14 +148,14 @@ public sealed class GoogleDriveStore(HttpClient http, Func<CancellationToken, Ta
 
         response.Dispose();
         accessTokenRejected();
-        return await SendOnceAsync(create, completion, token);
+        return await SendOnceAsync(create, timeout, token);
     }
 
-    private async Task<HttpResponseMessage> SendOnceAsync(Func<HttpRequestMessage> create, HttpCompletionOption completion, CancellationToken token)
+    private async Task<HttpResponseMessage> SendOnceAsync(Func<HttpRequestMessage> create, TimeSpan timeout, CancellationToken token)
     {
         using var request = create();
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await accessToken(token));
-        return await GoogleHttp.SendAsync(http, request, completion, token);
+        return await GoogleHttp.SendAsync(http, request, timeout, token);
     }
 
     private static void EnsureSuccess(HttpResponseMessage response)

@@ -51,7 +51,7 @@ public sealed class GoogleOAuthClient(HttpClient http, GoogleClientModel client,
             throw new SyncException(ErrorOf(response.StatusCode, error) == InvalidGrant ? SyncMessages.GoogleRefused : FailureMessage(response.StatusCode, error));
         }
 
-        var answer = TokenAnswerOf(await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, token));
+        var answer = TokenAnswerOf(await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, GoogleHttp.RequestTimeout, token));
         if (answer.RefreshToken is not { Length: > 0 } refreshToken)
         {
             await RevokeQuietlyAsync(answer.AccessToken, token);
@@ -96,7 +96,7 @@ public sealed class GoogleOAuthClient(HttpClient http, GoogleClientModel client,
             throw new SyncException(FailureMessage(response.StatusCode, error));
         }
 
-        var answer = TokenAnswerOf(await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, token));
+        var answer = TokenAnswerOf(await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, GoogleHttp.RequestTimeout, token));
         Remember(refreshToken, answer.AccessToken, answer.ExpiresAt);
         return answer.AccessToken;
     }
@@ -115,7 +115,7 @@ public sealed class GoogleOAuthClient(HttpClient http, GoogleClientModel client,
         {
             Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("token", token)])
         };
-        using var response = await GoogleHttp.SendAsync(http, request, HttpCompletionOption.ResponseContentRead, cancellation);
+        using var response = await GoogleHttp.SendAsync(http, request, GoogleHttp.RequestTimeout, cancellation);
         ForgetAccessToken();
         if (response.IsSuccessStatusCode)
         {
@@ -137,7 +137,7 @@ public sealed class GoogleOAuthClient(HttpClient http, GoogleClientModel client,
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint) { Content = new FormUrlEncodedContent(fields) };
-        return await GoogleHttp.SendAsync(http, request, HttpCompletionOption.ResponseContentRead, token);
+        return await GoogleHttp.SendAsync(http, request, GoogleHttp.RequestTimeout, token);
     }
 
     private async Task RevokeQuietlyAsync(string token, CancellationToken cancellation)
@@ -180,7 +180,7 @@ public sealed class GoogleOAuthClient(HttpClient http, GoogleClientModel client,
     {
         try
         {
-            return await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, token);
+            return await GoogleHttp.ReadAsync(response.Content, MaxResponseBytes, GoogleMessages.InvalidResponse, GoogleHttp.RequestTimeout, token);
         }
         catch (SyncException)
         {

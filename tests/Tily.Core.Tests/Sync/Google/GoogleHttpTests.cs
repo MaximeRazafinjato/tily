@@ -6,11 +6,23 @@ namespace Tily.Core.Tests.Sync.Google;
 public sealed class GoogleHttpTests
 {
     [Fact]
-    public void Create_WhenVersionKnown_ThenSendsTilyUserAgentWithThirtySecondTimeout()
+    public void Create_WhenVersionKnown_ThenSendsTilyUserAgentAndLeavesDeadlinesToEachOperation()
     {
         using var http = GoogleHttp.Create("2.9.0-beta.1");
 
-        Assert.Equal(("Tily/2.9.0-beta.1", TimeSpan.FromSeconds(30)), (http.DefaultRequestHeaders.UserAgent.ToString(), http.Timeout));
+        Assert.Equal(("Tily/2.9.0-beta.1", Timeout.InfiniteTimeSpan), (http.DefaultRequestHeaders.UserAgent.ToString(), http.Timeout));
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(1, 31)]
+    [InlineData(65_536, 31)]
+    [InlineData(16 * 1024 * 1024, 286)]
+    public void UploadTimeout_WhenContentGrows_ThenAddsOneSecondPerSixtyFourKibibytes(long length, int expectedSeconds)
+    {
+        var timeout = GoogleHttp.UploadTimeout(GoogleHttp.RequestTimeout, length);
+
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), timeout);
     }
 
     [Theory]

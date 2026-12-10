@@ -6,7 +6,10 @@ namespace Tily.Core.Sync.Google;
 
 public static class GoogleHttp
 {
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+
     private const int BufferSize = 81_920;
+    private const double UploadBytesPerSecond = 64 * 1024;
     private const string ProductName = "Tily";
     private const string FallbackVersion = "0.0.0";
 
@@ -14,38 +17,51 @@ public static class GoogleHttp
     {
         var http = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.None, UseCookies = false })
         {
-            Timeout = TimeSpan.FromSeconds(30)
+            Timeout = Timeout.InfiniteTimeSpan
         };
         http.DefaultRequestHeaders.UserAgent.Add(ProductOf(version));
         return http;
     }
 
-    internal static async Task<HttpResponseMessage> SendAsync(HttpClient http, HttpRequestMessage request, HttpCompletionOption completion, CancellationToken token)
+    public static TimeSpan UploadTimeout(TimeSpan requestTimeout, long length) =>
+        requestTimeout + TimeSpan.FromSeconds(Math.Ceiling(length / UploadBytesPerSecond));
+
+    internal static async Task<HttpResponseMessage> SendAsync(HttpClient http, HttpRequestMessage request, TimeSpan timeout, CancellationToken token)
     {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(timeout);
         try
         {
-            return await http.SendAsync(request, completion, token);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         }
         catch (HttpRequestException)
         {
             throw new SyncException(GoogleMessages.Unreachable);
         }
-        catch (TaskCanceledException) when (!token.IsCancellationRequested)
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
             throw new SyncException(GoogleMessages.NoResponse);
         }
     }
 
-    internal static async Task<byte[]> ReadAsync(HttpContent content, long maxBytes, string tooLargeMessage, CancellationToken token)
+    internal static async Task<byte[]> ReadAsync(HttpContent content, long maxBytes, string tooLargeMessage, TimeSpan idleTimeout, CancellationToken token)
     {
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
         try
         {
-            await using var stream = await content.ReadAsStreamAsync(token);
+            idle.CancelAfter(idleTimeout);
+            await using var stream = await content.ReadAsStreamAsync(idle.Token);
             using var received = new MemoryStream();
             var buffer = new byte[BufferSize];
-            int read;
-            while ((read = await stream.ReadAsync(buffer, token)) > 0)
+            while (true)
             {
+                idle.CancelAfter(idleTimeout);
+                var read = await stream.ReadAsync(buffer, idle.Token);
+                if (read == 0)
+                {
+                    return received.ToArray();
+                }
+
                 if (received.Length + read > maxBytes)
                 {
                     throw new SyncException(tooLargeMessage);
@@ -53,16 +69,14 @@ public static class GoogleHttp
 
                 received.Write(buffer, 0, read);
             }
-
-            return received.ToArray();
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            throw new SyncException(GoogleMessages.NoResponse);
         }
         catch (Exception exception) when (exception is IOException or HttpRequestException)
         {
             throw new SyncException(GoogleMessages.Unreachable);
-        }
-        catch (TaskCanceledException) when (!token.IsCancellationRequested)
-        {
-            throw new SyncException(GoogleMessages.NoResponse);
         }
     }
 

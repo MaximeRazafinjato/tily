@@ -11,8 +11,16 @@ public sealed class GoogleDriveStoreTests
     private const string FirstName = "0123456789abcdef0123456789abcdef";
     private const string SecondName = "fedcba9876543210fedcba9876543210";
 
+    private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(300);
+
     private static GoogleDriveStore StoreWith(RecordingHandler handler, Action? rejected = null) =>
         new(new HttpClient(handler), _ => Task.FromResult("acces-1"), rejected);
+
+    private static GoogleDriveStore StoreWith(HttpMessageHandler handler, TimeSpan requestTimeout) =>
+        new(new HttpClient(handler), _ => Task.FromResult("acces-1"), requestTimeout: requestTimeout);
+
+    private static HttpResponseMessage Stalling() =>
+        new(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) };
 
     [Fact]
     public async Task ListAsync_WhenPaginated_ThenReadsEveryPageInAppDataFolder()
@@ -199,5 +207,67 @@ public sealed class GoogleDriveStoreTests
         var account = await StoreWith(handler).AccountAsync(CancellationToken.None);
 
         Assert.Null(account);
+    }
+
+    [Fact]
+    public async Task ListAsync_WhenBodyStalls_ThenFailsWithNoResponse()
+    {
+        var handler = new DelayingHandler(TimeSpan.Zero, Stalling);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => StoreWith(handler, ShortTimeout).ListAsync(CancellationToken.None));
+
+        Assert.Equal(GoogleMessages.NoResponse, exception.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenUploadStalls_ThenFailsWithNoResponse()
+    {
+        var handler = new DelayingHandler(Timeout.InfiniteTimeSpan, () => new HttpResponseMessage(HttpStatusCode.OK));
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => StoreWith(handler, ShortTimeout).CreateAsync(FirstName, [1], CancellationToken.None));
+
+        Assert.Equal(GoogleMessages.NoResponse, exception.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenLargeUploadOutlastsRequestTimeout_ThenGetsTimeProportionalToItsSize()
+    {
+        var handler = new DelayingHandler(TimeSpan.FromSeconds(1), () => RecordingHandler.Json(HttpStatusCode.OK, $$"""{"id":"nouvel-id","name":"{{FirstName}}"}"""));
+
+        var file = await StoreWith(handler, ShortTimeout).CreateAsync(FirstName, new byte[256 * 1024], CancellationToken.None);
+
+        Assert.Equal("nouvel-id", file.Id);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenCallerCancels_ThenPropagatesCancellation()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var handler = new DelayingHandler(Timeout.InfiniteTimeSpan, () => new HttpResponseMessage(HttpStatusCode.OK));
+
+        var exception = await Record.ExceptionAsync(() => StoreWith(handler, TimeSpan.FromMinutes(1)).CreateAsync(FirstName, [1], cancellation.Token));
+
+        Assert.IsAssignableFrom<OperationCanceledException>(exception);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenMediaStreamStalls_ThenFailsWithNoResponse()
+    {
+        var handler = new DelayingHandler(TimeSpan.Zero, Stalling);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => StoreWith(handler, ShortTimeout).ReadAsync(new SyncRemoteFileModel("id-1", FirstName, 3), 3, CancellationToken.None));
+
+        Assert.Equal(GoogleMessages.NoResponse, exception.Message);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenCallerCancelsStalledStream_ThenPropagatesCancellation()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var handler = new DelayingHandler(TimeSpan.Zero, Stalling);
+
+        var exception = await Record.ExceptionAsync(() => StoreWith(handler, TimeSpan.FromMinutes(1)).ReadAsync(new SyncRemoteFileModel("id-1", FirstName, 3), 3, cancellation.Token));
+
+        Assert.IsAssignableFrom<OperationCanceledException>(exception);
     }
 }
