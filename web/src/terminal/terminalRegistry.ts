@@ -63,6 +63,7 @@ export interface TerminalHandle {
   created: boolean
   restoring: boolean
   restoredEnd?: IMarker
+  restoredPending: boolean
   unackedChars: number
   dirty: boolean
   chunks: TextChunk[]
@@ -220,6 +221,7 @@ const requestStart = (handle: TerminalHandle, pane: Pane): void => {
 const markRestoredEnd = (handle: TerminalHandle, row: number): void => {
   const { terminal } = handle
   const normal = terminal.buffer.normal
+  handle.restoredPending = false
   handle.restoredEnd = terminal.registerMarker(row - (normal.baseY + normal.cursorY))
 }
 
@@ -229,14 +231,19 @@ const markRestoredEndInNormalBuffer = (handle: TerminalHandle, row: number): voi
     markRestoredEnd(handle, row)
     return
   }
+  handle.restoredPending = true
   const subscription = terminal.buffer.onBufferChange(() => {
     subscription.dispose()
     markRestoredEndInNormalBuffer(handle, rowAfterText(terminal.buffer.normal))
   })
 }
 
-const restoredRowsOf = (handle: TerminalHandle): number | undefined =>
-  handle.restoredEnd && !handle.restoredEnd.isDisposed ? handle.restoredEnd.line : undefined
+const restoredRowsOf = (handle: TerminalHandle): number | undefined => {
+  if (handle.restoredPending) {
+    return rowAfterText(handle.terminal.buffer.normal)
+  }
+  return handle.restoredEnd && !handle.restoredEnd.isDisposed ? handle.restoredEnd.line : undefined
+}
 
 const writeRestored = (handle: TerminalHandle, text: string, done?: () => void): void => {
   handle.restoring = true
@@ -275,7 +282,7 @@ const createHandle = (pane: Pane, size?: { cols: number; rows: number }): Termin
   terminal.loadAddon(new ClipboardAddon(undefined, terminalClipboard))
   terminal.loadAddon(new WebLinksAddon(openLinkOnCtrlClick, { urlRegex: LINK_PATTERN }))
   terminal.unicode.activeVersion = '11'
-  const handle: TerminalHandle = { paneId: pane.id, terminal, fit, serializer, renderer: Renderer.Dom, shownAt: 0, started: false, created: false, restoring: false, unackedChars: 0, dirty: true, chunks: [] }
+  const handle: TerminalHandle = { paneId: pane.id, terminal, fit, serializer, renderer: Renderer.Dom, shownAt: 0, started: false, created: false, restoring: false, restoredPending: false, unackedChars: 0, dirty: true, chunks: [] }
   terminal.onData((data) => {
     if (handle.created && !handle.restoring) {
       bridge.send({ type: 'terminal.input', pane: pane.id, data })
