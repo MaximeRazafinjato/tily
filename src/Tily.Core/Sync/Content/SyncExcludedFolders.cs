@@ -8,7 +8,9 @@ public static class SyncExcludedFolders
     private static readonly string[] EnvironmentFolders = ["TEMP", "TMP", "OneDrive", "OneDriveCommercial", "OneDriveConsumer"];
     private static readonly string[] ProfileFolders = ["Downloads", "Dropbox", "Google Drive", "My Drive", "iCloudDrive", "Box"];
 
-    public static IReadOnlyList<string> ForThisPc()
+    public static IReadOnlyList<string> ForThisPc() => ForThisPc(KnownDownloads());
+
+    public static IReadOnlyList<string> ForThisPc(string? downloads)
     {
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         IReadOnlyList<string?> candidates =
@@ -16,7 +18,7 @@ public static class SyncExcludedFolders
             .. EnvironmentFolders.Select(Environment.GetEnvironmentVariable),
             Path.GetTempPath(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"),
-            Downloads(),
+            downloads,
             .. ProfileFolders.Select(name => Path.Combine(profile, name)),
             .. OneDriveFolders(profile)
         ];
@@ -27,7 +29,7 @@ public static class SyncExcludedFolders
             .ToList();
     }
 
-    private static string? Downloads()
+    public static string? KnownDownloads()
     {
         var pointer = nint.Zero;
         try
