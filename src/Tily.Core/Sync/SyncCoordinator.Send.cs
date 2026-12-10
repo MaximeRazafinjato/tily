@@ -13,12 +13,13 @@ public sealed partial class SyncCoordinator
             throw new SyncRemoteStateException(SyncRemoteStatus.ThisRemoved, SyncMessages.DeviceRemoved);
         }
 
+        var departure = await AdoptDepartureAsync(request.Settings, token);
         var sync = AdoptGenesis(registry);
         var deviceId = registry.Devices.First(device => device.Current).Id;
         var versions = await engine.VersionsAsync(token);
         var included = sync.Categories.Included().Where(category => !(request.Automatic && category == SyncCategory.Text)).ToList();
         var exports = ReadExports(request.Settings, sync, included, null);
-        var warnings = new List<string>();
+        var warnings = new List<string>(departure);
         if (exports.SessionError is { } sessionError)
         {
             warnings.Add(sessionError);

@@ -128,6 +128,38 @@ public sealed class SyncCoordinatorRotationTests : IDisposable
     }
 
     [Fact]
+    public async Task SendAsync_WhenAnotherPcRemovedItself_ThenContentResealedWithoutConflictAndReadableByANewPc()
+    {
+        var (desktop, laptop) = await _network.PairAsync();
+        await desktop.SendAsync();
+        await laptop.ReceiveAsync();
+        await laptop.Coordinator.RotateAsync(laptop.Local, export => laptop.Pc.Engine.RemoveDeviceAsync(laptop.Pc.Id, export, _network.Token), _network.Token);
+
+        var sent = await desktop.SendAsync();
+        var tower = _network.Wrap(await _network.Engines.PairedAsync(desktop.Pc, "TOUR"));
+        var fetched = await tower.FetchAsync();
+
+        Assert.Equal((0, 0, true), (sent.Sent.Count, sent.Conflicts.Count, fetched.Pending?.Received.ContainsKey(SyncCategory.Session)));
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenAnotherPcRemovedItself_ThenRemainingPcReceivesTheResealedSessionWithItsAddresses()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        var tablet = _network.Wrap(await _network.Engines.PairedAsync(desktop.Pc, "TABLETTE"), categories);
+        await desktop.SendAsync();
+        await tablet.ReceiveAsync();
+        await laptop.ReceiveAsync();
+        await laptop.Coordinator.RotateAsync(laptop.Local, export => laptop.Pc.Engine.RemoveDeviceAsync(laptop.Pc.Id, export, _network.Token), _network.Token);
+
+        await desktop.FetchAsync();
+        var fetched = await tablet.FetchAsync();
+
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    [Fact]
     public async Task RepublishAsync_WhenDriveEmptied_ThenNextSendFindsNothingToSend()
     {
         var categories = SyncCategoriesModel.Default with { Addresses = true };

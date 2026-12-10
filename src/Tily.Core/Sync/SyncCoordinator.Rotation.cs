@@ -9,7 +9,29 @@ public sealed partial class SyncCoordinator
 {
     public async Task<SyncRotationModel> RotateAsync(SettingsModel local, Func<Func<SyncCategory, byte[]?>, Task<SyncRotationModel>> rotate, CancellationToken token)
     {
+        var departure = await AdoptDepartureAsync(local, token);
         var remoteSession = (await engine.VersionsAsync(token)).Categories.GetValueOrDefault(SyncCategory.Session);
+        var rotation = await RotateWithAsync(local, remoteSession, rotate, token);
+        return departure.Count == 0 ? rotation : rotation with { Warnings = [.. departure, .. rotation.Warnings] };
+    }
+
+    private async Task<IReadOnlyList<string>> AdoptDepartureAsync(SettingsModel local, CancellationToken token)
+    {
+        if (await engine.DepartureVersionsAsync(token) is not { } versions)
+        {
+            return [];
+        }
+
+        var adoption = await RotateWithAsync(local, versions.Categories.GetValueOrDefault(SyncCategory.Session), export => engine.AdoptDepartureAsync(export, token), token);
+        return adoption.Warnings;
+    }
+
+    private async Task<SyncRotationModel> RotateWithAsync(
+        SettingsModel local,
+        SyncRemoteVersionModel? remoteSession,
+        Func<Func<SyncCategory, byte[]?>, Task<SyncRotationModel>> rotate,
+        CancellationToken token)
+    {
         var exportedSessionVersion = (remoteSession?.Version ?? 0) + 1;
         var sessionExported = false;
         bool? followsRemoteSession = null;

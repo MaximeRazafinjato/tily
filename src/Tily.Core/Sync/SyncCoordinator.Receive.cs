@@ -29,8 +29,9 @@ public sealed partial class SyncCoordinator
             return new SyncFetchResultModel(registry, null, [], []);
         }
 
+        var departure = await AdoptDepartureAsync(request.Settings, token);
         var sync = AdoptGenesis(registry);
-        var warnings = new List<string>();
+        var warnings = new List<string>(departure);
         var alerts = new List<SyncAlertKind>();
         var downloads = new Dictionary<SyncCategory, SyncReceivedModel>();
         foreach (var category in sync.Categories.Included())

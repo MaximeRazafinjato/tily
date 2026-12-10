@@ -184,6 +184,56 @@ public sealed class SyncEngineRotationTests : IDisposable
     }
 
     [Fact]
+    public async Task AdoptDepartureAsync_WhenPcRemovedItself_ThenContentResealedUnderNewKeyAndOldFilesGone()
+    {
+        var (desktop, laptop, tower) = await ThreePcsAsync();
+        var oldName = SyncContentKeys.FileNameOf(tower.CurrentDataKey(), SyncCategory.Preferences);
+        await tower.Engine.UploadAsync(SyncCategory.Preferences, SyncEngineNetwork.Payload("préférences"), 2, _network.Token);
+        await laptop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+
+        await desktop.Engine.RefreshRegistryAsync(_network.Token);
+        var adoption = await desktop.Engine.AdoptDepartureAsync(_ => null, _network.Token);
+        await tower.Engine.RefreshRegistryAsync(_network.Token);
+        var received = await tower.Engine.DownloadAsync(SyncCategory.Preferences, null, 0, _network.Token);
+
+        Assert.Equal((SyncCategory.Preferences, false), (adoption.Categories.Single().Category, adoption.Categories.Single().FromLocalExport));
+        Assert.Equal(("préférences", 3L, desktop.Id), (Encoding.UTF8.GetString(received!.Payload), received.Version, received.Emitter));
+        Assert.DoesNotContain(await _network.FilesAsync(), file => file.Name == oldName);
+    }
+
+    [Fact]
+    public async Task AdoptDepartureAsync_WhenDepartedPcEmittedCategory_ThenNeverResignedButReplacedByLocalExport()
+    {
+        var (desktop, laptop, tower) = await ThreePcsAsync();
+        await laptop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session du portable"), 4, _network.Token);
+        await laptop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+
+        await desktop.Engine.RefreshRegistryAsync(_network.Token);
+        await desktop.Engine.AdoptDepartureAsync(category => category == SyncCategory.Session ? SyncEngineNetwork.Payload("session locale") : null, _network.Token);
+        await tower.Engine.RefreshRegistryAsync(_network.Token);
+        var received = await tower.Engine.DownloadAsync(SyncCategory.Session, null, 0, _network.Token);
+
+        Assert.Equal(("session locale", 5L, desktop.Id), (Encoding.UTF8.GetString(received!.Payload), received.Version, received.Emitter));
+    }
+
+    [Fact]
+    public async Task AdoptDepartureAsync_WhenAlreadyAdoptedByAnotherPc_ThenNothingResealedTwice()
+    {
+        var (desktop, laptop, tower) = await ThreePcsAsync();
+        await tower.Engine.UploadAsync(SyncCategory.Preferences, SyncEngineNetwork.Payload("préférences"), 2, _network.Token);
+        await laptop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+        await desktop.Engine.RefreshRegistryAsync(_network.Token);
+        await desktop.Engine.AdoptDepartureAsync(_ => null, _network.Token);
+
+        await tower.Engine.RefreshRegistryAsync(_network.Token);
+        var adoption = await tower.Engine.AdoptDepartureAsync(_ => null, _network.Token);
+        var versions = await tower.Engine.VersionsAsync(_network.Token);
+
+        Assert.Empty(adoption.Categories);
+        Assert.Equal((3L, desktop.Id), (versions.Categories[SyncCategory.Preferences].Version, versions.Categories[SyncCategory.Preferences].Emitter));
+    }
+
+    [Fact]
     public async Task RenewRecoveryKeyAsync_WhenRenewed_ThenOldKeyStaleAndNewKeyJoins()
     {
         var (desktop, recoveryKey) = await _network.ActivatedAsync("PC-BUREAU");
