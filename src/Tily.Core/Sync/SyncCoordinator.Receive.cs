@@ -181,7 +181,14 @@ public sealed partial class SyncCoordinator
 
         try
         {
-            return new SyncReceptionModel(SyncSessionCodec.ImportExtras(local, extras with { SessionVersion = sessionVersion }, sync.AcceptedUrls), true, sessionVersion);
+            var import = SyncSessionCodec.ImportExtras(local, extras with { SessionVersion = sessionVersion }, sync.AcceptedUrls);
+            if (import.Applied.Count > 0)
+            {
+                return new SyncReceptionModel(import, true, sessionVersion);
+            }
+
+            warnings.AddRange(import.Warnings);
+            return SyncReceptionModel.None;
         }
         catch (SyncException exception)
         {

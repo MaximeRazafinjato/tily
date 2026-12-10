@@ -130,6 +130,30 @@ public sealed class SyncCoordinatorApplyTests : IDisposable
     }
 
     [Fact]
+    public async Task Apply_WhenAddressesIgnoredForChangedLocalStructureAndPreferencesReceived_ThenSessionLeftAlone()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        await desktop.SendAsync();
+        await laptop.ReceiveAsync();
+        desktop.WriteSession(SyncCoordinatorSendTests.Browsing(SyncSessionFixture.Local(), "https://docs.example.com/autre"));
+        var appearance = new AppearanceSettingsRepository(desktop.Directory);
+        appearance.Save(appearance.Load() with { FontSize = 18 });
+        await desktop.SendAsync();
+        laptop.WriteSession(SyncCoordinatorSendTests.Renamed(laptop.ReadSession(), "Renommé ici"));
+        new SyncRescueMarker(laptop.Directory).Delete();
+        var structure = Path.Combine(SyncLocalDirectory.Name, "structure.json");
+        var before = laptop.Hashes(structure.Equals);
+
+        var pending = (await laptop.FetchAsync()).Pending!;
+        var application = laptop.Coordinator.Apply(pending, false, 2);
+
+        Assert.Equal(
+            (null, "Preferences", null, null, before[structure]),
+            (pending.Session, string.Join(",", pending.Received.Keys), application.Session, new SyncRescueMarker(laptop.Directory).Read(), laptop.Hashes(structure.Equals)[structure]));
+    }
+
+    [Fact]
     public async Task SessionApplied_WhenAppliedSessionSaved_ThenNoAutomaticEcho()
     {
         var categories = SyncCategoriesModel.Default with { Addresses = true, Notes = true };
