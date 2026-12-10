@@ -4,14 +4,11 @@ import { panesOf, type Tab, type Workspace } from '../model/session'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useMcpConsentStore, type McpConsentRequest } from '../store/mcpConsentStore'
 import { EMPTY_SYNC_QUARANTINE, tabQuarantined, type SyncQuarantine } from '../sync/syncQuarantine'
+import { syncVisibleLines, syncVisibleText } from '../sync/syncVisibleText'
 import { locationOf, placeOf, requireSession, type PanePlace } from './mcpPanes'
 
 const CONSENT_TIMEOUT_MS = 120_000
 const NOTHING_OWNED: McpOwned = { panes: [], tabs: [] }
-const INVISIBLE_CHARACTER = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\uD800-\uDFFF]/gu
-const TAB_CHARACTER = '\t'
-const VISIBLE_TAB = '→'
-const LINE_BREAK = '\n'
 
 export enum ConsentAnswer {
   Allowed = 'allowed',
@@ -94,12 +91,6 @@ export const tabTarget = (workspace: Workspace, tab: Tab, caller: McpCaller): Co
 
 const targetLabel = (target: ConsentTarget): string => `${target.kind === ConsentTargetKind.Pane ? 'pane' : 'onglet'} « ${target.agentLocation} »`
 
-const codePointLabel = (character: string): string => `⟨U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}⟩`
-
-export const visibleText = (text: string): string => text.replace(INVISIBLE_CHARACTER, (character) => (character === TAB_CHARACTER ? VISIBLE_TAB : codePointLabel(character)))
-
-const visibleLines = (text: string): string => text.split(LINE_BREAK).map(visibleText).join(LINE_BREAK)
-
 export const agentLabel = (caller: string | undefined): string => {
   const place = placeOf(requireSession(), caller)
   return place ? `Claude Code dans « ${place.workspace.name} › ${place.tab.name} »` : 'Claude Code'
@@ -130,13 +121,13 @@ const ask = (request: Omit<McpConsentRequest, 'id'>): Promise<ConsentAnswer> =>
 export const requireConsent = async (demand: ConsentDemand): Promise<void> => {
   const { caller, action, target, detail } = demand
   const answer = await ask({
-    agent: visibleText(agentLabel(caller)),
+    agent: syncVisibleText(agentLabel(caller)),
     action,
-    workspace: visibleText(target.workspace),
-    tab: visibleText(target.tab),
-    path: target.path === undefined ? undefined : visibleText(target.path),
+    workspace: syncVisibleText(target.workspace),
+    tab: syncVisibleText(target.tab),
+    path: target.path === undefined ? undefined : syncVisibleText(target.path),
     origin: target.origin,
-    detail: detail === undefined ? undefined : visibleLines(detail),
+    detail: detail === undefined ? undefined : syncVisibleLines(detail),
   })
   const described = `${sentence(action)} (${targetLabel(target)})`
   if (answer === ConsentAnswer.Refused) {
