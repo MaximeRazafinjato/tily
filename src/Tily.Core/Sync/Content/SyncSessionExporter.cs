@@ -132,7 +132,8 @@ internal sealed class SyncSessionExporter(SessionModel session, SyncExportContex
             return SessionNames.Clean(tab.Name);
         }
 
-        return (context.Addresses ? SyncUrlPolicy.HostOf(SyncUrlPolicy.Reduce(active.Url)) : null) ?? BrowserName;
+        var host = context.Addresses ? SyncUrlPolicy.HostOf(SyncUrlPolicy.Reduce(active.Url)) : null;
+        return SessionNames.Clean(host) is { Length: > 0 } name ? name : BrowserName;
     }
 
     private void AddText(string id, string text)

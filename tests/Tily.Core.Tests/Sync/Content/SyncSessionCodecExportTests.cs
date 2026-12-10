@@ -49,6 +49,19 @@ public sealed class SyncSessionCodecExportTests
     }
 
     [Fact]
+    public void Export_WhenAutomaticBrowserTabHostLongerThanNameLimit_ThenNameTruncatedAndAcceptedByImport()
+    {
+        var host = $"{new string('a', 60)}.{new string('b', 60)}.example.com";
+        var local = SyncSessionFixture.Local();
+        SplitTree.Panes(local.Workspaces[0].Tabs[1].Tree).Single().Url = $"https://{host}/page";
+
+        var export = SyncSessionCodec.Export(local, Context(true));
+        var imported = SyncSessionCodec.Import(SyncJson.Read<SyncSessionPayloadModel>(SyncJson.Write(export.Session)), SyncReceivedExtrasModel.None, null, SyncSessionFixture.Paths, []);
+
+        Assert.Equal(host[..SessionNames.MaxLength], imported.Session.Workspaces[0].Tabs[1].Name);
+    }
+
+    [Fact]
     public void Export_WhenAddressesChecked_ThenUrlReducedToHostAndPath()
     {
         var export = SyncSessionCodec.Export(SyncSessionFixture.Local(), Context(true));
