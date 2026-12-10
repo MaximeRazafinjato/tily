@@ -210,6 +210,27 @@ public sealed class GoogleDriveStoreTests
     }
 
     [Fact]
+    public async Task ListAsync_WhenAccessTokenRejectedTwice_ThenFailsWithoutAnotherRetry()
+    {
+        var rejected = 0;
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => StoreWith(handler, () => rejected++).ListAsync(CancellationToken.None));
+
+        Assert.Equal((GoogleMessages.Unauthorized, 1, 2), (exception.Message, rejected, handler.Requests.Count));
+    }
+
+    [Fact]
+    public async Task ListAsync_WhenPageTokenNeverEnds_ThenRefusesAfterMaxPages()
+    {
+        var handler = new RecordingHandler(_ => RecordingHandler.Json(HttpStatusCode.OK, """{"nextPageToken":"encore","files":[]}"""));
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => StoreWith(handler).ListAsync(CancellationToken.None));
+
+        Assert.Equal((GoogleMessages.InvalidResponse, 100), (exception.Message, handler.Requests.Count));
+    }
+
+    [Fact]
     public async Task ListAsync_WhenBodyStalls_ThenFailsWithNoResponse()
     {
         var handler = new DelayingHandler(TimeSpan.Zero, Stalling);
@@ -269,5 +290,44 @@ public sealed class GoogleDriveStoreTests
         var exception = await Record.ExceptionAsync(() => StoreWith(handler, TimeSpan.FromMinutes(1)).ReadAsync(new SyncRemoteFileModel("id-1", FirstName, 3), 3, cancellation.Token));
 
         Assert.IsAssignableFrom<OperationCanceledException>(exception);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../x")]
+    [InlineData("id/autre")]
+    [InlineData("id?alt=media")]
+    public async Task ReadAndDelete_WhenFileIdInvalid_ThenSendNothing(string id)
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var store = StoreWith(handler);
+
+        var content = await store.ReadAsync(new SyncRemoteFileModel(id, FirstName, 3), 3, CancellationToken.None);
+        await store.DeleteAsync(id, CancellationToken.None);
+
+        Assert.Equal((null, 0), (content, handler.Requests.Count));
+    }
+
+    [Fact]
+    public async Task ReadAndDelete_WhenFileIdTooLong_ThenSendNothing()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var store = StoreWith(handler);
+        var id = new string('a', 257);
+
+        var content = await store.ReadAsync(new SyncRemoteFileModel(id, FirstName, 3), 3, CancellationToken.None);
+        await store.DeleteAsync(id, CancellationToken.None);
+
+        Assert.Equal((null, 0), (content, handler.Requests.Count));
+    }
+
+    [Fact]
+    public async Task AccountAsync_WhenUserMissing_ThenReturnsNull()
+    {
+        var handler = new RecordingHandler(_ => RecordingHandler.Json(HttpStatusCode.OK, "{}"));
+
+        var account = await StoreWith(handler).AccountAsync(CancellationToken.None);
+
+        Assert.Null(account);
     }
 }

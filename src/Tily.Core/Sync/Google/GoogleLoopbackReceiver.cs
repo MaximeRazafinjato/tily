@@ -12,16 +12,20 @@ public sealed class GoogleLoopbackReceiver : IDisposable
     private const string SuccessPage = "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>Tily</title></head><body><p>Connexion à Google réussie. Vous pouvez fermer cette page et revenir à Tily.</p></body></html>";
     private const string RefusedPage = "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>Tily</title></head><body><p>Connexion à Google refusée. Vous pouvez fermer cette page et revenir à Tily.</p></body></html>";
     private static readonly byte[] HeaderEnd = "\r\n\r\n"u8.ToArray();
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DefaultConnectionTimeout = TimeSpan.FromSeconds(10);
 
     private readonly TcpListener _listener;
     private readonly string _expectedHost;
+    private readonly TimeSpan _timeout;
+    private readonly TimeSpan _connectionTimeout;
     private int _disposed;
 
-    private GoogleLoopbackReceiver(TcpListener listener)
+    private GoogleLoopbackReceiver(TcpListener listener, TimeSpan timeout, TimeSpan connectionTimeout)
     {
         _listener = listener;
+        _timeout = timeout;
+        _connectionTimeout = connectionTimeout;
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         _expectedHost = $"127.0.0.1:{Port.ToString(CultureInfo.InvariantCulture)}";
         RedirectUri = "http://" + _expectedHost;
@@ -31,17 +35,19 @@ public sealed class GoogleLoopbackReceiver : IDisposable
 
     public string RedirectUri { get; }
 
-    public static GoogleLoopbackReceiver Start()
+    public static GoogleLoopbackReceiver Start() => Start(DefaultTimeout, DefaultConnectionTimeout);
+
+    public static GoogleLoopbackReceiver Start(TimeSpan timeout, TimeSpan connectionTimeout)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        return new GoogleLoopbackReceiver(listener);
+        return new GoogleLoopbackReceiver(listener, timeout, connectionTimeout);
     }
 
     public async Task<string> ReceiveCodeAsync(string expectedState, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(Timeout);
+        deadline.CancelAfter(_timeout);
         try
         {
             while (true)
@@ -94,7 +100,7 @@ public sealed class GoogleLoopbackReceiver : IDisposable
     private async Task<string?> AnswerAsync(TcpClient connection, string expectedState, CancellationToken token)
     {
         using var connectionDeadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        connectionDeadline.CancelAfter(ConnectionTimeout);
+        connectionDeadline.CancelAfter(_connectionTimeout);
         var stream = connection.GetStream();
         GoogleLoopbackRequestModel? request;
         try

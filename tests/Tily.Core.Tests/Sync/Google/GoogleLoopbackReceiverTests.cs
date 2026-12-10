@@ -14,13 +14,15 @@ public sealed class GoogleLoopbackReceiverTests : IDisposable
 
     public void Dispose() => _receiver.Dispose();
 
-    private string Request(string target, string? host = null) =>
-        $"GET {target} HTTP/1.1\r\nHost: {host ?? "127.0.0.1:" + _receiver.Port}\r\nUser-Agent: test\r\n\r\n";
+    private string Request(string target, string? host = null, string method = "GET") =>
+        $"{method} {target} HTTP/1.1\r\nHost: {host ?? "127.0.0.1:" + _receiver.Port}\r\nUser-Agent: test\r\n\r\n";
 
-    private async Task<string> SendAsync(string request)
+    private Task<string> SendAsync(string request) => SendAsync(request, _receiver.Port);
+
+    private static async Task<string> SendAsync(string request, int port)
     {
         using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, _receiver.Port);
+        await client.ConnectAsync(IPAddress.Loopback, port);
         var stream = client.GetStream();
         await stream.WriteAsync(Encoding.ASCII.GetBytes(request));
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -136,6 +138,69 @@ public sealed class GoogleLoopbackReceiverTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiving);
     }
 
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("OPTIONS")]
+    public async Task ReceiveCodeAsync_WhenMethodIsNotGet_ThenAnswersBadRequestAndKeepsListening(string method)
+    {
+        var receiving = _receiver.ReceiveCodeAsync(State, CancellationToken.None);
+
+        var refused = await SendAsync(Request($"/?state={State}&code=piege", method: method));
+        await SendAsync(Request($"/?state={State}&code=bon"));
+
+        Assert.Equal("bon", await receiving);
+        Assert.Equal("HTTP/1.1 400 Bad Request", StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenHostHeaderRepeated_ThenAnswersBadRequestAndKeepsListening()
+    {
+        var receiving = _receiver.ReceiveCodeAsync(State, CancellationToken.None);
+
+        var refused = await SendAsync($"GET /?state={State}&code=piege HTTP/1.1\r\nHost: evil.example\r\nHost: 127.0.0.1:{_receiver.Port}\r\n\r\n");
+        await SendAsync(Request($"/?state={State}&code=bon"));
+
+        Assert.Equal("bon", await receiving);
+        Assert.Equal("HTTP/1.1 400 Bad Request", StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenStateRightWithoutCodeNorError_ThenAnswersBadRequestAndKeepsListening()
+    {
+        var receiving = _receiver.ReceiveCodeAsync(State, CancellationToken.None);
+
+        var refused = await SendAsync(Request($"/?state={State}"));
+        await SendAsync(Request($"/?state={State}&code=bon"));
+
+        Assert.Equal("bon", await receiving);
+        Assert.Equal("HTTP/1.1 400 Bad Request", StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenPathIsNotRootDespiteRightState_ThenAnswersNotFoundAndKeepsListening()
+    {
+        var receiving = _receiver.ReceiveCodeAsync(State, CancellationToken.None);
+
+        var refused = await SendAsync(Request($"/rappel?state={State}&code=piege"));
+        await SendAsync(Request($"/?state={State}&code=bon"));
+
+        Assert.Equal("bon", await receiving);
+        Assert.Equal("HTTP/1.1 404 Not Found", StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenConnectionStaysMute_ThenDropsItAndReceivesTheRealCallback()
+    {
+        using var receiver = GoogleLoopbackReceiver.Start(TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(300));
+        using var mute = new TcpClient();
+        await mute.ConnectAsync(IPAddress.Loopback, receiver.Port);
+        var receiving = receiver.ReceiveCodeAsync(State, CancellationToken.None);
+
+        await SendAsync($"GET /?state={State}&code=bon HTTP/1.1\r\nHost: 127.0.0.1:{receiver.Port}\r\n\r\n", receiver.Port);
+
+        Assert.Equal("bon", await receiving);
+    }
+
     [Fact]
     public async Task ReceiveCodeAsync_WhenPendingConnectionReset_ThenKeepsListening()
     {
@@ -149,5 +214,15 @@ public sealed class GoogleLoopbackReceiverTests : IDisposable
         await SendAsync(Request($"/?state={State}&code=bon"));
 
         Assert.Equal("bon", await receiving);
+    }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenNoCallbackBeforeDeadline_ThenThrowsConnectionExpired()
+    {
+        using var receiver = GoogleLoopbackReceiver.Start(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(10));
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => receiver.ReceiveCodeAsync(State, CancellationToken.None));
+
+        Assert.Equal(GoogleMessages.ConnectionExpired, exception.Message);
     }
 }
