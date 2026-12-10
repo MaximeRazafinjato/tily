@@ -140,6 +140,9 @@ export const FAVORITES_MAX = 50
 export const NOTE_MAX_CHARS = 100_000
 const NOTE_PREVIEW_CHARS = 80
 const LOCATION_SEPARATOR = ' › '
+export const NAME_MAX_LENGTH = 100
+const INVISIBLE_NAME_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu
+const NAME_GRAPHEMES = new Intl.Segmenter('fr', { granularity: 'grapheme' })
 export const SPLIT_RATIO_MIN = 0.15
 export const SPLIT_RATIO_MAX = 0.85
 export const SPLIT_RATIO_DEFAULT = 0.5
@@ -160,6 +163,17 @@ export const clampGitGraph = (layout: GitGraphLayout): GitGraphLayout => ({
 export const notePreview = (note: string | undefined): string => {
   const line = (note ?? '').split(/\r?\n/).map((candidate) => candidate.trim()).find((candidate) => candidate.length > 0) ?? ''
   return line.length > NOTE_PREVIEW_CHARS ? `${line.slice(0, NOTE_PREVIEW_CHARS - 1)}…` : line
+}
+
+export const cleanName = (name: string): string => {
+  let cleaned = ''
+  for (const { segment } of NAME_GRAPHEMES.segment(name.replace(INVISIBLE_NAME_CHARACTERS, ''))) {
+    if (cleaned.length + segment.length > NAME_MAX_LENGTH) {
+      break
+    }
+    cleaned += segment
+  }
+  return cleaned
 }
 
 export const distinctWorkspaceName = (workspaces: Workspace[], workspace: Workspace): string =>

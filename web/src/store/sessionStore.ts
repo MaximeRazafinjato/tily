@@ -9,6 +9,7 @@ import {
   activeWorkspace,
   CLOSED_TABS_MAX,
   clampGitGraph,
+  cleanName,
   cloneTabWithNewIds,
   createPane,
   createTab,
@@ -234,9 +235,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         const workspace = findWorkspace(draft, workspaceId)
-        const trimmed = name.trim()
-        if (workspace && trimmed.length > 0) {
-          workspace.name = trimmed
+        const cleaned = cleanName(name.trim()).trim()
+        if (workspace && cleaned.length > 0) {
+          workspace.name = cleaned
         }
       }),
     })),
@@ -288,9 +289,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         const tab = draft.workspaces.flatMap((workspace) => workspace.tabs).find((candidate) => candidate.id === tabId)
-        const trimmed = name.trim()
-        if (tab && trimmed.length > 0) {
-          tab.name = trimmed
+        const cleaned = cleanName(name.trim()).trim()
+        if (tab && cleaned.length > 0) {
+          tab.name = cleaned
           tab.manual = true
         }
       }),

@@ -102,6 +102,7 @@ public static class SessionValidator
                 return ValidationResultModel.Fail("Note du groupe trop longue.");
             }
 
+            group.Name = SessionNames.Clean(group.Name);
             group.Color = HexColor.Normalize(group.Color);
         }
 
@@ -169,6 +170,7 @@ public static class SessionValidator
                 return ValidationResultModel.Fail("Onglet fermé invalide.");
             }
 
+            closed.WorkspaceName = SessionNames.Clean(closed.WorkspaceName);
             var tabResult = ValidateTab(closed.Tab, ref nodeCount);
             if (!tabResult.IsValid)
             {
@@ -191,6 +193,7 @@ public static class SessionValidator
             return ValidationResultModel.Fail("Note du workspace trop longue.");
         }
 
+        workspace.Name = SessionNames.Clean(workspace.Name);
         workspace.Color = HexColor.Normalize(workspace.Color);
 
         foreach (var tab in workspace.Tabs)
@@ -219,6 +222,7 @@ public static class SessionValidator
             tab.Panel = null;
         }
 
+        tab.Name = SessionNames.Clean(tab.Name);
         tab.Owner = ValidOwner(tab.Owner);
         tab.Color = HexColor.Normalize(tab.Color);
         var treeResult = ValidateTree(tab.Tree, 0, ref nodeCount);

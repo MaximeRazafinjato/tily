@@ -1,4 +1,4 @@
-import { NOTE_MAX_CHARS, type Session, type WorkspaceGroup } from '../model/session'
+import { cleanName, NOTE_MAX_CHARS, type Session, type WorkspaceGroup } from '../model/session'
 import { findGroup, groupBounds } from '../model/workspaceGroups'
 
 const indexOfWorkspace = (draft: Session, workspaceId: string): number => draft.workspaces.findIndex((workspace) => workspace.id === workspaceId)
@@ -107,9 +107,9 @@ export const dissolveGroupIn = (draft: Session, groupId: string): void => {
 
 export const renameGroupIn = (draft: Session, groupId: string, name: string): void => {
   const group = findGroup(draft, groupId)
-  const trimmed = name.trim()
-  if (group && trimmed.length > 0) {
-    group.name = trimmed
+  const cleaned = cleanName(name.trim()).trim()
+  if (group && cleaned.length > 0) {
+    group.name = cleaned
   }
 }
 

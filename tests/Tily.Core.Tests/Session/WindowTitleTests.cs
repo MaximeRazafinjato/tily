@@ -30,6 +30,14 @@ public sealed class WindowTitleTests
     }
 
     [Fact]
+    public void For_WhenContextHasBidiOrZeroWidthCharacters_ThenRemovesThem()
+    {
+        var title = WindowTitle.For("Pro\u202Ejet\u200B › \u2066web\uFEFF");
+
+        Assert.Equal("Projet › web - Tily", title);
+    }
+
+    [Fact]
     public void For_WhenCutFallsInsideSurrogatePair_ThenKeepsThePairOut()
     {
         var context = new string('a', WindowTitle.MaxContextLength - 1) + "😀suite";
