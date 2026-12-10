@@ -32,6 +32,8 @@ import { tabMergePickerOpen } from '../store/tabMergePickerStore'
 import { globalSearchOpen } from '../store/terminalSearchStore'
 import { downloadConfirmationOpen } from '../store/browserStore'
 import { syncDialogOpen } from '../store/syncStore'
+import { SyncReleaseKind } from '../bridge/syncMessages'
+import { renameReleasingQuarantine } from '../sync/syncRenames'
 import { changePaneShell, dismissPaneState, restartPane, restartPaneIn } from '../terminal/paneLifecycle'
 import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, closeWorkspaceKeepingText, duplicateTabKeepingLayout, restoreClosedTab } from '../terminal/tabLifecycle'
 import { focusPane, joinPane } from '../terminal/terminalActions'
@@ -107,7 +109,7 @@ const finishRename = (): void => {
 const handleCommitRename = (name: string): void => {
   const { renamingWorkspaceId } = useUiStore.getState()
   if (renamingWorkspaceId) {
-    useSessionStore.getState().renameWorkspace(renamingWorkspaceId, name)
+    renameReleasingQuarantine(SyncReleaseKind.Workspace, renamingWorkspaceId, () => useSessionStore.getState().renameWorkspace(renamingWorkspaceId, name))
   }
   finishRename()
 }
@@ -122,7 +124,7 @@ const finishTabRename = (): void => {
 const handleCommitTabRename = (name: string): void => {
   const { renamingTabId } = useUiStore.getState()
   if (renamingTabId) {
-    useSessionStore.getState().renameTab(renamingTabId, name)
+    renameReleasingQuarantine(SyncReleaseKind.Tab, renamingTabId, () => useSessionStore.getState().renameTab(renamingTabId, name))
   }
   finishTabRename()
 }

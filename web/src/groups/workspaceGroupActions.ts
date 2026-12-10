@@ -6,6 +6,8 @@ import { openWorkspaceNotes } from '../panel/rightPanel'
 import { useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { RenameOrigin, useUiStore } from '../store/uiStore'
+import { SyncReleaseKind } from '../bridge/syncMessages'
+import { renameReleasingQuarantine } from '../sync/syncRenames'
 import {
   createGroupWithIn,
   dissolveGroupIn,
@@ -46,7 +48,7 @@ const finishRenameGroup = (): void => {
 export const commitRenameGroup = (name: string): void => {
   const { renamingGroupId } = useUiStore.getState()
   if (renamingGroupId) {
-    change((draft) => renameGroupIn(draft, renamingGroupId, name))
+    renameReleasingQuarantine(SyncReleaseKind.Group, renamingGroupId, () => change((draft) => renameGroupIn(draft, renamingGroupId, name)))
   }
   finishRenameGroup()
 }
