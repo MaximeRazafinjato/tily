@@ -30,6 +30,7 @@ import { filePickerOpen } from '../store/filePickerStore'
 import { commitPickerOpen } from '../store/commitPickerStore'
 import { tabMergePickerOpen } from '../store/tabMergePickerStore'
 import { globalSearchOpen } from '../store/terminalSearchStore'
+import { downloadConfirmationOpen } from '../store/browserStore'
 import { changePaneShell, dismissPaneState, restartPane, restartPaneIn } from '../terminal/paneLifecycle'
 import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, closeWorkspaceKeepingText, duplicateTabKeepingLayout, restoreClosedTab } from '../terminal/tabLifecycle'
 import { focusPane, joinPane } from '../terminal/terminalActions'
@@ -40,6 +41,7 @@ import { SeasonLayers } from './SeasonLayers'
 import { useSeasonStore } from '../store/seasonStore'
 import { AttentionToasts } from './AttentionToasts'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
+import { DownloadConfirmDialog } from './DownloadConfirmDialog'
 import { McpConsentDialog } from './McpConsentDialog'
 import { MergeRequestContextMenu } from './MergeRequestContextMenu'
 import { MergeRequestDialog } from './MergeRequestDialog'
@@ -203,7 +205,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen || downloadConfirmationOpen()
 }
 
 const modalOpen = (): boolean => {
@@ -442,6 +444,7 @@ export function AppShell({ session }: AppShellProps) {
       <SeasonLayers />
       {unsavedPreview && <UnsavedPreviewDialog />}
       <McpConsentDialog />
+      <DownloadConfirmDialog />
       <PaneDropIndicator />
       <TransferDragGhost />
       <Tooltip />

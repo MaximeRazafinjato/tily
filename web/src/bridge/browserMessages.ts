@@ -85,6 +85,14 @@ export interface BrowserTarget {
   y?: number
 }
 
+export interface BrowserDownload {
+  pane: string
+  id: string
+  name: string
+  size?: number
+  host: string
+}
+
 export type BrowserHostMessage =
   | { type: 'browser.state'; state: BrowserState }
   | { type: 'browser.newPane'; pane: string; url: string }
@@ -92,6 +100,9 @@ export type BrowserHostMessage =
   | { type: 'browser.key'; pane: string; key: BrowserKey }
   | { type: 'browser.failed'; pane: string; message: string }
   | { type: 'browser.reply'; request: number; result?: unknown; error?: string }
+  | ({ type: 'browser.download' } & BrowserDownload)
+  | { type: 'browser.downloadBlocked'; pane: string; name: string }
+  | { type: 'browser.downloadExpired'; pane: string; id: string }
 
 export type BrowserWebMessage =
   | { type: 'browser.attach'; pane: string; url: string; viewport: BrowserViewport }
@@ -113,3 +124,4 @@ export type BrowserWebMessage =
   | { type: 'browser.press'; pane: string; request: number; target?: BrowserTarget; keys: string; repeat: number }
   | { type: 'browser.scroll'; pane: string; request: number; target?: BrowserTarget; direction?: string; amount?: number }
   | { type: 'browser.evaluate'; pane: string; request: number; expression: string }
+  | { type: 'browser.downloadAnswer'; pane: string; id: string; confirmed: boolean }

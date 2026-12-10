@@ -8,7 +8,7 @@ import { AMBIANCE_MEDIA_FIELD, AMBIANCE_MEDIA_PICK_FIELD, importAmbianceMedia, r
 import { receiveAppearance, receiveAppearanceCatalog, receiveProjects, startAppearanceProjects } from './appearance/appearanceActions'
 import { bridge } from './bridge/bridge'
 import { receiveFeatureFlags } from './featureFlags/featureFlagActions'
-import { receiveBrowserFailure, receiveBrowserFocused, receiveBrowserState, receiveNewBrowserPane } from './browser/browserActions'
+import { receiveBrowserDownload, receiveBrowserDownloadBlocked, receiveBrowserDownloadExpired, receiveBrowserFailure, receiveBrowserFocused, receiveBrowserState, receiveNewBrowserPane } from './browser/browserActions'
 import { receiveBrowserKey } from './browser/browserKeys'
 import { disposeMissingBrowsers, startBrowserLayer } from './browser/browserLayer'
 import { dispatchReply } from './bridge/requestListeners'
@@ -273,6 +273,9 @@ export default function App() {
       bridge.on('browser.key', (message) => receiveBrowserKey(message.key)),
       bridge.on('browser.failed', (message) => receiveBrowserFailure(message.pane, message.message)),
       bridge.on('browser.reply', (message) => dispatchReply(message.type, message.request, message)),
+      bridge.on('browser.download', ({ type: _type, ...download }) => receiveBrowserDownload(download)),
+      bridge.on('browser.downloadBlocked', (message) => receiveBrowserDownloadBlocked(message.name)),
+      bridge.on('browser.downloadExpired', (message) => receiveBrowserDownloadExpired(message.id)),
       bridge.on('terminal.exit', (message) => {
         terminalRegistry.markExited(message.pane, message.code)
         markExited(message.pane, message.code)

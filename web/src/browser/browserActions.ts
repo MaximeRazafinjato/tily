@@ -1,5 +1,5 @@
 import { bridge } from '../bridge/bridge'
-import type { BrowserState } from '../bridge/browserMessages'
+import type { BrowserDownload, BrowserState } from '../bridge/browserMessages'
 import { BLANK_PAGE, BrowserViewport } from '../model/browser'
 import { activePane, activeTab, activeWorkspace, createBrowserPane, findPane, SplitAxis } from '../model/session'
 import { useBrowserStore } from '../store/browserStore'
@@ -14,6 +14,7 @@ export enum BrowserPlacement {
 
 const OPENED_STATUS = 'Navigateur ouvert : saisissez une adresse, par exemple localhost:5173.'
 const NO_WORKSPACE_STATUS = 'Ouvrez d’abord un workspace pour y afficher un navigateur.'
+const DOWNLOAD_EXPIRED_STATUS = 'Téléchargement annulé : aucune réponse dans les 2 minutes.'
 
 export const openBrowser = (placement: BrowserPlacement, url = BLANK_PAGE): string | null => {
   const store = useSessionStore.getState()
@@ -75,4 +76,23 @@ export const receiveBrowserFocused = (paneId: string): void => {
 export const receiveBrowserFailure = (paneId: string, message: string): void => {
   useBrowserStore.getState().setFailure(paneId, message)
   useHostStore.getState().setStatus(message, StatusLevel.Error)
+}
+
+export const receiveBrowserDownload = (download: BrowserDownload): void => useBrowserStore.getState().addDownload(download)
+
+export const receiveBrowserDownloadBlocked = (name: string): void =>
+  useHostStore.getState().setStatus(`Téléchargement bloqué : « ${name} » est un type de fichier qui peut exécuter du code.`, StatusLevel.Warning)
+
+export const receiveBrowserDownloadExpired = (id: string): void => {
+  const store = useBrowserStore.getState()
+  if (store.downloads.some((download) => download.id === id)) {
+    store.removeDownload(id)
+    useHostStore.getState().setStatus(DOWNLOAD_EXPIRED_STATUS, StatusLevel.Warning)
+  }
+}
+
+export const answerBrowserDownload = (download: BrowserDownload, confirmed: boolean): void => {
+  useBrowserStore.getState().removeDownload(download.id)
+  bridge.send({ type: 'browser.downloadAnswer', pane: download.pane, id: download.id, confirmed })
+  useHostStore.getState().setStatus(confirmed ? `Téléchargement lancé : « ${download.name} ».` : `Téléchargement annulé : « ${download.name} ».`)
 }

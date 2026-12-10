@@ -20,6 +20,7 @@ public sealed class BrowserFeed : IDisposable
     private readonly Func<IReadOnlyList<string>> _shortcutChords;
     private readonly Dictionary<string, BrowserView> _views = new();
     private readonly BrowserCallbacks _callbacks;
+    private readonly BrowserDownloads _downloads;
 
     public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords)
     {
@@ -28,7 +29,8 @@ public sealed class BrowserFeed : IDisposable
         _environment = environment;
         _post = post;
         _focusInterface = focusInterface;
-        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused);
+        _downloads = new BrowserDownloads(layer.DispatcherQueue, post);
+        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused, StartDownload);
     }
 
     public void Receive(string json)
@@ -118,6 +120,9 @@ public sealed class BrowserFeed : IDisposable
                 return await BrowserDriver.ScrollAsync(Require(command), command.Target, BrowserScroll.Direction(command.Direction), command.Amount);
             case "browser.evaluate":
                 return await BrowserDriver.EvaluateAsync(Require(command), command.Expression ?? string.Empty);
+            case "browser.downloadAnswer":
+                _downloads.Answer(command.Pane, command.Id, command.Confirmed);
+                return null;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -192,6 +197,7 @@ public sealed class BrowserFeed : IDisposable
     {
         if (paneId is not null && _views.Remove(paneId, out var view))
         {
+            _downloads.Forget(paneId);
             _layer.Children.Remove(view.Control);
             view.Dispose();
         }
@@ -203,6 +209,8 @@ public sealed class BrowserFeed : IDisposable
 
     private void PostFocused(BrowserView view) => _post(new { type = "browser.focused", pane = view.PaneId });
 
+    private void StartDownload(BrowserView view, CoreWebView2 source, CoreWebView2DownloadStartingEventArgs args) => _downloads.Start(view.PaneId, source, args);
+
     private void PostKey(BrowserView view, BrowserPageKeyModel key)
     {
         _focusInterface();
@@ -211,6 +219,7 @@ public sealed class BrowserFeed : IDisposable
 
     public void Dispose()
     {
+        _downloads.Dispose();
         foreach (var paneId in _views.Keys.ToList())
         {
             Close(paneId);
@@ -246,4 +255,6 @@ internal sealed class BrowserCommandModel
     public string? Direction { get; init; }
     public double? Amount { get; init; }
     public string? Expression { get; init; }
+    public string? Id { get; init; }
+    public bool Confirmed { get; init; }
 }
