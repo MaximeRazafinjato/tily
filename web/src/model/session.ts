@@ -1,4 +1,4 @@
-import { BrowserViewport, pageName, PaneKind } from './browser'
+import { BROWSER_LABEL, BrowserViewport, pageName, PaneKind } from './browser'
 
 export enum SplitAxis {
   Horizontal = 'x',
@@ -217,9 +217,11 @@ export const isBrowserPane = (pane: Pane): boolean => pane.kind === PaneKind.Bro
 
 export const createBrowserPane = (path: string, shell: string, url: string, viewport = BrowserViewport.Desktop): Pane => ({ ...createPane(path, shell), kind: PaneKind.Browser, url, viewport })
 
-export const paneName = (pane: Pane): string => (isBrowserPane(pane) ? pageName(pane.url) : folderName(pane.path) || pane.shell)
+export const automaticName = (name: string): string => cleanName(name).trim()
 
-export const tabNameFor = (tab: Tab, paneId: string, path: string): string => (!tab.manual && tab.active === paneId ? folderName(path) || tab.name : tab.name)
+export const paneName = (pane: Pane): string => (isBrowserPane(pane) ? automaticName(pageName(pane.url)) || BROWSER_LABEL : automaticName(folderName(pane.path)) || pane.shell)
+
+export const tabNameFor = (tab: Tab, paneId: string, path: string): string => (!tab.manual && tab.active === paneId ? automaticName(folderName(path)) || tab.name : tab.name)
 
 export const tabOfPane = (pane: Pane): Tab => ({ id: newId(), name: paneName(pane), manual: false, active: pane.id, tree: { pane } })
 
@@ -227,7 +229,7 @@ export const createTab = (path: string, shell: string): Tab => tabOfPane(createP
 
 export const createWorkspace = (name: string, path: string, shell: string): Workspace => {
   const tab = createTab(path, shell)
-  return { id: newId(), name, tabs: [tab], active: tab.id, expanded: true }
+  return { id: newId(), name: automaticName(name), tabs: [tab], active: tab.id, expanded: true }
 }
 
 export const createWorkspaceGroup = (name: string): WorkspaceGroup => ({ id: newId(), name, collapsed: false })
@@ -240,7 +242,7 @@ export const createOwnedTab = (path: string, shell: string, owner: string): Tab 
 
 export const createOwnedWorkspace = (name: string, path: string, shell: string, owner: string): Workspace => {
   const tab = createOwnedTab(path, shell, owner)
-  return { id: newId(), name, tabs: [tab], active: tab.id, expanded: true }
+  return { id: newId(), name: automaticName(name), tabs: [tab], active: tab.id, expanded: true }
 }
 
 export const panesOf = (node: SplitNode): Pane[] => (isLeaf(node) ? [node.pane] : [...panesOf(node.a), ...panesOf(node.b)])
