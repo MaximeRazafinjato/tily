@@ -4,6 +4,7 @@ public static class GoogleMessages
 {
     public const string Unreachable = "Impossible de joindre Google : vérifiez la connexion Internet.";
     public const string NoResponse = "Google ne répond pas : réessayez plus tard.";
+    public const string LoopbackFailed = "L'écoute locale de la connexion Google a échoué : relancez la connexion depuis Tily.";
     public const string ConnectionExpired = "Connexion Google expirée : relancez-la depuis Tily.";
     public const string ClientRefused = "Google refuse l'identifiant de cette version de Tily.";
     public const string ScopeRefused = "Google n'a pas accordé le seul accès demandé (dossier caché de Tily sur le Drive) : connexion refusée.";

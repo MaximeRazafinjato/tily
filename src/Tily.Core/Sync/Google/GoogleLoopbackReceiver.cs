@@ -46,8 +46,8 @@ public sealed class GoogleLoopbackReceiver : IDisposable
         {
             while (true)
             {
-                using var connection = await _listener.AcceptTcpClientAsync(deadline.Token);
-                if (await AnswerAsync(connection, expectedState, deadline.Token) is { } code)
+                using var connection = await AcceptAsync(deadline.Token);
+                if (connection is not null && await AnswerAsync(connection, expectedState, deadline.Token) is { } code)
                 {
                     return code;
                 }
@@ -61,6 +61,10 @@ public sealed class GoogleLoopbackReceiver : IDisposable
         {
             throw new OperationCanceledException(token);
         }
+        catch (SocketException)
+        {
+            throw new SyncException(GoogleMessages.LoopbackFailed);
+        }
         finally
         {
             Dispose();
@@ -72,6 +76,18 @@ public sealed class GoogleLoopbackReceiver : IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
             _listener.Stop();
+        }
+    }
+
+    private async Task<TcpClient?> AcceptAsync(CancellationToken token)
+    {
+        try
+        {
+            return await _listener.AcceptTcpClientAsync(token);
+        }
+        catch (SocketException exception) when (exception.SocketErrorCode is SocketError.ConnectionReset or SocketError.ConnectionAborted && Volatile.Read(ref _disposed) == 0)
+        {
+            return null;
         }
     }
 

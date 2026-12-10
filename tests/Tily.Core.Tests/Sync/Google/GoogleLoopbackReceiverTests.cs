@@ -135,4 +135,19 @@ public sealed class GoogleLoopbackReceiverTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiving);
     }
+
+    [Fact]
+    public async Task ReceiveCodeAsync_WhenPendingConnectionReset_ThenKeepsListening()
+    {
+        using (var reset = new TcpClient())
+        {
+            reset.LingerState = new LingerOption(true, 0);
+            await reset.ConnectAsync(IPAddress.Loopback, _receiver.Port);
+        }
+
+        var receiving = _receiver.ReceiveCodeAsync(State, CancellationToken.None);
+        await SendAsync(Request($"/?state={State}&code=bon"));
+
+        Assert.Equal("bon", await receiving);
+    }
 }
