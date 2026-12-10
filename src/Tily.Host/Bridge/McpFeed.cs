@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Tily.Core.Context;
 using Tily.Core.Mcp;
 using Tily.Core.StatusLog;
+using Tily.Core.Sync.Local;
 
 namespace Tily.Host.Bridge;
 
@@ -30,6 +31,8 @@ public sealed class McpFeed : IDisposable
     }
 
     public ClaudeMcpInstaller Installer { get; }
+
+    public Func<SyncQuarantineModel> Quarantine { get; set; } = () => SyncQuarantineModel.Empty;
 
     public void Start() => Task.Run(() =>
     {
@@ -116,7 +119,7 @@ public sealed class McpFeed : IDisposable
         McpPipeResponseModel response;
         try
         {
-            _postToPane(request.Pane, new { type = "mcp.request", id, tool = request.Tool, pane = request.Pane, arguments = request.Arguments, owned = _ownership.Of(request.Pane) });
+            _postToPane(request.Pane, new { type = "mcp.request", id, tool = request.Tool, pane = request.Pane, arguments = request.Arguments, owned = _ownership.Of(request.Pane), quarantine = Quarantine() });
             response = await answer.Task.WaitAsync(AnswerTimeoutOf(request), token);
             _ownership.Record(request.Tool, request.Pane, response.Result);
         }
