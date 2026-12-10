@@ -57,6 +57,18 @@ public sealed class SyncCategoriesTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public void MaxPayloadBytes_WhenUnknownCategory_ThenThrowsFrenchMessage(int value)
+    {
+        var unknown = (SyncCategory)value;
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => SyncCategories.MaxPayloadBytes(unknown));
+
+        Assert.Equal("Catégorie de synchronisation inconnue.", exception.Message);
+    }
+
+    [Theory]
     [InlineData(SyncCategory.Preferences, false)]
     [InlineData(SyncCategory.Shortcuts, false)]
     [InlineData(SyncCategory.Session, false)]
