@@ -52,6 +52,21 @@ public sealed record SyncQuarantineModel
         return Map(list => list.Where(kept.Contains).ToList());
     }
 
+    public SyncQuarantineModel Within(SessionModel session) => Within(IdsOf(session));
+
+    public static IReadOnlySet<string> IdsOf(SessionModel session)
+    {
+        var tabs = session.Workspaces.SelectMany(workspace => workspace.Tabs).Concat(session.Closed.Select(closed => closed.Tab)).ToList();
+        return session.Workspaces.Select(workspace => workspace.Id)
+            .Concat(session.Groups.Select(group => group.Id))
+            .Concat(session.Closed.Select(closed => closed.WorkspaceId))
+            .Concat(session.Closed.Select(closed => closed.WorkspaceGroup).OfType<string>())
+            .Concat(session.Closed.SelectMany(closed => closed.Text?.Keys ?? Enumerable.Empty<string>()))
+            .Concat(tabs.Select(tab => tab.Id))
+            .Concat(tabs.SelectMany(tab => SplitTree.Panes(tab.Tree)).Select(pane => pane.Id))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
     public SyncQuarantineModel Merge(SyncQuarantineModel other)
     {
         var merged = Normalized();

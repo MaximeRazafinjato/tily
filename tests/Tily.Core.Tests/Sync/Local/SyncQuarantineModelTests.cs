@@ -91,6 +91,20 @@ public sealed class SyncQuarantineModelTests
     }
 
     [Fact]
+    public void Within_WhenSession_ThenKeepsIdsOfLiveAndClosedTabs()
+    {
+        var session = SessionFactory.Initial();
+        var liveTab = session.Workspaces[0].Tabs[0];
+        var livePane = SplitTree.Panes(liveTab.Tree).Single();
+        session.Closed.Add(new ClosedTabModel { WorkspaceId = "ws-closed", Tab = new TabModel { Id = "tab-closed", Tree = new SplitNodeModel { Pane = new PaneModel { Id = "pane-closed" } } } });
+        var quarantine = new SyncQuarantineModel { Tabs = [liveTab.Id, "tab-closed", "tab-absent"], TextPanes = [livePane.Id, "pane-closed", "pane-absent"] };
+
+        var kept = quarantine.Within(session);
+
+        Assert.Equal([liveTab.Id, "tab-closed", livePane.Id, "pane-closed"], [.. kept.Tabs, .. kept.TextPanes]);
+    }
+
+    [Fact]
     public void Serialize_WhenWritten_ThenOmitsComputedProperties()
     {
         var json = JsonSerializer.Serialize(Sample, SessionRepository.JsonOptions);

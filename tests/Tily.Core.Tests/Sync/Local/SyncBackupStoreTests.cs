@@ -19,7 +19,7 @@ public sealed class SyncBackupStoreTests : IDisposable
         WriteDataFiles();
         var store = new SyncBackupStore(_directory, _time);
 
-        var backup = store.Create("Avant réception", [SyncCategory.Session, SyncCategory.Preferences]);
+        var backup = store.Create("Avant réception", [SyncCategory.Session, SyncCategory.Preferences], SyncQuarantineModel.Empty);
         var content = store.Read(backup.Id);
 
         Assert.Equal(
@@ -34,7 +34,7 @@ public sealed class SyncBackupStoreTests : IDisposable
         var store = new SyncBackupStore(_directory, _time);
         var original = File.ReadAllBytes(Path.Combine(_directory, "appearance.json"));
 
-        var backup = store.Create("Avant réception", [SyncCategory.Preferences]);
+        var backup = store.Create("Avant réception", [SyncCategory.Preferences], SyncQuarantineModel.Empty);
         File.WriteAllText(Path.Combine(_directory, "appearance.json"), """{ "fontSize": 30 }""");
 
         Assert.Equal(original, store.Read(backup.Id).SettingsFiles["appearance.json"]);
@@ -45,7 +45,7 @@ public sealed class SyncBackupStoreTests : IDisposable
     {
         var store = new SyncBackupStore(_directory, _time);
 
-        var backup = store.Create("Avant restauration", []);
+        var backup = store.Create("Avant restauration", [], SyncQuarantineModel.Empty);
         var content = store.Read(backup.Id);
 
         Assert.Equal((0, (SessionModel?)null, 0, 1), (content.SettingsFiles.Count, content.Session, content.Text.Count, store.List().Count));
@@ -59,7 +59,7 @@ public sealed class SyncBackupStoreTests : IDisposable
 
         for (var index = 0; index < SyncBackupStore.Kept + 3; index++)
         {
-            ids.Add(store.Create($"Sauvegarde {index}", []).Id);
+            ids.Add(store.Create($"Sauvegarde {index}", [], SyncQuarantineModel.Empty).Id);
             _time.Advance(TimeSpan.FromMinutes(1));
         }
 
@@ -72,8 +72,8 @@ public sealed class SyncBackupStoreTests : IDisposable
     {
         var store = new SyncBackupStore(_directory, _time);
 
-        var first = store.Create("Premier", []);
-        var second = store.Create("Second", []);
+        var first = store.Create("Premier", [], SyncQuarantineModel.Empty);
+        var second = store.Create("Second", [], SyncQuarantineModel.Empty);
 
         Assert.Equal(("20261210-093015-250", "20261210-093015-251", "Second"), (first.Id, second.Id, store.List()[0].Reason));
     }
@@ -82,10 +82,10 @@ public sealed class SyncBackupStoreTests : IDisposable
     public void Create_WhenClockWentBack_ThenStillNewestFirst()
     {
         var store = new SyncBackupStore(_directory, _time);
-        store.Create("Avant", []);
+        store.Create("Avant", [], SyncQuarantineModel.Empty);
         _time.Advance(TimeSpan.FromHours(-1));
 
-        var backup = store.Create("Après", []);
+        var backup = store.Create("Après", [], SyncQuarantineModel.Empty);
 
         Assert.Equal(backup.Id, store.List()[0].Id);
     }
@@ -99,7 +99,7 @@ public sealed class SyncBackupStoreTests : IDisposable
         File.WriteAllText(Path.Combine(textDirectory, "recent.txt"), new string('b', 600));
         var store = new SyncBackupStore(_directory, _time, 1000);
 
-        var backup = store.Create("Avant réception", [SyncCategory.Text]);
+        var backup = store.Create("Avant réception", [SyncCategory.Text], SyncQuarantineModel.Empty);
         var content = store.Read(backup.Id);
 
         Assert.Equal((true, true, "recent"), (backup.TextOmitted, store.List()[0].TextOmitted, content.Text.Keys.Single()));
@@ -111,9 +111,36 @@ public sealed class SyncBackupStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_directory, PaneTextRepository.DirectoryName, "pas un id.txt"), "x");
         var store = new SyncBackupStore(_directory, _time);
 
-        var backup = store.Create("Avant réception", []);
+        var backup = store.Create("Avant réception", [], SyncQuarantineModel.Empty);
 
         Assert.Empty(store.Read(backup.Id).Text);
+    }
+
+    [Fact]
+    public void Read_WhenCreatedWithQuarantine_ThenReturnsItRestrictedToSavedSession()
+    {
+        WriteDataFiles();
+        var store = new SyncBackupStore(_directory, _time);
+        var quarantine = new SyncQuarantineModel { Workspaces = ["ws-1", "ws-absent"], TextPanes = ["pane-absent"] };
+
+        var backup = store.Create("Avant réception", [SyncCategory.Session], quarantine);
+        var restored = store.Read(backup.Id).Quarantine;
+
+        Assert.Equal(("ws-1", 1), (restored.Workspaces.Single(), restored.Count));
+    }
+
+    [Theory]
+    [InlineData("{ pas du json")]
+    [InlineData("""{ "workspaces": [ { "id": "ws-1", "name": "W", "active": "tab-1", "tabs": [ { "id": "tab-1", "name": "T", "active": "..\\x", "tree": { "pane": { "id": "..\\x", "path": "C:\\", "shell": "powershell" } } } ] } ], "active": "ws-1" }""")]
+    public void Read_WhenBackupSessionInvalid_ThenSessionNullAndNoQuarantine(string sessionJson)
+    {
+        File.WriteAllText(Path.Combine(_directory, SyncBackupStore.SessionFileName), sessionJson);
+        var store = new SyncBackupStore(_directory, _time);
+
+        var backup = store.Create("Avant réception", [SyncCategory.Session], new SyncQuarantineModel { Workspaces = ["ws-1"] });
+        var content = store.Read(backup.Id);
+
+        Assert.Equal(((SessionModel?)null, true), (content.Session, content.Quarantine.IsEmpty));
     }
 
     [Theory]
@@ -124,7 +151,7 @@ public sealed class SyncBackupStoreTests : IDisposable
     public void Read_WhenIdInvalidOrUnknown_ThenRefusesInFrench(string id)
     {
         var store = new SyncBackupStore(_directory, _time);
-        store.Create("Avant réception", []);
+        store.Create("Avant réception", [], SyncQuarantineModel.Empty);
 
         var exception = Assert.Throws<SyncException>(() => store.Read(id));
 
@@ -135,7 +162,7 @@ public sealed class SyncBackupStoreTests : IDisposable
     public void List_WhenManifestCorrupted_ThenSkipsThatBackup()
     {
         var store = new SyncBackupStore(_directory, _time);
-        var backup = store.Create("Avant réception", []);
+        var backup = store.Create("Avant réception", [], SyncQuarantineModel.Empty);
         File.WriteAllText(Path.Combine(store.DirectoryPath, backup.Id, SyncBackupStore.ManifestFileName), "{ pas du json");
 
         var backups = store.List();

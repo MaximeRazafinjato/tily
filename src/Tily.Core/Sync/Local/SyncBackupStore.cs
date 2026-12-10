@@ -45,7 +45,7 @@ public sealed class SyncBackupStore
     public static bool IsValidId(string? id) =>
         id is { Length: 19 } && DateTime.TryParseExact(id, IdFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
-    public SyncBackupModel Create(string reason, IReadOnlyCollection<SyncCategory> categories)
+    public SyncBackupModel Create(string reason, IReadOnlyCollection<SyncCategory> categories, SyncQuarantineModel quarantine)
     {
         Directory.CreateDirectory(DirectoryPath);
         var at = _time.GetLocalNow();
@@ -67,7 +67,9 @@ public sealed class SyncBackupStore
         }
 
         var backup = new SyncBackupModel(id, at, SyncText.Clean(reason, MaxReasonLength), categories.Distinct().Order().ToList(), CopyText(staging));
-        AtomicFile.Write(Path.Combine(staging, ManifestFileName), JsonSerializer.Serialize(BackupManifestModel.From(backup), SessionRepository.JsonOptions));
+        var savedSession = ReadSession(Path.Combine(staging, SessionFileName));
+        var savedQuarantine = savedSession is null ? SyncQuarantineModel.Empty : quarantine.Normalized().Within(savedSession);
+        AtomicFile.Write(Path.Combine(staging, ManifestFileName), JsonSerializer.Serialize(BackupManifestModel.From(backup, savedQuarantine), SessionRepository.JsonOptions));
         Directory.Move(staging, Path.Combine(DirectoryPath, id));
         Purge();
         return backup;
@@ -75,18 +77,20 @@ public sealed class SyncBackupStore
 
     public IReadOnlyList<SyncBackupModel> List() =>
         BackupDirectories()
-            .Select(directory => ReadManifest(directory.Name))
+            .Select(directory => ReadManifest(directory.Name)?.ToBackup(directory.Name))
             .OfType<SyncBackupModel>()
             .ToList();
 
     public SyncBackupContentModel Read(string id)
     {
-        var backup = (IsValidId(id) ? ReadManifest(id) : null) ?? throw new SyncException("Configuration sauvegardée introuvable.");
+        var manifest = IsValidId(id) ? ReadManifest(id) : null;
+        var backup = manifest?.ToBackup(id) ?? throw new SyncException("Configuration sauvegardée introuvable.");
         var directory = Path.Combine(DirectoryPath, id);
         var settingsFiles = SettingsFileNames
             .Where(fileName => File.Exists(Path.Combine(directory, fileName)))
             .ToDictionary(fileName => fileName, fileName => File.ReadAllBytes(Path.Combine(directory, fileName)), StringComparer.Ordinal);
-        return new SyncBackupContentModel(backup, settingsFiles, ReadSession(Path.Combine(directory, SessionFileName)), ReadText(Path.Combine(directory, PaneTextRepository.DirectoryName)));
+        var quarantine = (manifest.Quarantine ?? SyncQuarantineModel.Empty).Normalized();
+        return new SyncBackupContentModel(backup, settingsFiles, ReadSession(Path.Combine(directory, SessionFileName)), ReadText(Path.Combine(directory, PaneTextRepository.DirectoryName)), quarantine);
     }
 
     private string FreeIdFrom(DateTimeOffset at)
@@ -145,13 +149,12 @@ public sealed class SyncBackupStore
             : [];
     }
 
-    private SyncBackupModel? ReadManifest(string id)
+    private BackupManifestModel? ReadManifest(string id)
     {
         try
         {
             var path = Path.Combine(DirectoryPath, id, ManifestFileName);
-            var manifest = File.Exists(path) ? JsonSerializer.Deserialize<BackupManifestModel>(File.ReadAllText(path), SessionRepository.JsonOptions) : null;
-            return manifest?.ToBackup(id);
+            return File.Exists(path) ? JsonSerializer.Deserialize<BackupManifestModel>(File.ReadAllText(path), SessionRepository.JsonOptions) : null;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -184,10 +187,10 @@ public sealed class SyncBackupStore
         directory.EnumerateFiles("*" + TextExtension)
             .Where(file => file.Extension.Equals(TextExtension, StringComparison.OrdinalIgnoreCase) && SessionIds.IsValid(Path.GetFileNameWithoutExtension(file.Name)));
 
-    private sealed record BackupManifestModel(string Id, DateTimeOffset At, string Reason, IReadOnlyList<string> Categories, bool TextOmitted)
+    private sealed record BackupManifestModel(string Id, DateTimeOffset At, string Reason, IReadOnlyList<string> Categories, bool TextOmitted, SyncQuarantineModel? Quarantine)
     {
-        public static BackupManifestModel From(SyncBackupModel backup) =>
-            new(backup.Id, backup.At, backup.Reason, backup.Categories.Select(SyncCategories.Id).ToList(), backup.TextOmitted);
+        public static BackupManifestModel From(SyncBackupModel backup, SyncQuarantineModel quarantine) =>
+            new(backup.Id, backup.At, backup.Reason, backup.Categories.Select(SyncCategories.Id).ToList(), backup.TextOmitted, quarantine);
 
         public SyncBackupModel? ToBackup(string id)
         {
