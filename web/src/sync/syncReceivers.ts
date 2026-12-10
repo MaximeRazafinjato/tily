@@ -8,6 +8,7 @@ import { useSyncStore } from '../store/syncStore'
 import { isDetachedWindow } from '../store/windowStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { primeSessionText } from '../terminal/textPersistence'
+import { forgetPreviewAwaitingClose } from './syncActions'
 import { EMPTY_SYNC_QUARANTINE } from './syncQuarantine'
 import { SYNC_CATEGORY_LABELS } from './syncWarnings'
 
@@ -67,9 +68,13 @@ export const receiveSyncPairingRequest = (request: SyncPairingRequest): void => 
 
 export const receiveSyncJoinReview = (review: SyncJoinReview): void => useSyncStore.getState().setJoinReview(review)
 
-export const receiveSyncPreview = (preview: SyncPreview): void => useSyncStore.getState().setPreview(preview)
+export const receiveSyncPreview = (preview: SyncPreview): void => {
+  forgetPreviewAwaitingClose()
+  useSyncStore.getState().setPreview(preview)
+}
 
 export const receiveSyncPreviewClosed = (id: string): void => {
+  forgetPreviewAwaitingClose(id)
   const store = useSyncStore.getState()
   if (store.preview?.id === id) {
     store.setPreview(null)

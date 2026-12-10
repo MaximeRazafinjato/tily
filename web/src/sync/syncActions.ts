@@ -16,6 +16,8 @@ const APPLY_LABEL = 'Arrêter et appliquer'
 const RESTORE_TITLE = 'Restaurer cette configuration ?'
 const RESTORE_LABEL = 'Arrêter et restaurer'
 
+let previewAwaitingClose: string | null = null
+
 const RELEASE_LISTS: Record<SyncReleaseKind, keyof SyncQuarantine> = {
   [SyncReleaseKind.Workspace]: 'workspaces',
   [SyncReleaseKind.Group]: 'groups',
@@ -94,7 +96,26 @@ export const acceptSyncPreview = (validate: boolean): void => {
     accept()
     return
   }
-  requestClose(APPLY_TITLE, currentPaneIds(), accept, APPLY_LABEL, () => useSyncStore.getState().setPreview(preview))
+  previewAwaitingClose = preview.id
+  const proceed = (): void => {
+    previewAwaitingClose = null
+    accept()
+  }
+  const cancelled = (): void => {
+    const stillAwaiting = previewAwaitingClose === preview.id
+    previewAwaitingClose = null
+    const current = useSyncStore.getState()
+    if (stillAwaiting && current.preview === null) {
+      current.setPreview(preview)
+    }
+  }
+  requestClose(APPLY_TITLE, currentPaneIds(), proceed, APPLY_LABEL, cancelled)
+}
+
+export const forgetPreviewAwaitingClose = (id?: string): void => {
+  if (id === undefined || previewAwaitingClose === id) {
+    previewAwaitingClose = null
+  }
 }
 
 export const rejectSyncPreview = (): void => {
