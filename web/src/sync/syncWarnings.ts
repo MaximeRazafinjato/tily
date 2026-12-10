@@ -78,6 +78,7 @@ export const syncWarningParagraphs = (request: SyncWarningRequest, previous: Rec
   return [
     SYNC_ACTIVATION_WARNING,
     ...syncActivationContents(request.categories),
+    ...(checked.includes(SyncCategory.Session) ? [SYNC_SESSION_WARNING] : []),
     ...(checked.some((category) => CONFIDENTIAL_CATEGORIES.includes(category)) ? [SYNC_CONFIDENTIAL_WARNING] : []),
   ]
 }
