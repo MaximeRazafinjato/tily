@@ -7,7 +7,7 @@ public static class WorktreeLister
     private const string BranchPrefix = "refs/heads/";
 
     public static IReadOnlyList<WorktreeModel> List(GitRepository repository) =>
-        Parse(repository.Read("worktree", "list", "--porcelain", "-z"));
+        Parse(repository.Read(GitRunOptionsModel.Reading, "worktree", "list", "--porcelain", "-z"));
 
     public static IReadOnlyList<WorktreeModel> TryList(GitRepository repository)
     {

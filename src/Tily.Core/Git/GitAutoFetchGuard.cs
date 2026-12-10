@@ -10,7 +10,7 @@ public static partial class GitAutoFetchGuard
 
     public static string? RunnableSetting(GitRepository repository)
     {
-        var settings = repository.Run("config", "--list", "--show-scope", "--name-only", "--includes");
+        var settings = repository.Run(GitRunOptionsModel.Reading, "config", "--list", "--show-scope", "--name-only", "--includes");
         if (!settings.Succeeded)
         {
             return UnreadableConfiguration;
@@ -27,7 +27,7 @@ public static partial class GitAutoFetchGuard
 
     private static string? HelperRemote(GitRepository repository)
     {
-        var urls = repository.Run("config", "--get-regexp", @"^remote\..*\.url$");
+        var urls = repository.Run(GitRunOptionsModel.Reading, "config", "--get-regexp", @"^remote\..*\.url$");
         return urls.Output
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(line => line.Split(' ', 2))

@@ -34,7 +34,7 @@ public static class GitConflictSides
             return null;
         }
 
-        var names = repository.Run("for-each-ref", "--points-at", sha, "--format=%(refname:short)", "refs/heads", "refs/remotes").Output
+        var names = repository.Run(GitRunOptionsModel.Reading, "for-each-ref", "--points-at", sha, "--format=%(refname:short)", "refs/heads", "refs/remotes").Output
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return names.FirstOrDefault(name => name != excluded && !name.EndsWith("/HEAD", StringComparison.Ordinal)) ?? GitRepository.Short(sha);
     }

@@ -33,10 +33,10 @@ public static class ProjectFiles
     private static ProjectFilesModel FromGit(GitRunner runner, string folder, GitLocationModel location, int maxFiles)
     {
         var root = location.Root;
-        var listed = GitRepository.Require(runner.Run(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]), "Liste des fichiers du dépôt impossible.");
-        var deleted = runner.Run(root, ["ls-files", "-z", "--deleted"]);
+        var listed = GitRepository.Require(runner.Run(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], GitRunOptionsModel.Reading), "Liste des fichiers du dépôt impossible.");
+        var deleted = runner.Run(root, ["ls-files", "-z", "--deleted"], GitRunOptionsModel.Reading);
         var gone = deleted.Succeeded ? Entries(deleted.Output).ToHashSet(StringComparer.Ordinal) : [];
-        var staged = runner.Run(root, ["ls-files", "-z", "--stage"]);
+        var staged = runner.Run(root, ["ls-files", "-z", "--stage"], GitRunOptionsModel.Reading);
         var submodules = staged.Succeeded ? Submodules(staged.Output) : [];
         var files = Entries(listed)
             .Where(path => !gone.Contains(path) && !submodules.Contains(path) && !path.EndsWith(GitSeparator))
