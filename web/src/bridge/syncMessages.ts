@@ -241,6 +241,7 @@ export type SyncHostMessage =
   | { type: 'sync.previewClosed'; id: string }
   | { type: 'sync.applySession'; request: number; session: Session; text: Record<string, string>; restore: boolean }
   | { type: 'sync.applied'; categories: SyncCategory[]; warnings: string[] }
+  | { type: 'sync.rescueFailed'; message: string }
   | { type: 'sync.quarantine'; quarantine: SyncQuarantine }
   | { type: 'sync.deviceAdded'; device: SyncDevice }
   | { type: 'sync.alert'; kind: SyncAlertKind }

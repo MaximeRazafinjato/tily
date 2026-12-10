@@ -76,6 +76,7 @@ import {
   receiveSyncPreviewClosed,
   receiveSyncQuarantine,
   receiveSyncRecoveryKey,
+  receiveSyncRescueFailed,
   receiveSyncState,
   receiveSyncWarning,
 } from './sync/syncReceivers'
@@ -303,8 +304,9 @@ export default function App() {
       bridge.on('sync.joinReview', (message) => receiveSyncJoinReview(message.review)),
       bridge.on('sync.preview', (message) => receiveSyncPreview(message.preview)),
       bridge.on('sync.previewClosed', (message) => receiveSyncPreviewClosed(message.id)),
-      bridge.on('sync.applySession', (message) => receiveSyncApplySession(message.request, message.session, message.text)),
+      bridge.on('sync.applySession', (message) => receiveSyncApplySession(message.request, message.session, message.text, message.restore)),
       bridge.on('sync.applied', (message) => receiveSyncApplied(message.categories, message.warnings)),
+      bridge.on('sync.rescueFailed', (message) => receiveSyncRescueFailed(message.message)),
       bridge.on('sync.quarantine', (message) => receiveSyncQuarantine(message.quarantine)),
       bridge.on('sync.deviceAdded', (message) => receiveSyncDeviceAdded(message.device)),
       bridge.on('sync.alert', (message) => receiveSyncAlert(message.kind)),

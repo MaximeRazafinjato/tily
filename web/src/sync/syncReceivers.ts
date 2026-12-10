@@ -35,7 +35,7 @@ export const receiveSyncHello = ({ syncQuarantine, syncRescue, holdTerminals }: 
   const store = useSyncStore.getState()
   store.setQuarantine(syncQuarantine ?? EMPTY_SYNC_QUARANTINE)
   store.setRescue(syncRescue ?? null)
-  if (holdTerminals && !startsHeld) {
+  if (holdTerminals && syncRescue && !startsHeld) {
     startsHeld = true
     terminalRegistry.holdStarts()
   }
@@ -55,11 +55,11 @@ export const answerSyncRescue = (confirmed: boolean): void => {
   releaseHeldStarts()
 }
 
-export const receiveSyncState = (state: SyncState): void => {
-  useSyncStore.getState().setState(state)
-  if (rescueRestorePending && state.error && !state.busy) {
-    releaseHeldStarts()
-  }
+export const receiveSyncState = (state: SyncState): void => useSyncStore.getState().setState(state)
+
+export const receiveSyncRescueFailed = (message: string): void => {
+  releaseHeldStarts()
+  useHostStore.getState().setStatus(message, StatusLevel.Warning)
 }
 
 export const receiveSyncRecoveryKey = (key: string): void => useSyncStore.getState().setRecoveryKey(key)
@@ -84,7 +84,7 @@ export const receiveSyncPreviewClosed = (id: string): void => {
 const textOfNewPanes = (text: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(text).filter(([paneId]) => !terminalRegistry.get(paneId)))
 
-export const receiveSyncApplySession = (request: number, session: Session, text: Record<string, string>): void => {
+export const receiveSyncApplySession = (request: number, session: Session, text: Record<string, string>, restore: boolean): void => {
   if (isDetachedWindow()) {
     return
   }
@@ -95,7 +95,7 @@ export const receiveSyncApplySession = (request: number, session: Session, text:
   } catch {
     bridge.send({ type: 'sync.applyFailed', request, message: APPLY_FAILED })
   } finally {
-    if (rescueRestorePending) {
+    if (restore && rescueRestorePending) {
       releaseHeldStarts()
     }
   }
