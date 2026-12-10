@@ -14,6 +14,7 @@ public sealed class McpFeed : IDisposable
     private readonly Action<string?, object> _postToPane;
     private readonly Action<Exception> _fail;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<McpPipeResponseModel>> _pending = new();
+    private readonly McpOwnership _ownership = new();
     private readonly object _serverLock = new();
     private McpPipeServer? _server;
     private ClaudeMcpStatusModel? _status;
@@ -115,8 +116,9 @@ public sealed class McpFeed : IDisposable
         McpPipeResponseModel response;
         try
         {
-            _postToPane(request.Pane, new { type = "mcp.request", id, tool = request.Tool, pane = request.Pane, arguments = request.Arguments });
+            _postToPane(request.Pane, new { type = "mcp.request", id, tool = request.Tool, pane = request.Pane, arguments = request.Arguments, owned = _ownership.Of(request.Pane) });
             response = await answer.Task.WaitAsync(AnswerTimeoutOf(request), token);
+            _ownership.Record(request.Tool, request.Pane, response.Result);
         }
         catch (TimeoutException)
         {
