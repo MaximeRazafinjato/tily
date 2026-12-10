@@ -58,19 +58,19 @@ node tests\e2e\battery.mjs sync 9351 - Y
 
 - Exécutable : `src\Tily.Host\bin\Debug\<tfm>\win-x64\Tily.exe` du dépôt, ou `TILY_E2E_EXE`. `tily-mcp.exe` est pris à côté.
 - Ports DevTools : le premier libre à partir du port donné pour `A`, le suivant libre pour `B`.
-- Dossiers, sous le chemin long de `%TEMP%` (le faux Drive refuse un chemin court `MAXIME~1`) : `tily-sync-a`, `tily-sync-b`, `tily-fake-drive` (`TILY_SYNC_FAKE_DRIVE_DIR` des deux instances) et `tily-sync-projects` (racine des projets des deux PC). Ils sont recréés au début et supprimés à la fin (`Y-NET`).
+- Dossiers, sous le chemin long de `%TEMP%` (le faux Drive refuse un chemin court 8.3 du type `NOMUTI~1`) : `tily-sync-a`, `tily-sync-b`, `tily-fake-drive` (`TILY_SYNC_FAKE_DRIVE_DIR` des deux instances) et `tily-sync-projects` (racine des projets des deux PC). Ils sont recréés au début et supprimés à la fin (`Y-NET`).
 - Résultats et captures dans `%TILY_E2E_DIR%\results-sync\`.
 
 | Test | Scénario |
 | --- | --- |
 | Y-01 | A active la synchronisation : avertissement, clé de secours affichée une fois, « Copier » passe par l’hôte et jamais par `navigator.clipboard`, clé absente de tout fichier du dossier de données. |
 | Y-02 | A renomme un workspace et envoie : noms opaques, tailles en paliers, aucun nom de workspace ni de PC en clair sur le faux Drive. |
-| Y-03 | B saisit le code de A ; A voit le nom et l’empreinte de B et l’ajoute ; B applique l’aperçu sans valider. `Y-03-nom` vérifie que le nom saisi sur B avant l’appairage est celui annoncé à A. |
+| Y-03 | B saisit le code de A ; A voit le nom et l’empreinte de B et l’ajoute ; B applique l’aperçu sans valider ; `shells.json`, `editor.json` et `updates.json` de B, relevés avant cette première application, restent inchangés. `Y-03-nom` vérifie que le nom saisi sur B avant l’appairage est celui annoncé à A. |
 | Y-04 | `tily_layout`, par `tily-mcp.exe` dans un pane de B, montre « Workspace N » ; renommé à la main, le vrai nom apparaît et la quarantaine est levée. |
-| Y-05 | Texte des panes : sortie avec OSC 52, OSC 6973 et `ESC[8m` sur A ; sur B, aucun accès au presse-papiers, aucune commande, masquage retiré, `read_pane` vide jusqu’à « Valider le texte ». |
-| Y-06 | Un octet du bloc de session modifié sur le faux Drive : B refuse en bloc avec un avertissement, `session.json` inchangé. |
-| Y-07 | Préférences reçues : `shells.json`, `editor.json` et `updates.json` de B identiques octet pour octet. |
-| Y-09 | Démarrage de secours : `sync\applying.json` en phase `applied`, B relancé ; aucun `terminal.create` ni shell avant « Garder la configuration reçue ». |
+| Y-05 | Texte des panes : sortie avec OSC 52, OSC 6973 et `ESC[8m` sur A ; sur B, aucun accès au presse-papiers, aucune commande, texte masqué visible à l’écran (rendu DOM forcé par perte du contexte WebGL du pane, historique remonté à la molette), `read_pane` vide jusqu’à « Valider le texte ». |
+| Y-06 | Un octet du bloc de session modifié sur le faux Drive : B refuse en bloc avec l’avertissement « Signature invalide », `session.json` inchangé. |
+| Y-07 | Préférences reçues : `shells.json`, `editor.json` et `updates.json` de B identiques octet pour octet à leur état d’avant la première application (Y-03). |
+| Y-09 | Démarrage de secours : `sync\applying.json` en phase `applied`, B relancé ; aucun shell enfant de `Tily.exe` (`Get-CimInstance Win32_Process`) ni invite avant « Garder la configuration reçue », un shell après. |
 | Y-10 | Pane navigateur reçu avec Adresses : « Ouvrir example.com » dans l’en-tête, rien chargé avant le clic, `tily_browser_snapshot` refusé. |
 | Y-12 | Fenêtre détachée de B : `sync.send` refusé ; renommer l’onglet reçu détaché lève sa quarantaine. |
 | Y-08 | A retire B : nouvelle clé de secours sur A, B en phase `removed`, aucun fichier d’avant le retrait ni ancien registre sur le faux Drive. |
