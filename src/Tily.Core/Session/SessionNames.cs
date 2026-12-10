@@ -30,7 +30,7 @@ public static class SessionNames
         return cleaned.ToString();
     }
 
-    private static string Allowed(string name)
+    internal static string Allowed(string name)
     {
         var allowed = new StringBuilder(name.Length);
         var remaining = name.AsSpan();
