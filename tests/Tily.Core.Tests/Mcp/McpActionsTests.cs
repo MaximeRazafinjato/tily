@@ -87,6 +87,38 @@ public sealed class McpActionsTests
         Assert.True(timeout > webConsentDelay + browserStartDelay + longestBrowserActionDelay);
     }
 
+    [Theory]
+    [InlineData("API\nprod")]
+    [InlineData("API\u202Eprod")]
+    [InlineData("API\u200Bprod")]
+    [InlineData("API\u2028prod")]
+    [InlineData("API\uFEFFprod")]
+    [InlineData("API\u0085prod")]
+    public void Name_WhenControlBidiOrInvisibleCharacter_ThenFailsInFrench(string name)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => McpActions.Name(name));
+
+        Assert.StartsWith("Nom invalide", error.Message);
+    }
+
+    [Fact]
+    public void Name_WhenLoneSurrogate_ThenFailsInFrench()
+    {
+        var name = "API" + (char)0xD800 + "prod";
+
+        var error = Assert.Throws<InvalidOperationException>(() => McpActions.Name(name));
+
+        Assert.StartsWith("Nom invalide", error.Message);
+    }
+
+    [Fact]
+    public void Name_WhenAccentsAndEmoji_ThenKept()
+    {
+        var name = McpActions.Name("Café 🚀 › API");
+
+        Assert.Equal("Café 🚀 › API", name);
+    }
+
     [Fact]
     public void Name_WhenPadded_ThenTrimmed()
     {

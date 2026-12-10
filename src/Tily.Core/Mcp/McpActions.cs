@@ -1,3 +1,5 @@
+using Tily.Core.Session;
+
 namespace Tily.Core.Mcp;
 
 public static class McpActions
@@ -10,7 +12,7 @@ public static class McpActions
     public const string Run = "run";
     public const string Interrupt = "interrupt";
     public const string Close = "close";
-    public const int MaxNameChars = 100;
+    public const int MaxNameChars = SessionNames.MaxLength;
     public const int MaxCommandChars = 4000;
     public static readonly TimeSpan ConsentAnswerTimeout = TimeSpan.FromSeconds(190);
     private const string BrowserToolPrefix = "browser";
@@ -42,6 +44,13 @@ public static class McpActions
             return null;
         }
 
-        return trimmed.Length > MaxNameChars ? throw new InvalidOperationException($"Nom trop long : {MaxNameChars} caractères au plus.") : trimmed;
+        if (trimmed.Length > MaxNameChars)
+        {
+            throw new InvalidOperationException($"Nom trop long : {MaxNameChars} caractères au plus.");
+        }
+
+        return SessionNames.IsValid(trimmed)
+            ? trimmed
+            : throw new InvalidOperationException("Nom invalide : retirez les retours à la ligne, les caractères de contrôle et les caractères invisibles (bidi, largeur nulle).");
     }
 }
