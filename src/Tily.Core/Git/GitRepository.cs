@@ -23,7 +23,7 @@ public sealed class GitRepository
             return null;
         }
 
-        var output = runner.Run(folder, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"]);
+        var output = runner.Run(folder, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"], GitRunOptionsModel.Reading);
         var lines = output.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (!output.Succeeded || lines.Length < 3)
         {
@@ -40,7 +40,7 @@ public sealed class GitRepository
             return null;
         }
 
-        var output = runner.Run(folder, ["rev-parse", "--git-dir"], new GitRunOptionsModel(NeutralLocale: true));
+        var output = runner.Run(folder, ["rev-parse", "--git-dir"], new GitRunOptionsModel(NeutralLocale: true, WithoutHooks: true));
         return output.Succeeded || output.Error.Contains(NotRepository, StringComparison.OrdinalIgnoreCase) ? null : output.Details;
     }
 
@@ -57,12 +57,14 @@ public sealed class GitRepository
 
     public byte[] ReadBytes(params string[] arguments) => _runner.ReadBytes(Root, arguments);
 
+    public byte[] ReadBytes(GitRunOptionsModel options, params string[] arguments) => _runner.ReadBytes(Root, options, arguments);
+
     public static string Require(GitOutputModel output, string failure) =>
         output.Succeeded ? output.Output : throw new GitCommandException(failure, output.Details);
 
-    public string? HeadSha() => ValueOf(Run("rev-parse", "--verify", "-q", "HEAD^{commit}"));
+    public string? HeadSha() => ValueOf(Run(GitRunOptionsModel.Reading, "rev-parse", "--verify", "-q", "HEAD^{commit}"));
 
-    public string? CurrentBranch() => ValueOf(Run("symbolic-ref", "-q", "--short", "HEAD"));
+    public string? CurrentBranch() => ValueOf(Run(GitRunOptionsModel.Reading, "symbolic-ref", "-q", "--short", "HEAD"));
 
     public (string? Sha, string? Branch) HeadAndBranch()
     {
@@ -71,16 +73,16 @@ public sealed class GitRepository
         return (sha, branchRead.GetAwaiter().GetResult());
     }
 
-    public string? Resolve(string revision) => ValueOf(Run("rev-parse", "--verify", "-q", $"{GitNames.RequireRevision(revision)}^{{commit}}"));
+    public string? Resolve(string revision) => ValueOf(Run(GitRunOptionsModel.Reading, "rev-parse", "--verify", "-q", $"{GitNames.RequireRevision(revision)}^{{commit}}"));
 
-    public string? RefValue(string refName) => ValueOf(Run("rev-parse", "--verify", "-q", refName));
+    public string? RefValue(string refName) => ValueOf(Run(GitRunOptionsModel.Reading, "rev-parse", "--verify", "-q", refName));
 
     public string RequireCommit(string? revision) =>
         Resolve(GitNames.RequireRevision(revision)) ?? throw new GitCommandException($"Référence introuvable : « {revision} ».", string.Empty);
 
     public (string Sha, IReadOnlyList<string> Parents) RequireCommitAndParents(string? revision)
     {
-        var line = ValueOf(Run("rev-list", "--parents", "-n", "1", $"{GitNames.RequireRevision(revision)}^{{commit}}", "--"));
+        var line = ValueOf(Run(GitRunOptionsModel.Reading, "rev-list", "--parents", "-n", "1", $"{GitNames.RequireRevision(revision)}^{{commit}}", "--"));
         var shas = line?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? throw new GitCommandException($"Référence introuvable : « {revision} ».", string.Empty);
         return (shas[0], shas[1..]);
     }
@@ -93,13 +95,13 @@ public sealed class GitRepository
         }
     }
 
-    public string? Config(string key) => ValueOf(Run("config", "--get", key));
+    public string? Config(string key) => ValueOf(Run(GitRunOptionsModel.Reading, "config", "--get", key));
 
-    public GitConfigModel ConfigSnapshot() => GitConfigModel.Parse(Read("config", "-z", "--list"));
+    public GitConfigModel ConfigSnapshot() => GitConfigModel.Parse(Read(GitRunOptionsModel.Reading, "config", "-z", "--list"));
 
     public bool HasStagedChanges()
     {
-        var output = Run("diff", "--cached", "--quiet");
+        var output = Run(GitRunOptionsModel.Reading, "diff", "--cached", "--quiet");
         return output.ExitCode switch
         {
             0 => false,
@@ -108,11 +110,11 @@ public sealed class GitRepository
         };
     }
 
-    public bool IsAncestor(string ancestor, string descendant) => Run("merge-base", "--is-ancestor", ancestor, descendant).Succeeded;
+    public bool IsAncestor(string ancestor, string descendant) => Run(GitRunOptionsModel.Reading, "merge-base", "--is-ancestor", ancestor, descendant).Succeeded;
 
-    public bool IsPublished(string sha) => Read("for-each-ref", "--contains", sha, "--count=1", "--format=%(refname)", "refs/remotes").Trim().Length > 0;
+    public bool IsPublished(string sha) => Read(GitRunOptionsModel.Reading, "for-each-ref", "--contains", sha, "--count=1", "--format=%(refname)", "refs/remotes").Trim().Length > 0;
 
-    public IReadOnlyList<string> Remotes() => Read("remote").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    public IReadOnlyList<string> Remotes() => Read(GitRunOptionsModel.Reading, "remote").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public GitOperationKind? Operation()
     {
@@ -136,7 +138,7 @@ public sealed class GitRepository
     }
 
     public GitStatusModel Status(int limit = GitStatusParser.MaxFilesPerGroup) =>
-        GitStatusParser.Parse(Read("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"), limit);
+        GitStatusParser.Parse(Read(GitRunOptionsModel.Reading, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"), limit);
 
     public string FullPath(string relativePath) => Path.GetFullPath(Path.Combine(Root, GitNames.RequireRelativePath(relativePath)));
 

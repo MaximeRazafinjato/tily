@@ -43,6 +43,42 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
         Assert.False(File.Exists(marker), "Le fetch automatique ne doit lancer aucun hook du dépôt.");
     }
 
+    [Theory]
+    [InlineData("pre-commit", "commit", "--allow-empty", "-q", "-m", "Piège")]
+    [InlineData("post-checkout", "checkout", "-q", "-b", "autre")]
+    public void Run_WhenWithoutHooksAndRepositoryDeclaresHook_ThenHookNotRun(string hook, params string[] arguments)
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        var marker = TrapHook(hook);
+
+        _sandbox.Runner.Run(_sandbox.Work, arguments, GitRunOptionsModel.Reading);
+
+        Assert.False(File.Exists(marker), "Une commande lancée sans hooks ne doit lancer aucun hook du dépôt.");
+    }
+
+    [Fact]
+    public void Run_WhenGestureAndRepositoryDeclaresHook_ThenHookRuns()
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        var marker = TrapHook("pre-commit");
+
+        _sandbox.Runner.Run(_sandbox.Work, ["commit", "--allow-empty", "-q", "-m", "Geste"]);
+
+        Assert.True(File.Exists(marker), "Un geste de l’utilisateur garde les hooks de son dépôt.");
+    }
+
+    [Fact]
+    public void Read_WhenRepositoryDeclaresHooks_ThenStateReadWithoutRunningThem()
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        var markers = new[] { "pre-commit", "post-checkout", "reference-transaction", "post-index-change" }.Select(TrapHook).ToList();
+        _sandbox.Write("a.txt", "modifié\n");
+
+        GitStateReader.Read(_sandbox.Repository, null, _ => false);
+
+        Assert.DoesNotContain(markers, File.Exists);
+    }
+
     [Fact]
     public void RunnableSetting_WhenOrdinaryRepository_ThenNone()
     {
@@ -88,6 +124,16 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
         var setting = GitAutoFetchGuard.RunnableSetting(_sandbox.Repository);
 
         Assert.Null(setting);
+    }
+
+    private string TrapHook(string hook)
+    {
+        var hooks = Path.Combine(_sandbox.Work, "crochets");
+        Directory.CreateDirectory(hooks);
+        var marker = Path.Combine(_sandbox.Root, $"{hook}-{Marker}");
+        File.WriteAllText(Path.Combine(hooks, hook), $"#!/bin/sh\necho piege > '{marker.Replace('\\', '/')}'\n");
+        _sandbox.Git("config", "core.hooksPath", hooks);
+        return marker;
     }
 
     public void Dispose() => _sandbox.Dispose();

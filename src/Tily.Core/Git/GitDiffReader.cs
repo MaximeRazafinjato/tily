@@ -36,7 +36,7 @@ public static class GitDiffReader
         string[] paths = oldPath is null ? [path] : [oldPath, path];
         var raw = request.Source == GitDiffSource.Commit
             ? ReadCommitDiff(repository, request.Commit, paths)
-            : repository.Read(new GitRunOptionsModel(LiteralPaths: true), WorkingArguments(request.Source, paths));
+            : repository.Read(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), WorkingArguments(request.Source, paths));
         var diff = Copyable(GitDiffParser.Parse(path, oldPath, raw), raw);
         return request.Source == GitDiffSource.Commit || oldPath is not null ? diff : Selectable(diff, raw);
     }
@@ -45,7 +45,7 @@ public static class GitDiffReader
     {
         if (!untracked)
         {
-            return repository.Read(new GitRunOptionsModel(LiteralPaths: true), WorkingArguments(source, [path]));
+            return repository.Read(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), WorkingArguments(source, [path]));
         }
 
         var info = UntrackedFile(repository, path);
@@ -86,8 +86,8 @@ public static class GitDiffReader
     public static GitCommitDetailsModel ReadCommit(GitRepository repository, string? commit)
     {
         var revision = CommitRevision(commit);
-        var filesRead = Task.Run(() => repository.Read("diff-tree", "-r", "-M", "--root", "--diff-merges=first-parent", "--no-commit-id", "--name-status", "-z", revision));
-        var show = repository.Run("show", "-s", "--no-show-signature", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%B", revision);
+        var filesRead = Task.Run(() => repository.Read(GitRunOptionsModel.Reading, "diff-tree", "-r", "-M", "--root", "--diff-merges=first-parent", "--no-commit-id", "--name-status", "-z", revision));
+        var show = repository.Run(GitRunOptionsModel.Reading, "show", "-s", "--no-show-signature", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%B", revision);
         if (!show.Succeeded)
         {
             Task.WaitAny(filesRead);
@@ -145,7 +145,7 @@ public static class GitDiffReader
 
     private static string ReadCommitDiff(GitRepository repository, string? commit, string[] paths)
     {
-        var output = repository.Run(new GitRunOptionsModel(LiteralPaths: true), ["diff-tree", "-p", "-r", "--root", "--diff-merges=first-parent", "--no-commit-id", .. DiffOptions, CommitRevision(commit), "--", .. paths]);
+        var output = repository.Run(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), ["diff-tree", "-p", "-r", "--root", "--diff-merges=first-parent", "--no-commit-id", .. DiffOptions, CommitRevision(commit), "--", .. paths]);
         return output.Succeeded ? output.Output : throw new GitCommandException($"Commit introuvable : {commit}.", output.Details);
     }
 

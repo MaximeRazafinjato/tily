@@ -14,8 +14,8 @@ public static class GitRefsReader
     public static GitRefsModel Read(GitRepository repository)
     {
         var remotesRead = Task.Run(repository.Remotes);
-        var mergedRead = Task.Run(() => repository.Run("for-each-ref", "--merged=HEAD", "--format=%(refname)", "refs/heads"));
-        var refs = Lines(repository.Read(new GitRunOptionsModel(NeutralLocale: true), "for-each-ref", RefFormat, "refs/heads", "refs/remotes", "refs/tags"));
+        var mergedRead = Task.Run(() => repository.Run(GitRunOptionsModel.Reading, "for-each-ref", "--merged=HEAD", "--format=%(refname)", "refs/heads"));
+        var refs = Lines(repository.Read(new GitRunOptionsModel(NeutralLocale: true, WithoutHooks: true), "for-each-ref", RefFormat, "refs/heads", "refs/remotes", "refs/tags"));
         var remotes = remotesRead.GetAwaiter().GetResult();
         var mergedOutput = mergedRead.GetAwaiter().GetResult();
         var merged = mergedOutput.Succeeded ? Lines(mergedOutput.Output).ToHashSet(StringComparer.Ordinal) : [];
@@ -57,7 +57,7 @@ public static class GitRefsReader
 
     public static IReadOnlyList<GitStashModel> ReadStashes(GitRepository repository)
     {
-        var output = repository.Run("stash", "list", StashFormat);
+        var output = repository.Run(GitRunOptionsModel.Reading, "stash", "list", StashFormat);
         if (!output.Succeeded)
         {
             return [];
