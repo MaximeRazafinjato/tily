@@ -54,7 +54,7 @@ public sealed class HostServices : IDisposable
             message => Dispatcher.TryEnqueue(() => Main?.Post(message)),
             message => Dispatcher.TryEnqueue(() => Broadcast(message)),
             () => Dispatcher.TryEnqueue(() => Main?.Activate()),
-            text => Dispatcher.TryEnqueue(() => SecretClipboard.Copy(text))));
+            text => Dispatcher.TryEnqueue(() => CopySecret(text))));
         Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception)) { Quarantine = () => Sync.Quarantine };
         Activity = new ActivityFeed(Terminals);
         ApplySharedSettings(Settings);
@@ -155,6 +155,14 @@ public sealed class HostServices : IDisposable
             Broadcast(new { type = "appearance.changed", fontSize = settings.Appearance.FontSize });
             Broadcast(new { type = "appearance.ambiance", ambiance = settings.Appearance.Ambiance });
         });
+    }
+
+    private void CopySecret(string text)
+    {
+        if (!SecretClipboard.TryCopy(text))
+        {
+            Main?.Post(new { type = "sync.warning", message = SecretClipboard.CopyFailed });
+        }
     }
 
     public void SaveFeatureFlags(FeatureFlagsModel flags)
