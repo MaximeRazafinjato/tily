@@ -1,5 +1,6 @@
 using Tily.Core.Agents;
 using Tily.Core.Git;
+using Tily.Core.Session;
 using Tily.Core.Settings;
 
 namespace Tily.Core.Sync.Content;
@@ -65,7 +66,10 @@ public static class SyncPreferencesCodec
 
     private static ResolvedPreferences Resolve(SyncPreferencesPayloadModel received, AppearanceSettingsModel localAppearance, NotificationSettingsModel localNotifications)
     {
-        if (received.Format != SyncJson.CurrentFormat || !IsSharedSound(received.Notifications.Sound) || !IsSharedSound(received.Notifications.DoneSound))
+        if (received.Format != SyncJson.CurrentFormat
+            || !IsSharedSound(received.Notifications.Sound)
+            || !IsSharedSound(received.Notifications.DoneSound)
+            || HasHiddenCharacters(received.Appearance.Ambiance))
         {
             throw new SyncException(InvalidMessage);
         }
@@ -104,6 +108,11 @@ public static class SyncPreferencesCodec
     private static string? SharedSoundOf(string sound) => NotificationSettingsModel.Sounds.Contains(sound, StringComparer.Ordinal) ? sound : null;
 
     private static bool IsSharedSound(string? sound) => sound is null || NotificationSettingsModel.Sounds.Contains(sound, StringComparer.Ordinal);
+
+    private static bool HasHiddenCharacters(SyncAmbianceModel ambiance) =>
+        ambiance.Presets.Any(preset => !IsVisible(preset.Name)) || (ambiance.Terminal.FontFamily is { } fontFamily && !IsVisible(fontFamily));
+
+    private static bool IsVisible(string text) => SessionNames.Allowed(text).Length == text.Length;
 
     private sealed record ResolvedPreferences(AppearanceSettingsModel Appearance, NotificationSettingsModel Notifications, GitSettingsModel Git);
 }
