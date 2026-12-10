@@ -1,0 +1,78 @@
+import type { SyncPreviewCount, SyncPreviewSession as SyncPreviewSessionModel } from '../bridge/syncMessages'
+import { SYNC_NAME_KIND_LABELS } from '../sync/syncLabels'
+import { syncVisibleText } from '../sync/syncVisibleText'
+import { SYNC_HINT, SYNC_LABEL, SYNC_LIST, SYNC_LIST_ITEM, SYNC_TEXT, SYNC_VALUE, SYNC_WARNING_TEXT } from './syncDialogStyles'
+
+interface SyncPreviewSessionProps {
+  session: SyncPreviewSessionModel
+}
+
+const countText = ({ before, after }: SyncPreviewCount): string => (before === after ? `${after}` : `${before} → ${after}`)
+
+const plural = (count: number, singular: string, several: string): string => (count === 1 ? singular : several)
+
+function SyncPreviewNames({ title, names }: { title: string; names: string[] }) {
+  if (names.length === 0) {
+    return null
+  }
+  return (
+    <>
+      <h4 className={SYNC_LABEL}>{title}</h4>
+      <ul className={SYNC_LIST}>
+        {names.map((name, index) => (
+          <li key={`${index}-${name}`} className={`${SYNC_LIST_ITEM} ${SYNC_VALUE}`}>
+            {syncVisibleText(name)}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export function SyncPreviewSession({ session }: SyncPreviewSessionProps) {
+  const { workspaces, tabs, panes, browserPanes, renames, added, removed, rewrittenPaths, runningPanes, notesKept, detachedWindows } = session
+  return (
+    <div className="flex flex-col gap-2">
+      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1">
+        <dt className={SYNC_LABEL}>Workspaces</dt>
+        <dd className={SYNC_VALUE}>{countText(workspaces)}</dd>
+        <dt className={SYNC_LABEL}>Onglets</dt>
+        <dd className={SYNC_VALUE}>{countText(tabs)}</dd>
+        <dt className={SYNC_LABEL}>Panes</dt>
+        <dd className={SYNC_VALUE}>{countText(panes)}</dd>
+        <dt className={SYNC_LABEL}>Navigateurs</dt>
+        <dd className={SYNC_VALUE}>{countText(browserPanes)}</dd>
+      </dl>
+      {renames.length > 0 && (
+        <>
+          <h4 className={SYNC_LABEL}>Renommages</h4>
+          <ul className={SYNC_LIST}>
+            {renames.map((rename, index) => (
+              <li key={`${index}-${rename.kind}`} className={`${SYNC_LIST_ITEM} ${SYNC_VALUE}`}>
+                {`${SYNC_NAME_KIND_LABELS[rename.kind]} : « ${syncVisibleText(rename.before)} » → « ${syncVisibleText(rename.after)} »`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <SyncPreviewNames title="Ajoutés" names={added} />
+      <SyncPreviewNames title="Retirés" names={removed} />
+      {rewrittenPaths.length > 0 && (
+        <>
+          <h4 className={SYNC_LABEL}>{`${rewrittenPaths.length} ${plural(rewrittenPaths.length, 'dossier reçu remplacé', 'dossiers reçus remplacés')} par votre dossier personnel`}</h4>
+          <ul className={SYNC_LIST}>
+            {rewrittenPaths.map((path, index) => (
+              <li key={`${index}-${path.shown}`} className={SYNC_LIST_ITEM}>
+                <span className="font-mono text-[12px] break-all text-tily-ink">{syncVisibleText(path.shown)}</span>
+                <span className={SYNC_HINT}>{syncVisibleText(path.reason)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {runningPanes > 0 && <p className={SYNC_WARNING_TEXT}>{`${runningPanes} ${plural(runningPanes, 'pane a un programme en cours, qui sera arrêté', 'panes ont un programme en cours, qui sera arrêté')} : la confirmation suit.`}</p>}
+      {notesKept > 0 && <p className={SYNC_TEXT}>{`${notesKept} ${plural(notesKept, 'note locale sans workspace correspondant est conservée', 'notes locales sans workspace correspondant sont conservées')} dans la note du workspace actif reçu.`}</p>}
+      {detachedWindows > 0 && <p className={SYNC_HINT}>Les onglets des fenêtres détachées ne sont pas modifiés.</p>}
+    </div>
+  )
+}

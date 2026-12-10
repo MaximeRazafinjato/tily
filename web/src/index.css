@@ -86,6 +86,46 @@ body,
   height: 100%;
 }
 
+#tily-print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  body > :not(#tily-print-root) {
+    display: none !important;
+  }
+
+  #tily-print-root {
+    display: block;
+    padding: 24px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  #tily-print-root h1 {
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  #tily-print-root .tily-print-key {
+    margin: 16px 0;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    word-spacing: 0.4em;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
