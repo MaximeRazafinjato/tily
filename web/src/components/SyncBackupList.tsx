@@ -1,7 +1,7 @@
 import type { SyncBackup } from '../bridge/syncMessages'
 import { askSyncConfirmation } from '../sync/syncActions'
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
-import { formatSyncDate } from '../sync/syncSettingsText'
+import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_CATEGORY_LABELS } from '../sync/syncWarnings'
 import { SettingsField } from './SettingsField'
 import { SETTINGS_HINT, SETTINGS_LABEL, SETTINGS_SECONDARY } from './settingsStyles'

@@ -17,7 +17,8 @@ import {
   validateAllSyncContent,
 } from '../sync/syncActions'
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
-import { formatSyncDate, SYNC_OPERATION_LABELS, SYNC_PHASE_MESSAGES, SYNC_REVOKED_MESSAGE } from '../sync/syncSettingsText'
+import { formatSyncDate } from '../sync/syncLabels'
+import { SYNC_OPERATION_LABELS, SYNC_PHASE_MESSAGES, SYNC_REVOKED_MESSAGE } from '../sync/syncSettingsText'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SYNC_CATEGORY_LABELS } from '../sync/syncWarnings'
 import { Icon } from './Icon'
@@ -35,7 +36,8 @@ import { SyncDeviceList } from './SyncDeviceList'
 import { SyncPairingField } from './SyncPairingField'
 import { SyncPassphraseFields } from './SyncPassphraseFields'
 import { SyncRecoveryFields } from './SyncRecoveryFields'
-import { SYNC_ACTIONS, SYNC_DANGER, SYNC_FINGERPRINT, SYNC_WARNING } from './syncSettingsStyles'
+import { SYNC_DANGER } from './syncDialogStyles'
+import { SYNC_ACTIONS, SYNC_FINGERPRINT, SYNC_WARNING } from './syncSettingsStyles'
 
 interface SyncSettingsSectionProps {
   title: string
@@ -70,9 +72,8 @@ const accountText = (state: SyncState): string => {
 }
 
 const transferText = (state: SyncState): string => {
-  const sent = formatSyncDate(state.lastSent)
-  const received = formatSyncDate(state.lastReceived)
-  return [sent ? `Dernier envoi le ${sent}` : 'Aucun envoi', received ? `dernière réception le ${received}` : 'aucune réception'].join(' · ')
+  const { lastSent, lastReceived } = state
+  return [lastSent ? `Dernier envoi le ${formatSyncDate(lastSent)}` : 'Aucun envoi', lastReceived ? `dernière réception le ${formatSyncDate(lastReceived)}` : 'aucune réception'].join(' · ')
 }
 
 const conflictText = (conflicts: SyncCategory[]): string =>

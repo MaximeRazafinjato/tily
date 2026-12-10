@@ -1,6 +1,5 @@
 import { SyncJoinMethod, SyncOperation, SyncPhase } from '../bridge/syncMessages'
 
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 const SECONDS_PER_MINUTE = 60
 const MILLISECONDS_PER_SECOND = 1000
 
@@ -29,14 +28,6 @@ export const SYNC_OPERATION_LABELS: Record<SyncOperation, string> = {
   [SyncOperation.Rotating]: 'Changement de clé en cours…',
   [SyncOperation.Disconnecting]: 'Déconnexion en cours…',
   [SyncOperation.Republishing]: 'Republication en cours…',
-}
-
-export const formatSyncDate = (iso: string | undefined): string => {
-  if (!iso) {
-    return ''
-  }
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? '' : DATE_FORMAT.format(date)
 }
 
 export const syncSecondsLeft = (expiresAt: string | undefined, now: number): number => {

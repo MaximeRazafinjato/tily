@@ -1,12 +1,14 @@
 import type { SyncDevice, SyncPairingState } from '../bridge/syncMessages'
 import { askSyncConfirmation, cancelSyncPairing, startSyncPairing } from '../sync/syncActions'
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
-import { formatSyncDate, SYNC_METHOD_LABELS } from '../sync/syncSettingsText'
+import { formatSyncDate } from '../sync/syncLabels'
+import { SYNC_METHOD_LABELS } from '../sync/syncSettingsText'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SettingsField } from './SettingsField'
 import { SETTINGS_HINT, SETTINGS_LABEL, SETTINGS_SECONDARY } from './settingsStyles'
 import { SyncPairingCountdown } from './SyncPairingCountdown'
-import { SYNC_DANGER, SYNC_FINGERPRINT } from './syncSettingsStyles'
+import { SYNC_DANGER } from './syncDialogStyles'
+import { SYNC_FINGERPRINT } from './syncSettingsStyles'
 
 interface SyncDeviceListProps {
   devices: SyncDevice[]
@@ -19,11 +21,10 @@ const DEVICES_TIP = 'Comparez l’empreinte de chaque PC avec celle affichée su
 const PAIRING_TIP = 'Saisissez ce code sur le nouveau PC, dans Paramètres > Synchronisation. Il ne passe jamais par Google et ne sert qu’une fois.'
 
 const addedText = ({ addedAt, method }: SyncDevice): string => {
-  const date = formatSyncDate(addedAt)
-  if (!date && !method) {
+  if (!addedAt && !method) {
     return ''
   }
-  const when = date ? ` le ${date}` : ''
+  const when = addedAt ? ` le ${formatSyncDate(addedAt)}` : ''
   const how = method ? ` par ${SYNC_METHOD_LABELS[method]}` : ''
   return `Ajouté${when}${how}`
 }
