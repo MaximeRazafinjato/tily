@@ -23,7 +23,6 @@ internal sealed class BrowserDownloads(DispatcherQueue dispatcher, Action<object
             return;
         }
 
-        args.Handled = true;
         var id = Guid.NewGuid().ToString("N");
         var timer = dispatcher.CreateTimer();
         timer.Interval = AnswerTimeout;
