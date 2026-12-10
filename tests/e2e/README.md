@@ -45,11 +45,43 @@ node tests\e2e\start.mjs A 9411 "$env:TEMP\tily-e2e\data-A"
 node tests\e2e\battery.mjs A 9411 "$env:TEMP\tily-e2e\data-A" G,B-0
 ```
 
-Le dernier argument filtre par préfixe d'identifiant ou de section : `T`, `W`, `F`, `K`, `X`, `G`, `R`, `P`, `B`, `A`, `M`, `C`, `U`, `Z`. Les phases `FRESH`, `PRE`, `RESTORE`, `CORRUPT1` et `CORRUPT2` ne tournent que si elles sont nommées.
+Le dernier argument filtre par préfixe d'identifiant ou de section : `T`, `W`, `F`, `K`, `X`, `G`, `R`, `P`, `B`, `A`, `M`, `C`, `U`, `Z`. Les phases `FRESH`, `PRE`, `RESTORE`, `CORRUPT1` et `CORRUPT2`, et la section `Y`, ne tournent que si elles sont nommées.
+
+## Section Y : synchronisation entre deux instances
+
+La section `Y` lance elle-même deux instances du build **Debug** (le faux Drive n’existe pas en Release), `A` et `B`, qui partagent un faux Drive. Elle ne tourne que si elle est nommée seule :
+
+```powershell
+dotnet build Tily.slnx
+node tests\e2e\battery.mjs sync 9351 - Y
+```
+
+- Exécutable : `src\Tily.Host\bin\Debug\<tfm>\win-x64\Tily.exe` du dépôt, ou `TILY_E2E_EXE`. `tily-mcp.exe` est pris à côté.
+- Ports DevTools : le premier libre à partir du port donné pour `A`, le suivant libre pour `B`.
+- Dossiers, sous le chemin long de `%TEMP%` (le faux Drive refuse un chemin court `MAXIME~1`) : `tily-sync-a`, `tily-sync-b`, `tily-fake-drive` (`TILY_SYNC_FAKE_DRIVE_DIR` des deux instances) et `tily-sync-projects` (racine des projets des deux PC). Ils sont recréés au début et supprimés à la fin (`Y-NET`).
+- Résultats et captures dans `%TILY_E2E_DIR%\results-sync\`.
+
+| Test | Scénario |
+| --- | --- |
+| Y-01 | A active la synchronisation : avertissement, clé de secours affichée une fois, « Copier » passe par l’hôte et jamais par `navigator.clipboard`, clé absente de tout fichier du dossier de données. |
+| Y-02 | A renomme un workspace et envoie : noms opaques, tailles en paliers, aucun nom de workspace ni de PC en clair sur le faux Drive. |
+| Y-03 | B saisit le code de A ; A voit le nom et l’empreinte de B et l’ajoute ; B applique l’aperçu sans valider. `Y-03-nom` vérifie que le nom saisi sur B avant l’appairage est celui annoncé à A. |
+| Y-04 | `tily_layout`, par `tily-mcp.exe` dans un pane de B, montre « Workspace N » ; renommé à la main, le vrai nom apparaît et la quarantaine est levée. |
+| Y-05 | Texte des panes : sortie avec OSC 52, OSC 6973 et `ESC[8m` sur A ; sur B, aucun accès au presse-papiers, aucune commande, masquage retiré, `read_pane` vide jusqu’à « Valider le texte ». |
+| Y-06 | Un octet du bloc de session modifié sur le faux Drive : B refuse en bloc avec un avertissement, `session.json` inchangé. |
+| Y-07 | Préférences reçues : `shells.json`, `editor.json` et `updates.json` de B identiques octet pour octet. |
+| Y-09 | Démarrage de secours : `sync\applying.json` en phase `applied`, B relancé ; aucun `terminal.create` ni shell avant « Garder la configuration reçue ». |
+| Y-10 | Pane navigateur reçu avec Adresses : « Ouvrir example.com » dans l’en-tête, rien chargé avant le clic, `tily_browser_snapshot` refusé. |
+| Y-12 | Fenêtre détachée de B : `sync.send` refusé ; renommer l’onglet reçu détaché lève sa quarantaine. |
+| Y-08 | A retire B : nouvelle clé de secours sur A, B en phase `removed`, aucun fichier d’avant le retrait ni ancien registre sur le faux Drive. |
+| Y-11 | Téléchargements dans un pane navigateur de A : `.exe` bloqué sans confirmation, `.zip` soumis à confirmation puis annulé. |
+| Y-13 | Signature du registre falsifiée sur le faux Drive, A relancé : la vérification discrète du démarrage le signale. |
+
+Les instances sont toujours fermées par `window.close`. Un `taskkill /F` laisse des processus `msedgewebview2` orphelins que Windows refuse ensuite d’arrêter : ils gardent le port DevTools et verrouillent le dossier `WebView2` jusqu’au redémarrage du poste.
 
 ## Ce que la batterie touche hors de l'instance
 
-- Le presse-papiers de Windows.
+- Le presse-papiers de Windows (Y-01 y copie une clé de secours de test).
 - `~/.claude.json` (serveur MCP `tily`) et `~/.claude/settings.json` (hooks) : `run.mjs` les sauvegarde au début, et M-03 et A-05 les restaurent à la fin de leur test.
 - Une base temporaire sur le SQL Server local (P-06).
 - Le dépôt Tily lui-même, en lecture, pour lister ses PR (R-01).
@@ -66,3 +98,6 @@ Le dernier argument filtre par préfixe d'identifiant ou de section : `T`, `W`, 
 | `fixtures.sh` | Dépôt Git de test avec son distant, fichiers d'encodages, page web de test. |
 | `prepare.mjs`, `start.mjs`, `probe.mjs` | Préparer un dossier de données, lancer une instance, évaluer une expression ou appeler un outil MCP. |
 | `editor.cmd` | Éditeur factice : il note les fichiers qu'on lui demande d'ouvrir. |
+| `sync.mjs` | Section Y : préparation et lancement des deux instances, scénarios Y-01 à Y-04, nettoyage. |
+| `syncContent.mjs`, `syncSafety.mjs` | Section Y : texte, falsification, préférences, secours ; adresses, fenêtre détachée, retrait, téléchargements, registre falsifié. |
+| `syncDriver.mjs` | Section Y : pilotage d’une instance (enregistrement des messages `sync.*`, Paramètres > Synchronisation, dialogues, faux Drive). |
