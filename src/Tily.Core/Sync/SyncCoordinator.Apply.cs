@@ -74,9 +74,10 @@ public sealed partial class SyncCoordinator
         }
 
         var exports = ReadExports(local, sync, sync.Categories.Included(), appliedSession);
-        Update(current => awaiting.Received.Aggregate(current, (model, entry) =>
-            exports.Fingerprint(entry.Key) is { } fingerprint ? model.WithAccepted(entry.Key, AcceptedOf(entry.Value, fingerprint)) : model));
+        var accepted = awaiting.Received.Where(entry => exports.Fingerprint(entry.Key) is not null).ToList();
+        Update(current => accepted.Aggregate(current, (model, entry) => model.WithAccepted(entry.Key, AcceptedOf(entry.Value, exports.Fingerprint(entry.Key)!))));
         _structure.Save(awaiting.SessionVersion, exports.Structure);
+        _structure.Carry(accepted.Select(entry => entry.Key).Where(SyncCategories.DependsOnSession), awaiting.SessionVersion);
     }
 
     public SyncApplicationModel Restore(string backupId)

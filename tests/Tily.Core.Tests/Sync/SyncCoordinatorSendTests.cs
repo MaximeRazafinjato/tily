@@ -94,6 +94,37 @@ public sealed class SyncCoordinatorSendTests : IDisposable
     }
 
     [Fact]
+    public async Task SendAsync_WhenTextUnchangedSinceAutomaticSessionSend_ThenResentForNewSessionVersion()
+    {
+        var categories = SyncCategoriesModel.Default with { Text = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        desktop.WriteText("local-pane", "sortie du terminal");
+        await desktop.SendAsync();
+        desktop.WriteSession(Renamed(SyncSessionFixture.Local(), "Client B"));
+        await desktop.SendAsync(automatic: true);
+
+        var result = await desktop.SendAsync();
+
+        var fetched = await laptop.FetchAsync();
+        Assert.Equal(("Text", true), (string.Join(",", result.Sent.Select(upload => upload.Category)), fetched.Pending!.Received.ContainsKey(SyncCategory.Text)));
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTextSentWithCurrentSessionVersion_ThenNotResent()
+    {
+        var categories = SyncCategoriesModel.Default with { Text = true };
+        var (desktop, _) = await _network.PairAsync(categories);
+        desktop.WriteText("local-pane", "sortie du terminal");
+        await desktop.SendAsync();
+        desktop.WriteSession(Renamed(SyncSessionFixture.Local(), "Client B"));
+        await desktop.SendAsync();
+
+        var result = await desktop.SendAsync();
+
+        Assert.Empty(result.Sent);
+    }
+
+    [Fact]
     public async Task SendAsync_WhenBothPcsChangedSession_ThenConflictAndNothingSent()
     {
         var (desktop, laptop) = await _network.PairAsync();

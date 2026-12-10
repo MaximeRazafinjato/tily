@@ -7,7 +7,9 @@ namespace Tily.Core.Sync;
 
 internal sealed record SyncStructureModel(long SessionVersion, string Structure)
 {
-    public bool IsValid() => SyncAcceptedModel.IsValidVersion(SessionVersion) && SyncHex.IsHash(Structure);
+    public Dictionary<string, long> Carried { get; init; } = new(StringComparer.Ordinal);
+
+    public bool IsValid() => SyncAcceptedModel.IsValidVersion(SessionVersion) && SyncHex.IsHash(Structure) && Carried is not null;
 }
 
 internal sealed class SyncStructureStore(string dataDirectory)
@@ -31,15 +33,33 @@ internal sealed class SyncStructureStore(string dataDirectory)
 
     public void Save(long sessionVersion, string? structure)
     {
-        var model = new SyncStructureModel(sessionVersion, structure ?? string.Empty);
+        var model = new SyncStructureModel(sessionVersion, structure ?? string.Empty) { Carried = Load()?.Carried ?? new(StringComparer.Ordinal) };
         if (!model.IsValid())
         {
             Delete();
             return;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-        AtomicFile.Write(_filePath, JsonSerializer.Serialize(model, SessionRepository.JsonOptions));
+        Write(model);
+    }
+
+    public long? CarriedBy(SyncCategory category) =>
+        Load() is { } structure && structure.Carried.TryGetValue(SyncCategories.Id(category), out var sessionVersion) ? sessionVersion : null;
+
+    public void Carry(IEnumerable<SyncCategory> categories, long sessionVersion)
+    {
+        if (Load() is not { } structure || !SyncAcceptedModel.IsValidVersion(sessionVersion))
+        {
+            return;
+        }
+
+        var carried = new Dictionary<string, long>(structure.Carried, StringComparer.Ordinal);
+        foreach (var category in categories)
+        {
+            carried[SyncCategories.Id(category)] = sessionVersion;
+        }
+
+        Write(structure with { Carried = carried });
     }
 
     public void Delete()
@@ -48,5 +68,11 @@ internal sealed class SyncStructureStore(string dataDirectory)
         {
             File.Delete(_filePath);
         }
+    }
+
+    private void Write(SyncStructureModel model)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+        AtomicFile.Write(_filePath, JsonSerializer.Serialize(model, SessionRepository.JsonOptions));
     }
 }

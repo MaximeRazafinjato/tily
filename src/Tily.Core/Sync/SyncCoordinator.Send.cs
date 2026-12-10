@@ -52,6 +52,10 @@ public sealed partial class SyncCoordinator
                 sessionVersion = version;
                 _structure.Save(version, exports.Structure);
             }
+            else if (SyncCategories.DependsOnSession(category))
+            {
+                _structure.Carry([category], sessionVersion!.Value);
+            }
 
             sent.Add(upload);
         }
@@ -59,7 +63,7 @@ public sealed partial class SyncCoordinator
         return new SyncSendResultModel(registry, sent, conflicts.Distinct().Order().ToList(), warnings);
     }
 
-    private static SyncSendPlanModel PlanOf(
+    private SyncSendPlanModel PlanOf(
         IReadOnlyList<SyncCategory> included,
         SyncLocalExports exports,
         SyncSettingsModel sync,
@@ -78,7 +82,7 @@ public sealed partial class SyncCoordinator
                 SyncCategory.Session => session,
                 _ when !SyncCategories.DependsOnSession(category) => DecisionOf(category, exports, sync, versions, force),
                 _ when session == SyncSendDecision.Send => AlongWithSession(category, exports, sync, versions, force),
-                _ when sessionKept => DecisionOf(category, exports, sync, versions, force),
+                _ when sessionKept => CarriedAgain(category, DecisionOf(category, exports, sync, versions, force), sessionAccepted!.Version, sync, versions),
                 _ => Blocked(category, exports, sync)
             };
             if (decision == SyncSendDecision.Send)
@@ -109,6 +113,14 @@ public sealed partial class SyncCoordinator
 
         return IsBehind(category, accepted, versions) && !force ? SyncSendDecision.Conflict : SyncSendDecision.Send;
     }
+
+    private SyncSendDecision CarriedAgain(SyncCategory category, SyncSendDecision decision, long sessionVersion, SyncSettingsModel sync, SyncRemoteVersionsModel versions) =>
+        decision == SyncSendDecision.Unchanged
+        && _structure.CarriedBy(category) is { } carried
+        && carried != sessionVersion
+        && !IsBehind(category, sync.AcceptedFor(category), versions)
+            ? SyncSendDecision.Send
+            : decision;
 
     private static SyncSendDecision AlongWithSession(SyncCategory category, SyncLocalExports exports, SyncSettingsModel sync, SyncRemoteVersionsModel versions, bool force)
     {
