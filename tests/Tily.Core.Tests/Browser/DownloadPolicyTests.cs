@@ -21,6 +21,21 @@ public sealed class DownloadPolicyTests
     [InlineData("setup.exe . .")]
     [InlineData(@"C:\Users\moi\Downloads\setup.exe")]
     [InlineData("notes.txt:cache.exe")]
+    [InlineData("correctif.msp")]
+    [InlineData("transformation.mst")]
+    [InlineData("diagnostic.diagcab")]
+    [InlineData("paquet.appinstaller")]
+    [InlineData("recherche.searchconnector-ms")]
+    [InlineData("format.ps1xml")]
+    [InlineData("console.psc1")]
+    [InlineData("script.ws")]
+    [InlineData("composant.wsc")]
+    [InlineData("scriptlet.sct")]
+    [InlineData("macro.vb")]
+    [InlineData("raccourci.shb")]
+    [InlineData("fragment.shs")]
+    [InlineData("site.website")]
+    [InlineData("controle.ocx")]
     public void IsBlocked_WhenLastExtensionIsExecutable_ThenBlocked(string fileName)
     {
         var blocked = DownloadPolicy.IsBlocked(fileName);

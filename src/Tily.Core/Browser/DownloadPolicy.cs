@@ -11,6 +11,8 @@ public static class DownloadPolicy
         ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".lnk", ".url", ".reg",
         ".cpl", ".msc", ".jar", ".dll", ".sys", ".iso", ".img", ".vhd", ".vhdx", ".application", ".appref-ms",
         ".settingcontent-ms", ".library-ms", ".scf", ".chm", ".inf", ".gadget", ".xll", ".xla", ".xlam",
+        ".msp", ".mst", ".diagcab", ".appinstaller", ".searchconnector-ms", ".ps1xml", ".psc1", ".ws", ".wsc",
+        ".sct", ".vb", ".shb", ".shs", ".website", ".ocx",
     };
 
     public static bool IsBlocked(string? fileName)
