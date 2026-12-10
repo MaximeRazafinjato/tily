@@ -128,22 +128,22 @@ export const sendTextToActivePane = (text: string, execute = false): void => {
   const { session } = useSessionStore.getState()
   const workspace = session ? activeWorkspace(session) : undefined
   const paneId = workspace ? activeTab(workspace).active : undefined
-  const terminal = paneId ? terminalRegistry.get(paneId)?.terminal : undefined
+  const handle = paneId ? terminalRegistry.get(paneId) : undefined
   if (text.trim().length === 0) {
     useHostStore.getState().setStatus(NOTHING_TO_SEND)
   } else if (hasRefusedControl(text)) {
     useHostStore.getState().setStatus(CONTROL_CHARACTERS_REFUSED, StatusLevel.Warning)
-  } else if (!paneId || !terminal || usePaneStore.getState().states[paneId]) {
+  } else if (!paneId || !handle || !handle.created || handle.restoring || usePaneStore.getState().states[paneId]) {
     useHostStore.getState().setStatus(PANE_BUSY)
   } else if (execute && PASTED_LINE_BREAK.test(text)) {
     useHostStore.getState().setStatus(SEVERAL_LINES_NOT_RUN)
   } else if (execute) {
     focusPane(paneId)
-    terminal.paste(text)
-    terminal.input(RUN_KEY)
+    handle.terminal.paste(text)
+    handle.terminal.input(RUN_KEY)
   } else {
     focusPane(paneId)
-    pasteGuarded(paneId, terminal, text)
+    pasteGuarded(paneId, handle.terminal, text)
   }
 }
 

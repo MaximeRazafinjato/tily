@@ -246,7 +246,7 @@ const createHandle = (pane: Pane, size?: { cols: number; rows: number }): Termin
   terminal.unicode.activeVersion = '11'
   const handle: TerminalHandle = { paneId: pane.id, terminal, fit, serializer, renderer: Renderer.Dom, shownAt: 0, started: false, created: false, restoring: false, unackedChars: 0, dirty: true, chunks: [] }
   terminal.onData((data) => {
-    if (!handle.restoring) {
+    if (handle.created && !handle.restoring) {
       bridge.send({ type: 'terminal.input', pane: pane.id, data })
     }
   })
@@ -340,7 +340,7 @@ export const terminalRegistry = {
         writeRestored(restoredHandle, restored.text + ABORT_PENDING_SEQUENCE + RESTORE_RESET + RESTORE_SEPARATORS[restored.kind] + NEWLINE.repeat(restoredHandle.terminal.rows), () => {
           restoredHandle.restoredEnd = restoredHandle.terminal.registerMarker(0)
           if (handles.get(pane.id) === restoredHandle) {
-            requestStart(restoredHandle, pane)
+            requestStart(restoredHandle, latestPane(pane))
           }
         })
       }
@@ -350,9 +350,9 @@ export const terminalRegistry = {
 
   restart(pane: Pane): void {
     const handle = handles.get(pane.id)
-    if (handle) {
+    if (handle && !handle.restoring) {
       handle.terminal.write(NEWLINE)
-      start(handle, pane)
+      requestStart(handle, pane)
     }
   },
 
