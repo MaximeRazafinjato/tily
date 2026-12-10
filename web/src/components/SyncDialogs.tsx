@@ -38,7 +38,7 @@ function SyncModal() {
     return <SyncPairingRequestDialog key={pairingRequest.id} request={pairingRequest} />
   }
   if (joinReview) {
-    return <SyncJoinReviewDialog review={joinReview} />
+    return <SyncJoinReviewDialog key={JSON.stringify(joinReview)} review={joinReview} />
   }
   return preview ? <SyncPreviewDialog key={preview.id} preview={preview} /> : null
 }
