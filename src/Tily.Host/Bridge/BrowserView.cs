@@ -31,6 +31,7 @@ internal sealed class BrowserView : IDisposable
     private readonly List<BrowserPopupWindow> _popups = [];
     private CoreWebView2? _core;
     private CoreWebView2Environment? _environment;
+    private bool _disposed;
     private string? _keysScriptId;
     private readonly string _keysSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private Rect _bounds;
@@ -324,9 +325,9 @@ internal sealed class BrowserView : IDisposable
 
     private void HandleNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
     {
-        if (!BrowserAddress.IsAllowed(args.Uri))
+        args.Handled = true;
+        if (_disposed || !BrowserAddress.IsAllowed(args.Uri))
         {
-            args.Handled = true;
             return;
         }
 
@@ -336,7 +337,6 @@ internal sealed class BrowserView : IDisposable
             return;
         }
 
-        args.Handled = true;
         _callbacks.NewPane(this, args.Uri);
     }
 
@@ -344,18 +344,34 @@ internal sealed class BrowserView : IDisposable
     {
         if (_environment is null)
         {
-            args.Handled = true;
             return;
         }
 
-        if (await BrowserPopupWindow.OpenAsync(_environment, args, HandleNewWindowRequested, HandleDownloadStarting) is { } popup)
+        if (await BrowserPopupWindow.OpenAsync(_environment, args, HandleNewWindowRequested, HandleDownloadStarting) is not { } popup)
         {
-            _popups.Add(popup);
-            popup.Closed += (_, _) => _popups.Remove(popup);
+            return;
         }
+
+        if (_disposed)
+        {
+            popup.Close();
+            return;
+        }
+
+        _popups.Add(popup);
+        popup.Closed += (_, _) => _popups.Remove(popup);
     }
 
-    private void HandleDownloadStarting(CoreWebView2 sender, CoreWebView2DownloadStartingEventArgs args) => _callbacks.Download(this, sender, args);
+    private void HandleDownloadStarting(CoreWebView2 sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        if (_disposed)
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        _callbacks.Download(this, sender, args);
+    }
 
     private void HandleWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
@@ -499,6 +515,7 @@ internal sealed class BrowserView : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         foreach (var popup in _popups.ToList())
         {
             popup.Close();
