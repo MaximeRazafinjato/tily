@@ -25,6 +25,7 @@ import { PUBLIC_SETTINGS_SECTIONS, SETTINGS_SECTION_LABELS, SettingsSection, set
 import { SETTINGS_HINT, SETTINGS_ICON_BUTTON, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
 import { ShellSettingsSection } from './ShellSettingsSection'
 import { ShortcutSettingsSection } from './ShortcutSettingsSection'
+import { SyncSettingsSection } from './SyncSettingsSection'
 import { TerminalSettingsSection } from './TerminalSettingsSection'
 import { UpdateSettingsSection } from './UpdateSettingsSection'
 
@@ -291,6 +292,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
         )
       case SettingsSection.Agents:
         return <AgentSettingsSection title={title} agents={current.agents} mcp={current.mcp} onInstallHooks={onInstallHooks} onRemoveHooks={onRemoveHooks} />
+      case SettingsSection.Sync:
+        return <SyncSettingsSection title={title} unsaved={unsaved} />
       case SettingsSection.Updates:
         return <UpdateSettingsSection title={title} autoCheck={settings.updates.autoCheck} onAutoCheckChange={handleAutoCheckChange} />
       case SettingsSection.ReleaseNotes:

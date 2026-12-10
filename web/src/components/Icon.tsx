@@ -44,6 +44,12 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   [IconName.Close]: <path d="M3 3l6 6M9 3 3 9" />,
+  [IconName.Cloud]: (
+    <>
+      <path d="M3.3 9.5H3a2.2 2.2 0 0 1-.3-4.4 3.3 3.3 0 0 1 6.3-.9 2.4 2.4 0 0 1 .2 4.8H8.7" />
+      <path d="M4.6 7.6 6 6.2l1.4 1.4M6 6.2v4" />
+    </>
+  ),
   [IconName.CollapseAll]: <path d="M3.5 1.8 6 4.3l2.5-2.5M3.5 10.2 6 7.7l2.5 2.5" />,
   [IconName.ExpandAll]: <path d="M3.5 4.3 6 1.8l2.5 2.5M3.5 7.7 6 10.2l2.5-2.5" />,
   [IconName.Copy]: (
@@ -112,6 +118,12 @@ const SHAPES: Record<IconName, ReactNode> = {
     <>
       <circle cx="6" cy="6" r="4.7" />
       <path d="M6 5.5v2.9M6 3.7v.1" />
+    </>
+  ),
+  [IconName.Key]: (
+    <>
+      <circle cx="3.8" cy="8.2" r="2.1" />
+      <path d="M5.3 6.7 10 2M8.4 3.6l1.3 1.3M7.1 4.9l1 1" />
     </>
   ),
   [IconName.Calendar]: (
