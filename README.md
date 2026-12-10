@@ -41,6 +41,7 @@
 - **Glisser-déposer** : déposer un fichier ou un dossier de l’Explorateur Windows, ou une ligne de l’arbre des fichiers de Tily, sur un terminal y insère son chemin.
 - **Mises à jour intégrées** : Tily signale une nouvelle version dans son en-tête, affiche ses nouveautés et l’installe en un clic avant de redémarrer.
 - **Session retrouvée** : workspaces, onglets, splits et texte des terminaux sont restaurés à la réouverture, avec l’avant-dernier enregistrement en secours si la session a été abîmée (coupure de courant) ; les préférences s’exportent et s’importent.
+- **Synchronisation entre PC** (facultative) : retrouver préférences, raccourcis, workspaces et, au choix, notes, adresses et texte des terminaux sur un autre PC par votre compte Google, chiffrés et signés dans un dossier caché du Drive, avec un aperçu avant chaque application et les dix dernières configurations restaurables (Paramètres, section « Synchronisation »).
 
 ## Aperçu
 
