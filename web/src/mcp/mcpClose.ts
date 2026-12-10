@@ -5,7 +5,7 @@ import { closePaneWithoutAsking, closeTabWithoutAsking } from '../terminal/tabLi
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { textArgument, type McpArguments } from './mcpArguments'
 import { ownsPane, ownsTab, paneTarget, requireConsent, tabTarget, type McpCaller } from './mcpConsent'
-import { locationOf, placeOf, requirePlace, requireSession, requireTab } from './mcpPanes'
+import { isTerminalLive, locationOf, placeOf, requirePlace, requireSession, requireTab } from './mcpPanes'
 import { restoreHint } from '../keyboard/shortcutLabels'
 
 const OWN_PANE = 'Vous ne pouvez pas fermer votre propre pane ni son onglet : Claude Code s’y exécute.'
@@ -23,7 +23,7 @@ interface McpClosed {
 }
 
 const busyLines = async (paneIds: string[]): Promise<string[]> => {
-  const started = paneIds.filter((paneId) => terminalRegistry.get(paneId)?.started)
+  const started = paneIds.filter((paneId) => isTerminalLive(terminalRegistry.get(paneId)))
   const commands = started.flatMap((paneId) => {
     const handle = terminalRegistry.get(paneId)
     const running = handle ? commandTracking(handle.terminal).running : null

@@ -13,7 +13,7 @@ import { callerOf } from './mcpConsent'
 import { listCommands } from './mcpCommands'
 import { layoutOf } from './mcpLayout'
 import { focusElement, newTab, openWorkspace, renameElement, splitPane } from './mcpOrganize'
-import { requireSession } from './mcpPanes'
+import { isTerminalLive, requireSession } from './mcpPanes'
 import { readPane } from './mcpReadPane'
 import { interruptPane, runCommand } from './mcpRun'
 import { waitFor } from './mcpWaitFor'
@@ -25,7 +25,7 @@ const answer = async (request: McpRequest): Promise<unknown> => {
   const caller = callerOf(request)
   switch (request.tool) {
     case McpTool.Layout:
-      return layoutOf(requireSession(), useAgentStore.getState().agents, useBrowserStore.getState().states, request.pane, (paneId) => (terminalRegistry.get(paneId)?.started ?? false) || isBrowserStarted(paneId))
+      return layoutOf(requireSession(), useAgentStore.getState().agents, useBrowserStore.getState().states, request.pane, (paneId) => isTerminalLive(terminalRegistry.get(paneId)) || isBrowserStarted(paneId))
     case McpTool.ReadPane:
       return readPane(argumentsOf(request.arguments))
     case McpTool.Commands:

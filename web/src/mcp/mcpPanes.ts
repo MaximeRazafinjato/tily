@@ -2,6 +2,8 @@ import { isBrowserPane, panesOf, type Pane, type Session, type Tab, type Workspa
 import { useSessionStore } from '../store/sessionStore'
 import { terminalRegistry, type TerminalHandle } from '../terminal/terminalRegistry'
 
+const RESTORING = 'Restauration en cours, réessayez.'
+
 export interface PanePlace {
   workspace: Workspace
   tab: Tab
@@ -30,13 +32,15 @@ export const placesOf = (session: Session): PanePlace[] =>
 
 export const locationOf = (target: { workspace: Workspace; tab: Tab }): string => `${target.workspace.name} › ${target.tab.name}`
 
+export const isTerminalLive = (handle: TerminalHandle | undefined): handle is TerminalHandle => handle !== undefined && handle.created && !handle.restoring
+
 export const placeOf = (session: Session, paneId: string | undefined): PanePlace | undefined =>
   paneId ? placesOf(session).find((candidate) => candidate.pane.id === paneId) : undefined
 
 export const startedPanes = (session: Session): McpPaneTarget[] =>
   placesOf(session).flatMap((place) => {
     const handle = terminalRegistry.get(place.pane.id)
-    return handle?.started ? [{ ...place, handle }] : []
+    return isTerminalLive(handle) ? [{ ...place, handle }] : []
   })
 
 export const requirePlace = (paneId: string | undefined): PanePlace => {
@@ -58,6 +62,9 @@ export const requireStartedPane = (paneId: string | undefined): McpPaneTarget =>
   const handle = terminalRegistry.get(place.pane.id)
   if (!handle?.started) {
     throw new Error(`Le pane ${place.pane.id} (${locationOf(place)}) n’a pas démarré : il n’a jamais été affiché depuis le lancement de Tily, son shell ne tourne pas. Affichez-le avec tily_focus.`)
+  }
+  if (!isTerminalLive(handle)) {
+    throw new Error(RESTORING)
   }
   return { ...place, handle }
 }
