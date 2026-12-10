@@ -22,14 +22,16 @@ public sealed partial class SyncEngine
             ? SyncSecretPairsModel.FromSeed(SyncSecrets.RecoverySeed(secret.Secret), SyncSecrets.RecoveryPurpose)
             : null;
         var candidates = await ReadTopRegistriesAsync(token) ?? throw new SyncException(SyncEngineMessages.NothingToJoin);
+        var listing = await store.ListAsync(token);
         var accepted = new List<(SyncRegistryVerificationModel Verification, SyncDataKeysModel Keys)>();
         string? error = null;
         foreach (var candidate in candidates)
         {
+            var keyrings = await KeyringsAsync(listing, SyncRegistryChain.HashOf(candidate.Entries[^1]), token);
             try
             {
                 var pairs = recoveryPairs ?? PassphrasePairs(candidate, secret.Secret);
-                var opened = new SyncDataKeysModel(await OpenKeyringUncheckedAsync(candidate, recipient, pairs.Exchange.PrivateKey, token));
+                var opened = new SyncDataKeysModel(OpenUncheckedKeyring(keyrings, recipient, pairs.Exchange.PrivateKey));
                 var verification = SyncRegistryChain.VerifyFromEndorsement(candidate, kind, pairs.Signing.PublicKey, pairs.Exchange.PublicKey, opened);
                 if (!verification.IsValid)
                 {
@@ -37,7 +39,7 @@ public sealed partial class SyncEngine
                     continue;
                 }
 
-                var verifiedKeys = new SyncDataKeysModel(await OpenKeyringAsync(verification, recipient, pairs.Exchange.PrivateKey, token));
+                var verifiedKeys = new SyncDataKeysModel(OpenVerifiedKeyring(keyrings, verification, recipient, pairs.Exchange.PrivateKey));
                 var complete = SyncRegistryChain.VerifyFromEndorsement(candidate, kind, pairs.Signing.PublicKey, pairs.Exchange.PublicKey, verifiedKeys);
                 if (complete.IsValid)
                 {

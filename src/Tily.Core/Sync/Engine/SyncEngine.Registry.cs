@@ -2,6 +2,7 @@ using Tily.Core.Sync.Content;
 using Tily.Core.Sync.Crypto;
 using Tily.Core.Sync.Local;
 using Tily.Core.Sync.Registry;
+using Tily.Core.Sync.Store;
 
 namespace Tily.Core.Sync.Engine;
 
@@ -189,12 +190,20 @@ public sealed partial class SyncEngine
         return files.Count > 0 ? files : throw new SyncException(SyncMessages.RegistryInconsistent);
     }
 
-    private async Task<IReadOnlyList<SyncDataKeyModel>> OpenKeyringAsync(SyncRegistryVerificationModel verification, string recipient, byte[] exchangePrivate, CancellationToken token)
+    private async Task<IReadOnlyList<SyncDataKeyModel>> OpenKeyringAsync(SyncRegistryVerificationModel verification, string recipient, byte[] exchangePrivate, CancellationToken token) =>
+        OpenVerifiedKeyring(await KeyringsAsync(await store.ListAsync(token), verification.HeadHash!, token), verification, recipient, exchangePrivate);
+
+    private async Task<IReadOnlyList<SyncDataKeyModel>> OpenKeyringUncheckedAsync(SyncRegistryFileModel remote, string recipient, byte[] exchangePrivate, CancellationToken token) =>
+        OpenUncheckedKeyring(await KeyringsAsync(await store.ListAsync(token), SyncRegistryChain.HashOf(remote.Entries[^1]), token), recipient, exchangePrivate);
+
+    private async Task<IReadOnlyList<SyncKeyringFileModel>> KeyringsAsync(IReadOnlyList<SyncRemoteFileModel> listing, string headHash, CancellationToken token) =>
+        (await ReadNamedAsync<SyncKeyringFileModel>(listing, SyncDriveNames.Keyring(headHash), MaxKeyringBytes, token)).Select(keyring => keyring.Content).ToList();
+
+    private static IReadOnlyList<SyncDataKeyModel> OpenVerifiedKeyring(IReadOnlyList<SyncKeyringFileModel> keyrings, SyncRegistryVerificationModel verification, string recipient, byte[] exchangePrivate)
     {
         var head = verification.Head!;
         var departed = DepartedSigner(verification.Chain);
-        var keyrings = await ReadNamedAsync<SyncKeyringFileModel>(await store.ListAsync(token), SyncDriveNames.Keyring(verification.HeadHash!), MaxKeyringBytes, token);
-        foreach (var (_, file) in keyrings)
+        foreach (var file in keyrings)
         {
             try
             {
@@ -209,11 +218,9 @@ public sealed partial class SyncEngine
         throw new SyncException(SyncMessages.Undecryptable);
     }
 
-    private async Task<IReadOnlyList<SyncDataKeyModel>> OpenKeyringUncheckedAsync(SyncRegistryFileModel remote, string recipient, byte[] exchangePrivate, CancellationToken token)
+    private static IReadOnlyList<SyncDataKeyModel> OpenUncheckedKeyring(IReadOnlyList<SyncKeyringFileModel> keyrings, string recipient, byte[] exchangePrivate)
     {
-        var name = SyncDriveNames.Keyring(SyncRegistryChain.HashOf(remote.Entries[^1]));
-        var keyrings = await ReadNamedAsync<SyncKeyringFileModel>(await store.ListAsync(token), name, MaxKeyringBytes, token);
-        foreach (var (_, file) in keyrings)
+        foreach (var file in keyrings)
         {
             try
             {

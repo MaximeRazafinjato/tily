@@ -56,7 +56,7 @@ public sealed partial class SyncFeed
                 {
                     request = await _engine.PollDepositAsync(session, token);
                 }
-                catch (SyncException)
+                catch (SyncException exception) when (!IsTransient(exception))
                 {
                     ForgetPairing(session);
                     throw;

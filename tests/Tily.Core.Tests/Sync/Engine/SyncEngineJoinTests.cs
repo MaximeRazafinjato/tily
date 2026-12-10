@@ -43,6 +43,21 @@ public sealed class SyncEngineJoinTests : IDisposable
     }
 
     [Fact]
+    public async Task PrepareJoinAsync_WhenKeyringOfOneCandidateUnreachable_ThenNetworkErrorInsteadOfAnotherCandidate()
+    {
+        var (desktop, recoveryKey) = await _network.ActivatedAsync("PC-BUREAU");
+        var registry = await _network.FileNamedAsync(SyncDriveNames.Registry(0));
+        await _network.Drive.CreateAsync(registry.Name, (await _network.Drive.ReadAsync(registry, SyncEngine.MaxRegistryBytes, _network.Token))!, _network.Token);
+        var keyring = SyncDriveNames.Keyring(desktop.Registry.Load()!.HeadHash);
+        var failures = 0;
+        var laptop = _network.Pc("PORTABLE", new InterceptingSyncStore(_network.Drive) { FailsReading = file => file.Name == keyring && failures++ == 0 });
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => laptop.Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Recovery, recoveryKey), _network.Token));
+
+        Assert.Equal(InterceptingSyncStore.UnavailableMessage, exception.Message);
+    }
+
+    [Fact]
     public async Task PrepareJoinAsync_WhenRecoveryKeyMistyped_ThenTypo()
     {
         var (_, recoveryKey) = await _network.ActivatedAsync("PC-BUREAU");

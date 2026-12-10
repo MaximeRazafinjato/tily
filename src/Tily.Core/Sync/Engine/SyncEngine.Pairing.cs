@@ -48,11 +48,12 @@ public sealed partial class SyncEngine
             return null;
         }
 
+        var content = await ReadDepositAsync(deposits, token);
+        var state = await FreshMemberStateAsync(token);
         try
         {
-            var deposit = await ReadDepositAsync(deposits, token);
+            var deposit = content is null ? throw new SyncException(SyncMessages.InvalidPairingCode) : SyncJson.Read<SyncPairingDepositModel>(content);
             var request = Authenticate(deposit, session.Keys);
-            var state = await FreshMemberStateAsync(token);
             RequireUniqueName(NamesOf(state), request.Name, null);
             if (SyncRegistryRules.Contains(state.Head.Devices, request.Id))
             {
@@ -212,17 +213,17 @@ public sealed partial class SyncEngine
         return new SyncRegistryChangeModel(entry, state.Device.SigningPrivate, null, state.DataKey, file => file, state.Device);
     }
 
-    private async Task<SyncPairingDepositModel> ReadDepositAsync(IReadOnlyList<SyncRemoteFileModel> deposits, CancellationToken token)
+    private async Task<byte[]?> ReadDepositAsync(IReadOnlyList<SyncRemoteFileModel> deposits, CancellationToken token)
     {
         foreach (var file in deposits)
         {
-            if (await store.ReadAsync(file, MaxPairingBytes, token) is { } bytes)
+            if (await ReadAcceptedAsync(file, MaxPairingBytes, token) is { } bytes)
             {
-                return SyncJson.Read<SyncPairingDepositModel>(bytes);
+                return bytes;
             }
         }
 
-        throw new SyncException(SyncMessages.InvalidPairingCode);
+        return null;
     }
 
     private static SyncPairingRequestModel Authenticate(SyncPairingDepositModel deposit, SyncPairingKeysModel pairingKeys)

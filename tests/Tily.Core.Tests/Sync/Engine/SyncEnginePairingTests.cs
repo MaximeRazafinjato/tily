@@ -73,6 +73,22 @@ public sealed class SyncEnginePairingTests : IDisposable
     }
 
     [Fact]
+    public async Task PollDepositAsync_WhenDriveUnreachable_ThenNetworkErrorAndCodeStillUsable()
+    {
+        var (activated, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var unreachable = true;
+        var desktop = _network.Restarted(activated, new InterceptingSyncStore(_network.Drive) { FailsReading = _ => unreachable });
+        var session = desktop.Engine.StartPairing();
+        await _network.Pc("PORTABLE").Engine.DepositAsync(session.Code, "PORTABLE", _network.Token);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.PollDepositAsync(session, _network.Token));
+        unreachable = false;
+        var request = await desktop.Engine.PollDepositAsync(session, _network.Token);
+
+        Assert.Equal((InterceptingSyncStore.UnavailableMessage, "PORTABLE"), (exception.Message, request?.Name));
+    }
+
+    [Fact]
     public async Task PollDepositAsync_WhenMacForged_ThenInvalidCodeAndDepositDeleted()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
