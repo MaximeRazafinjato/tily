@@ -54,6 +54,18 @@ public sealed class SyncCoordinatorQuarantineTests : IDisposable
     }
 
     [Fact]
+    public async Task ForgetUrl_WhenPaneNavigatedElsewhere_ThenPendingRemovedWithoutAcceptingIt()
+    {
+        var pc = await QuarantinedAsync(new SyncQuarantineModel { UrlPanes = ["local-browser"] });
+        pc.Settings.Save(pc.Settings.Load() with { PendingUrls = new Dictionary<string, string> { ["local-browser"] = "https://example.com/docs", ["autre-pane"] = "https://example.com/" } });
+
+        pc.Coordinator.ForgetUrl("LOCAL-BROWSER");
+
+        var settings = pc.Settings.Load();
+        Assert.Equal(("autre-pane", 0, "local-browser"), (string.Join(",", settings.PendingUrls.Keys), settings.AcceptedUrls.Count, string.Join(",", settings.Quarantine.UrlPanes)));
+    }
+
+    [Fact]
     public async Task Settings_WhenUnsafeUrlsAndFoldersStored_ThenFilteredOnLoad()
     {
         var pc = await QuarantinedAsync(SyncQuarantineModel.Empty);

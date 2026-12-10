@@ -21,15 +21,17 @@ public sealed class BrowserFeed : IDisposable
     private readonly Func<IReadOnlyList<string>> _shortcutChords;
     private readonly Func<string, string?> _pendingUrl;
     private readonly Func<string, string?> _acceptUrl;
+    private readonly Action<string> _forgetUrl;
     private readonly Dictionary<string, BrowserView> _views = new();
     private readonly BrowserCallbacks _callbacks;
     private readonly BrowserDownloads _downloads;
 
-    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords, Func<string, string?> pendingUrl, Func<string, string?> acceptUrl)
+    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords, Func<string, string?> pendingUrl, Func<string, string?> acceptUrl, Action<string> forgetUrl)
     {
         _shortcutChords = shortcutChords;
         _pendingUrl = pendingUrl;
         _acceptUrl = acceptUrl;
+        _forgetUrl = forgetUrl;
         _layer = layer;
         _environment = environment;
         _post = post;
@@ -148,7 +150,7 @@ public sealed class BrowserFeed : IDisposable
         var view = new BrowserView(paneId, BrowserViewports.Parse(command.Viewport), _callbacks);
         _views[paneId] = view;
         _layer.Children.Add(view.Control);
-        var pending = _pendingUrl(paneId);
+        var pending = HasAddress(command.Url) ? null : _pendingUrl(paneId);
         try
         {
             await view.InitializeAsync(environment, pending is null && BrowserAddress.IsAllowed(command.Url) ? command.Url! : BrowserAddress.Blank, _shortcutChords());
@@ -224,7 +226,18 @@ public sealed class BrowserFeed : IDisposable
         }
     }
 
-    private void PostState(BrowserView view) => _post(new { type = "browser.state", state = view.State() });
+    private void PostState(BrowserView view)
+    {
+        var state = view.State();
+        if (HasAddress(state.Url))
+        {
+            _forgetUrl(view.PaneId);
+        }
+
+        _post(new { type = "browser.state", state });
+    }
+
+    private static bool HasAddress(string? url) => BrowserAddress.IsAllowed(url) && !string.Equals(url, BrowserAddress.Blank, StringComparison.OrdinalIgnoreCase);
 
     private void PostNewPane(BrowserView view, string url) => _post(new { type = "browser.newPane", pane = view.PaneId, url });
 

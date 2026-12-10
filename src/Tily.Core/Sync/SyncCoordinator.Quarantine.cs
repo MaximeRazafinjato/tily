@@ -44,6 +44,11 @@ public sealed partial class SyncCoordinator
         return url;
     }
 
+    public void ForgetUrl(string paneId) =>
+        Update(current => current.PendingUrls.ContainsKey(paneId)
+            ? current with { PendingUrls = current.PendingUrls.Where(pair => !string.Equals(pair.Key, paneId, StringComparison.OrdinalIgnoreCase)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase) }
+            : current);
+
     public IReadOnlyList<string> ApproveFolder(string path)
     {
         var folder = SyncPathPolicy.IsLexicallySafe(path) ? SyncPathPolicy.Normalize(path) : throw new SyncException(SyncCoordinatorMessages.InvalidFolder);

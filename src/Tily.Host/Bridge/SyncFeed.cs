@@ -202,6 +202,21 @@ public sealed partial class SyncFeed : IDisposable
         return url;
     }
 
+    public void ForgetUrl(string paneId)
+    {
+        lock (_lock)
+        {
+            if (!_pendingUrls.ContainsKey(paneId))
+            {
+                return;
+            }
+
+            _pendingUrls = _pendingUrls.Where(pair => !string.Equals(pair.Key, paneId, StringComparison.OrdinalIgnoreCase)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        }
+
+        _queue.Enqueue(() => _coordinator.ForgetUrl(paneId));
+    }
+
     private void RunInBackground(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work) => _ = Task.Run(() => RunAsync(busy, quiet, work));
 
     private async Task RunAsync(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work, bool announce = true)

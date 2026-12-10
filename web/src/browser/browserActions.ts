@@ -57,6 +57,9 @@ const awaitsPendingUrl = ({ pane, url }: BrowserState): boolean => url === BLANK
 
 export const receiveBrowserState = (state: BrowserState): void => {
   useBrowserStore.getState().setState(state)
+  if (state.url && state.url !== BLANK_PAGE) {
+    useSyncStore.getState().forgetPendingUrl(state.pane)
+  }
   if (state.url && !awaitsPendingUrl(state)) {
     useSessionStore.getState().setBrowserPage(state.pane, state.url, state.title)
   }
