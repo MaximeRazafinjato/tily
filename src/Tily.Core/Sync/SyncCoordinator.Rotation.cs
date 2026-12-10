@@ -8,8 +8,21 @@ public sealed partial class SyncCoordinator
 {
     public async Task<SyncRotationModel> RotateAsync(SettingsModel local, Func<Func<SyncCategory, byte[]?>, Task<SyncRotationModel>> rotate, CancellationToken token)
     {
-        var exportedSessionVersion = (await engine.VersionsAsync(token)).VersionOf(SyncCategory.Session) + 1;
-        var rotation = await rotate(category => LocalExport(category, local, exportedSessionVersion));
+        var remoteSession = (await engine.VersionsAsync(token)).Categories.GetValueOrDefault(SyncCategory.Session);
+        var exportedSessionVersion = (remoteSession?.Version ?? 0) + 1;
+        var sessionExported = false;
+        bool? followsRemoteSession = null;
+        var rotation = await rotate(category =>
+        {
+            if (SyncCategories.DependsOnSession(category) && !sessionExported && !(followsRemoteSession ??= FollowsRemoteSession(local, remoteSession)))
+            {
+                return null;
+            }
+
+            var export = LocalExport(category, local, exportedSessionVersion);
+            sessionExported |= category == SyncCategory.Session && export is not null;
+            return export;
+        });
         if (engine.GenesisHash() is null)
         {
             return rotation;
@@ -79,6 +92,15 @@ public sealed partial class SyncCoordinator
         }
 
         return uploads;
+    }
+
+    private bool FollowsRemoteSession(SettingsModel local, SyncRemoteVersionModel? remoteSession)
+    {
+        var sync = Settings();
+        return remoteSession is not null
+            && sync.AcceptedFor(SyncCategory.Session) is { } accepted
+            && string.Equals(accepted.Blob, remoteSession.Blob, StringComparison.Ordinal)
+            && IsStructureKept(accepted, ReadExports(local, sync, [SyncCategory.Session], null));
     }
 
     private static SyncAcceptedModel? AcceptedAfterRotation(SyncRotatedCategoryModel rotated, SyncAcceptedModel? accepted, SyncLocalExports exports, string deviceId, DateTimeOffset now)
