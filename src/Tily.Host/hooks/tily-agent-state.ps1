@@ -1,5 +1,5 @@
 ﻿$paneId = $env:TILY_PANE_ID
-if ([string]::IsNullOrWhiteSpace($paneId)) { exit 0 }
+if ($paneId -cnotmatch '^[A-Za-z0-9_-]{1,128}\z') { exit 0 }
 
 $raw = [System.IO.StreamReader]::new([Console]::OpenStandardInput(), [System.Text.UTF8Encoding]::new($false)).ReadToEnd()
 try { $hook = $raw | ConvertFrom-Json } catch { exit 0 }

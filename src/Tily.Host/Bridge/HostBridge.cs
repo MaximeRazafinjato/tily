@@ -907,7 +907,7 @@ public sealed class HostBridge : IDisposable
         command.Path ?? throw new InvalidOperationException("Chemin manquant.");
 
     private static string RequirePane(BridgeCommandModel command) =>
-        command.Pane ?? throw new InvalidOperationException("Identifiant de pane manquant.");
+        command.Pane is null ? throw new InvalidOperationException("Identifiant de pane manquant.") : SessionIds.Require(command.Pane);
 
     private static string? FailedTerminalPane(BridgeCommandModel command) =>
         command.Type is { } type && type.StartsWith(TerminalCommandPrefix, StringComparison.Ordinal) ? command.Pane : null;

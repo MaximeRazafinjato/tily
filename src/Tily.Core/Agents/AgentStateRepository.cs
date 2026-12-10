@@ -27,10 +27,15 @@ public sealed class AgentStateRepository
 
     public string Directory { get; }
 
-    public string FilePathFor(string paneId) => Path.Combine(Directory, paneId + ".json");
+    public string FilePathFor(string paneId) => Path.Combine(Directory, SessionIds.Require(paneId) + ".json");
 
     public AgentStateModel? Read(string paneId, DateTime notBeforeUtc)
     {
+        if (!SessionIds.IsValid(paneId))
+        {
+            return null;
+        }
+
         var path = FilePathFor(paneId);
         var writtenAtUtc = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
         if (writtenAtUtc == DateTime.MinValue || writtenAtUtc < notBeforeUtc)
@@ -69,7 +74,7 @@ public sealed class AgentStateRepository
         return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 
-    public string SubagentFilePathFor(string paneId, string agentId) => Path.Combine(Directory, $"{paneId}{SubagentInfix}{agentId}.json");
+    public string SubagentFilePathFor(string paneId, string agentId) => Path.Combine(Directory, $"{SessionIds.Require(paneId)}{SubagentInfix}{SessionIds.Require(agentId)}.json");
 
     private IReadOnlyList<SubagentModel>? ReadSubagents(string paneId, DateTime notBeforeUtc)
     {
@@ -99,7 +104,7 @@ public sealed class AgentStateRepository
     }
 
     private IEnumerable<string> SubagentFiles(string paneId, string pattern = "*") =>
-        System.IO.Directory.Exists(Directory) ? System.IO.Directory.EnumerateFiles(Directory, $"{paneId}{SubagentInfix}{pattern}") : [];
+        SessionIds.IsValid(paneId) && System.IO.Directory.Exists(Directory) ? System.IO.Directory.EnumerateFiles(Directory, $"{paneId}{SubagentInfix}{pattern}") : [];
 
     private static string? SingleLine(string? detail)
     {
@@ -114,6 +119,11 @@ public sealed class AgentStateRepository
 
     public void Delete(string paneId)
     {
+        if (!SessionIds.IsValid(paneId))
+        {
+            return;
+        }
+
         foreach (var path in SubagentFiles(paneId).Prepend(FilePathFor(paneId)).ToList())
         {
             try

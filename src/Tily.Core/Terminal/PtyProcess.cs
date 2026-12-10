@@ -82,12 +82,20 @@ public sealed class PtyProcess : IDisposable
         var block = new StringBuilder();
         foreach (var pair in environment.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase))
         {
+            if (!IsSafeVariable(pair.Key, pair.Value))
+            {
+                throw new InvalidOperationException("Variable d’environnement invalide : le shell n’a pas été lancé.");
+            }
+
             block.Append(pair.Key).Append('=').Append(pair.Value).Append('\0');
         }
 
         block.Append('\0');
         return block.ToString();
     }
+
+    private static bool IsSafeVariable(string name, string value) =>
+        name.Length > 0 && name.IndexOfAny(['=', '\0']) < 0 && !value.Contains('\0');
 
     public void Dispose()
     {

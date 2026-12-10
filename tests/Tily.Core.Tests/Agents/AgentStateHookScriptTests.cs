@@ -234,6 +234,16 @@ public sealed class AgentStateHookScriptTests : IDisposable
         Assert.Empty(Directory.Exists(Path.Combine(_directory, "agents")) ? Directory.GetFiles(Path.Combine(_directory, "agents"), $"{PaneId}.sub.*") : []);
     }
 
+    [Theory]
+    [InlineData("..\\evasion")]
+    [InlineData("pane\nfin")]
+    public void Run_WhenPaneIdForbidden_ThenWritesNothing(string paneId)
+    {
+        Execute("{ \"hook_event_name\": \"UserPromptSubmit\" }", paneId);
+
+        Assert.False(Directory.Exists(_directory), "Le hook ne doit rien écrire pour un identifiant de pane non conforme.");
+    }
+
     private string SubagentPath(string agentId) => Path.Combine(_directory, "agents", $"{PaneId}.sub.{agentId}.json");
 
     private JsonNode Subagent(string agentId) => JsonNode.Parse(File.ReadAllText(SubagentPath(agentId), Encoding.UTF8))!;
@@ -269,7 +279,7 @@ public sealed class AgentStateHookScriptTests : IDisposable
         return JsonNode.Parse(File.ReadAllText(Path.Combine(_directory, "agents", PaneId + ".json"), Encoding.UTF8))!;
     }
 
-    private string Execute(string payload)
+    private string Execute(string payload, string paneId = PaneId)
     {
         var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ScriptPath()])
         {
@@ -280,7 +290,7 @@ public sealed class AgentStateHookScriptTests : IDisposable
             StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = new UTF8Encoding(false)
         };
-        start.Environment["TILY_PANE_ID"] = PaneId;
+        start.Environment["TILY_PANE_ID"] = paneId;
         start.Environment["TILY_DATA_DIR"] = _directory;
 
         using var process = Process.Start(start)!;

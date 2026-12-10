@@ -10,7 +10,6 @@ public sealed class PaneTextRepository
     public const string DirectoryName = "text";
     public const string LegacyFileName = "text.json";
     private const string Extension = ".txt";
-    private const int MaxPaneIdLength = 128;
 
     private readonly string _legacyFilePath;
     private readonly long _maxBytes;
@@ -62,7 +61,7 @@ public sealed class PaneTextRepository
         }
 
         var total = sizes.Values.Sum();
-        foreach (var (paneId, content) in text.Where(pair => IsValidPaneId(pair.Key) && pair.Value is not null))
+        foreach (var (paneId, content) in text.Where(pair => SessionIds.IsValid(pair.Key) && pair.Value is not null))
         {
             total -= sizes.GetValueOrDefault(paneId);
             sizes.Remove(paneId);
@@ -122,7 +121,7 @@ public sealed class PaneTextRepository
 
     private void Import(IReadOnlyDictionary<string, string> text)
     {
-        foreach (var (paneId, content) in text.Where(pair => IsValidPaneId(pair.Key)))
+        foreach (var (paneId, content) in text.Where(pair => SessionIds.IsValid(pair.Key)))
         {
             AtomicFile.Write(PathFor(paneId), content);
         }
@@ -131,12 +130,9 @@ public sealed class PaneTextRepository
     private IEnumerable<FileInfo> PaneFiles() =>
         new DirectoryInfo(DirectoryPath)
             .EnumerateFiles("*" + Extension)
-            .Where(file => file.Extension.Equals(Extension, StringComparison.OrdinalIgnoreCase) && IsValidPaneId(PaneIdOf(file)));
+            .Where(file => file.Extension.Equals(Extension, StringComparison.OrdinalIgnoreCase) && SessionIds.IsValid(PaneIdOf(file)));
 
     private string PathFor(string paneId) => Path.Combine(DirectoryPath, paneId + Extension);
 
     private static string PaneIdOf(FileInfo file) => Path.GetFileNameWithoutExtension(file.Name);
-
-    private static bool IsValidPaneId(string paneId) =>
-        paneId.Length is > 0 and <= MaxPaneIdLength && paneId.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 }
