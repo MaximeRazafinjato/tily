@@ -35,7 +35,7 @@ public sealed partial class SyncCoordinator(string dataDirectory, SyncEngine eng
 
     public string? StructureFingerprint(SessionModel session) => SyncLocalExports.StructureOf(session);
 
-    public byte[]? LocalExport(SyncCategory category, SettingsModel local)
+    public byte[]? LocalExport(SyncCategory category, SettingsModel local, long? publishedSessionVersion = null)
     {
         var sync = Settings();
         if (!sync.Categories.Includes(category))
@@ -44,7 +44,7 @@ public sealed partial class SyncCoordinator(string dataDirectory, SyncEngine eng
         }
 
         var exports = ReadExports(local, sync, sync.Categories.Included(), null);
-        return exports.Payload(category, sync.AcceptedFor(SyncCategory.Session)?.Version ?? 0);
+        return exports.Payload(category, publishedSessionVersion ?? (sync.AcceptedFor(SyncCategory.Session)?.Version ?? 0) + 1);
     }
 
     private SyncLocalExports ReadExports(SettingsModel local, SyncSettingsModel sync, IReadOnlyCollection<SyncCategory> categories, SessionModel? session) =>

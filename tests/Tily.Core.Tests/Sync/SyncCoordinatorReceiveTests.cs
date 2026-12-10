@@ -96,6 +96,23 @@ public sealed class SyncCoordinatorReceiveTests : IDisposable
     }
 
     [Fact]
+    public async Task FetchAsync_WhenRepublishedFromLocalExport_ThenAddressesFollowRepublishedSession()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        await desktop.SendAsync();
+        await laptop.ReceiveAsync();
+        await _network.Engines.Drive.DeleteAllAsync(_network.Token);
+        var sync = desktop.Settings.Load();
+        var accepted = SyncCategories.All.Where(category => sync.AcceptedFor(category) is not null).ToDictionary(category => category, category => sync.AcceptedFor(category)!.Version);
+
+        await desktop.Pc.Engine.RepublishAsync(category => desktop.Coordinator.LocalExport(category, desktop.Local), accepted, _network.Token);
+
+        var fetched = await laptop.FetchAsync();
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    [Fact]
     public async Task FetchAsync_WhenContentSignedByRemovedPc_ThenRefusedWithWarning()
     {
         var (desktop, laptop) = await _network.PairAsync();
