@@ -1,10 +1,12 @@
+using Tily.Core.Sync.Crypto;
+
 namespace Tily.Core.Sync.Local;
 
 public sealed record SyncStoredDataKeyModel(string Id, byte[] Key)
 {
     public const int KeyLength = 32;
 
-    public bool IsValid() => SyncHex.IsValid(Id, SyncHex.IdLength) && Key is { Length: KeyLength };
+    public bool IsValid() => SyncHex.IsId(Id) && Key is { Length: KeyLength };
 }
 
 public sealed record SyncDeviceKeysModel(string DeviceId, byte[] SigningPrivate, byte[] ExchangePrivate, IReadOnlyList<SyncStoredDataKeyModel> DataKeys)
@@ -24,7 +26,7 @@ public sealed record SyncDeviceKeysModel(string DeviceId, byte[] SigningPrivate,
     };
 
     public bool IsValid() =>
-        SyncHex.IsValid(DeviceId, SyncHex.IdLength)
+        SyncHex.IsId(DeviceId)
         && SigningPrivate is { Length: > 0 }
         && ExchangePrivate is { Length: > 0 }
         && DataKeys is { Count: <= MaxDataKeys }

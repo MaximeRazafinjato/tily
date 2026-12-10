@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Tily.Core.Sync.Crypto;
 
 namespace Tily.Core.Sync.Local;
 
@@ -22,7 +23,7 @@ public sealed record SyncDeviceNoticeModel(string Id, string Name, string Finger
     private const int FingerprintGroupLength = 4;
 
     public bool IsValid() =>
-        SyncHex.IsValid(Id, SyncHex.IdLength)
+        SyncHex.IsId(Id)
         && !string.IsNullOrEmpty(Name)
         && IsFingerprint(Fingerprint)
         && Enum.IsDefined(Method);

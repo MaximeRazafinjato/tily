@@ -1,4 +1,5 @@
 using Tily.Core.Session;
+using Tily.Core.Sync.Crypto;
 
 namespace Tily.Core.Sync.Local;
 
@@ -57,7 +58,7 @@ public sealed record SyncSettingsModel
 
     public long MinimumFor(SyncCategory category) => Minimum.GetValueOrDefault(SyncCategories.Id(category));
 
-    public bool HasGenesis() => SyncHex.IsValid(Genesis, SyncHex.HashLength);
+    public bool HasGenesis() => SyncHex.IsHash(Genesis);
 
     public SyncSettingsModel WithAccepted(SyncCategory category, SyncAcceptedModel accepted) =>
         HasGenesis()
