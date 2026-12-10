@@ -25,23 +25,30 @@ const answer = async (request: McpRequest): Promise<unknown> => {
   const caller = callerOf(request)
   switch (request.tool) {
     case McpTool.Layout:
-      return layoutOf(requireSession(), useAgentStore.getState().agents, useBrowserStore.getState().states, request.pane, (paneId) => isTerminalLive(terminalRegistry.get(paneId)) || isBrowserStarted(paneId))
+      return layoutOf(
+        requireSession(),
+        useAgentStore.getState().agents,
+        useBrowserStore.getState().states,
+        request.pane,
+        (paneId) => isTerminalLive(terminalRegistry.get(paneId)) || isBrowserStarted(paneId),
+        caller.quarantine,
+      )
     case McpTool.ReadPane:
-      return readPane(argumentsOf(request.arguments))
+      return readPane(argumentsOf(request.arguments), caller)
     case McpTool.Commands:
-      return listCommands(argumentsOf(request.arguments))
+      return listCommands(argumentsOf(request.arguments), caller)
     case McpTool.WaitFor:
-      return waitFor(argumentsOf(request.arguments))
+      return waitFor(argumentsOf(request.arguments), caller)
     case McpTool.OpenWorkspace:
-      return openWorkspace(argumentsOf(request.arguments), request.pane)
+      return openWorkspace(argumentsOf(request.arguments), caller)
     case McpTool.NewTab:
-      return newTab(argumentsOf(request.arguments), request.pane)
+      return newTab(argumentsOf(request.arguments), caller)
     case McpTool.Split:
-      return splitPane(argumentsOf(request.arguments), request.pane)
+      return splitPane(argumentsOf(request.arguments), caller)
     case McpTool.Focus:
-      return focusElement(argumentsOf(request.arguments))
+      return focusElement(argumentsOf(request.arguments), caller)
     case McpTool.Rename:
-      return renameElement(argumentsOf(request.arguments))
+      return renameElement(argumentsOf(request.arguments), caller)
     case McpTool.Run:
       return runCommand(argumentsOf(request.arguments), caller)
     case McpTool.Interrupt:
@@ -49,11 +56,11 @@ const answer = async (request: McpRequest): Promise<unknown> => {
     case McpTool.Close:
       return closeElement(argumentsOf(request.arguments), caller)
     case McpTool.Worktrees:
-      return listWorktrees(argumentsOf(request.arguments), request.pane)
+      return listWorktrees(argumentsOf(request.arguments), caller)
     case McpTool.CreateWorktree:
-      return createWorktree(argumentsOf(request.arguments), request.pane)
+      return createWorktree(argumentsOf(request.arguments), caller)
     case McpTool.RemoveWorktree:
-      return removeWorktree(argumentsOf(request.arguments), request.pane)
+      return removeWorktree(argumentsOf(request.arguments), caller)
     case McpTool.BrowserOpen:
       return openBrowserPane(argumentsOf(request.arguments), caller)
     case McpTool.BrowserNavigate:

@@ -43,11 +43,13 @@ const closePane = async (paneId: string, caller: McpCaller): Promise<McpClosed> 
   if (asked) {
     await requireConsent({ caller: caller.pane, action: 'Fermer le pane et arrêter ses programmes', target: paneTarget(place, caller), detail: busy.join('\n') || undefined })
   }
-  if (!placeOf(requireSession(), paneId)) {
+  const current = placeOf(requireSession(), paneId)
+  if (!current) {
     return { kind: ClosedKind.Pane, id: paneId, asked, message: 'Le pane était déjà fermé.' }
   }
+  const location = locationOf(current, caller.quarantine)
   closePaneWithoutAsking(paneId)
-  return { kind: ClosedKind.Pane, id: paneId, asked, message: `Pane de « ${locationOf(place)} » fermé.` }
+  return { kind: ClosedKind.Pane, id: paneId, asked, message: `Pane de « ${location} » fermé.` }
 }
 
 const closeTab = async (tabId: string, caller: McpCaller): Promise<McpClosed> => {
@@ -71,8 +73,9 @@ const closeTab = async (tabId: string, caller: McpCaller): Promise<McpClosed> =>
   if (!still) {
     return { kind: ClosedKind.Tab, id: tabId, asked, message: 'L’onglet était déjà fermé.' }
   }
+  const location = locationOf(requireTab(tabId), caller.quarantine)
   closeTabWithoutAsking(tabId)
-  return { kind: ClosedKind.Tab, id: tabId, asked, message: `Onglet « ${workspace.name} › ${tab.name} » fermé ; l’utilisateur peut le rouvrir par ${restoreHint()}.` }
+  return { kind: ClosedKind.Tab, id: tabId, asked, message: `Onglet « ${location} » fermé ; l’utilisateur peut le rouvrir par ${restoreHint()}.` }
 }
 
 export const closeElement = async (values: McpArguments, caller: McpCaller): Promise<McpClosed> => {

@@ -9,8 +9,9 @@ import { useWorktreeStore } from '../store/worktreeStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { cancelWorktreeRemoval, queueWorktreeTask, requestWorktreeRemoval } from '../worktree/worktreeActions'
 import { isWithinFolder, sameFolder } from '../worktree/worktreePaths'
+import type { SyncQuarantine } from '../sync/syncQuarantine'
 import { flagArgument, textArgument, type McpArguments } from './mcpArguments'
-import { agentLabel } from './mcpConsent'
+import { agentLabel, type McpCaller } from './mcpConsent'
 import { requireCaller } from './mcpOrganize'
 import { locationOf, placeOf, requireSession } from './mcpPanes'
 
@@ -92,20 +93,20 @@ const listOf = async (path: string): Promise<Listed> => {
 const closestWorktree = (path: string, worktrees: Worktree[]): Worktree | undefined =>
   worktrees.filter((worktree) => isWithinFolder(path, worktree.path)).sort((left, right) => right.path.length - left.path.length)[0]
 
-const panesIn = (session: Session, worktree: Worktree, worktrees: Worktree[]): McpWorktreePane[] =>
+const panesIn = (session: Session, worktree: Worktree, worktrees: Worktree[], quarantine: SyncQuarantine): McpWorktreePane[] =>
   session.workspaces.flatMap((workspace) =>
     workspace.tabs.flatMap((tab) =>
       panesOf(tab.tree)
         .filter((pane) => closestWorktree(pane.path, worktrees) === worktree)
-        .map((pane) => ({ pane: pane.id, location: locationOf({ workspace, tab }) })),
+        .map((pane) => ({ pane: pane.id, location: locationOf({ workspace, tab }, quarantine) })),
     ),
   )
 
-export const listWorktrees = async (values: McpArguments, caller: string | undefined) => {
-  const listed = await listOf(folderArgument(values, 'path', caller))
+export const listWorktrees = async (values: McpArguments, caller: McpCaller) => {
+  const listed = await listOf(folderArgument(values, 'path', caller.pane))
   const worktrees = listed.worktrees ?? []
   const session = requireSession()
-  return { root: listed.root, worktrees: worktrees.map((worktree) => ({ ...worktree, panes: panesIn(session, worktree, worktrees) })) }
+  return { root: listed.root, worktrees: worktrees.map((worktree) => ({ ...worktree, panes: panesIn(session, worktree, worktrees, caller.quarantine) })) }
 }
 
 const modeOf = (value: string | undefined): WorktreeBranchMode => {
@@ -179,8 +180,8 @@ const runCreation = (creation: CreationRequest, owner: string, focus: boolean): 
     bridge.send({ type: 'worktrees.create', request, ...creation, remember: false, rememberFolder: false })
   })
 
-export const createWorktree = async (values: McpArguments, caller: string | undefined) => {
-  const owner = requireCaller(caller)
+export const createWorktree = async (values: McpArguments, caller: McpCaller) => {
+  const owner = requireCaller(caller.pane)
   const branch = textArgument(values, 'branch')
   if (!branch) {
     throw new Error('Indiquez la branche du worktree.')
@@ -189,7 +190,7 @@ export const createWorktree = async (values: McpArguments, caller: string | unde
   const base = textArgument(values, 'base')
   const folder = textArgument(values, 'folder')
   const { sources } = await askHost<HostMessageOf<'worktrees.sourcesFound'>>('worktrees.sourcesFound', (request) =>
-    bridge.send({ type: 'worktrees.sources', request, path: folderArgument(values, 'repository', caller) }),
+    bridge.send({ type: 'worktrees.sources', request, path: folderArgument(values, 'repository', caller.pane) }),
   )
   const repository = sources.selected ?? sources.project
   const { plan } = await askHost<HostMessageOf<'worktrees.planned'>>('worktrees.planned', (request) =>
@@ -245,7 +246,7 @@ const awaitRemoval = (worktree: Worktree, caller: string | undefined, values: Mc
     useHostStore.getState().setStatus(`${agent} demande la suppression d’un worktree.`, StatusLevel.Warning)
   })
 
-export const removeWorktree = async (values: McpArguments, caller: string | undefined) => {
+export const removeWorktree = async (values: McpArguments, caller: McpCaller) => {
   const path = textArgument(values, 'path')
   if (!path) {
     throw new Error('Indiquez le dossier du worktree.')
@@ -257,12 +258,12 @@ export const removeWorktree = async (values: McpArguments, caller: string | unde
   if (worktree.isMain) {
     throw new Error(`Refus : ${worktree.path} est le dépôt principal, il ne se supprime pas.`)
   }
-  const callerPlace = placeOf(requireSession(), caller)
+  const callerPlace = placeOf(requireSession(), caller.pane)
   if (callerPlace && isWithinFolder(callerPlace.pane.path, worktree.path)) {
     throw new Error('Votre pane est dans ce worktree : Claude Code ne peut pas supprimer le dossier dans lequel il tourne.')
   }
   if (useWorktreeStore.getState().removal) {
     throw new Error(REMOVAL_PENDING)
   }
-  return awaitRemoval(worktree, caller, values)
+  return awaitRemoval(worktree, caller.pane, values)
 }

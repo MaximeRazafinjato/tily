@@ -1,4 +1,5 @@
 import { PaneStateKind, usePaneStore } from '../store/paneStore'
+import type { SyncQuarantine } from '../sync/syncQuarantine'
 import { formatCommandDuration } from '../terminal/commandNotices'
 import { commandTracking } from '../terminal/commandOutput'
 import { textArgument, type McpArguments } from './mcpArguments'
@@ -60,12 +61,12 @@ const requirePermission = async (target: McpPaneTarget, caller: McpCaller, actio
   return true
 }
 
-const requireReady = (target: McpPaneTarget): McpPaneTarget => {
+const requireReady = (target: McpPaneTarget, quarantine: SyncQuarantine): McpPaneTarget => {
   if (usePaneStore.getState().states[target.pane.id]?.kind === PaneStateKind.Exited) {
-    throw new Error(`Le shell du pane ${target.pane.id} (${locationOf(target)}) s’est terminé : relancez-le depuis Tily ou ouvrez un autre pane.`)
+    throw new Error(`Le shell du pane ${target.pane.id} (${locationOf(target, quarantine)}) s’est terminé : relancez-le depuis Tily ou ouvrez un autre pane.`)
   }
   if (target.handle.terminal.buffer.active.type === ALTERNATE_BUFFER) {
-    throw new Error(`Le pane ${target.pane.id} (${locationOf(target)}) affiche un programme plein écran : rien n’y a été écrit.`)
+    throw new Error(`Le pane ${target.pane.id} (${locationOf(target, quarantine)}) affiche un programme plein écran : rien n’y a été écrit.`)
   }
   const { running } = commandTracking(target.handle.terminal)
   if (running) {
@@ -80,13 +81,14 @@ export const runCommand = async (values: McpArguments, caller: McpCaller): Promi
   if (!command) {
     throw new Error('Indiquez la commande à lancer.')
   }
-  const approved = await requirePermission(requireReady(requireStartedPane(paneId)), caller, 'Lancer une commande', command)
-  const target = requireReady(requireStartedPane(paneId))
-  const result = await send(target, command)
+  const { quarantine } = caller
+  const approved = await requirePermission(requireReady(requireStartedPane(paneId, quarantine), quarantine), caller, 'Lancer une commande', command)
+  const target = requireReady(requireStartedPane(paneId, quarantine), quarantine)
+  const result = await send(target, command, quarantine)
   return approved ? { ...result, approved } : result
 }
 
-const send = async (target: McpPaneTarget, command: string): Promise<McpRunResult> => {
+const send = async (target: McpPaneTarget, command: string, quarantine: SyncQuarantine): Promise<McpRunResult> => {
   const { terminal } = target.handle
   const before = commandTracking(terminal)
   const lastId = before.finished.at(-1)?.id ?? 0
@@ -102,7 +104,7 @@ const send = async (target: McpPaneTarget, command: string): Promise<McpRunResul
     return {
       pane: target.pane.id,
       outcome: RunOutcome.Finished,
-      command: describeCommand(target, finished, true),
+      command: describeCommand(target, finished, true, quarantine),
       message: `La commande s’est terminée ${finished.success ? 'avec succès' : 'en échec'} après ${formatCommandDuration(finished.durationMs)}.`,
     }
   }
@@ -114,9 +116,10 @@ const send = async (target: McpPaneTarget, command: string): Promise<McpRunResul
 
 export const interruptPane = async (values: McpArguments, caller: McpCaller): Promise<McpInterruptResult> => {
   const paneId = textArgument(values, 'pane')
-  const running = commandTracking(requireStartedPane(paneId).handle.terminal).running
-  const approved = await requirePermission(requireStartedPane(paneId), caller, 'Envoyer Ctrl+C', running?.command ? `Commande en cours : ${running.command}` : undefined)
-  const result = await interrupt(requireStartedPane(paneId))
+  const { quarantine } = caller
+  const running = commandTracking(requireStartedPane(paneId, quarantine).handle.terminal).running
+  const approved = await requirePermission(requireStartedPane(paneId, quarantine), caller, 'Envoyer Ctrl+C', running?.command ? `Commande en cours : ${running.command}` : undefined)
+  const result = await interrupt(requireStartedPane(paneId, quarantine))
   return approved ? { ...result, approved } : result
 }
 

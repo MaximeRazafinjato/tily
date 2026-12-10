@@ -36,6 +36,7 @@ export interface ConsentTarget {
   tab: string
   path?: string
   origin: ConsentOrigin
+  agentLocation: string
 }
 
 export interface ConsentDemand {
@@ -80,6 +81,7 @@ export const paneTarget = (place: PanePlace, caller: McpCaller): ConsentTarget =
   tab: place.tab.name,
   path: place.pane.path,
   origin: originOf(tabPlaceQuarantined(place.workspace, place.tab, caller), caller.owned.panes.includes(place.pane.id) || Boolean(place.pane.owner)),
+  agentLocation: locationOf(place, caller.quarantine),
 })
 
 export const tabTarget = (workspace: Workspace, tab: Tab, caller: McpCaller): ConsentTarget => ({
@@ -87,9 +89,10 @@ export const tabTarget = (workspace: Workspace, tab: Tab, caller: McpCaller): Co
   workspace: workspace.name,
   tab: tab.name,
   origin: originOf(tabPlaceQuarantined(workspace, tab, caller), caller.owned.tabs.includes(tab.id) || Boolean(tab.owner)),
+  agentLocation: locationOf({ workspace, tab }, caller.quarantine),
 })
 
-const targetLabel = (target: ConsentTarget): string => `${target.kind === ConsentTargetKind.Pane ? 'pane' : 'onglet'} « ${target.workspace} › ${target.tab} »`
+const targetLabel = (target: ConsentTarget): string => `${target.kind === ConsentTargetKind.Pane ? 'pane' : 'onglet'} « ${target.agentLocation} »`
 
 const codePointLabel = (character: string): string => `⟨U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}⟩`
 
@@ -99,7 +102,7 @@ const visibleLines = (text: string): string => text.split(LINE_BREAK).map(visibl
 
 export const agentLabel = (caller: string | undefined): string => {
   const place = placeOf(requireSession(), caller)
-  return place ? `Claude Code dans « ${locationOf(place)} »` : 'Claude Code'
+  return place ? `Claude Code dans « ${place.workspace.name} › ${place.tab.name} »` : 'Claude Code'
 }
 
 const sentence = (action: string): string => action.charAt(0).toLowerCase() + action.slice(1)

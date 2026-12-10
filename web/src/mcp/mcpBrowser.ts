@@ -44,7 +44,7 @@ const browserPlace = (paneId: string | undefined, caller: McpCaller): PanePlace 
   if (paneId) {
     const place = requirePlace(paneId)
     if (!isBrowserPane(place.pane)) {
-      throw new Error(`Le pane ${paneId} (${locationOf(place)}) est un terminal, pas un navigateur : les panes navigateur portent kind: "browser" dans tily_layout.`)
+      throw new Error(`Le pane ${paneId} (${locationOf(place, caller.quarantine)}) est un terminal, pas un navigateur : les panes navigateur portent kind: "browser" dans tily_layout.`)
     }
     return remember(caller.pane, place)
   }
@@ -76,7 +76,7 @@ export const startedBrowser = async (values: McpArguments, caller: McpCaller): P
     throw new Error(RECEIVED_ADDRESS)
   }
   if (!isBrowserStarted(place.pane.id)) {
-    throw new Error(`Le pane navigateur ${place.pane.id} (${locationOf(place)}) n’a pas démarré : il n’a jamais été affiché depuis le lancement de Tily. Affichez-le avec tily_focus.`)
+    throw new Error(`Le pane navigateur ${place.pane.id} (${locationOf(place, caller.quarantine)}) n’a pas démarré : il n’a jamais été affiché depuis le lancement de Tily. Affichez-le avec tily_focus.`)
   }
   if (tabPlaceQuarantined(place.workspace, place.tab, caller)) {
     await requireConsent({ caller: caller.pane, action: BROWSER_ACTION, target: paneTarget(place, caller) })
@@ -85,7 +85,7 @@ export const startedBrowser = async (values: McpArguments, caller: McpCaller): P
   return place
 }
 
-export const describe = (place: PanePlace) => ({ pane: place.pane.id, location: locationOf(place) })
+export const describe = (place: PanePlace, caller: McpCaller) => ({ pane: place.pane.id, location: locationOf(place, caller.quarantine) })
 
 export const openBrowserPane = async (values: McpArguments, caller: McpCaller) => {
   const owner = requireCaller(caller.pane)
@@ -120,7 +120,14 @@ export const openBrowserPane = async (values: McpArguments, caller: McpCaller) =
   await waitForStart(pane.id)
   const navigation = url === BLANK_PAGE ? undefined : await requestBrowser<BrowserNavigation>({ type: 'browser.navigate', pane: pane.id, url }, NAVIGATION_TIMEOUT_MS)
   const place = remember(caller.pane, requirePlace(pane.id))
-  return { ...describe(place), ...(placement === Placement.Tab ? { tab: place.tab.id } : {}), placement, viewport, navigation, message: `Navigateur ouvert dans « ${locationOf(place)} »${navigation ? ` : ${navigation.title || navigation.url}` : ' sur une page vide'}.` }
+  return {
+    ...describe(place, caller),
+    ...(placement === Placement.Tab ? { tab: place.tab.id } : {}),
+    placement,
+    viewport,
+    navigation,
+    message: `Navigateur ouvert dans « ${locationOf(place, caller.quarantine)} »${navigation ? ` : ${navigation.title || navigation.url}` : ' sur une page vide'}.`,
+  }
 }
 
 export const navigateBrowserPane = async (values: McpArguments, caller: McpCaller) => {
@@ -129,12 +136,12 @@ export const navigateBrowserPane = async (values: McpArguments, caller: McpCalle
   if (!url) {
     throw new Error('Indiquez l’adresse à charger.')
   }
-  return { ...describe(place), ...(await requestBrowser<BrowserNavigation>({ type: 'browser.navigate', pane: place.pane.id, url }, NAVIGATION_TIMEOUT_MS)) }
+  return { ...describe(place, caller), ...(await requestBrowser<BrowserNavigation>({ type: 'browser.navigate', pane: place.pane.id, url }, NAVIGATION_TIMEOUT_MS)) }
 }
 
 export const reloadBrowserPane = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
-  return { ...describe(place), ...(await requestBrowser<BrowserNavigation>({ type: 'browser.reload', pane: place.pane.id }, NAVIGATION_TIMEOUT_MS)) }
+  return { ...describe(place, caller), ...(await requestBrowser<BrowserNavigation>({ type: 'browser.reload', pane: place.pane.id }, NAVIGATION_TIMEOUT_MS)) }
 }
 
 export const resizeBrowserPane = async (values: McpArguments, caller: McpCaller) => {
@@ -145,7 +152,7 @@ export const resizeBrowserPane = async (values: McpArguments, caller: McpCaller)
   }
   useSessionStore.getState().setPaneViewport(place.pane.id, viewport)
   const state = await requestBrowser<BrowserState>({ type: 'browser.viewport', pane: place.pane.id, viewport })
-  return { ...describe(place), viewport: state.viewport, url: state.url, title: state.title }
+  return { ...describe(place, caller), viewport: state.viewport, url: state.url, title: state.title }
 }
 
 export const browserConsole = async (values: McpArguments, caller: McpCaller) => {
@@ -158,7 +165,7 @@ export const browserConsole = async (values: McpArguments, caller: McpCaller) =>
     sinceLoad: flagArgument(values, 'sinceLoad'),
     limit: numberArgument(values, 'limit') ?? DEFAULT_LIMIT,
   })
-  return { ...describe(place), url: useBrowserStore.getState().states[place.pane.id]?.url, ...withLocalTimes(entries) }
+  return { ...describe(place, caller), url: useBrowserStore.getState().states[place.pane.id]?.url, ...withLocalTimes(entries) }
 }
 
 export const browserNetwork = async (values: McpArguments, caller: McpCaller) => {
@@ -170,12 +177,12 @@ export const browserNetwork = async (values: McpArguments, caller: McpCaller) =>
     sinceLoad: flagArgument(values, 'sinceLoad'),
     limit: numberArgument(values, 'limit') ?? DEFAULT_LIMIT,
   })
-  return { ...describe(place), url: useBrowserStore.getState().states[place.pane.id]?.url, ...withLocalTimes(entries) }
+  return { ...describe(place, caller), url: useBrowserStore.getState().states[place.pane.id]?.url, ...withLocalTimes(entries) }
 }
 
 export const browserScreenshot = async (values: McpArguments, caller: McpCaller) => {
   const place = await startedBrowser(values, caller)
   const viewport = viewportOf(textArgument(values, 'viewport')) ?? place.pane.viewport ?? BrowserViewport.Desktop
   const capture = await requestBrowser<BrowserCapture>({ type: 'browser.screenshot', pane: place.pane.id, viewport, fullPage: flagArgument(values, 'fullPage') }, CAPTURE_TIMEOUT_MS)
-  return { ...describe(place), ...capture }
+  return { ...describe(place, caller), ...capture }
 }

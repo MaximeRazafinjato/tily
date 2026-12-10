@@ -1,12 +1,14 @@
 import type { IMarker, Terminal } from '@xterm/xterm'
 import { PaneStateKind, usePaneStore } from '../store/paneStore'
+import type { SyncQuarantine } from '../sync/syncQuarantine'
 import { formatCommandDuration } from '../terminal/commandNotices'
 import { commandTracking, nextOutputRow, onCommandFinished, type FinishedCommand } from '../terminal/commandOutput'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { lastContentRow, logicalLinesBetween, recentText } from '../terminal/terminalText'
 import { flagArgument, numberArgument, textArgument, type McpArguments } from './mcpArguments'
 import { describeCommand, type McpCommand } from './mcpCommands'
-import { requireStartedPane, type McpPaneTarget } from './mcpPanes'
+import type { McpCaller } from './mcpConsent'
+import { requireStartedPane, restoredFloor, type McpPaneTarget } from './mcpPanes'
 
 const DEFAULT_TIMEOUT_SECONDS = 60
 const SECOND_MS = 1000
@@ -58,7 +60,7 @@ const matcherOf = (pattern: string, regex: boolean): RegExp => {
 
 const outcomeLabel = (command: FinishedCommand): string => (command.success ? 'avec succès' : 'en échec')
 
-const createScanner = (terminal: Terminal, fromRow: number, matcher: RegExp): Scanner => {
+const createScanner = (terminal: Terminal, fromRow: number, matcher: RegExp, floor: () => number): Scanner => {
   const normal = terminal.buffer.normal
   let anchor: IMarker | null = null
   let anchorRow = fromRow
@@ -87,8 +89,9 @@ const createScanner = (terminal: Terminal, fromRow: number, matcher: RegExp): Sc
     if (buffer.type === ALTERNATE_BUFFER) {
       return logicalLinesBetween(buffer, 0, buffer.length - 1).find((line) => matcher.test(line.text))?.text.trim() ?? null
     }
-    const from = scanFrom()
-    const lines = logicalLinesBetween(buffer, from, lastContentRow(buffer)).filter((line) => line.row >= from)
+    const floorRow = floor()
+    const from = Math.max(scanFrom(), floorRow)
+    const lines = logicalLinesBetween(buffer, from, lastContentRow(buffer), floorRow).filter((line) => line.row >= from)
     const found = lines.find((line) => matcher.test(line.text))
     if (found) {
       return found.text.trim()
@@ -120,11 +123,12 @@ export const outputSettled = (terminal: Terminal): Promise<void> =>
     }, SETTLE_POLL_MS)
   })
 
-const watch = (target: McpPaneTarget, matcher: RegExp | null, timeoutMs: number): Promise<McpWaitResult> =>
+const watch = (target: McpPaneTarget, matcher: RegExp | null, timeoutMs: number, quarantine: SyncQuarantine): Promise<McpWaitResult> =>
   new Promise((resolve) => {
     const { terminal } = target.handle
     const startedAt = Date.now()
-    const scanner = matcher ? createScanner(terminal, nextOutputRow(terminal) ?? terminal.buffer.normal.baseY, matcher) : null
+    const floor = (): number => restoredFloor(target, quarantine)
+    const scanner = matcher ? createScanner(terminal, nextOutputRow(terminal) ?? terminal.buffer.normal.baseY, matcher, floor) : null
     const stops: (() => void)[] = []
     let done = false
     const waited = (): number => Date.now() - startedAt
@@ -139,7 +143,7 @@ const watch = (target: McpPaneTarget, matcher: RegExp | null, timeoutMs: number)
     }
     const closed = (): boolean => terminalRegistry.get(target.pane.id) !== target.handle
     const exited = (): boolean => usePaneStore.getState().states[target.pane.id]?.kind === PaneStateKind.Exited
-    const tail = (): string => recentText(terminal, TAIL_LINES)
+    const tail = (): string => recentText(terminal, TAIL_LINES, floor())
     const matched = (): boolean => {
       const line = scanner?.find() ?? null
       if (line !== null) {
@@ -179,7 +183,7 @@ const watch = (target: McpPaneTarget, matcher: RegExp | null, timeoutMs: number)
         const message = matcher
           ? `La commande « ${command.command} » s’est terminée ${outcomeLabel(command)} sans afficher le texte attendu.`
           : `La commande « ${command.command} » s’est terminée ${outcomeLabel(command)} après ${formatCommandDuration(command.durationMs)}.`
-        end({ outcome: WaitOutcome.CommandFinished, command: describeCommand(target, command, true), message })
+        end({ outcome: WaitOutcome.CommandFinished, command: describeCommand(target, command, true, quarantine), message })
       })
     }
     if (check()) {
@@ -190,8 +194,9 @@ const watch = (target: McpPaneTarget, matcher: RegExp | null, timeoutMs: number)
     stops.push(() => clearInterval(poll), () => clearTimeout(timer), onCommandFinished(terminal, commandFinished))
   })
 
-export const waitFor = async (values: McpArguments): Promise<McpWaitResult> => {
-  const target = requireStartedPane(textArgument(values, 'pane'))
+export const waitFor = async (values: McpArguments, caller: McpCaller): Promise<McpWaitResult> => {
+  const { quarantine } = caller
+  const target = requireStartedPane(textArgument(values, 'pane'), quarantine)
   const pattern = textArgument(values, 'pattern')
   const matcher = pattern === undefined ? null : matcherOf(pattern, flagArgument(values, 'regex'))
   const timeoutMs = (numberArgument(values, 'timeoutSeconds') ?? DEFAULT_TIMEOUT_SECONDS) * SECOND_MS
@@ -206,8 +211,8 @@ export const waitFor = async (values: McpArguments): Promise<McpWaitResult> => {
       outcome: WaitOutcome.NotRunning,
       message: last ? `Aucune commande en cours ; la dernière, « ${last.command} », s’est terminée ${outcomeLabel(last)}.` : 'Aucune commande en cours dans ce pane.',
       waitedMs: 0,
-      command: last ? describeCommand(target, last, true) : undefined,
+      command: last ? describeCommand(target, last, true, quarantine) : undefined,
     }
   }
-  return watch(target, matcher, timeoutMs)
+  return watch(target, matcher, timeoutMs, quarantine)
 }

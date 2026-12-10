@@ -2,6 +2,8 @@ import type { BrowserState } from '../bridge/browserMessages'
 import type { PaneAgent } from '../bridge/messages'
 import { BrowserViewport } from '../model/browser'
 import { isBrowserPane, panesOf, type Pane, type Session } from '../model/session'
+import { paneUrlQuarantined, type SyncQuarantine } from '../sync/syncQuarantine'
+import { mcpTabName, mcpWorkspaceName } from './mcpNames'
 
 interface McpPaneAgent {
   name: string
@@ -59,20 +61,32 @@ export interface McpLayout {
 
 const agentOf = (agent: PaneAgent | undefined): McpPaneAgent | undefined => (agent ? { name: agent.agent, state: agent.state, message: agent.message } : undefined)
 
-const browserOf = (pane: Pane, state: BrowserState | undefined): McpBrowserLayout =>
-  isBrowserPane(pane) ? { kind: 'browser', url: state?.url || pane.url, title: state?.title || undefined, viewport: pane.viewport ?? BrowserViewport.Desktop, errors: state?.errors } : {}
+const browserOf = (pane: Pane, state: BrowserState | undefined, quarantine: SyncQuarantine): McpBrowserLayout => {
+  if (!isBrowserPane(pane)) {
+    return {}
+  }
+  const viewport = pane.viewport ?? BrowserViewport.Desktop
+  return paneUrlQuarantined(pane.id, quarantine) ? { kind: 'browser', viewport } : { kind: 'browser', url: state?.url || pane.url, title: state?.title || undefined, viewport, errors: state?.errors }
+}
 
 const ownershipOf = (owner: string | undefined, callerPane: string | undefined): McpOwnership => (owner ? { owner, mine: owner === callerPane ? true : undefined } : {})
 
-export const layoutOf = (session: Session, agents: Record<string, PaneAgent>, browsers: Record<string, BrowserState>, callerPane: string | undefined, started: (paneId: string) => boolean): McpLayout => {
+export const layoutOf = (
+  session: Session,
+  agents: Record<string, PaneAgent>,
+  browsers: Record<string, BrowserState>,
+  callerPane: string | undefined,
+  started: (paneId: string) => boolean,
+  quarantine: SyncQuarantine,
+): McpLayout => {
   let caller: McpCaller | null = null
   const workspaces = session.workspaces.map((workspace) => ({
     id: workspace.id,
-    name: workspace.name,
+    name: mcpWorkspaceName(session, workspace, quarantine),
     active: workspace.id === session.active,
     tabs: workspace.tabs.map((tab) => ({
       id: tab.id,
-      name: tab.name,
+      name: mcpTabName(workspace, tab, quarantine),
       active: tab.id === workspace.active,
       ...ownershipOf(tab.owner, callerPane),
       panes: panesOf(tab.tree).map((pane) => {
@@ -88,7 +102,7 @@ export const layoutOf = (session: Session, agents: Record<string, PaneAgent>, br
           started: started(pane.id),
           caller: isCaller ? (true as const) : undefined,
           ...ownershipOf(pane.owner, callerPane),
-          ...browserOf(pane, browsers[pane.id]),
+          ...browserOf(pane, browsers[pane.id], quarantine),
           agent: agentOf(agents[pane.id]),
         }
       }),

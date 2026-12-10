@@ -1,6 +1,8 @@
 import { commandTracking, finishedCommandOutput, OutputFailure, type FinishedCommand } from '../terminal/commandOutput'
+import type { SyncQuarantine } from '../sync/syncQuarantine'
 import { capText, lastLines } from '../terminal/terminalText'
 import { flagArgument, numberArgument, textArgument, type McpArguments } from './mcpArguments'
+import type { McpCaller } from './mcpConsent'
 import { localIsoTime } from './mcpTime'
 import { locationOf, requireSession, requireStartedPane, startedPanes, type McpPaneTarget } from './mcpPanes'
 
@@ -54,11 +56,11 @@ const withExcerpt = (target: McpPaneTarget, described: McpCommand): McpCommand =
   return output.failure === OutputFailure.Empty ? { ...described, output: '', outputLines: 0 } : { ...described, outputTrimmed: true }
 }
 
-export const describeCommand = (target: McpPaneTarget, command: FinishedCommand, excerpt: boolean): McpCommand => {
+export const describeCommand = (target: McpPaneTarget, command: FinishedCommand, excerpt: boolean, quarantine: SyncQuarantine): McpCommand => {
   const described: McpCommand = {
     id: command.id,
     pane: target.pane.id,
-    location: locationOf(target),
+    location: locationOf(target, quarantine),
     command: command.command,
     cwd: command.cwd,
     success: command.success,
@@ -68,21 +70,22 @@ export const describeCommand = (target: McpPaneTarget, command: FinishedCommand,
   return excerpt ? withExcerpt(target, described) : described
 }
 
-export const listCommands = (values: McpArguments): McpCommandList => {
+export const listCommands = (values: McpArguments, caller: McpCaller): McpCommandList => {
+  const { quarantine } = caller
   const paneId = textArgument(values, 'pane')
   const failedOnly = flagArgument(values, 'failedOnly')
   const limit = numberArgument(values, 'limit') ?? DEFAULT_LIMIT
-  const tracked = (paneId ? [requireStartedPane(paneId)] : startedPanes(requireSession())).map((target) => ({ target, tracking: commandTracking(target.handle.terminal) }))
+  const tracked = (paneId ? [requireStartedPane(paneId, quarantine)] : startedPanes(requireSession())).map((target) => ({ target, tracking: commandTracking(target.handle.terminal) }))
   const commands = tracked
     .flatMap(({ target, tracking }) => tracking.finished.filter((command) => !failedOnly || !command.success).map((command) => ({ target, command })))
     .sort((left, right) => right.command.finishedAt - left.command.finishedAt)
     .slice(0, limit)
-    .map(({ target, command }) => describeCommand(target, command, true))
+    .map(({ target, command }) => describeCommand(target, command, true, quarantine))
   const running = tracked.flatMap(({ target, tracking }) =>
     tracking.running && tracking.running.command !== ''
-      ? [{ pane: target.pane.id, location: locationOf(target), command: tracking.running.command, cwd: tracking.running.cwd, startedAt: localIsoTime(tracking.running.startedAt) }]
+      ? [{ pane: target.pane.id, location: locationOf(target, quarantine), command: tracking.running.command, cwd: tracking.running.cwd, startedAt: localIsoTime(tracking.running.startedAt) }]
       : [],
   )
-  const untracked = tracked.filter(({ tracking }) => !tracking.integrated).map(({ target }) => ({ pane: target.pane.id, location: locationOf(target), shell: target.pane.shell }))
+  const untracked = tracked.filter(({ tracking }) => !tracking.integrated).map(({ target }) => ({ pane: target.pane.id, location: locationOf(target, quarantine), shell: target.pane.shell }))
   return untracked.length > 0 ? { commands, running, untracked, note: UNTRACKED_NOTE } : { commands, running }
 }
