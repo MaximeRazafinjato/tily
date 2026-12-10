@@ -61,6 +61,41 @@ public sealed class DownloadPolicyTests
     }
 
     [Theory]
+    [InlineData("facture\u202Efdp.html", "facture⟨U+202E⟩fdp.html")]
+    [InlineData("rap\u200Bport.pdf", "rap⟨U+200B⟩port.pdf")]
+    [InlineData("ligne\u2028suite.zip", "ligne⟨U+2028⟩suite.zip")]
+    [InlineData("tab\tnom.zip", "tab⟨U+0009⟩nom.zip")]
+    [InlineData("balise\U000E0041.zip", "balise⟨U+E0041⟩.zip")]
+    public void DisplayName_WhenInvisibleCharacters_ThenShownAsCodePoints(string fileName, string expected)
+    {
+        var shown = DownloadPolicy.DisplayName(fileName);
+
+        Assert.Equal(expected, shown);
+    }
+
+    [Fact]
+    public void DisplayName_WhenLoneSurrogate_ThenShownAsCodePoint()
+    {
+        var fileName = string.Concat("seul", char.ConvertFromUtf32(0x1F600)[..1], ".zip");
+
+        var shown = DownloadPolicy.DisplayName(fileName);
+
+        Assert.Equal("seul⟨U+D83D⟩.zip", shown);
+    }
+
+    [Theory]
+    [InlineData("données 2026.zip")]
+    [InlineData("rapport-été.pdf")]
+    [InlineData("photo 😀.png")]
+    [InlineData("")]
+    public void DisplayName_WhenOnlyVisibleCharacters_ThenUnchanged(string fileName)
+    {
+        var shown = DownloadPolicy.DisplayName(fileName);
+
+        Assert.Equal(fileName, shown);
+    }
+
+    [Theory]
     [InlineData("https://example.com/fichiers/a.zip", "example.com")]
     [InlineData("http://localhost:5173/a.zip", "localhost:5173")]
     [InlineData("https://bücher.example/a.zip", "xn--bcher-kva.example")]

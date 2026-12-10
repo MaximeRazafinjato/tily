@@ -1,3 +1,7 @@
+using System.Buffers;
+using System.Globalization;
+using System.Text;
+
 namespace Tily.Core.Browser;
 
 public static class DownloadPolicy
@@ -21,6 +25,35 @@ public static class DownloadPolicy
         return BlockedExtensions.Contains(Path.GetExtension(name));
     }
 
+    public static string DisplayName(string? name)
+    {
+        var text = name ?? string.Empty;
+        var shown = new StringBuilder(text.Length);
+        var index = 0;
+        while (index < text.Length)
+        {
+            if (Rune.DecodeFromUtf16(text.AsSpan(index), out var rune, out var consumed) != OperationStatus.Done)
+            {
+                shown.Append($"⟨U+{(int)text[index]:X4}⟩");
+                index++;
+                continue;
+            }
+
+            if (IsInvisible(Rune.GetUnicodeCategory(rune)))
+            {
+                shown.Append($"⟨U+{rune.Value:X4}⟩");
+            }
+            else
+            {
+                shown.Append(text, index, consumed);
+            }
+
+            index += consumed;
+        }
+
+        return shown.ToString();
+    }
+
     public static string? HostOf(string? url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -40,4 +73,7 @@ public static class DownloadPolicy
 
         return uri.IsDefaultPort ? uri.IdnHost : $"{uri.IdnHost}:{uri.Port}";
     }
+
+    private static bool IsInvisible(UnicodeCategory category) =>
+        category is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

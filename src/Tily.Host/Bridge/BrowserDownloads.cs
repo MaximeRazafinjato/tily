@@ -14,8 +14,9 @@ internal sealed class BrowserDownloads(DispatcherQueue dispatcher, Action<object
 
     public void Start(string paneId, CoreWebView2 source, CoreWebView2DownloadStartingEventArgs args)
     {
-        var name = Path.GetFileName(args.ResultFilePath);
-        if (DownloadPolicy.IsBlocked(name))
+        var fileName = Path.GetFileName(args.ResultFilePath);
+        var name = DownloadPolicy.DisplayName(fileName);
+        if (DownloadPolicy.IsBlocked(fileName))
         {
             args.Cancel = true;
             post(new { type = "browser.downloadBlocked", pane = paneId, name });
