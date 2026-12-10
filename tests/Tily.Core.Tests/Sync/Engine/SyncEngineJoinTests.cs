@@ -192,5 +192,19 @@ public sealed class SyncEngineJoinTests : IDisposable
         Assert.Equal(new[] { "PC-BUREAU", "PORTABLE", "NOUVEAU" }, update.Devices.Select(device => device.Name));
     }
 
+    [Fact]
+    public async Task CompleteJoinAsync_WhenRegistryChangedAfterReview_ThenRefusedUntilReviewedAgain()
+    {
+        var (desktop, recoveryKey) = await _network.ActivatedAsync("PC-BUREAU");
+        var laptop = _network.Pc("PORTABLE");
+        var review = await laptop.Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Recovery, recoveryKey), _network.Token);
+        await _network.PairedAsync(desktop, "TOUR");
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => laptop.Engine.CompleteJoinAsync(review, "PORTABLE", _network.Token));
+
+        Assert.Equal(SyncEngineMessages.JoinReviewOutdated, exception.Message);
+        Assert.Equal(2, (await _network.RegistryAsync()).Entries.Count);
+    }
+
     public void Dispose() => _network.Dispose();
 }

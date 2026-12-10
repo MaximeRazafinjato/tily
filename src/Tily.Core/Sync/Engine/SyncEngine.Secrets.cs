@@ -78,9 +78,17 @@ public sealed partial class SyncEngine
         RequireDeviceName(deviceName);
         var device = SyncEngineKeys.NewDevice(SyncKeys.NewId(), review.Keys);
         await CommitAsync(
-            stateToken => AnchoredStateAsync(review.Sequence, review.HeadHash, device, false, stateToken),
+            stateToken => ReviewedStateAsync(review, device, stateToken),
             state => JoinChange(state!, device, deviceName, review.Method),
             token);
+    }
+
+    private async Task<SyncEngineStateModel> ReviewedStateAsync(SyncJoinReviewModel review, SyncDeviceKeysModel device, CancellationToken token)
+    {
+        var state = await AnchoredStateAsync(review.Sequence, review.HeadHash, device, false, token);
+        return state.Head.Sequence == review.Sequence && string.Equals(state.HeadHash, review.HeadHash, StringComparison.Ordinal)
+            ? state
+            : throw new SyncException(SyncEngineMessages.JoinReviewOutdated);
     }
 
     public async Task<SyncRotationModel> SetPassphraseAsync(string phrase, Func<SyncCategory, byte[]?> localExport, CancellationToken token)
