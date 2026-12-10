@@ -239,13 +239,18 @@ public sealed partial class SyncFeed : IDisposable
             ApplyStatus(exception.Status);
             failed = true;
         }
-        catch (Exception exception) when (!quiet)
+        catch (Exception exception) when (quiet && IsTransient(exception))
+        {
+        }
+        catch (Exception exception)
         {
             SetError(MessageOf(exception));
+            if (quiet)
+            {
+                _options.PostMain(new { type = "sync.warning", message = MessageOf(exception) });
+            }
+
             failed = true;
-        }
-        catch (Exception)
-        {
         }
         finally
         {
@@ -271,6 +276,11 @@ public sealed partial class SyncFeed : IDisposable
         IOException or UnauthorizedAccessException => SyncFeedMessages.LocalFiles,
         _ => SyncFeedMessages.Unexpected
     };
+
+    private static bool IsTransient(Exception exception) => exception
+        is HttpRequestException
+        or OperationCanceledException
+        or SyncException { Message: GoogleMessages.Unreachable or GoogleMessages.NoResponse or GoogleMessages.ServerError or GoogleMessages.TooManyRequests };
 
     private void SetQuarantine(SyncQuarantineModel quarantine, bool broadcast)
     {
