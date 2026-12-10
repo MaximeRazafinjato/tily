@@ -112,6 +112,17 @@ export const isPaneOnAlternateScreen = (paneId: string): boolean => terminalRegi
 
 const NOTHING_TO_SEND = 'Ligne vide : rien à envoyer au terminal.'
 const PANE_BUSY = 'Le terminal actif affiche un message : rien n’y a été envoyé.'
+const CONTROL_CHARACTERS_REFUSED = 'La note contient des caractères de contrôle : rien n’a été envoyé.'
+const TAB_CODE = 0x09
+const LINE_FEED_CODE = 0x0a
+const LAST_C0_CODE = 0x1f
+const DELETE_CODE = 0x7f
+const LAST_C1_CODE = 0x9f
+
+const isRefusedControl = (code: number): boolean =>
+  (code <= LAST_C0_CODE && code !== TAB_CODE && code !== LINE_FEED_CODE) || (code >= DELETE_CODE && code <= LAST_C1_CODE)
+
+const hasRefusedControl = (text: string): boolean => [...text].some((character) => isRefusedControl(character.charCodeAt(0)))
 
 export const sendTextToActivePane = (text: string, execute = false): void => {
   const { session } = useSessionStore.getState()
@@ -120,6 +131,8 @@ export const sendTextToActivePane = (text: string, execute = false): void => {
   const terminal = paneId ? terminalRegistry.get(paneId)?.terminal : undefined
   if (text.trim().length === 0) {
     useHostStore.getState().setStatus(NOTHING_TO_SEND)
+  } else if (hasRefusedControl(text)) {
+    useHostStore.getState().setStatus(CONTROL_CHARACTERS_REFUSED, StatusLevel.Warning)
   } else if (!paneId || !terminal || usePaneStore.getState().states[paneId]) {
     useHostStore.getState().setStatus(PANE_BUSY)
   } else if (execute && PASTED_LINE_BREAK.test(text)) {
