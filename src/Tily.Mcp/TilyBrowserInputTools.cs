@@ -12,13 +12,15 @@ internal static class TilyBrowserInputTools
     private const string Target =
         "Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul pane navigateur de votre onglet ou de Tily. "
         + "L’élément se vise d’une seule façon : ref (rendue par tily_browser_snapshot, la plus sûre), selector (CSS, premier élément affiché), "
-        + "label (texte visible ou nom accessible, « Se connecter », « Email »), ou x et y (pixels de la page telle que la rend tily_browser_screenshot sans fullPage).";
+        + "label (texte visible ou nom accessible, « Se connecter », « Email »), ou x et y (pixels de la page telle que la rend tily_browser_screenshot sans fullPage). "
+        + TilyBrowserTools.ReceivedContent;
 
     private const string SnapshotDescription =
         "Contenu d’un pane navigateur de Tily lu sans capture : titres, textes, champs, boutons et liens, avec rôle, nom, état (checked, disabled, expanded…) et valeur, "
         + "et une référence [ref=e12] pour chaque élément interactif, à passer à tily_browser_click, tily_browser_type, tily_browser_press ou tily_browser_scroll. "
         + "Une référence reste valable jusqu’au prochain chargement de la page. Rend aussi l’élément qui a le focus, la taille de la page affichée et sa position de défilement. "
-        + "scope limite la lecture à un sélecteur CSS ; 800 lignes au plus. Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul de votre onglet ou de Tily.";
+        + "scope limite la lecture à un sélecteur CSS ; 800 lignes au plus. Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul de votre onglet ou de Tily. "
+        + TilyBrowserTools.ReceivedContent;
 
     private const string ClickDescription =
         "Clique comme la souris (vrai clic, double clic avec doubleClick) sur un élément d’un pane navigateur de Tily, après l’avoir amené à l’écran. "
@@ -44,7 +46,7 @@ internal static class TilyBrowserInputTools
         "Évalue une expression JavaScript dans la page d’un pane navigateur de Tily et rend son résultat sérialisé en JSON (20 000 caractères au plus) : "
         + "lecture du DOM, de localStorage ou d’un état calculé, ou action que les autres outils ne couvrent pas. await est accepté au premier niveau et une promesse est attendue "
         + "(30 s au plus) ; une exception rend son message et sa pile. Pour lire et piloter l’interface comme l’utilisateur, préférez tily_browser_snapshot et tily_browser_click. "
-        + "Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul de votre onglet ou de Tily.";
+        + "Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul de votre onglet ou de Tily. " + TilyBrowserTools.ReceivedContent;
 
     private const string PaneDescription = "Identifiant du pane navigateur, donné par tily_layout.";
     private const string RefDescription = "Référence de l’élément rendue par tily_browser_snapshot, par exemple e12.";

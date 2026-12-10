@@ -51,13 +51,36 @@ public sealed class McpActionsTests
     [InlineData(McpActions.Run, true)]
     [InlineData(McpActions.Interrupt, true)]
     [InlineData(McpActions.Close, true)]
+    [InlineData(McpBrowser.Open, true)]
+    [InlineData(McpBrowser.Navigate, true)]
+    [InlineData(McpBrowser.Reload, true)]
+    [InlineData(McpBrowser.Resize, true)]
+    [InlineData(McpBrowser.Console, true)]
+    [InlineData(McpBrowser.Network, true)]
+    [InlineData(McpBrowser.Screenshot, true)]
+    [InlineData(McpBrowser.Snapshot, true)]
+    [InlineData(McpBrowser.Click, true)]
+    [InlineData(McpBrowser.Type, true)]
+    [InlineData(McpBrowser.Press, true)]
+    [InlineData(McpBrowser.Scroll, true)]
+    [InlineData(McpBrowser.Evaluate, true)]
     [InlineData(McpActions.NewTab, false)]
+    [InlineData(McpActions.Split, false)]
+    [InlineData(McpWorktrees.Create, false)]
     [InlineData(McpLayout.Tool, false)]
-    public void MayAskConsent_WhenTool_ThenOnlyWritingAndClosing(string tool, bool expected)
+    public void MayAskConsent_WhenTool_ThenWritingClosingAndBrowserTools(string tool, bool expected)
     {
         var mayAsk = McpActions.MayAskConsent(tool);
 
         Assert.Equal(expected, mayAsk);
+    }
+
+    [Fact]
+    public void ConsentAnswerTimeout_WhenBrowserActionFollowsConsent_ThenCoversConsentAndNavigation()
+    {
+        var timeout = McpActions.ConsentAnswerTimeout;
+
+        Assert.Equal(TimeSpan.FromSeconds(170), timeout);
     }
 
     [Fact]

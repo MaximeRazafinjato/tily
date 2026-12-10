@@ -12,9 +12,10 @@ public static class McpActions
     public const string Close = "close";
     public const int MaxNameChars = 100;
     public const int MaxCommandChars = 4000;
-    public static readonly TimeSpan ConsentAnswerTimeout = TimeSpan.FromSeconds(125);
+    public static readonly TimeSpan ConsentAnswerTimeout = TimeSpan.FromSeconds(170);
+    private const string BrowserToolPrefix = "browser";
 
-    public static bool MayAskConsent(string tool) => tool is Run or Interrupt or Close;
+    public static bool MayAskConsent(string tool) => tool is Run or Interrupt or Close || tool.StartsWith(BrowserToolPrefix, StringComparison.Ordinal);
 
     public static string? Command(string? command)
     {

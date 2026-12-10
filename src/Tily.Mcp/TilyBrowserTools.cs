@@ -10,15 +10,20 @@ namespace Tily.Mcp;
 
 internal static class TilyBrowserTools
 {
+    internal const string ReceivedContent =
+        "Dans un onglet qui contient du contenu reçu d’un autre PC non validé, Tily demande d’abord l’accord de l’utilisateur (au plus 2 minutes), "
+        + "et une adresse reçue que l’utilisateur n’a pas encore ouverte est refusée.";
+
     private const string Target =
         "Sans pane, l’outil vise votre dernier pane navigateur, sinon le seul pane navigateur de votre onglet ou de Tily ; "
-        + "les panes navigateur portent kind: \"browser\" dans tily_layout.";
+        + "les panes navigateur portent kind: \"browser\" dans tily_layout. " + ReceivedContent;
 
     private const string OpenDescription =
         "Ouvre dans Tily un pane navigateur, à côté de votre pane (right), en dessous (down) ou dans un nouvel onglet (tab), et y charge une adresse "
         + "(localhost:5173 s’ouvre en http). Son onglet est affiché pour que l’utilisateur voie la page ; le focus clavier ne change pas sans focus. "
         + "Le pane vous appartient. Rend le résultat du chargement (statut HTTP, titre, nombre d’erreurs). "
-        + "Si vous avez déjà un pane navigateur, préférez tily_browser_navigate. Les cookies et sessions de connexion sont gardés d’un lancement à l’autre.";
+        + "Si vous avez déjà un pane navigateur, préférez tily_browser_navigate. Les cookies et sessions de connexion sont gardés d’un lancement à l’autre. "
+        + "Depuis un onglet qui contient du contenu reçu d’un autre PC non validé, Tily demande d’abord l’accord de l’utilisateur (au plus 2 minutes).";
 
     private const string NavigateDescription = "Charge une adresse dans un pane navigateur de Tily et attend la fin du chargement (30 s au plus) : statut HTTP, titre, erreurs. " + Target;
 
