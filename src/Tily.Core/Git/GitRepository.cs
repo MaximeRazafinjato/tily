@@ -11,6 +11,8 @@ public sealed class GitRepository
     }
 
     private const string NotRepository = "not a git repository";
+    private const char ScopeSeparator = '\t';
+    private static readonly HashSet<string> RepositoryScopes = new(StringComparer.Ordinal) { "local", "worktree" };
 
     public GitLocationModel Location { get; }
 
@@ -99,6 +101,19 @@ public sealed class GitRepository
 
     public GitConfigModel ConfigSnapshot() => GitConfigModel.Parse(Read(GitRunOptionsModel.Reading, "config", "-z", "--list"));
 
+    public IReadOnlyList<string>? RepositorySettingNames()
+    {
+        var settings = Run(GitRunOptionsModel.Reading, "config", "--list", "--show-scope", "--name-only", "--includes");
+        return settings.Succeeded
+            ? settings.Output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.Split(ScopeSeparator, 2))
+                .Where(parts => parts.Length == 2 && RepositoryScopes.Contains(parts[0]))
+                .Select(parts => parts[1])
+                .ToList()
+            : null;
+    }
+
     public bool HasStagedChanges()
     {
         var output = Run(GitRunOptionsModel.Reading, "diff", "--cached", "--quiet");
@@ -138,7 +153,7 @@ public sealed class GitRepository
     }
 
     public GitStatusModel Status(int limit = GitStatusParser.MaxFilesPerGroup) =>
-        GitStatusParser.Parse(Read(GitRunOptionsModel.Reading, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"), limit);
+        GitStatusParser.Parse(Read(GitFilterGuard.Reading(this), "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"), limit);
 
     public string FullPath(string relativePath) => Path.GetFullPath(Path.Combine(Root, GitNames.RequireRelativePath(relativePath)));
 

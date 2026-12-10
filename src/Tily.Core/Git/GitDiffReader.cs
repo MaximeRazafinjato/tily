@@ -22,7 +22,7 @@ public static class GitDiffReader
     private const int BinaryProbeBytes = 8000;
     private const char Separator = '\u001f';
     private const char UndecodedCharacter = '\uFFFD';
-    private static readonly string[] DiffOptions = ["--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "-U3", "-M"];
+    private static readonly string[] DiffOptions = ["--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "-U3", "-M"];
 
     public static GitDiffModel Read(GitRepository repository, GitDiffRequestModel request)
     {
@@ -36,7 +36,7 @@ public static class GitDiffReader
         string[] paths = oldPath is null ? [path] : [oldPath, path];
         var raw = request.Source == GitDiffSource.Commit
             ? ReadCommitDiff(repository, request.Commit, paths)
-            : repository.Read(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), WorkingArguments(request.Source, paths));
+            : repository.Read(GitFilterGuard.Reading(repository, literalPaths: true), WorkingArguments(request.Source, paths));
         var diff = Copyable(GitDiffParser.Parse(path, oldPath, raw), raw);
         return request.Source == GitDiffSource.Commit || oldPath is not null ? diff : Selectable(diff, raw);
     }
@@ -45,7 +45,7 @@ public static class GitDiffReader
     {
         if (!untracked)
         {
-            return repository.Read(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), WorkingArguments(source, [path]));
+            return repository.Read(GitFilterGuard.Reading(repository, literalPaths: true), WorkingArguments(source, [path]));
         }
 
         var info = UntrackedFile(repository, path);

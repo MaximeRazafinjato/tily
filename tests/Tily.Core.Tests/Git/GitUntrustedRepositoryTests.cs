@@ -89,6 +89,45 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
         Assert.DoesNotContain(StartedCommands(trace), arguments => !arguments.Contains("core.hooksPath=NUL"));
     }
 
+    [Theory]
+    [InlineData("clean")]
+    [InlineData("process")]
+    public void Read_WhenRepositoryDeclaresFilterProgram_ThenProgramNotRun(string kind)
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        var marker = TrapAttribute("filter", $"filter.piege.{kind}");
+        _sandbox.Git("config", "filter.piege.required", "true");
+        File.SetLastWriteTimeUtc(Path.Combine(_sandbox.Work, "a.txt"), new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        GitStateReader.Read(_sandbox.Repository, null, _ => false);
+        GitDiffReader.Read(_sandbox.Repository, new GitDiffRequestModel(GitDiffSource.Unstaged, "a.txt", null, null, false));
+
+        Assert.False(File.Exists(marker), "Un filtre déclaré par le dépôt ne doit jamais être lancé par une lecture de Tily.");
+    }
+
+    [Fact]
+    public void Read_WhenRepositoryDeclaresTextconvProgram_ThenProgramNotRun()
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        var marker = TrapAttribute("diff", "diff.piege.textconv");
+        _sandbox.Write("a.txt", "modifié\n");
+
+        GitDiffReader.Read(_sandbox.Repository, new GitDiffRequestModel(GitDiffSource.Unstaged, "a.txt", null, null, false));
+
+        Assert.False(File.Exists(marker), "Le textconv déclaré par le dépôt ne doit jamais être lancé par une lecture de Tily.");
+    }
+
+    [Fact]
+    public void Status_WhenRepositoryDeclaresFilterNameWithEqualsSign_ThenRefused()
+    {
+        _sandbox.Commit("Base", ("a.txt", "a\n"));
+        TrapAttribute("filter", "filter.pi=ege.clean");
+
+        var refusal = Record.Exception(() => _sandbox.Repository.Status());
+
+        Assert.IsType<GitCommandException>(refusal);
+    }
+
     [Fact]
     public void RunnableSetting_WhenOrdinaryRepository_ThenNone()
     {
@@ -169,6 +208,17 @@ public sealed class GitUntrustedRepositoryTests : IDisposable
         var marker = Path.Combine(_sandbox.Root, $"{hook}-{Marker}");
         File.WriteAllText(Path.Combine(hooks, hook), $"#!/bin/sh\necho piege > '{marker.Replace('\\', '/')}'\n");
         _sandbox.Git("config", "core.hooksPath", hooks);
+        return marker;
+    }
+
+    private string TrapAttribute(string attribute, string setting)
+    {
+        var driver = setting.Split('.')[1];
+        var marker = Path.Combine(_sandbox.Root, $"{attribute}-{Marker}");
+        var information = Path.Combine(_sandbox.Repository.Location.GitDirectory, "info");
+        Directory.CreateDirectory(information);
+        File.WriteAllText(Path.Combine(information, "attributes"), $"* {attribute}={driver}\n");
+        _sandbox.Git("config", setting, $"echo piege > '{marker.Replace('\\', '/')}'; cat");
         return marker;
     }
 

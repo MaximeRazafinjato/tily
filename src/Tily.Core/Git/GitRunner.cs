@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Tily.Core.Git;
 
-public sealed record GitRunOptionsModel(string? Input = null, bool NeutralLocale = false, bool LiteralPaths = false, TimeSpan? Timeout = null, Action<string>? Progress = null, bool WithoutHooks = false)
+public sealed record GitRunOptionsModel(string? Input = null, bool NeutralLocale = false, bool LiteralPaths = false, TimeSpan? Timeout = null, Action<string>? Progress = null, bool WithoutHooks = false, IReadOnlyList<string>? Settings = null)
 {
     public static GitRunOptionsModel Reading { get; } = new(WithoutHooks: true);
 }
@@ -90,6 +90,12 @@ public sealed partial class GitRunner
         foreach (var argument in options.WithoutHooks ? [.. CommonArguments, .. WithoutHooksArguments] : CommonArguments)
         {
             info.ArgumentList.Add(argument);
+        }
+
+        foreach (var setting in options.Settings ?? [])
+        {
+            info.ArgumentList.Add("-c");
+            info.ArgumentList.Add(setting);
         }
 
         if (options.LiteralPaths)
