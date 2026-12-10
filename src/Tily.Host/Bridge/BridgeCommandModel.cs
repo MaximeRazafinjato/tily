@@ -49,6 +49,9 @@ public sealed class BridgeCommandModel
     public string? Version { get; init; }
     public string? Window { get; init; }
     public string? Workspace { get; init; }
+    public string? Code { get; init; }
+    public string? Passphrase { get; init; }
+    public string? RecoveryKey { get; init; }
     public string[]? Panes { get; init; }
     public string[]? Keep { get; init; }
     public string[]? Paths { get; init; }
@@ -58,6 +61,8 @@ public sealed class BridgeCommandModel
     public string[]? Tags { get; init; }
     public string[]? Stashes { get; init; }
     public string[]? Tabs { get; init; }
+    public IReadOnlyList<string>? Items { get; init; }
+    public Dictionary<string, bool>? Categories { get; init; }
     public GitHunkSelectionModel[]? Selection { get; init; }
     public MergeRequestInputModel? MergeRequest { get; init; }
     public MergeRequestInputModel? Original { get; init; }
@@ -98,6 +103,9 @@ public sealed class BridgeCommandModel
     public bool DropDatabase { get; init; }
     public bool AtCursor { get; init; }
     public bool Single { get; init; }
+    public bool Validate { get; init; }
+    public bool Erase { get; init; }
+    public bool RemoveThisPc { get; init; }
     public JsonElement? Session { get; init; }
     public JsonElement? Text { get; init; }
     public JsonElement? Settings { get; init; }

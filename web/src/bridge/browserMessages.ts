@@ -93,6 +93,12 @@ export interface BrowserDownload {
   host: string
 }
 
+export interface BrowserPending {
+  pane: string
+  url: string
+  host: string
+}
+
 export type BrowserHostMessage =
   | { type: 'browser.state'; state: BrowserState }
   | { type: 'browser.newPane'; pane: string; url: string }
@@ -103,6 +109,7 @@ export type BrowserHostMessage =
   | ({ type: 'browser.download' } & BrowserDownload)
   | { type: 'browser.downloadBlocked'; pane: string; name: string }
   | { type: 'browser.downloadExpired'; pane: string; id: string }
+  | ({ type: 'browser.pending' } & BrowserPending)
 
 export type BrowserWebMessage =
   | { type: 'browser.attach'; pane: string; url: string; viewport: BrowserViewport }
@@ -125,3 +132,4 @@ export type BrowserWebMessage =
   | { type: 'browser.scroll'; pane: string; request: number; target?: BrowserTarget; direction?: string; amount?: number }
   | { type: 'browser.evaluate'; pane: string; request: number; expression: string }
   | { type: 'browser.downloadAnswer'; pane: string; id: string; confirmed: boolean }
+  | { type: 'browser.openPending'; pane: string }

@@ -10,6 +10,7 @@ import type { McpHostMessage, McpServerInfo, McpWebMessage } from './mcpMessages
 import type { PreviewHostMessage, PreviewKind, PreviewWebMessage } from './previewMessages'
 import type { SeasonHostMessage, SeasonState, SeasonWebMessage } from './seasonMessages'
 import type { StatusLogEntry, StatusLogHostMessage, StatusLogWebMessage } from './statusLogMessages'
+import type { SyncHostMessage, SyncQuarantine, SyncRescue, SyncWebMessage } from './syncMessages'
 import type { UpdateHostMessage, UpdateSettings, UpdateWebMessage } from './updateMessages'
 import type { WindowHostMessage, WindowInfo, WindowWebMessage } from './windowMessages'
 import type { WorktreeHostMessage, WorktreeProjectFolder, WorktreeSettings, WorktreeSources, WorktreeWebMessage } from './worktreeMessages'
@@ -219,7 +220,7 @@ export type FeatureFlags = Record<string, boolean>
 export type HostToWebMessage =
   | { type: 'appearance.changed'; fontSize: number }
   | { type: 'featureFlags.changed'; flags: FeatureFlags }
-  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; recovery?: string }
+  | { type: 'app.hello'; version: string; name: string; channel: ReleaseChannel; window: WindowInfo; session: Session | null; shells: ShellProfile[]; home: string; text: Record<string, string>; persistence: PersistenceSettings; appearance: AppearanceSettings; theme: AppearanceCatalog; shortcuts: ShortcutSettings; featureFlags: FeatureFlags; achievements: AchievementsSnapshot; season: SeasonState; statusLog: StatusLogEntry[]; recovery?: string; syncQuarantine?: SyncQuarantine; syncRescue?: SyncRescue; holdTerminals?: boolean }
   | { type: 'app.closing'; activity: PaneActivity[]; detached: string[] }
   | { type: 'session.saved' }
   | { type: 'session.saveFailed'; message: string }
@@ -261,6 +262,7 @@ export type HostToWebMessage =
   | McpHostMessage
   | BrowserHostMessage
   | WindowHostMessage
+  | SyncHostMessage
 
 export type WebToHostMessage =
   | { type: 'app.ready' }
@@ -318,6 +320,7 @@ export type WebToHostMessage =
   | McpWebMessage
   | BrowserWebMessage
   | WindowWebMessage
+  | SyncWebMessage
 
 export type HostMessageType = HostToWebMessage['type']
 export type HostMessageOf<T extends HostMessageType> = Extract<HostToWebMessage, { type: T }>
