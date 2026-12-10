@@ -17,8 +17,13 @@ public static class SyncShortcutsCodec
         UnicodeCategory.OtherNotAssigned,
         UnicodeCategory.LineSeparator,
         UnicodeCategory.ParagraphSeparator,
-        UnicodeCategory.SpaceSeparator
+        UnicodeCategory.SpaceSeparator,
+        UnicodeCategory.NonSpacingMark,
+        UnicodeCategory.EnclosingMark,
+        UnicodeCategory.SpacingCombiningMark
     ];
+
+    private static readonly char[] InvisibleFillers = ['\u115F', '\u1160', '\u3164', '\uFFA0', '\u2800'];
 
     public static SyncShortcutsPayloadModel Export(ShortcutSettingsModel shortcuts)
     {
@@ -71,6 +76,9 @@ public static class SyncShortcutsCodec
     {
         null => true,
         "" => allowEmpty,
-        _ => normalize(chord) == chord && chord.All(character => !HiddenCategories.Contains(char.GetUnicodeCategory(character)))
+        _ => normalize(chord) == chord && chord.All(IsVisible)
     };
+
+    private static bool IsVisible(char character) =>
+        !HiddenCategories.Contains(char.GetUnicodeCategory(character)) && !InvisibleFillers.Contains(character);
 }

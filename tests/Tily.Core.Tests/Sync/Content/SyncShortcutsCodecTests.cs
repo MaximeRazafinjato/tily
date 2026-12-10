@@ -40,6 +40,11 @@ public sealed class SyncShortcutsCodecTests : IDisposable
     [InlineData("palette", "Ctrl+\u202E", null)]
     [InlineData("palette", "Ctrl+\u200B", null)]
     [InlineData("palette", "Ctrl+\uD800", null)]
+    [InlineData("palette", "Ctrl+\uFE0F", null)]
+    [InlineData("palette", "Ctrl+\u034F", null)]
+    [InlineData("palette", "Ctrl+\u3164", null)]
+    [InlineData("palette", "Ctrl+\u2800", null)]
+    [InlineData("palette", null, "\u3164")]
     [InlineData("palette", null, "p")]
     [InlineData("palette", null, "Ctrl+P")]
     public void Apply_WhenBindingNotCanonical_ThenRefusedWithFixedMessage(string command, string? direct, string? leader)
@@ -53,6 +58,8 @@ public sealed class SyncShortcutsCodecTests : IDisposable
     [InlineData("")]
     [InlineData("ctrl+space")]
     [InlineData("Ctrl+\u202E")]
+    [InlineData("Ctrl+\uFE0F")]
+    [InlineData("Ctrl+\u3164")]
     public void Apply_WhenLeaderNotCanonical_ThenRefusedWithFixedMessage(string leader)
     {
         var exception = Assert.Throws<SyncException>(() => SyncShortcutsCodec.Apply(Payload(leader: leader), _directory));
