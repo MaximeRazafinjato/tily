@@ -36,7 +36,7 @@ public sealed partial class SyncFeed
             _pairingRequest = null;
         }
 
-        _ = PollDepositsAsync(session, polling);
+        _ = Task.Run(() => PollDepositsAsync(session, polling));
         return Task.CompletedTask;
     }
 
@@ -122,7 +122,7 @@ public sealed partial class SyncFeed
             _phase = SyncFeedPhase.Pairing;
         }
 
-        _ = PollRepliesAsync(join, polling);
+        _ = Task.Run(() => PollRepliesAsync(join, polling));
     }
 
     private async Task PollRepliesAsync(SyncPairingJoinModel join, CancellationToken polling)

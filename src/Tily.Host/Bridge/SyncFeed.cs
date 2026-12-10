@@ -202,7 +202,7 @@ public sealed partial class SyncFeed : IDisposable
         return url;
     }
 
-    private void RunInBackground(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work) => _ = RunAsync(busy, quiet, work);
+    private void RunInBackground(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work) => _ = Task.Run(() => RunAsync(busy, quiet, work));
 
     private async Task RunAsync(SyncFeedOperation? busy, bool quiet, Func<CancellationToken, Task> work, bool announce = true)
     {
