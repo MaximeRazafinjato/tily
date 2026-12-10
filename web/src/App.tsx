@@ -62,6 +62,23 @@ import { useShortcutStore } from './store/shortcutStore'
 import { useActivityStore } from './store/activityStore'
 import { useStatusLogStore } from './store/statusLogStore'
 import { forgetRemovedText, markTextSaveFailed, primeSessionText, startTextAutosave } from './terminal/textPersistence'
+import { approveSyncFolder, SYNC_FOLDER_FIELD } from './sync/syncActions'
+import {
+  receiveSyncAlert,
+  receiveSyncApplied,
+  receiveSyncApplySession,
+  receiveSyncDeviceAdded,
+  receiveSyncHello,
+  receiveSyncJoinReview,
+  receiveSyncPairingRequest,
+  receiveSyncPendingUrl,
+  receiveSyncPreview,
+  receiveSyncPreviewClosed,
+  receiveSyncQuarantine,
+  receiveSyncRecoveryKey,
+  receiveSyncState,
+  receiveSyncWarning,
+} from './sync/syncReceivers'
 
 const SAVE_DEBOUNCE_MS = 500
 const DETACHED_STATUS = 'Fenêtre détachée : rien n’y est enregistré, les Paramètres restent dans la fenêtre principale.'
@@ -100,6 +117,7 @@ export default function App() {
         terminalRegistry.configure(message.persistence.linesPerPane)
         terminalRegistry.setFontSize(message.appearance.fontSize)
         receiveAmbiance(message.appearance.ambiance)
+        receiveSyncHello(message)
         primeSessionText(session, message.text)
         void document.fonts.load('14px "Symbols Nerd Font Mono"').then(() => {
           load(session)
@@ -168,6 +186,8 @@ export default function App() {
           receiveCloneFolderPicked(message.path)
         } else if (message.field === AMBIANCE_MEDIA_PICK_FIELD) {
           importAmbianceMedia(message.path)
+        } else if (message.field === SYNC_FOLDER_FIELD) {
+          approveSyncFolder(message.path)
         } else {
           setPickedPath({ field: message.field, path: message.path })
         }
@@ -276,6 +296,19 @@ export default function App() {
       bridge.on('browser.download', ({ type: _type, ...download }) => receiveBrowserDownload(download)),
       bridge.on('browser.downloadBlocked', (message) => receiveBrowserDownloadBlocked(message.name)),
       bridge.on('browser.downloadExpired', (message) => receiveBrowserDownloadExpired(message.id)),
+      bridge.on('browser.pending', ({ type: _type, ...pending }) => receiveSyncPendingUrl(pending)),
+      bridge.on('sync.state', ({ type: _type, ...state }) => receiveSyncState(state)),
+      bridge.on('sync.recoveryKey', (message) => receiveSyncRecoveryKey(message.key)),
+      bridge.on('sync.pairingRequest', ({ type: _type, ...request }) => receiveSyncPairingRequest(request)),
+      bridge.on('sync.joinReview', (message) => receiveSyncJoinReview(message.review)),
+      bridge.on('sync.preview', (message) => receiveSyncPreview(message.preview)),
+      bridge.on('sync.previewClosed', (message) => receiveSyncPreviewClosed(message.id)),
+      bridge.on('sync.applySession', (message) => receiveSyncApplySession(message.request, message.session, message.text)),
+      bridge.on('sync.applied', (message) => receiveSyncApplied(message.categories, message.warnings)),
+      bridge.on('sync.quarantine', (message) => receiveSyncQuarantine(message.quarantine)),
+      bridge.on('sync.deviceAdded', (message) => receiveSyncDeviceAdded(message.device)),
+      bridge.on('sync.alert', (message) => receiveSyncAlert(message.kind)),
+      bridge.on('sync.warning', (message) => receiveSyncWarning(message.message)),
       bridge.on('terminal.exit', (message) => {
         terminalRegistry.markExited(message.pane, message.code)
         markExited(message.pane, message.code)
