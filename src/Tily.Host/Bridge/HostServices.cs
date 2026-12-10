@@ -25,6 +25,7 @@ public sealed class HostServices : IDisposable
     private DragGhostWindow? _ghost;
     private HostBridge? _dragTarget;
     private readonly FeatureFlagsRepository _featureFlagsRepository;
+    private int _detachedCount;
 
     public HostServices(DispatcherQueue dispatcher, string dataDirectory)
     {
@@ -41,7 +42,20 @@ public sealed class HostServices : IDisposable
         Agents = new AgentStateFeed(dataDirectory, Terminals, PublishAgents, CompanionsShown, PublishShinyEncounters, Stats.ObserveAgents);
         PreviewRequests = new PreviewRequestFeed(dataDirectory, PostToPane);
         Updates = new UpdateFeed(message => Main?.Post(message), ApplicationVersion, dataDirectory);
-        Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception));
+        Sync = new SyncFeed(new SyncHostOptionsModel(
+            dataDirectory,
+            ApplicationVersion,
+            SyncClientConfiguration.Resolve(),
+            SyncClientConfiguration.FakeDrive(),
+            () => Settings,
+            ReloadSettings,
+            () => Volatile.Read(ref _detachedCount),
+            () => Terminals.Activity().Count,
+            message => Dispatcher.TryEnqueue(() => Main?.Post(message)),
+            message => Dispatcher.TryEnqueue(() => Broadcast(message)),
+            () => Dispatcher.TryEnqueue(() => Main?.Activate()),
+            text => Dispatcher.TryEnqueue(() => SecretClipboard.Copy(text))));
+        Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception)) { Quarantine = () => Sync.Quarantine };
         Activity = new ActivityFeed(Terminals);
         ApplySharedSettings(Settings);
     }
@@ -74,6 +88,8 @@ public sealed class HostServices : IDisposable
 
     public UpdateFeed Updates { get; }
 
+    public SyncFeed Sync { get; }
+
     public McpFeed Mcp { get; }
 
     public HostBridge? Main { get; private set; }
@@ -93,6 +109,10 @@ public sealed class HostServices : IDisposable
         {
             Main = window;
         }
+        else
+        {
+            Interlocked.Increment(ref _detachedCount);
+        }
     }
 
     public void Unregister(HostBridge window)
@@ -101,6 +121,7 @@ public sealed class HostServices : IDisposable
         Activity.Unsubscribe(window);
         if (window.Role == WindowRole.Detached)
         {
+            Interlocked.Decrement(ref _detachedCount);
             PostDetachedTabs();
         }
     }
@@ -110,6 +131,7 @@ public sealed class HostServices : IDisposable
         Agents.Start();
         Stats.Start();
         Season.Start();
+        Sync.Start();
         Mcp.Start();
     }
 
@@ -121,6 +143,18 @@ public sealed class HostServices : IDisposable
         {
             window.ApplySettings();
         }
+    }
+
+    public void ReloadSettings()
+    {
+        var settings = SettingsService.Load();
+        Dispatcher.TryEnqueue(() =>
+        {
+            ApplySettings(settings);
+            Main?.PostSettingsSnapshot();
+            Broadcast(new { type = "appearance.changed", fontSize = settings.Appearance.FontSize });
+            Broadcast(new { type = "appearance.ambiance", ambiance = settings.Appearance.Ambiance });
+        });
     }
 
     public void SaveFeatureFlags(FeatureFlagsModel flags)
@@ -287,6 +321,7 @@ public sealed class HostServices : IDisposable
         PreviewRequests.Dispose();
         Mcp.Dispose();
         Activity.Dispose();
+        Sync.Dispose();
         Panes.ReleaseAll();
         Terminals.Dispose();
         Updates.LaunchPendingInstaller();
