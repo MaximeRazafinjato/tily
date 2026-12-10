@@ -7,7 +7,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { useSyncStore } from '../store/syncStore'
 import { isDetachedWindow } from '../store/windowStore'
 import { terminalRegistry } from '../terminal/terminalRegistry'
-import { primeSessionText } from '../terminal/textPersistence'
+import { primeSessionText, saveReceivedText } from '../terminal/textPersistence'
 import { forgetPreviewAwaitingClose } from './syncActions'
 import { EMPTY_SYNC_QUARANTINE } from './syncQuarantine'
 import { SYNC_CATEGORY_LABELS } from './syncWarnings'
@@ -84,21 +84,32 @@ export const receiveSyncPreviewClosed = (id: string): void => {
 const textOfNewPanes = (text: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(text).filter(([paneId]) => !terminalRegistry.get(paneId)))
 
+const replaceSession = (session: Session, text: Record<string, string>): boolean => {
+  const previous = useSessionStore.getState().session
+  try {
+    primeSessionText(session, text)
+    useSessionStore.getState().load(session)
+    return true
+  } catch {
+    return useSessionStore.getState().session !== previous
+  }
+}
+
 export const receiveSyncApplySession = (request: number, session: Session, text: Record<string, string>, restore: boolean): void => {
   if (isDetachedWindow()) {
     return
   }
-  try {
-    primeSessionText(session, textOfNewPanes(text))
-    useSessionStore.getState().load(session)
-    bridge.send({ type: 'sync.sessionApplied', request })
-  } catch {
-    bridge.send({ type: 'sync.applyFailed', request, message: APPLY_FAILED })
-  } finally {
-    if (restore && rescueRestorePending) {
-      releaseHeldStarts()
-    }
+  const receivedText = textOfNewPanes(text)
+  const replaced = replaceSession(session, receivedText)
+  if (restore && rescueRestorePending) {
+    releaseHeldStarts()
   }
+  if (!replaced) {
+    bridge.send({ type: 'sync.applyFailed', request, message: APPLY_FAILED })
+    return
+  }
+  bridge.send({ type: 'sync.sessionApplied', request })
+  saveReceivedText(receivedText)
 }
 
 const appliedStatus = (categories: SyncCategory[]): string =>

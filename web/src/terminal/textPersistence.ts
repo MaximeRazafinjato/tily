@@ -70,6 +70,11 @@ export const takeClosedTabText = (paneIds: Record<string, string>): Record<strin
     return content === undefined ? [] : [[paneId, content]]
   }))
 
+export const saveReceivedText = (text: Record<string, string>): void => {
+  Object.assign(pendingText, text)
+  sendTextSave()
+}
+
 export const forgetRemovedText = (): void => sendTextSave()
 
 export const markTextSaveFailed = (): void => {
