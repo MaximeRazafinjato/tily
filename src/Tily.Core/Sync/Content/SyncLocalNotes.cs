@@ -2,7 +2,7 @@ using Tily.Core.Session;
 
 namespace Tily.Core.Sync.Content;
 
-internal sealed class SyncLocalNotes(SessionModel session, IReadOnlySet<string> notedWorkspaces, IReadOnlySet<string> notedGroups)
+internal sealed class SyncLocalNotes(SessionModel session, bool notesReceived)
 {
     private const string Separator = "\n\n";
 
@@ -21,20 +21,20 @@ internal sealed class SyncLocalNotes(SessionModel session, IReadOnlySet<string> 
 
         foreach (var workspace in local.Workspaces.Where(workspace => !string.IsNullOrEmpty(workspace.Note)))
         {
-            Attach(workspace.Name, workspace.Note!, session.Workspaces.FirstOrDefault(target => target.Name == workspace.Name), target => target.Id, target => target.Note, (target, note) => target.Note = note, notedWorkspaces);
+            Attach(workspace.Name, workspace.Note!, session.Workspaces.FirstOrDefault(target => target.Name == workspace.Name), target => target.Note, (target, note) => target.Note = note);
         }
 
         foreach (var group in local.Groups.Where(group => !string.IsNullOrEmpty(group.Note)))
         {
-            Attach(group.Name, group.Note!, session.Groups.FirstOrDefault(target => target.Name == group.Name), target => target.Id, target => target.Note, (target, note) => target.Note = note, notedGroups);
+            Attach(group.Name, group.Note!, session.Groups.FirstOrDefault(target => target.Name == group.Name), target => target.Note, (target, note) => target.Note = note);
         }
 
         AppendOrphans();
     }
 
-    private void Attach<T>(string name, string note, T? target, Func<T, string> idOf, Func<T, string?> noteOf, Action<T, string> setNote, IReadOnlySet<string> noted) where T : class
+    private void Attach<T>(string name, string note, T? target, Func<T, string?> noteOf, Action<T, string> setNote) where T : class
     {
-        if (target is not null && noted.Contains(idOf(target)))
+        if (target is not null && notesReceived)
         {
             return;
         }

@@ -155,6 +155,40 @@ public sealed class SyncSessionCodecExtrasTests
     }
 
     [Fact]
+    public void Import_WhenNoteClearedOnSender_ThenLocalNoteOfSameWorkspaceCleared()
+    {
+        var import = SyncSessionFixture.Import(SyncSessionFixture.Json(), Extras(notes: Notes([], [])), SyncSessionFixture.Local());
+
+        Assert.Equal((null, 0, true), (import.Session.Workspaces.Single().Note, import.NotesKept, import.Applied.Contains(SyncCategory.Notes)));
+    }
+
+    [Fact]
+    public void Import_WhenNotesReceivedAndLocalNoteHasNoMatchingWorkspace_ThenAppendedVisiblyAfterReceivedNote()
+    {
+        var local = SyncSessionFixture.Local();
+        local.Workspaces[0].Name = "Ancien client";
+
+        var import = SyncSessionFixture.Import(SyncSessionFixture.Json(), Extras(notes: Notes([("w0", "Client A", "note reçue")], [])), local);
+
+        Assert.Equal(
+            ("note reçue\n\n--- Note conservée de « Ancien client » ---\nnote locale", 1),
+            (import.Session.Workspaces.Single().Note, import.NotesKept));
+    }
+
+    [Fact]
+    public void ImportExtras_WhenNoteClearedOnSender_ThenLocalNotesCleared()
+    {
+        var local = SyncSessionFixture.Local();
+        local.Groups[0].Note = "note du groupe";
+
+        var import = SyncSessionCodec.ImportExtras(local, Extras(notes: Notes([], [])), []);
+
+        Assert.Equal(
+            (null, null, 0, 0),
+            (import.Session.Workspaces.Single().Note, import.Session.Groups.Single().Note, import.Quarantine.WorkspaceNotes.Count, import.Quarantine.GroupNotes.Count));
+    }
+
+    [Fact]
     public void ImportExtras_WhenNotesReceived_ThenLocalStructureKeptAndNoteReplaced()
     {
         var local = SyncSessionFixture.Local();

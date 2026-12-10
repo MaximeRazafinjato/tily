@@ -18,7 +18,7 @@ internal sealed class SyncSessionImporter(SyncPathContextModel paths)
         var session = importer.Build(payload, local);
         var applied = new SyncSessionExtras(importer._map, extras, acceptedUrls, false);
         applied.Apply();
-        var notes = new SyncLocalNotes(session, applied.NotedWorkspaces, applied.NotedGroups);
+        var notes = new SyncLocalNotes(session, applied.Applied.Contains(SyncCategory.Notes));
         notes.Keep(local);
         RequireValid(session);
 

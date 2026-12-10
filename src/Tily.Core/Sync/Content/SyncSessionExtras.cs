@@ -106,20 +106,20 @@ internal sealed class SyncSessionExtras(SyncSessionMap map, SyncReceivedExtrasMo
             return false;
         }
 
-        foreach (var note in notes.Workspaces)
+        var workspaceNotes = NotesById(notes.Workspaces);
+        foreach (var (id, workspace) in map.Workspaces)
         {
-            var workspace = map.Workspaces[note.Id];
-            workspace.Note = Received(SyncSessionItemKind.Workspace, workspace.Name, note.Note);
+            workspace.Note = workspaceNotes.TryGetValue(id, out var note) ? Received(SyncSessionItemKind.Workspace, workspace.Name, note) : null;
             if (workspace.Note is not null)
             {
                 NotedWorkspaces.Add(workspace.Id);
             }
         }
 
-        foreach (var note in notes.Groups)
+        var groupNotes = NotesById(notes.Groups);
+        foreach (var (id, group) in map.Groups)
         {
-            var group = map.Groups[note.Id];
-            group.Note = Received(SyncSessionItemKind.Group, group.Name, note.Note);
+            group.Note = groupNotes.TryGetValue(id, out var note) ? Received(SyncSessionItemKind.Group, group.Name, note) : null;
             if (group.Note is not null)
             {
                 NotedGroups.Add(group.Id);
@@ -128,6 +128,9 @@ internal sealed class SyncSessionExtras(SyncSessionMap map, SyncReceivedExtrasMo
 
         return true;
     }
+
+    private static Dictionary<string, string> NotesById(IReadOnlyList<SyncNotePayloadModel> notes) =>
+        notes.ToDictionary(note => note.Id, note => note.Note, StringComparer.Ordinal);
 
     private string? Received(SyncSessionItemKind kind, string name, string note)
     {
