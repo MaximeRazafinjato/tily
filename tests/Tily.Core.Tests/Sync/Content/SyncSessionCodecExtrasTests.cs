@@ -90,6 +90,16 @@ public sealed class SyncSessionCodecExtrasTests
     }
 
     [Fact]
+    public void Import_WhenPaneTextExpandsAboveLimitOnceSanitized_ThenIgnoredWithWarning()
+    {
+        var text = string.Concat(Enumerable.Repeat("\u001b[512C", SyncSessionLimits.MaxPaneTextBytes / 6));
+
+        var import = SyncSessionFixture.Import(SyncSessionFixture.Json(), Extras(text: Text(("w0t0p0", text))));
+
+        Assert.Equal((0, SyncSessionMessages.InvalidText), (import.Text.Count, import.Warnings.Single()));
+    }
+
+    [Fact]
     public void Import_WhenNotesReceived_ThenAttachedByIdSanitizedAndQuarantined()
     {
         var notes = Notes([("w0", "Client A", "ligne\u202E un\r\nligne deux")], [("g0", "Équipe", "note du groupe")]);

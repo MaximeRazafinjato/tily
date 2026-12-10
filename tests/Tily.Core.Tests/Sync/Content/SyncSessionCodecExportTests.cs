@@ -1,3 +1,4 @@
+using System.Text;
 using Tily.Core.Session;
 using Tily.Core.Sync;
 using Tily.Core.Sync.Content;
@@ -73,6 +74,21 @@ public sealed class SyncSessionCodecExportTests
         var export = SyncSessionCodec.Export(SyncSessionFixture.Local(), Context(text: text));
 
         Assert.Equal((SyncSessionLimits.MaxPaneTextBytes, true), (export.Text.Panes["w0t0p0"].Length, export.Text.Panes["w0t0p0"].EndsWith("fin", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Export_WhenPaneTextExpandsAboveLimitOnceSanitized_ThenSentWithinLimitAndAcceptedByImport()
+    {
+        var expanding = string.Concat(Enumerable.Repeat("\u001b[512C", SyncSessionLimits.MaxPaneTextBytes / 6));
+        var text = new Dictionary<string, string> { ["local-pane"] = expanding };
+
+        var export = SyncSessionCodec.Export(SyncSessionFixture.Local(), Context(text: text));
+        var extras = new SyncReceivedExtrasModel { SessionVersion = 12, Text = export.Text };
+        var imported = SyncSessionCodec.Import(SyncJson.Read<SyncSessionPayloadModel>(SyncJson.Write(export.Session)), extras, null, SyncSessionFixture.Paths, []);
+
+        Assert.Equal(
+            (SyncSessionLimits.MaxPaneTextBytes, 1),
+            (Encoding.UTF8.GetByteCount(export.Text.Panes["w0t0p0"]), imported.Text.Count));
     }
 
     [Fact]

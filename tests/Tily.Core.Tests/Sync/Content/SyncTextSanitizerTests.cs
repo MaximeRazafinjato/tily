@@ -82,4 +82,32 @@ public sealed class SyncTextSanitizerTests
     {
         Assert.Equal("ab", SyncTextSanitizer.Clean("a\uD800b"));
     }
+
+    [Fact]
+    public void CleanWithin_WhenCursorForwardExpandsAboveLimit_ThenRefused()
+    {
+        var text = string.Concat(Enumerable.Repeat("\u001b[512C", 10));
+
+        Assert.Null(SyncTextSanitizer.CleanWithin(text, 4096));
+    }
+
+    [Fact]
+    public void CleanWithin_WhenWithinLimit_ThenSameAsClean()
+    {
+        var text = "a\u001b[3Cb\u001b[1mc";
+
+        Assert.Equal(SyncTextSanitizer.Clean(text), SyncTextSanitizer.CleanWithin(text, 4096));
+    }
+
+    [Fact]
+    public void CleanTail_WhenExpandedAboveLimit_ThenLastWholeLinesWithinLimit()
+    {
+        var text = string.Concat(Enumerable.Repeat("ab\u001b[1m\u001b[512C\n", 100)) + "fin";
+
+        var tail = SyncTextSanitizer.CleanTail(text, 4096);
+
+        Assert.Equal(
+            (true, true, true),
+            (System.Text.Encoding.UTF8.GetByteCount(tail) <= 4096, tail.StartsWith("ab\u001b[1m", StringComparison.Ordinal), tail.EndsWith("\nfin", StringComparison.Ordinal)));
+    }
 }

@@ -137,7 +137,7 @@ internal sealed class SyncSessionExporter(SessionModel session, SyncExportContex
 
     private void AddText(string id, string text)
     {
-        var cleaned = SyncTextSanitizer.Clean(TailWithin(text, SyncSessionLimits.MaxPaneTextBytes));
+        var cleaned = SyncTextSanitizer.CleanTail(text, SyncSessionLimits.MaxPaneTextBytes);
         var bytes = Encoding.UTF8.GetByteCount(cleaned);
         if (cleaned.Length == 0 || _textBytes + bytes > SyncSessionLimits.MaxTextBytes)
         {
@@ -165,29 +165,4 @@ internal sealed class SyncSessionExporter(SessionModel session, SyncExportContex
 
     private static string ActiveOf<T>(IReadOnlyList<T> items, Func<T, string> idOf, string active, Func<int, string> positional) =>
         positional(Math.Max(0, items.ToList().FindIndex(item => idOf(item) == active)));
-
-    internal static string TailWithin(string text, int maxBytes)
-    {
-        if (Encoding.UTF8.GetByteCount(text) <= maxBytes)
-        {
-            return text;
-        }
-
-        var bytes = 0;
-        var start = text.Length;
-        while (start > 0)
-        {
-            var step = start > 1 && char.IsLowSurrogate(text[start - 1]) && char.IsHighSurrogate(text[start - 2]) ? 2 : 1;
-            var size = Encoding.UTF8.GetByteCount(text.AsSpan(start - step, step));
-            if (bytes + size > maxBytes)
-            {
-                break;
-            }
-
-            bytes += size;
-            start -= step;
-        }
-
-        return text[start..];
-    }
 }

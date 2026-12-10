@@ -14,10 +14,41 @@ public static class SyncTextSanitizer
     private const char ControlSequenceIntroducer = '\x9b';
     private const char OperatingSystemCommand = '\x9d';
 
-    public static string Clean(string? text)
+    public static string Clean(string? text) => Run(text, _ => true)!;
+
+    public static string? CleanWithin(string? text, int maxBytes)
+    {
+        var cleaned = Run(text, output => output.Length <= maxBytes);
+        return cleaned is not null && Encoding.UTF8.GetByteCount(cleaned) <= maxBytes ? cleaned : null;
+    }
+
+    public static string CleanTail(string? text, int maxBytes)
+    {
+        var trimmed = false;
+        var cleaned = Run(text, output =>
+        {
+            if (output.Length > 2L * maxBytes)
+            {
+                output.Remove(0, output.Length - maxBytes);
+                trimmed = true;
+            }
+
+            return true;
+        })!;
+        var tail = Utf8Tail(cleaned, maxBytes);
+        if (!trimmed && tail.Length == cleaned.Length)
+        {
+            return tail;
+        }
+
+        var lineStart = tail.IndexOf('\n');
+        return lineStart >= 0 ? tail[(lineStart + 1)..] : tail;
+    }
+
+    private static string? Run(string? text, Func<StringBuilder, bool> keepGoing)
     {
         var source = text ?? string.Empty;
-        var output = new StringBuilder(source.Length);
+        var output = new StringBuilder();
         var index = 0;
         while (index < source.Length)
         {
@@ -29,9 +60,38 @@ public static class SyncTextSanitizer
                 '\x90' or '\x98' or '\x9e' or '\x9f' => SkipString(source, index + 1, false),
                 _ => CopyCharacter(source, index, output)
             };
+            if (!keepGoing(output))
+            {
+                return null;
+            }
         }
 
         return output.ToString();
+    }
+
+    private static string Utf8Tail(string text, int maxBytes)
+    {
+        if (Encoding.UTF8.GetByteCount(text) <= maxBytes)
+        {
+            return text;
+        }
+
+        var bytes = 0;
+        var start = text.Length;
+        while (start > 0)
+        {
+            var step = start > 1 && char.IsLowSurrogate(text[start - 1]) && char.IsHighSurrogate(text[start - 2]) ? 2 : 1;
+            var size = Encoding.UTF8.GetByteCount(text.AsSpan(start - step, step));
+            if (bytes + size > maxBytes)
+            {
+                break;
+            }
+
+            bytes += size;
+            start -= step;
+        }
+
+        return text[start..];
     }
 
     private static int ReadEscape(string source, int index, StringBuilder output)

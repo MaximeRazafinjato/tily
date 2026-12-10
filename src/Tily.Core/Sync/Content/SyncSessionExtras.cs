@@ -154,6 +154,7 @@ internal sealed class SyncSessionExtras(SyncSessionMap map, SyncReceivedExtrasMo
 
         var targets = new List<(SyncMappedPaneModel Target, string Text)>();
         long total = 0;
+        long cleanedTotal = 0;
         foreach (var (id, content) in text.Panes)
         {
             var bytes = Encoding.UTF8.GetByteCount(content);
@@ -163,16 +164,19 @@ internal sealed class SyncSessionExtras(SyncSessionMap map, SyncReceivedExtrasMo
                 return false;
             }
 
-            targets.Add((target, content));
+            var cleaned = SyncTextSanitizer.CleanWithin(content, SyncSessionLimits.MaxPaneTextBytes);
+            cleanedTotal += cleaned is null ? 0 : Encoding.UTF8.GetByteCount(cleaned);
+            if (cleaned is null || cleanedTotal > SyncSessionLimits.MaxTextBytes)
+            {
+                return false;
+            }
+
+            targets.Add((target, cleaned));
         }
 
-        foreach (var (target, content) in targets)
+        foreach (var (target, cleaned) in targets.Where(entry => entry.Text.Length > 0))
         {
-            var cleaned = SyncTextSanitizer.Clean(content);
-            if (cleaned.Length > 0)
-            {
-                Text[Renew(target).Id] = cleaned;
-            }
+            Text[Renew(target).Id] = cleaned;
         }
 
         return true;
