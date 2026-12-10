@@ -57,7 +57,7 @@ public static class SyncRegistryChain
         var anchor = EndorsedSequence(remote, kind, signingPublic, exchangePublic);
         if (anchor is not { } sequence)
         {
-            return SyncRegistryVerificationModel.Failure(AnyEntryCarries(remote, kind, signingPublic, exchangePublic)
+            return SyncRegistryVerificationModel.Failure(remote.Entries.Any(record => RecordCarries(record, kind, signingPublic, exchangePublic))
                 ? StaleMessage(kind)
                 : kind == SyncEndorsementKind.Recovery ? SyncMessages.WrongRecoveryKey : SyncMessages.WrongPassphrase);
         }
@@ -228,35 +228,38 @@ public static class SyncRegistryChain
     private static int? EndorsedSequence(SyncRegistryFileModel remote, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic)
     {
         var name = SyncEnums.Name(kind);
-        var candidates = remote.Endorsements
-            .Where(endorsement => endorsement is not null && string.Equals(endorsement.Kind, name, StringComparison.Ordinal) && endorsement.Sequence >= 0 && endorsement.Sequence < remote.Entries.Count)
-            .OrderByDescending(endorsement => endorsement.Sequence);
-        foreach (var endorsement in candidates)
-        {
-            var payload = PayloadOf(remote.Entries[endorsement.Sequence]);
-            var signature = SyncBase64.Decode(endorsement.Signature, SyncSignature.Length);
-            if (SyncSignature.Verify(signingPublic, SyncSigned.Aval, SHA256.HashData(payload), signature)
-                && Carries(SyncJson.Read<SyncRegistryEntryModel>(payload), kind, signingPublic, exchangePublic))
-            {
-                return endorsement.Sequence;
-            }
-        }
-
-        return null;
+        var endorsement = remote.Endorsements.FirstOrDefault(candidate => string.Equals(candidate.Kind, name, StringComparison.Ordinal));
+        return endorsement is not null && Endorses(remote.Entries[endorsement.Sequence], endorsement, kind, signingPublic, exchangePublic)
+            ? endorsement.Sequence
+            : null;
     }
 
-    private static bool AnyEntryCarries(SyncRegistryFileModel remote, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic) =>
-        remote.Entries.Any(record =>
+    private static bool Endorses(SyncRegistryRecordModel record, SyncEndorsementModel endorsement, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic)
+    {
+        try
         {
-            try
-            {
-                return Carries(SyncJson.Read<SyncRegistryEntryModel>(PayloadOf(record)), kind, signingPublic, exchangePublic);
-            }
-            catch (SyncException)
-            {
-                return false;
-            }
-        });
+            var payload = PayloadOf(record);
+            var signature = SyncBase64.Decode(endorsement.Signature, SyncSignature.Length);
+            return SyncSignature.Verify(signingPublic, SyncSigned.Aval, SHA256.HashData(payload), signature)
+                && Carries(SyncJson.Read<SyncRegistryEntryModel>(payload), kind, signingPublic, exchangePublic);
+        }
+        catch (SyncException)
+        {
+            return false;
+        }
+    }
+
+    private static bool RecordCarries(SyncRegistryRecordModel record, SyncEndorsementKind kind, byte[] signingPublic, byte[] exchangePublic)
+    {
+        try
+        {
+            return Carries(SyncJson.Read<SyncRegistryEntryModel>(PayloadOf(record)), kind, signingPublic, exchangePublic);
+        }
+        catch (SyncException)
+        {
+            return false;
+        }
+    }
 
     private static string StaleMessage(SyncEndorsementKind kind) =>
         kind == SyncEndorsementKind.Recovery ? SyncMessages.StaleRecoveryKey : SyncMessages.StalePassphrase;
@@ -293,10 +296,20 @@ public static class SyncRegistryChain
             throw new SyncException(SyncMessages.ChainFull);
         }
 
-        if (remote.Entries.Count == 0 || remote.Endorsements.Count > MaxEndorsements || remote.Entries.Any(record => record is null))
+        if (remote.Entries.Count == 0 || remote.Endorsements.Count > MaxEndorsements || remote.Entries.Any(record => record is null) || !EndorsementsAreWellFormed(remote))
         {
             throw new SyncException(SyncMessages.RegistryInconsistent);
         }
+    }
+
+    private static bool EndorsementsAreWellFormed(SyncRegistryFileModel remote)
+    {
+        var kinds = new HashSet<SyncEndorsementKind>();
+        return remote.Endorsements.All(endorsement => endorsement is not null
+            && SyncEnums.TryParse<SyncEndorsementKind>(endorsement.Kind, out var kind)
+            && endorsement.Sequence >= 0
+            && endorsement.Sequence < remote.Entries.Count
+            && kinds.Add(kind));
     }
 
     private static bool IsJoin(SyncRegistryEntryModel entry) =>

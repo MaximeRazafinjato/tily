@@ -158,6 +158,50 @@ public sealed class SyncRegistryAnchorTests
         Assert.Equal(SyncMessages.StalePassphrase, result.Error);
     }
 
+    [Theory]
+    [InlineData("autre", 0)]
+    [InlineData("Recovery", 0)]
+    [InlineData("passphrase", 2)]
+    [InlineData("passphrase", -1)]
+    [InlineData("recovery", 1)]
+    public void VerifyFromTrusted_WhenEndorsementMalformed_ThenInconsistent(string kind, int sequence)
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.Pair(_desktop, _laptop);
+        var extra = new SyncEndorsementModel { Kind = kind, Sequence = sequence, Signature = fixture.File.Endorsements[0].Signature };
+        var tampered = fixture.File with { Endorsements = [.. fixture.File.Endorsements, extra] };
+
+        var result = SyncRegistryChain.VerifyFromTrusted(tampered, fixture.Local(), fixture.Keys);
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, result.Error);
+    }
+
+    [Fact]
+    public void VerifyFromTrusted_WhenEndorsementNull_ThenInconsistent()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        var tampered = fixture.File with { Endorsements = [.. fixture.File.Endorsements, null!] };
+
+        var result = SyncRegistryChain.VerifyFromTrusted(tampered, fixture.Local(), fixture.Keys);
+
+        Assert.Equal(SyncMessages.RegistryInconsistent, result.Error);
+    }
+
+    [Fact]
+    public void VerifyFromEndorsement_WhenEndorsementSignatureMalformed_ThenOldRecoveryKeyStillStale()
+    {
+        var fixture = SyncRegistryFixture.Genesis(_desktop);
+        fixture.Pair(_desktop, _laptop);
+        var oldSigning = fixture.RecoverySigning;
+        var oldExchange = fixture.RecoveryExchange;
+        fixture.RenewRecovery(_desktop);
+        var tampered = fixture.File with { Endorsements = [fixture.File.Endorsements[0] with { Signature = "!!" }] };
+
+        var result = SyncRegistryChain.VerifyFromEndorsement(tampered, SyncEndorsementKind.Recovery, oldSigning.PublicKey, oldExchange.PublicKey, fixture.Keys);
+
+        Assert.Equal(SyncMessages.StaleRecoveryKey, result.Error);
+    }
+
     [Fact]
     public void Winner_WhenSeveralValidHeads_ThenSmallestHeadHash()
     {
