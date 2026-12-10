@@ -1,0 +1,98 @@
+using System.Text.Json.Serialization;
+using Tily.Core.Session;
+
+namespace Tily.Core.Sync.Local;
+
+public sealed record SyncQuarantineModel
+{
+    public const int MaxIdsPerKind = 1024;
+
+    public static readonly SyncQuarantineModel Empty = new();
+
+    public IReadOnlyList<string> Workspaces { get; init; } = [];
+
+    public IReadOnlyList<string> Groups { get; init; } = [];
+
+    public IReadOnlyList<string> Tabs { get; init; } = [];
+
+    public IReadOnlyList<string> WorkspaceNotes { get; init; } = [];
+
+    public IReadOnlyList<string> GroupNotes { get; init; } = [];
+
+    public IReadOnlyList<string> TextPanes { get; init; } = [];
+
+    public IReadOnlyList<string> UrlPanes { get; init; } = [];
+
+    [JsonIgnore]
+    public int Count => AllLists().Sum(ids => ids?.Count ?? 0);
+
+    [JsonIgnore]
+    public bool IsEmpty => Count == 0;
+
+    public IReadOnlyList<string> Of(SyncReleaseKind kind) => kind switch
+    {
+        SyncReleaseKind.Workspace => Workspaces,
+        SyncReleaseKind.Group => Groups,
+        SyncReleaseKind.Tab => Tabs,
+        SyncReleaseKind.WorkspaceNote => WorkspaceNotes,
+        SyncReleaseKind.GroupNote => GroupNotes,
+        SyncReleaseKind.PaneText => TextPanes,
+        SyncReleaseKind.PaneUrl => UrlPanes,
+        _ => throw UnknownKind()
+    };
+
+    public bool Contains(SyncReleaseKind kind, string id) => Of(kind).Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    public SyncQuarantineModel Without(SyncReleaseKind kind, string id) =>
+        Replace(kind, Of(kind).Where(candidate => !string.Equals(candidate, id, StringComparison.OrdinalIgnoreCase)).ToList());
+
+    public SyncQuarantineModel Within(IReadOnlySet<string> ids)
+    {
+        var kept = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
+        return Map(list => list.Where(kept.Contains).ToList());
+    }
+
+    public SyncQuarantineModel Merge(SyncQuarantineModel other)
+    {
+        var merged = Normalized();
+        var addition = other.Normalized();
+        foreach (var kind in Enum.GetValues<SyncReleaseKind>())
+        {
+            merged = merged.Replace(kind, Clean([.. merged.Of(kind), .. addition.Of(kind)]));
+        }
+
+        return merged;
+    }
+
+    public SyncQuarantineModel Normalized() => Map(Clean);
+
+    private SyncQuarantineModel Replace(SyncReleaseKind kind, IReadOnlyList<string> ids) => kind switch
+    {
+        SyncReleaseKind.Workspace => this with { Workspaces = ids },
+        SyncReleaseKind.Group => this with { Groups = ids },
+        SyncReleaseKind.Tab => this with { Tabs = ids },
+        SyncReleaseKind.WorkspaceNote => this with { WorkspaceNotes = ids },
+        SyncReleaseKind.GroupNote => this with { GroupNotes = ids },
+        SyncReleaseKind.PaneText => this with { TextPanes = ids },
+        SyncReleaseKind.PaneUrl => this with { UrlPanes = ids },
+        _ => throw UnknownKind()
+    };
+
+    private SyncQuarantineModel Map(Func<IReadOnlyList<string>, IReadOnlyList<string>> transform) => new()
+    {
+        Workspaces = transform(Workspaces ?? []),
+        Groups = transform(Groups ?? []),
+        Tabs = transform(Tabs ?? []),
+        WorkspaceNotes = transform(WorkspaceNotes ?? []),
+        GroupNotes = transform(GroupNotes ?? []),
+        TextPanes = transform(TextPanes ?? []),
+        UrlPanes = transform(UrlPanes ?? [])
+    };
+
+    private IEnumerable<IReadOnlyList<string>?> AllLists() => [Workspaces, Groups, Tabs, WorkspaceNotes, GroupNotes, TextPanes, UrlPanes];
+
+    private static IReadOnlyList<string> Clean(IReadOnlyList<string> ids) =>
+        ids.Where(SessionIds.IsValid).Distinct(StringComparer.OrdinalIgnoreCase).TakeLast(MaxIdsPerKind).ToList();
+
+    private static ArgumentOutOfRangeException UnknownKind() => new(null, "Type d'élément en quarantaine inconnu.");
+}
