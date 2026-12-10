@@ -1,0 +1,92 @@
+using Tily.Core.Sync;
+using Tily.Core.Sync.Local;
+using Xunit;
+
+namespace Tily.Core.Tests.Sync;
+
+public sealed class SyncCoordinatorRotationTests : IDisposable
+{
+    private readonly SyncCoordinatorNetwork _network = new();
+
+    [Fact]
+    public async Task RotateAsync_WhenAnotherPcRemoved_ThenNextSendFindsNothingToSend()
+    {
+        var (desktop, laptop) = await _network.PairAsync();
+        await desktop.SendAsync();
+
+        await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RemoveDeviceAsync(laptop.Pc.Id, export, _network.Token), _network.Token);
+
+        var result = await desktop.SendAsync();
+        Assert.Equal((0, 0), (result.Sent.Count, result.Conflicts.Count));
+    }
+
+    [Fact]
+    public async Task RotateAsync_WhenAnotherPcRemoved_ThenAcceptedVersionsFollowResealedContent()
+    {
+        var (desktop, laptop) = await _network.PairAsync();
+        await desktop.SendAsync();
+
+        var rotation = await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RemoveDeviceAsync(laptop.Pc.Id, export, _network.Token), _network.Token);
+
+        var sync = desktop.Settings.Load();
+        Assert.All(rotation.Categories, rotated => Assert.Equal((rotated.Version, rotated.Blob), (sync.AcceptedFor(rotated.Category)!.Version, sync.AcceptedFor(rotated.Category)!.Blob)));
+    }
+
+    [Fact]
+    public async Task RotateAsync_WhenAddressesResealed_ThenRemainingPcReceivesThemWithTheNewSession()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        var tablet = _network.Wrap(await _network.Engines.PairedAsync(desktop.Pc, "TABLETTE"), categories);
+        await desktop.SendAsync();
+        await tablet.ReceiveAsync();
+
+        await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RemoveDeviceAsync(laptop.Pc.Id, export, _network.Token), _network.Token);
+
+        var fetched = await tablet.FetchAsync();
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    [Fact]
+    public async Task RotateAsync_WhenThisPcRemoved_ThenSettingsLeftUntouched()
+    {
+        var (desktop, _) = await _network.PairAsync();
+        await desktop.SendAsync();
+        var before = desktop.Settings.Load().AcceptedFor(SyncCategory.Session);
+
+        await desktop.Coordinator.RotateAsync(desktop.Local, export => desktop.Pc.Engine.RemoveDeviceAsync(desktop.Pc.Id, export, _network.Token), _network.Token);
+
+        Assert.Equal(before, desktop.Settings.Load().AcceptedFor(SyncCategory.Session));
+    }
+
+    [Fact]
+    public async Task RepublishAsync_WhenDriveEmptied_ThenNextSendFindsNothingToSend()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, _) = await _network.PairAsync(categories);
+        await desktop.SendAsync();
+        await _network.Engines.Drive.DeleteAllAsync(_network.Token);
+
+        await desktop.Coordinator.RepublishAsync(desktop.Local, _network.Token);
+
+        var result = await desktop.SendAsync();
+        Assert.Equal((0, 0), (result.Sent.Count, result.Conflicts.Count));
+    }
+
+    [Fact]
+    public async Task RepublishAsync_WhenDriveEmptied_ThenOtherPcReceivesAddressesWithTheRepublishedSession()
+    {
+        var categories = SyncCategoriesModel.Default with { Addresses = true };
+        var (desktop, laptop) = await _network.PairAsync(categories);
+        await desktop.SendAsync();
+        await laptop.ReceiveAsync();
+        await _network.Engines.Drive.DeleteAllAsync(_network.Token);
+
+        await desktop.Coordinator.RepublishAsync(desktop.Local, _network.Token);
+
+        var fetched = await laptop.FetchAsync();
+        Assert.Equal((0, true), (fetched.Warnings.Count, fetched.Pending!.Received.ContainsKey(SyncCategory.Addresses)));
+    }
+
+    public void Dispose() => _network.Dispose();
+}
