@@ -121,7 +121,15 @@ public sealed class SyncBackupStore
                 continue;
             }
 
-            file.CopyTo(Path.Combine(target.FullName, file.Name));
+            try
+            {
+                file.CopyTo(Path.Combine(target.FullName, file.Name));
+            }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                continue;
+            }
+
             total += file.Length;
         }
 
