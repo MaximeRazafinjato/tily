@@ -12,6 +12,7 @@ public sealed record SyncSettingsModel
     public const int MaxAlerts = 10;
     public const int MaxUrlLength = 2048;
     public const int MaxFolderLength = 1024;
+    public const string MissingGenesisMessage = "Version acceptée sans registre de synchronisation vérifié.";
     private const string FallbackDeviceName = "PC";
 
     public static SyncSettingsModel Default => new();
@@ -56,8 +57,12 @@ public sealed record SyncSettingsModel
 
     public long MinimumFor(SyncCategory category) => Minimum.GetValueOrDefault(SyncCategories.Id(category));
 
+    public bool HasGenesis() => SyncHex.IsValid(Genesis, SyncHex.HashLength);
+
     public SyncSettingsModel WithAccepted(SyncCategory category, SyncAcceptedModel accepted) =>
-        this with { Accepted = new Dictionary<string, SyncAcceptedModel>(Accepted) { [SyncCategories.Id(category)] = accepted } };
+        HasGenesis()
+            ? this with { Accepted = new Dictionary<string, SyncAcceptedModel>(Accepted) { [SyncCategories.Id(category)] = accepted } }
+            : throw new InvalidOperationException(MissingGenesisMessage);
 
     public SyncSettingsModel WithGenesis(string genesis) =>
         string.Equals(Genesis, genesis, StringComparison.OrdinalIgnoreCase)
@@ -72,7 +77,7 @@ public sealed record SyncSettingsModel
 
     public SyncSettingsModel Normalized()
     {
-        var genesis = SyncHex.IsValid(Genesis, SyncHex.HashLength) ? Genesis : null;
+        var genesis = HasGenesis() ? Genesis : null;
         return this with
         {
             Mode = Enum.IsDefined(Mode) ? Mode : SyncMode.Manual,

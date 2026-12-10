@@ -36,6 +36,13 @@ public sealed class SyncSettingsRepository
         }
     }
 
-    public void Save(SyncSettingsModel settings) =>
+    public void Save(SyncSettingsModel settings)
+    {
+        if (!settings.HasGenesis() && (settings.Accepted?.Count > 0 || settings.Minimum?.Count > 0))
+        {
+            throw new InvalidOperationException(SyncSettingsModel.MissingGenesisMessage);
+        }
+
         AtomicFile.Write(_filePath, JsonSerializer.Serialize(settings.Normalized(), SessionRepository.JsonOptions));
+    }
 }

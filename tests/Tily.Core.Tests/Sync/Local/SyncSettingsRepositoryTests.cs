@@ -195,6 +195,27 @@ public sealed class SyncSettingsRepositoryTests : IDisposable
         Assert.Equal(2, kept.AcceptedFor(SyncCategory.Preferences)?.Version);
     }
 
+    [Fact]
+    public void WithAccepted_WhenNoGenesis_ThenThrowsInsteadOfLosingIt()
+    {
+        var settings = SyncSettingsModel.Default;
+
+        var exception = Assert.Throws<InvalidOperationException>(() => settings.WithAccepted(SyncCategory.Session, new SyncAcceptedModel(3, Hash, Hash, DeviceId, DateTimeOffset.UnixEpoch)));
+
+        Assert.Equal("Version acceptée sans registre de synchronisation vérifié.", exception.Message);
+    }
+
+    [Fact]
+    public void Save_WhenMinimumWithoutGenesis_ThenRefusesAndWritesNothing()
+    {
+        var repository = new SyncSettingsRepository(_directory);
+        var settings = SyncSettingsModel.Default with { Minimum = new Dictionary<string, long> { ["session"] = 12 } };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => repository.Save(settings));
+
+        Assert.Equal(("Version acceptée sans registre de synchronisation vérifié.", false), (exception.Message, File.Exists(repository.FilePath)));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))
