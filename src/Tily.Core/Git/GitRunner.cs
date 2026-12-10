@@ -21,7 +21,7 @@ public sealed partial class GitRunner
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(10);
     private static readonly UTF8Encoding Utf8 = new(false);
     private static readonly Lazy<GitInstallationModel?> InstalledGit = new(() => FindGit() is { } launcher ? GitInstallationModel.Of(launcher) : null);
-    private static readonly string[] CommonArguments = ["-c", "core.quotepath=false", "-c", "color.ui=false", "--no-optional-locks"];
+    private static readonly string[] CommonArguments = ["-c", "core.quotepath=false", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "--no-optional-locks"];
 
     private readonly IReadOnlyDictionary<string, string?> _environment;
 

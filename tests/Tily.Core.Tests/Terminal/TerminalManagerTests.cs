@@ -33,6 +33,16 @@ public sealed class TerminalManagerTests
     }
 
     [Fact]
+    public void Start_WhenPaneIdCarriesNul_ThenRefusesToLaunch()
+    {
+        using var manager = new TerminalManager();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => manager.Start("pane\0GIT_CONFIG_COUNT=1", ShellCatalog.DefaultShellId, Path.GetTempPath(), 100, 30));
+
+        Assert.Equal("Variable d’environnement invalide : le shell n’a pas été lancé.", exception.Message);
+    }
+
+    [Fact]
     public async Task Start_WhenTransientBuildServers_ThenInjectsBuildServerVariables()
     {
         using var manager = new TerminalManager();

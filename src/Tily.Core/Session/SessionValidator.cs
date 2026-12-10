@@ -28,6 +28,11 @@ public static class SessionValidator
             }
         }
 
+        if (!LiveIdsAreUnique(session))
+        {
+            return ValidationResultModel.Fail("Identifiant en double dans la session.");
+        }
+
         var groupsResult = ValidateGroups(session);
         if (!groupsResult.IsValid)
         {
@@ -58,6 +63,17 @@ public static class SessionValidator
         return ValidationResultModel.Ok();
     }
 
+    private static bool LiveIdsAreUnique(SessionModel session)
+    {
+        var tabs = session.Workspaces.SelectMany(workspace => workspace.Tabs).ToList();
+        var paneIds = tabs.SelectMany(tab => SplitTree.Panes(tab.Tree)).Select(pane => pane.Id).ToList();
+        return AreDistinct(session.Workspaces.Select(workspace => workspace.Id).ToList())
+            && AreDistinct(tabs.Select(tab => tab.Id).ToList())
+            && AreDistinct(paneIds);
+    }
+
+    private static bool AreDistinct(IReadOnlyCollection<string> ids) => ids.Distinct().Count() == ids.Count;
+
     private static GitGraphLayoutModel ClampGitGraph(GitGraphLayoutModel layout)
     {
         static int Column(int width) => Math.Clamp(width, SessionLimits.MinGitColumnWidth, SessionLimits.MaxGitColumnWidth);
@@ -74,7 +90,7 @@ public static class SessionValidator
     {
         foreach (var group in session.Groups)
         {
-            if (string.IsNullOrEmpty(group.Id) || group.Name is null)
+            if (!SessionIds.IsValid(group.Id) || group.Name is null)
             {
                 return ValidationResultModel.Fail("Groupe de workspaces invalide.");
             }
@@ -146,7 +162,7 @@ public static class SessionValidator
         {
             closed.WorkspaceGroup = string.IsNullOrEmpty(closed.WorkspaceGroup) ? null : closed.WorkspaceGroup;
 
-            if (string.IsNullOrEmpty(closed.WorkspaceId) || closed.WorkspaceName is null || closed.Index < 0 || (closed.Text is not null && closed.Text.Values.Any(text => text is null || text.Length > SessionLimits.MaxClosedTextChars)) || closed.WorkspaceNote?.Length > SessionLimits.MaxNoteChars)
+            if (!SessionIds.IsValid(closed.WorkspaceId) || closed.WorkspaceName is null || closed.Index < 0 || (closed.Text is not null && closed.Text.Any(pair => !SessionIds.IsValid(pair.Key) || pair.Value is null || pair.Value.Length > SessionLimits.MaxClosedTextChars)) || closed.WorkspaceNote?.Length > SessionLimits.MaxNoteChars)
             {
                 return ValidationResultModel.Fail("Onglet fermé invalide.");
             }
@@ -163,7 +179,7 @@ public static class SessionValidator
 
     private static ValidationResultModel ValidateWorkspace(WorkspaceModel workspace, ref int nodeCount)
     {
-        if (string.IsNullOrEmpty(workspace.Id) || workspace.Name is null || workspace.Tabs.Count == 0)
+        if (!SessionIds.IsValid(workspace.Id) || workspace.Name is null || workspace.Tabs.Count == 0)
         {
             return ValidationResultModel.Fail("Workspace invalide.");
         }
@@ -191,7 +207,7 @@ public static class SessionValidator
 
     private static ValidationResultModel ValidateTab(TabModel tab, ref int nodeCount)
     {
-        if (string.IsNullOrEmpty(tab.Id) || tab.Name is null)
+        if (!SessionIds.IsValid(tab.Id) || tab.Name is null)
         {
             return ValidationResultModel.Fail("Onglet invalide.");
         }
@@ -226,7 +242,7 @@ public static class SessionValidator
             var pane = node.Pane!;
             pane.Owner = ValidOwner(pane.Owner);
             NormalizeBrowser(pane);
-            return string.IsNullOrEmpty(pane.Id) || pane.Path is null || string.IsNullOrEmpty(pane.Shell)
+            return !SessionIds.IsValid(pane.Id) || pane.Path is null || string.IsNullOrEmpty(pane.Shell)
                 ? ValidationResultModel.Fail("Pane invalide.")
                 : ValidationResultModel.Ok();
         }

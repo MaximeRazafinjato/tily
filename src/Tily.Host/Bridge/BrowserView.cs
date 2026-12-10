@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -13,6 +14,9 @@ internal sealed class BrowserView : IDisposable
 {
     public const string ProfileName = "browser";
     private const double OffscreenLeft = -20000;
+    private const string FileResources = "file://*";
+    private const int ForbiddenStatus = 403;
+    private const string ForbiddenReason = "Forbidden";
     private static readonly TimeSpan ErrorsDelay = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan SettleTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan HiddenSuspendDelay = TimeSpan.FromSeconds(30);
@@ -26,6 +30,7 @@ internal sealed class BrowserView : IDisposable
     private readonly SemaphoreSlim _driving = new(1, 1);
     private CoreWebView2? _core;
     private string? _keysScriptId;
+    private readonly string _keysSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private Rect _bounds;
     private bool _visible;
     private bool _capturing;
@@ -74,12 +79,15 @@ internal sealed class BrowserView : IDisposable
         core.Settings.IsGeneralAutofillEnabled = true;
         core.Settings.IsPasswordAutosaveEnabled = true;
         core.NavigationStarting += HandleNavigationStarting;
+        core.FrameNavigationStarting += HandleFrameNavigationStarting;
         core.NavigationCompleted += HandleNavigationCompleted;
         core.SourceChanged += (_, _) => PostState();
         core.DocumentTitleChanged += (_, _) => PostState();
         core.HistoryChanged += (_, _) => PostState();
         core.NewWindowRequested += HandleNewWindowRequested;
         core.WebMessageReceived += HandleWebMessage;
+        core.AddWebResourceRequestedFilter(FileResources, CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.Document);
+        core.WebResourceRequested += (_, args) => BlockNetworkFile(environment, args);
         foreach (var name in ConsoleEvents)
         {
             var receiver = core.GetDevToolsProtocolEventReceiver(name);
@@ -94,7 +102,7 @@ internal sealed class BrowserView : IDisposable
             _receivers.Add(receiver);
         }
 
-        _keysScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(BrowserPageScript.Keys(shortcutChords));
+        _keysScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(BrowserPageScript.Keys(shortcutChords, _keysSecret));
         await BrowserDevTools.EnableAsync(core);
         _core = core;
         await ApplyViewportAsync();
@@ -128,14 +136,13 @@ internal sealed class BrowserView : IDisposable
             return;
         }
 
-        var script = BrowserPageScript.Keys(shortcutChords);
         if (_keysScriptId is not null)
         {
             core.RemoveScriptToExecuteOnDocumentCreated(_keysScriptId);
         }
 
-        _keysScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
-        await core.ExecuteScriptAsync(script);
+        _keysScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(BrowserPageScript.Keys(shortcutChords, _keysSecret));
+        await core.ExecuteScriptAsync(BrowserPageScript.Chords(shortcutChords));
     }
 
     public Task<BrowserNavigationModel> NavigateAsync(string url, TimeSpan timeout) => _navigations.WaitAsync(() => Require().Navigate(url), timeout);
@@ -282,12 +289,24 @@ internal sealed class BrowserView : IDisposable
 
     private void HandleNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
     {
+        args.Cancel = BrowserAddress.IsNetworkFile(args.Uri);
         _navigations.Started(args.NavigationId);
         Loading = true;
         Log.StartLoad();
         _lastErrors = 0;
         PostState();
     }
+
+    private static void BlockNetworkFile(CoreWebView2Environment environment, CoreWebView2WebResourceRequestedEventArgs args)
+    {
+        if (BrowserAddress.IsNetworkFile(args.Request.Uri))
+        {
+            args.Response = environment.CreateWebResourceResponse(null, ForbiddenStatus, ForbiddenReason, string.Empty);
+        }
+    }
+
+    private static void HandleFrameNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args) =>
+        args.Cancel = BrowserAddress.IsNetworkFile(args.Uri);
 
     private void HandleNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
@@ -315,17 +334,19 @@ internal sealed class BrowserView : IDisposable
 
     private void HandleWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
+        string? message;
         try
         {
-            using var document = JsonDocument.Parse(args.WebMessageAsJson);
-            var root = document.RootElement;
-            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var type) && type.GetString() == BrowserPageScript.KeyMessage)
-            {
-                _callbacks.Key(this, root.Clone());
-            }
+            message = args.TryGetWebMessageAsString();
         }
-        catch (JsonException)
+        catch (ArgumentException)
         {
+            return;
+        }
+
+        if (BrowserPageScript.ReadKey(message, _keysSecret) is { } key)
+        {
+            _callbacks.Key(this, key);
         }
     }
 

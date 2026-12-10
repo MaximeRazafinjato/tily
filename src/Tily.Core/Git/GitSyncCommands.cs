@@ -130,14 +130,15 @@ public static class GitSyncCommands
         return new GitOutcomeModel(count is null ? "Pull terminé." : $"Pull terminé : {GitText.Count(int.Parse(count), "nouveau commit", "nouveaux commits")}.", Undo: record, ClearUndo: record is null);
     }
 
-    public static GitOutcomeModel Fetch(GitRepository repository)
+    public static GitOutcomeModel Fetch(GitRepository repository, bool withoutHooks = false)
     {
         if (repository.Remotes().Count == 0)
         {
             throw new GitCommandException("Aucun dépôt distant configuré : ajoutez-en un avec « git remote add ».", string.Empty);
         }
 
-        GitRepository.Require(repository.Run("fetch", "--all"), "Le fetch a échoué.");
+        string[] fetch = withoutHooks ? ["-c", "core.hooksPath=NUL", "fetch", "--all"] : ["fetch", "--all"];
+        GitRepository.Require(repository.Run(fetch), "Le fetch a échoué.");
         return new GitOutcomeModel("Fetch terminé.");
     }
 

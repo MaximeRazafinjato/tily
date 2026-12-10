@@ -15,6 +15,7 @@ public sealed class GitOperationRunner
 
     private readonly ConcurrentDictionary<string, byte> _forceAllowed = new(StringComparer.OrdinalIgnoreCase);
     private readonly GitAutoFetchSchedule _autoFetches = new();
+    private readonly ConcurrentDictionary<string, byte> _autoFetchesSkipped = new(StringComparer.OrdinalIgnoreCase);
 
     public GitOperationRunner(Func<string?, GitRepository> open, Action<object> post, Action<GitChangeScope> completed, Action<BridgeCommandModel> succeeded, Action<Exception> onError)
     {
@@ -128,10 +129,20 @@ public sealed class GitOperationRunner
                 return;
             }
 
+            if (GitAutoFetchGuard.RunnableSetting(repository) is { } setting)
+            {
+                if (_autoFetchesSkipped.TryAdd(repository.Root, 0))
+                {
+                    _post(new { type = "git.autoFetchSkipped", path = repository.Root, setting });
+                }
+
+                return;
+            }
+
             _post(new { type = "git.autoFetchStarted", path = repository.Root });
             try
             {
-                GitSyncCommands.Fetch(repository);
+                GitSyncCommands.Fetch(repository, withoutHooks: true);
             }
             finally
             {

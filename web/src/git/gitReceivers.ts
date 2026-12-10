@@ -99,6 +99,9 @@ export const receiveGitAutoFetchStarted = (path: string): void => {
 
 export const receiveGitAutoFetchEnded = (): void => finishBusy(AUTO_FETCH_OPERATION)
 
+export const receiveGitAutoFetchSkipped = (path: string, setting: string): void =>
+  useHostStore.getState().setStatus(`Fetch automatique désactivé pour ${path} : le dépôt déclare « ${setting} », qui peut lancer un programme. Le fetch manuel reste possible.`, StatusLevel.Warning)
+
 export const receiveGitDone = (operation: string, message: string, warning: boolean, output: string | undefined): void => {
   finishBusy(operation)
   const store = useGitStore.getState()

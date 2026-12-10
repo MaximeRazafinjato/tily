@@ -32,7 +32,7 @@ const reportFailure = (message: string) => (): void => useHostStore.getState().s
 
 const pasteGuarded = (paneId: string, terminal: Terminal, text: string): void => {
   const lines = text.replace(TRAILING_LINE_BREAK, '').split(PASTED_LINE_BREAK)
-  if (lines.length > 1 && !terminal.modes.bracketedPasteMode) {
+  if (lines.length > 1 && !hasPaneAgent(paneId)) {
     usePasteStore.getState().ask({ paneId, text, lines })
   } else {
     terminal.paste(text)
