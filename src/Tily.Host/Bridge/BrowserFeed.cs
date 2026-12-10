@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using Tily.Core.Browser;
 using Tily.Core.Session;
+using Tily.Core.Sync.Content;
 using Windows.Foundation;
 
 namespace Tily.Host.Bridge;
@@ -18,13 +19,17 @@ public sealed class BrowserFeed : IDisposable
     private readonly Action<object> _post;
     private readonly Action _focusInterface;
     private readonly Func<IReadOnlyList<string>> _shortcutChords;
+    private readonly Func<string, string?> _pendingUrl;
+    private readonly Func<string, string?> _acceptUrl;
     private readonly Dictionary<string, BrowserView> _views = new();
     private readonly BrowserCallbacks _callbacks;
     private readonly BrowserDownloads _downloads;
 
-    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords)
+    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords, Func<string, string?> pendingUrl, Func<string, string?> acceptUrl)
     {
         _shortcutChords = shortcutChords;
+        _pendingUrl = pendingUrl;
+        _acceptUrl = acceptUrl;
         _layer = layer;
         _environment = environment;
         _post = post;
@@ -123,6 +128,9 @@ public sealed class BrowserFeed : IDisposable
             case "browser.downloadAnswer":
                 _downloads.Answer(command.Pane, command.Id, command.Confirmed);
                 return null;
+            case "browser.openPending":
+                OpenPending(Require(command));
+                return null;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -140,14 +148,27 @@ public sealed class BrowserFeed : IDisposable
         var view = new BrowserView(paneId, BrowserViewports.Parse(command.Viewport), _callbacks);
         _views[paneId] = view;
         _layer.Children.Add(view.Control);
+        var pending = _pendingUrl(paneId);
         try
         {
-            await view.InitializeAsync(environment, BrowserAddress.IsAllowed(command.Url) ? command.Url! : BrowserAddress.Blank, _shortcutChords());
+            await view.InitializeAsync(environment, pending is null && BrowserAddress.IsAllowed(command.Url) ? command.Url! : BrowserAddress.Blank, _shortcutChords());
+            if (pending is not null)
+            {
+                _post(new { type = "browser.pending", pane = paneId, url = pending, host = SyncUrlPolicy.HostOf(pending) ?? pending });
+            }
         }
         catch (Exception exception) when (exception is COMException or InvalidOperationException or ArgumentException)
         {
             Close(paneId);
             _post(new { type = "browser.failed", pane = paneId, message = $"Le navigateur n’a pas pu démarrer : {exception.Message}" });
+        }
+    }
+
+    private void OpenPending(BrowserView view)
+    {
+        if (_acceptUrl(view.PaneId) is { } url && BrowserAddress.IsAllowed(url))
+        {
+            view.Navigate(url);
         }
     }
 

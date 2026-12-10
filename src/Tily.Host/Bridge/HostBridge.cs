@@ -84,7 +84,7 @@ public sealed class HostBridge : IDisposable
         _forge = new ForgeFeed(Post, () => Settings.Worktrees.DefaultBase, _git.RefreshSoon, () => services.Stats.Add(StatKind.MergeRequests), PostError);
         _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
-        _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
+        _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts), services.Sync.PendingUrl, services.Sync.AcceptUrl);
         _appearance = new AppearanceFeed(() => Settings, (stored, requested) => services.Stats.LockedReason(stored, requested) ?? services.Season.LockedReason(stored, requested), services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
         _browsers.UpdateShortcuts();
