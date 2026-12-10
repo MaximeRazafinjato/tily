@@ -57,16 +57,16 @@ public sealed partial class SyncFeed
                 Network(SyncFeedOperation.Receiving, token => FetchCoreAsync(false, token));
                 break;
             case "sync.accept":
-                RunInBackground(SyncFeedOperation.Applying, false, _ => AcceptAsync(command.Id, command.Validate));
+                Applying(() => Accept(command.Id, command.Validate));
                 break;
             case "sync.reject":
                 TakePending(command.Id);
                 break;
             case "sync.restore":
-                RunInBackground(SyncFeedOperation.Applying, false, _ => RestoreAsync(command.Id));
+                Applying(() => Restore(command.Id));
                 break;
             case "sync.rescue":
-                RunInBackground(SyncFeedOperation.Applying, false, _ => RescueAsync(command.Confirmed));
+                Applying(() => AnswerRescue(command.Confirmed));
                 break;
             case "sync.sessionApplied":
                 _queue.Enqueue(() => SessionApplied(command.Request));
@@ -150,6 +150,37 @@ public sealed partial class SyncFeed
         RequireAvailable();
         RunInBackground(busy, false, work);
     }
+
+    private void Applying(Action apply) => _queue.Enqueue(() =>
+    {
+        lock (_lock)
+        {
+            _busy = SyncFeedOperation.Applying;
+            _error = null;
+        }
+
+        PostStateNow();
+        try
+        {
+            apply();
+        }
+        catch (Exception exception)
+        {
+            SetError(MessageOf(exception));
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                if (_busy == SyncFeedOperation.Applying)
+                {
+                    _busy = null;
+                }
+            }
+
+            PostStateNow();
+        }
+    });
 
     private void Local(Action change) => _queue.Enqueue(() =>
     {

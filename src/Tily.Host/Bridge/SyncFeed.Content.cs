@@ -60,7 +60,7 @@ public sealed partial class SyncFeed
         _options.PostMain(new { type = "sync.preview", preview = PreviewOf(pending.Preview) });
     }
 
-    private Task AcceptAsync(string? id, bool validate)
+    private void Accept(string? id, bool validate)
     {
         var pending = TakePending(id);
         if (pending is null)
@@ -72,10 +72,9 @@ public sealed partial class SyncFeed
         var request = Interlocked.Increment(ref _requests);
         var application = _coordinator.Apply(pending, validate, request);
         Publish(application, request, false);
-        return Task.CompletedTask;
     }
 
-    private Task RestoreAsync(string? id)
+    private void Restore(string? id)
     {
         var request = Interlocked.Increment(ref _requests);
         var application = _coordinator.Restore(id ?? string.Empty);
@@ -85,10 +84,9 @@ public sealed partial class SyncFeed
         }
 
         Publish(application, request, true);
-        return Task.CompletedTask;
     }
 
-    private Task RescueAsync(bool confirmed)
+    private void AnswerRescue(bool confirmed)
     {
         SyncRescueModel? rescue;
         lock (_lock)
@@ -99,13 +97,13 @@ public sealed partial class SyncFeed
 
         if (rescue is null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _marker.Delete();
         if (!confirmed)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         var request = Interlocked.Increment(ref _requests);
@@ -131,8 +129,6 @@ public sealed partial class SyncFeed
             _options.PostMain(new { type = "sync.rescueFailed", message = SyncFeedMessages.RescueFailed });
             throw;
         }
-
-        return Task.CompletedTask;
     }
 
     private void Publish(SyncApplicationModel application, long request, bool restore)
