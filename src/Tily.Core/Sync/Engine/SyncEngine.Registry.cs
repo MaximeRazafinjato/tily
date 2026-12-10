@@ -10,7 +10,7 @@ public sealed partial class SyncEngine
     public async Task<SyncRegistryUpdateModel> RefreshRegistryAsync(CancellationToken token)
     {
         var state = await RefreshStateAsync(token);
-        return UpdateOf(state);
+        return Report(state);
     }
 
     private async Task<SyncEngineStateModel> MemberStateAsync(CancellationToken token)
@@ -49,7 +49,7 @@ public sealed partial class SyncEngine
         if (verification.ThisDeviceRemoved)
         {
             var removed = Truncated(file, verification);
-            registry.Save(new SyncLocalRegistryModel(removed.Entries, removed.Endorsements, verification.HeadHash!));
+            SaveRegistry(removed, verification.HeadHash!, local);
             keys.ForgetDataKeys();
             return new SyncEngineStateModel(removed, verification, device);
         }
@@ -60,7 +60,7 @@ public sealed partial class SyncEngine
             token);
         if (!string.Equals(state.HeadHash, local.HeadHash, StringComparison.Ordinal))
         {
-            registry.Save(new SyncLocalRegistryModel(file.Entries, file.Endorsements, state.HeadHash));
+            SaveRegistry(file, state.HeadHash, local);
         }
 
         _state = state;
@@ -254,54 +254,5 @@ public sealed partial class SyncEngine
             Entries = file.Entries.Take(count).ToList(),
             Endorsements = file.Endorsements.Where(endorsement => endorsement.Sequence < count).ToList()
         };
-    }
-
-    private static SyncRegistryUpdateModel UpdateOf(SyncEngineStateModel state)
-    {
-        var head = state.Head;
-        var devices = DevicesOf(head, state.Keys, state.Device.DeviceId);
-        var added = state.Verification.Added
-            .Select(added => devices.FirstOrDefault(device => device.Id == added.Id) is { } known
-                ? known with { Method = added.Method ?? known.Method, AddedAt = added.At }
-                : null)
-            .OfType<SyncDeviceInfoModel>()
-            .ToList();
-        return new SyncRegistryUpdateModel(
-            SyncRegistryChain.HashOf(state.File.Entries[0]),
-            head.Sequence,
-            devices,
-            added,
-            state.Verification.Removed,
-            state.Verification.Rotated,
-            state.Removed,
-            head.Passphrase is not null);
-    }
-
-    private static IReadOnlyList<SyncDeviceInfoModel> DevicesOf(SyncRegistryEntryModel head, SyncDataKeysModel keys, string? current)
-    {
-        IReadOnlyList<SyncDeviceNameModel>? names;
-        try
-        {
-            names = SyncRegistryRules.Names(head, keys);
-        }
-        catch (SyncException)
-        {
-            names = null;
-        }
-
-        return head.Devices.Select(device =>
-        {
-            var name = names?.FirstOrDefault(candidate => candidate.Id == device.Id);
-            var fingerprint = SyncFingerprint.Of(
-                SyncPublicKeys.Import(device.SigningKey, SyncKeyUse.Signing),
-                SyncPublicKeys.Import(device.ExchangeKey, SyncKeyUse.Exchange));
-            return new SyncDeviceInfoModel(
-                device.Id,
-                name?.Name ?? string.Empty,
-                fingerprint,
-                name?.AddedAt ?? head.At,
-                SyncEnums.TryParse<SyncJoinMethod>(name?.Method, out var method) ? method : null,
-                string.Equals(device.Id, current, StringComparison.Ordinal));
-        }).ToList();
     }
 }

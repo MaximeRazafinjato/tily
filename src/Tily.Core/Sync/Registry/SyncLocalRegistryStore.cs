@@ -53,6 +53,7 @@ public sealed class SyncLocalRegistryStore
     private static bool IsWellFormed(SyncLocalRegistryModel? registry) =>
         registry is { Entries: { Count: > 0 and <= SyncRegistryChain.MaxEntries } entries, Endorsements: not null }
         && SyncHex.IsHash(registry.HeadHash)
+        && (registry.ReportedHash is null || SyncHex.IsHash(registry.ReportedHash))
         && entries.All(entry => entry is { Payload: not null, Signature: not null })
         && registry.Endorsements.All(endorsement => endorsement is { Kind: not null, Signature: not null });
 }

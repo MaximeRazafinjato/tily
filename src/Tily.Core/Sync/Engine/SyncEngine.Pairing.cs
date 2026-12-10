@@ -158,7 +158,7 @@ public sealed partial class SyncEngine
 
             var device = new SyncDeviceKeysModel(join.DeviceId, join.Signing.PrivateKey, join.Exchange.PrivateKey, []);
             var state = await AnchoredStateAsync(reply.RegistrySequence, reply.RegistryHead, device, true, token);
-            registry.Save(new SyncLocalRegistryModel(state.File.Entries, state.File.Endorsements, state.HeadHash));
+            SaveRegistry(state.File, state.HeadHash, null);
             keys.Save(state.Device);
             _state = state;
             await CancelPairingAsync(token);

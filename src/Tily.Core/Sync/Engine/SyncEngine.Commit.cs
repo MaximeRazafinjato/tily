@@ -52,7 +52,8 @@ public sealed partial class SyncEngine
             return null;
         }
 
-        registry.Save(new SyncLocalRegistryModel(file.Entries, file.Endorsements, headHash));
+        var member = state is not null && SyncRegistryRules.Contains(state.Head.Devices, change.Device.DeviceId);
+        SaveRegistry(file, headHash, member ? registry.Load() : null);
         keys.Save(change.Device);
         var committed = new SyncEngineStateModel(file, mine, change.Device);
         _state = committed;

@@ -27,6 +27,9 @@ internal sealed class SyncEngineNetwork : IDisposable
     public SyncEngineTestPc Pc(string name, ISyncStore? store = null) =>
         new(name, Path.Combine(_root, name + "-" + Guid.NewGuid().ToString("N")), store ?? Drive, Time);
 
+    public SyncEngineTestPc Restarted(SyncEngineTestPc pc, ISyncStore? store = null) =>
+        new(pc.Name, pc.Directory, store ?? Drive, Time);
+
     public async Task<(SyncEngineTestPc Pc, string RecoveryKey)> ActivatedAsync(string name)
     {
         var pc = Pc(name);
