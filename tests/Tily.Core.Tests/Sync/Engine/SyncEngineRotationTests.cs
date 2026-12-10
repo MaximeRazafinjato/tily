@@ -9,6 +9,8 @@ namespace Tily.Core.Tests.Sync.Engine;
 
 public sealed class SyncEngineRotationTests : IDisposable
 {
+    private const string Passphrase = "girafe velours tonnerre lanterne cerise boussole";
+
     private readonly SyncEngineNetwork _network = new();
 
     [Fact]
@@ -65,6 +67,21 @@ public sealed class SyncEngineRotationTests : IDisposable
 
         Assert.Equal(SyncMessages.StaleRecoveryKey, stale.Message);
         Assert.Equal("PC-BUREAU", review.Devices.Single().Name);
+    }
+
+    [Fact]
+    public async Task PrepareJoinAsync_WhenOldRegistryAndKeyringReinjectedAfterRemoval_ThenOldPassphraseRefused()
+    {
+        var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var laptop = await _network.PairedAsync(desktop, "PORTABLE");
+        await desktop.Engine.SetPassphraseAsync(Passphrase, _ => null, _network.Token);
+        var before = Directory.GetFiles(_network.DriveDirectory).Select(path => (Path: path, Content: File.ReadAllBytes(path))).ToList();
+        await desktop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+        before.ForEach(file => File.WriteAllBytes(file.Path, file.Content));
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => _network.Pc("TOUR").Engine.PrepareJoinAsync(new SyncJoinSecretModel(SyncJoinMethod.Passphrase, Passphrase), _network.Token));
+
+        Assert.Equal(SyncMessages.NoPassphrase, exception.Message);
     }
 
     [Fact]

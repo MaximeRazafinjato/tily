@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Tily.Core.Sync;
 using Tily.Core.Sync.Content;
 using Tily.Core.Sync.Crypto;
@@ -86,6 +88,44 @@ public sealed class SyncEnginePairingTests : IDisposable
 
         Assert.Equal(SyncMessages.InvalidPairingCode, exception.Message);
         Assert.DoesNotContain(await _network.FilesAsync(), file => file.Name == depositName);
+    }
+
+    [Fact]
+    public async Task PollDepositAsync_WhenMacValidButDepotSignatureForged_ThenInvalidCodeAndDepositDeleted()
+    {
+        var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var session = desktop.Engine.StartPairing();
+        await _network.Pc("PORTABLE").Engine.DepositAsync(session.Code, "PORTABLE", _network.Token);
+        var deposit = await TakeDepositAsync(session.Code);
+        var forged = deposit with { Signature = Convert.ToBase64String(SyncSignature.Sign(SyncKeys.NewSigning().PrivateKey, SyncSigned.Depot, DepositSigned(deposit))) };
+        await PutDepositAsync(session.Code, forged);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.PollDepositAsync(session, _network.Token));
+
+        Assert.Equal(SyncMessages.InvalidPairingCode, exception.Message);
+        Assert.DoesNotContain(await _network.FilesAsync(), file => file.Name == SyncPairingCode.Derive(session.Code).DepositName);
+    }
+
+    [Fact]
+    public async Task PollDepositAsync_WhenDepositReusesKeysOfAMember_ThenInvalidCodeAndDepositDeleted()
+    {
+        var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");
+        var laptop = await _network.PairedAsync(desktop, "PORTABLE");
+        var session = desktop.Engine.StartPairing();
+        await _network.Pc("INTRUS").Engine.DepositAsync(session.Code, "INTRUS", _network.Token);
+        var deposit = await TakeDepositAsync(session.Code);
+        var member = laptop.DeviceKeys;
+        var reused = deposit with
+        {
+            SigningKey = Convert.ToBase64String(SyncKeys.PublicKeyOf(member.SigningPrivate, SyncKeyUse.Signing)),
+            ExchangeKey = Convert.ToBase64String(SyncKeys.PublicKeyOf(member.ExchangePrivate, SyncKeyUse.Exchange))
+        };
+        await PutDepositAsync(session.Code, reused with { Signature = Convert.ToBase64String(SyncSignature.Sign(member.SigningPrivate, SyncSigned.Depot, DepositSigned(reused))) });
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => desktop.Engine.PollDepositAsync(session, _network.Token));
+
+        Assert.Equal(SyncMessages.InvalidPairingCode, exception.Message);
+        Assert.DoesNotContain(await _network.FilesAsync(), file => file.Name == SyncPairingCode.Derive(session.Code).DepositName);
     }
 
     [Fact]
@@ -179,6 +219,26 @@ public sealed class SyncEnginePairingTests : IDisposable
 
         Assert.DoesNotContain(await _network.FilesAsync(), file => file.Name == SyncPairingCode.Derive(session.Code).DepositName);
     }
+
+    private async Task<SyncPairingDepositModel> TakeDepositAsync(string code)
+    {
+        var file = await _network.FileNamedAsync(SyncPairingCode.Derive(code).DepositName);
+        var deposit = SyncJson.Read<SyncPairingDepositModel>((await _network.Drive.ReadAsync(file, SyncEngine.MaxPairingBytes, _network.Token))!);
+        await _network.Drive.DeleteAsync(file.Id, _network.Token);
+        return deposit;
+    }
+
+    private async Task PutDepositAsync(string code, SyncPairingDepositModel deposit)
+    {
+        var keys = SyncPairingCode.Derive(code);
+        var mac = HMACSHA256.HashData(keys.MacKey, SyncCanonical.Encode(Utf8(deposit.Name), Utf8(deposit.SigningKey), Utf8(deposit.ExchangeKey), Utf8(deposit.Nonce), Utf8(deposit.Signature)));
+        await _network.Drive.CreateAsync(keys.DepositName, SyncJson.Write(deposit with { Mac = Convert.ToBase64String(mac) }), _network.Token);
+    }
+
+    private static byte[] DepositSigned(SyncPairingDepositModel deposit) =>
+        SyncCanonical.Encode(Utf8(deposit.Name), Utf8(deposit.SigningKey), Utf8(deposit.ExchangeKey), Utf8(deposit.Nonce));
+
+    private static byte[] Utf8(string value) => Encoding.UTF8.GetBytes(value);
 
     public void Dispose() => _network.Dispose();
 }
