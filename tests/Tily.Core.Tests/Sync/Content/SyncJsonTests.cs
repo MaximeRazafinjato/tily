@@ -66,6 +66,62 @@ public sealed class SyncJsonTests
     }
 
     [Theory]
+    [InlineData("""{"format":1,"active":"w","groups":[null],"workspaces":[]}""")]
+    [InlineData("""{"format":1,"active":"w","groups":[],"workspaces":[null]}""")]
+    public void Read_WhenObjectListContainsNull_ThenRefused(string json)
+    {
+        var exception = Assert.Throws<SyncException>(() => SyncJson.Read<SyncSessionPayloadModel>(Utf8(json)));
+
+        Assert.Equal(SyncMessages.Invalid, exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenStringListContainsNull_ThenRefused()
+    {
+        var json = Preferences("null");
+
+        var exception = Assert.Throws<SyncException>(() => SyncJson.Read<SyncPreferencesPayloadModel>(Utf8(json)));
+
+        Assert.Equal(SyncMessages.Invalid, exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenStringListWithoutNull_ThenDeserialized()
+    {
+        var payload = SyncJson.Read<SyncPreferencesPayloadModel>(Utf8(Preferences("\"#7c4dff\"")));
+
+        Assert.Equal(["#7c4dff"], payload.Appearance.Ambiance.Gradient.Colors);
+    }
+
+    [Theory]
+    [InlineData("""{"format":1,"sessionVersion":1,"panes":{"k":null}}""")]
+    [InlineData("""{"format":1,"sessionVersion":1,"panes":{"a":"texte","k":null}}""")]
+    public void Read_WhenDictionaryValueNull_ThenRefused(string json)
+    {
+        var exception = Assert.Throws<SyncException>(() => SyncJson.Read<SyncTextPayloadModel>(Utf8(json)));
+
+        Assert.Equal(SyncMessages.Invalid, exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenBindingNull_ThenRefused()
+    {
+        var json = """{"format":1,"leader":null,"leaderTimeoutSeconds":null,"bindings":{"palette.open":null}}""";
+
+        var exception = Assert.Throws<SyncException>(() => SyncJson.Read<SyncShortcutsPayloadModel>(Utf8(json)));
+
+        Assert.Equal(SyncMessages.Invalid, exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenRootListContainsNull_ThenRefused()
+    {
+        var exception = Assert.Throws<SyncException>(() => SyncJson.Read<IReadOnlyList<SyncDeviceNameModel>>(Utf8("[null]")));
+
+        Assert.Equal(SyncMessages.Invalid, exception.Message);
+    }
+
+    [Theory]
     [InlineData("""{"format":2,"leader":null,"leaderTimeoutSeconds":null,"bindings":null}""")]
     [InlineData("""{"format":2,"leader":null,"leaderTimeoutSeconds":null,"bindings":null,"futur":true}""")]
     [InlineData("""{"futur":{"a":[1]},"format":3}""")]
@@ -132,6 +188,14 @@ public sealed class SyncJsonTests
         }
 
         return $$"""{"format":1,"active":"w","groups":[],"workspaces":[{"id":"w","name":"Client","group":null,"color":null,"active":"t","tabs":[{"id":"t","name":"Onglet","manual":false,"color":null,"active":"p","tree":{{tree}}}]}]}""";
+    }
+
+    private static string Preferences(string color)
+    {
+        var gradient = $$$"""{"colors":[{{{color}}}],"type":"linear","angle":120,"band":1600,"duration":12,"reverse":false}""";
+        var alert = """{"enabled":true,"effect":"wave","color":"#ffc83d"}""";
+        var ambiance = $$$"""{"enabled":true,"gradient":{{{gradient}}},"background":{"enabled":true,"solidColor":"#7c4dff","opacity":25,"fit":"cover"},"interfaceVeil":0,"animatedAccent":false,"terminal":{"enabled":true,"veil":75,"presetColors":true,"fontFamily":null},"done":{{{alert}}},"waiting":{{{alert}}},"performance":{"shaderTint":false,"shaderQuality":50,"fpsLimit":30,"pauseInactive":true},"companions":{"enabled":false,"size":26,"speed":100,"gore":false},"season":{"enabled":true,"snow":"very-light","jingleSound":false,"garland":true,"winterCompanions":true},"presets":[]}""";
+        return $$$"""{"format":1,"appearance":{"fontSize":14,"accent":null,"ambiance":{{{ambiance}}}},"notifications":{"windowsToast":true,"sound":null,"taskbarFlash":true,"notifyDone":true,"doneSound":null},"git":{"autoFetch":true}}""";
     }
 
     private static byte[] Utf8(string json) => Encoding.UTF8.GetBytes(json);

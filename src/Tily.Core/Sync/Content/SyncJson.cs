@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -11,8 +12,9 @@ public static class SyncJson
 
     private const string FormatProperty = "format";
 
-    private static readonly SyncJsonContext Context = new(new JsonSerializerOptions
+    private static readonly JsonSerializerOptions Options = new()
     {
+        TypeInfoResolver = SyncJsonContext.Default.WithAddedModifier(RejectNullElements),
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -22,7 +24,7 @@ public static class SyncJson
         MaxDepth = MaxDepth,
         NumberHandling = JsonNumberHandling.Strict,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never
-    });
+    };
 
     public static T Read<T>(ReadOnlySpan<byte> utf8)
     {
@@ -37,7 +39,7 @@ public static class SyncJson
             throw new SyncException(DeclaresNewerFormat(utf8) ? SyncMessages.NewerFormat : SyncMessages.Invalid);
         }
 
-        if (value is null)
+        if (value is null || HasNullElement(value))
         {
             throw new SyncException(SyncMessages.Invalid);
         }
@@ -53,8 +55,39 @@ public static class SyncJson
     public static byte[] Write<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, TypeInfoOf<T>());
 
     private static JsonTypeInfo<T> TypeInfoOf<T>() =>
-        Context.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
-        ?? throw new InvalidOperationException($"Type non enregistré pour la synchronisation : {typeof(T).Name}.");
+        Options.TryGetTypeInfo(typeof(T), out var typeInfo) && typeInfo is JsonTypeInfo<T> typed
+            ? typed
+            : throw new InvalidOperationException($"Type non enregistré pour la synchronisation : {typeof(T).Name}.");
+
+    private static void RejectNullElements(JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Kind != JsonTypeInfoKind.Object)
+        {
+            return;
+        }
+
+        var getters = typeInfo.Properties.Select(property => property.Get).OfType<Func<object, object?>>().ToArray();
+        if (getters.Length == 0)
+        {
+            return;
+        }
+
+        typeInfo.OnDeserialized = value =>
+        {
+            if (getters.Any(getter => HasNullElement(getter(value))))
+            {
+                throw new JsonException();
+            }
+        };
+    }
+
+    private static bool HasNullElement(object? value) => value switch
+    {
+        null or string => false,
+        IDictionary dictionary => dictionary.Values.Cast<object?>().Any(item => item is null),
+        IEnumerable items => items.Cast<object?>().Any(item => item is null),
+        _ => false
+    };
 
     private static bool DeclaresNewerFormat(ReadOnlySpan<byte> utf8)
     {
