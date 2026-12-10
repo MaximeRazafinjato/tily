@@ -67,6 +67,8 @@ public static class GitContext
         return (null, null, null);
     }
 
+    private static bool IsNetworkPath(string path) => path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal);
+
     private static string? ResolveGitFile(string gitFile, string baseDirectory)
     {
         var line = File.ReadLines(gitFile).FirstOrDefault(candidate => candidate.StartsWith(GitDirPrefix, StringComparison.Ordinal));
@@ -77,6 +79,6 @@ public static class GitContext
 
         var target = line[GitDirPrefix.Length..].Trim();
         var resolved = Path.GetFullPath(Path.IsPathRooted(target) ? target : Path.Combine(baseDirectory, target));
-        return Directory.Exists(resolved) ? resolved : null;
+        return !IsNetworkPath(resolved) && Directory.Exists(resolved) ? resolved : null;
     }
 }

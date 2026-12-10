@@ -300,6 +300,7 @@ export type GitHostMessage =
   | { type: 'git.pushRejected'; operation: string; branch: string; message: string; output: string }
   | { type: 'git.autoFetchStarted'; path: string }
   | { type: 'git.autoFetchEnded'; path: string }
+  | { type: 'git.autoFetchSkipped'; path: string; setting: string }
 
 export type GitWebMessage =
   | { type: 'git.watch'; path: string }

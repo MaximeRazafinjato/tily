@@ -36,7 +36,7 @@ import { receiveProjectFiles } from './explorer/projectFileActions'
 import { receivePreview, receivePreviewRequest, startTabPreviews } from './preview/previewActions'
 import { receivePreviewSaved, receivePreviewSaveFailed } from './preview/previewEdit'
 import { receiveGitConflict } from './git/gitConflictActions'
-import { receiveGitAutoFetchEnded, receiveGitAutoFetchStarted, receiveGitChanged, receiveGitDetails, receiveGitDiff, receiveGitDone, receiveGitFailed, receiveGitHistory, receiveGitPushRejected, receiveGitState } from './git/gitReceivers'
+import { receiveGitAutoFetchEnded, receiveGitAutoFetchSkipped, receiveGitAutoFetchStarted, receiveGitChanged, receiveGitDetails, receiveGitDiff, receiveGitDone, receiveGitFailed, receiveGitHistory, receiveGitPushRejected, receiveGitState } from './git/gitReceivers'
 import { insertIntoPane, joinPane } from './terminal/terminalActions'
 import { WORKTREE_FOLDER_FIELD, WORKTREE_REPOSITORY_FIELD } from './worktree/worktreeActions'
 import { CLONE_FOLDER_FIELD } from './clone/cloneActions'
@@ -239,6 +239,7 @@ export default function App() {
       bridge.on('git.pushRejected', (message) => receiveGitPushRejected(message.operation, message.branch, message.message, message.output)),
       bridge.on('git.autoFetchStarted', (message) => receiveGitAutoFetchStarted(message.path)),
       bridge.on('git.autoFetchEnded', receiveGitAutoFetchEnded),
+      bridge.on('git.autoFetchSkipped', (message) => receiveGitAutoFetchSkipped(message.path, message.setting)),
       bridge.on('worktrees.sourcesFound', (message) => dispatchReply(message.type, message.request, message) || receiveWorktreeSources(message.request, message.sources)),
       bridge.on('worktrees.planned', (message) => dispatchReply(message.type, message.request, message) || receiveWorktreePlan(message.request, message.plan)),
       bridge.on('worktrees.listed', (message) => dispatchReply(message.type, message.request, message)),
