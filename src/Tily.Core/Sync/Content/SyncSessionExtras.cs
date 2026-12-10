@@ -75,7 +75,10 @@ internal sealed class SyncSessionExtras(SyncSessionMap map, SyncReceivedExtrasMo
                 return false;
             }
 
-            targets.Add((target, url));
+            if (!renewPanes || SyncUrlPolicy.Reduce(target.Pane.Url) != url)
+            {
+                targets.Add((target, url));
+            }
         }
 
         foreach (var (target, url) in targets)

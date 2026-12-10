@@ -10,6 +10,7 @@ public sealed class SyncSessionCodecExtrasTests
 {
     private const long SessionVersion = 12;
     private const string Url = "https://docs.example.com/guide";
+    private const string OtherUrl = "https://docs.example.com/autre";
 
     [Fact]
     public void Import_WhenAddressReceived_ThenPendingQuarantinedAndAutomaticTabNamedAfterHost()
@@ -216,13 +217,25 @@ public sealed class SyncSessionCodecExtrasTests
     [Fact]
     public void ImportExtras_WhenAddressReceived_ThenBrowserPaneRenewedAndTabQuarantined()
     {
+        var import = SyncSessionCodec.ImportExtras(SyncSessionFixture.Local(), Extras(addresses: Addresses(("w0t1p0", OtherUrl))), []);
+        var tab = import.Session.Workspaces[0].Tabs[1];
+        var pane = SplitTree.Panes(tab.Tree).Single();
+
+        Assert.Equal(
+            (false, "docs.example.com", tab.Id, OtherUrl),
+            (pane.Id == "local-browser", tab.Name, import.Quarantine.Tabs.Single(), import.PendingUrls[pane.Id]));
+    }
+
+    [Fact]
+    public void ImportExtras_WhenReceivedAddressIsLocalAddress_ThenBrowserPaneKeptUntouched()
+    {
         var import = SyncSessionCodec.ImportExtras(SyncSessionFixture.Local(), Extras(addresses: Addresses(("w0t1p0", Url))), []);
         var tab = import.Session.Workspaces[0].Tabs[1];
         var pane = SplitTree.Panes(tab.Tree).Single();
 
         Assert.Equal(
-            (false, "docs.example.com", tab.Id, Url),
-            (pane.Id == "local-browser", tab.Name, import.Quarantine.Tabs.Single(), import.PendingUrls[pane.Id]));
+            ("local-browser", "https://docs.example.com/guide?token=x", "Titre de la page", 0, 0, 0, true),
+            (pane.Id, pane.Url, tab.Name, import.PendingUrls.Count, import.Quarantine.UrlPanes.Count, import.Quarantine.Tabs.Count, import.Applied.Contains(SyncCategory.Addresses)));
     }
 
     private static SyncReceivedExtrasModel Extras(SyncAddressesPayloadModel? addresses = null, SyncNotesPayloadModel? notes = null, SyncTextPayloadModel? text = null, bool validate = false) =>
