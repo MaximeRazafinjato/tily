@@ -89,6 +89,50 @@ public sealed class SessionValidatorIdsTests
     }
 
     [Fact]
+    public void Validate_WhenGroupIdsDifferOnlyByCase_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var other = SessionFactory.Workspace("Autre", "C:\\", "powershell");
+        session.Workspaces.Add(other);
+        session.Groups.Add(new WorkspaceGroupModel { Id = "equipe", Name = "Équipe" });
+        session.Groups.Add(new WorkspaceGroupModel { Id = "EQUIPE", Name = "Autre équipe" });
+        session.Workspaces[0].Group = "equipe";
+        other.Group = "EQUIPE";
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Groupe de workspaces en double.", result.Error);
+    }
+
+    [Fact]
+    public void Validate_WhenGroupSharesPaneIdWithOtherCase_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var workspace = session.Workspaces[0];
+        var groupId = workspace.Tabs[0].Tree.Pane!.Id.ToUpperInvariant();
+        session.Groups.Add(new WorkspaceGroupModel { Id = groupId, Name = "Équipe" });
+        workspace.Group = groupId;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Identifiant en double dans la session.", result.Error);
+    }
+
+    [Fact]
+    public void Validate_WhenGroupSharesTabIdWithOtherCase_ThenFails()
+    {
+        var session = SessionFactory.Initial();
+        var workspace = session.Workspaces[0];
+        var groupId = workspace.Tabs[0].Id.ToUpperInvariant();
+        session.Groups.Add(new WorkspaceGroupModel { Id = groupId, Name = "Équipe" });
+        workspace.Group = groupId;
+
+        var result = SessionValidator.Validate(session);
+
+        Assert.Equal("Identifiant en double dans la session.", result.Error);
+    }
+
+    [Fact]
     public void Validate_WhenGroupSharesWorkspaceIdWithOtherCase_ThenFails()
     {
         var session = SessionFactory.Initial();
