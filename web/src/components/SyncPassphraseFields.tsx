@@ -1,8 +1,9 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { joinSyncByPassphrase, setSyncPassphrase } from '../sync/syncActions'
 import { SettingsField } from './SettingsField'
-import { SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_LABEL, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
+import { SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_LABEL } from './settingsStyles'
 import { SYNC_ACTIONS, SYNC_WARNING } from './syncSettingsStyles'
+import { SYNC_PRIMARY, SYNC_SECONDARY } from './syncDialogStyles'
 
 interface SyncPassphraseFieldsProps {
   joining: boolean
@@ -65,7 +66,7 @@ export function SyncPassphraseFields({ joining, busy, defined = false, suggested
       <SettingsField label="Phrase secrète" htmlFor={PASSPHRASE_ID} tip={JOIN_TIP}>
         <span className="flex gap-1">
           {passphraseInput}
-          <button type="button" className={`${SETTINGS_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleSubmit}>
+          <button type="button" className={`${SYNC_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleSubmit}>
             Rejoindre
           </button>
         </span>
@@ -85,10 +86,10 @@ export function SyncPassphraseFields({ joining, busy, defined = false, suggested
           <input id={CONFIRMATION_ID} type="password" className={SETTINGS_INPUT} value={confirmation} autoComplete="off" spellCheck={false} data-sync-field="" onChange={handleConfirmationChange} onKeyDown={handleKeyDown} />
           {mismatch && <span className={SYNC_WARNING}>{MISMATCH}</span>}
           <span className={SYNC_ACTIONS}>
-            <button type="button" className={SETTINGS_PRIMARY} aria-disabled={!ready} data-tip="Entrée" onClick={handleSubmit}>
+            <button type="button" className={SYNC_PRIMARY} aria-disabled={!ready} data-tip="Entrée" onClick={handleSubmit}>
               Enregistrer la phrase
             </button>
-            <button type="button" className={SETTINGS_SECONDARY} onClick={handleCancel}>
+            <button type="button" className={SYNC_SECONDARY} onClick={handleCancel}>
               Annuler
             </button>
           </span>
@@ -96,7 +97,7 @@ export function SyncPassphraseFields({ joining, busy, defined = false, suggested
       ) : (
         <span className="flex items-center gap-3">
           <span className={`${SETTINGS_LABEL} min-w-0 flex-1`}>{defined ? 'Définie' : 'Non définie'}</span>
-          <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : handleEdit}>
+          <button type="button" className={SYNC_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : handleEdit}>
             {defined ? 'Changer' : 'Définir'}
           </button>
         </span>

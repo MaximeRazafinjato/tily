@@ -4,7 +4,8 @@ import { SyncConfirmationKind } from '../sync/syncConfirmations'
 import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_CATEGORY_LABELS } from '../sync/syncWarnings'
 import { SettingsField } from './SettingsField'
-import { SETTINGS_HINT, SETTINGS_LABEL, SETTINGS_SECONDARY } from './settingsStyles'
+import { SETTINGS_HINT, SETTINGS_LABEL } from './settingsStyles'
+import { SYNC_SECONDARY } from './syncDialogStyles'
 
 interface SyncBackupListProps {
   backups: SyncBackup[]
@@ -32,7 +33,7 @@ export function SyncBackupList({ backups, busy }: SyncBackupListProps) {
               <span className={`${SETTINGS_HINT} truncate`}>{detailOf(backup)}</span>
               {backup.textOmitted && <span className={SETTINGS_HINT}>{TEXT_OMITTED}</span>}
             </span>
-            <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : handleRestore}>
+            <button type="button" className={SYNC_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : handleRestore}>
               Restaurer
             </button>
           </span>

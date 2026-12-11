@@ -5,9 +5,9 @@ import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_METHOD_LABELS } from '../sync/syncSettingsText'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SettingsField } from './SettingsField'
-import { SETTINGS_HINT, SETTINGS_LABEL, SETTINGS_SECONDARY } from './settingsStyles'
+import { SETTINGS_HINT, SETTINGS_LABEL } from './settingsStyles'
 import { SyncPairingCountdown } from './SyncPairingCountdown'
-import { SYNC_DANGER } from './syncDialogStyles'
+import { SYNC_DANGER, SYNC_SECONDARY } from './syncDialogStyles'
 import { SYNC_FINGERPRINT } from './syncSettingsStyles'
 
 interface SyncDeviceListProps {
@@ -59,13 +59,13 @@ export function SyncDeviceList({ devices, pairing, busy }: SyncDeviceListProps) 
           <span className="flex items-center gap-3">
             <span className="font-mono text-[15px] tracking-wider text-tily-ink select-all">{code}</span>
             <SyncPairingCountdown key={code} expiresAt={pairing?.expiresAt} />
-            <button type="button" className={`${SETTINGS_SECONDARY} ml-auto`} onClick={cancelSyncPairing}>
+            <button type="button" className={`${SYNC_SECONDARY} ml-auto`} onClick={cancelSyncPairing}>
               Annuler
             </button>
           </span>
         ) : (
           <span>
-            <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : startSyncPairing}>
+            <button type="button" className={SYNC_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : startSyncPairing}>
               Ajouter un PC
             </button>
           </span>

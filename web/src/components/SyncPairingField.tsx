@@ -1,8 +1,8 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { joinSyncByCode } from '../sync/syncActions'
 import { SettingsField } from './SettingsField'
-import { SETTINGS_PRIMARY } from './settingsStyles'
 import { SYNC_CODE_INPUT } from './syncSettingsStyles'
+import { SYNC_PRIMARY } from './syncDialogStyles'
 
 interface SyncPairingFieldProps {
   busy: boolean
@@ -46,7 +46,7 @@ export function SyncPairingField({ busy }: SyncPairingFieldProps) {
           onChange={handleChange}
           onKeyDown={handleKeyDown}
         />
-        <button type="button" className={`${SETTINGS_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleJoin}>
+        <button type="button" className={`${SYNC_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleJoin}>
           Rejoindre
         </button>
       </span>

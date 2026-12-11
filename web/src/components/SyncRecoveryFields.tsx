@@ -2,8 +2,9 @@ import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { askSyncConfirmation, joinSyncByRecoveryKey } from '../sync/syncActions'
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
 import { SettingsField } from './SettingsField'
-import { SETTINGS_LABEL, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
+import { SETTINGS_LABEL } from './settingsStyles'
 import { SYNC_CODE_INPUT } from './syncSettingsStyles'
+import { SYNC_PRIMARY, SYNC_SECONDARY } from './syncDialogStyles'
 
 interface SyncRecoveryFieldsProps {
   joining: boolean
@@ -39,7 +40,7 @@ export function SyncRecoveryFields({ joining, busy }: SyncRecoveryFieldsProps) {
       <SettingsField label="Clé de secours" tip={RENEW_TIP}>
         <span className="flex items-center gap-3">
           <span className={`${SETTINGS_LABEL} min-w-0 flex-1`}>Conservée hors de Tily</span>
-          <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : renewRecoveryKey}>
+          <button type="button" className={SYNC_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : renewRecoveryKey}>
             Renouveler
           </button>
         </span>
@@ -51,7 +52,7 @@ export function SyncRecoveryFields({ joining, busy }: SyncRecoveryFieldsProps) {
     <SettingsField label="Clé de secours" htmlFor={RECOVERY_ID} tip={JOIN_TIP}>
       <span className="flex gap-1">
         <input id={RECOVERY_ID} type="password" className={SYNC_CODE_INPUT} value={recoveryKey} autoComplete="off" spellCheck={false} data-sync-field="" onChange={handleChange} onKeyDown={handleKeyDown} />
-        <button type="button" className={`${SETTINGS_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleJoin}>
+        <button type="button" className={`${SYNC_PRIMARY} shrink-0`} aria-disabled={!ready} data-tip="Entrée" onClick={handleJoin}>
           Rejoindre
         </button>
       </span>
