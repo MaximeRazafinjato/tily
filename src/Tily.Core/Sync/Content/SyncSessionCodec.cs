@@ -17,6 +17,9 @@ public static class SyncSessionCodec
     public static SyncSessionImportModel ImportExtras(SessionModel local, SyncReceivedExtrasModel extras, IReadOnlyCollection<string> acceptedUrls) =>
         SyncSessionImporter.ImportExtras(local, extras, acceptedUrls);
 
+    public static SyncSessionMergeModel? Merge(SessionModel local, SyncSessionImportModel received) =>
+        SyncSessionMerger.Merge(local, received);
+
     public static string StructureFingerprint(SyncSessionPayloadModel session)
     {
         var groups = session.Groups.Select((group, index) => (group.Id, index)).ToDictionary(entry => entry.Id, entry => entry.index.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);

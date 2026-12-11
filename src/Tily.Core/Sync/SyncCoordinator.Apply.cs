@@ -9,11 +9,11 @@ public sealed partial class SyncCoordinator
 {
     private SyncAwaitingSessionModel? _awaiting;
 
-    public SyncApplicationModel Apply(SyncPendingModel pending, bool validate, long request)
+    public SyncApplicationModel Apply(SyncPendingModel pending, bool validate, long request, SyncApplyMode mode = SyncApplyMode.Replace)
     {
         var sync = Settings();
         RequireCurrent(pending, sync);
-        var import = pending.Session;
+        var import = ImportFor(pending, mode);
         var received = import is null ? SyncQuarantineModel.Empty : validate ? new SyncQuarantineModel { TextPanes = import.Quarantine.TextPanes } : import.Quarantine;
         _ = sync.Quarantine.Merge(received);
         var backup = backups.Create(SyncCoordinatorMessages.ApplyReason, pending.Received.Keys.ToList(), sync.Quarantine);
@@ -41,6 +41,7 @@ public sealed partial class SyncCoordinator
             ? null
             : new SyncAwaitingSessionModel(
                 pending.SessionVersion,
+                mode == SyncApplyMode.Merge,
                 pending.Received.Where(entry => entry.Key == SyncCategory.Session || SyncCategories.DependsOnSession(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value));
         return new SyncApplicationModel(
             backup.Id,
@@ -90,6 +91,13 @@ public sealed partial class SyncCoordinator
         var sync = Settings();
         if (!sync.HasGenesis())
         {
+            return;
+        }
+
+        if (awaiting.Merged)
+        {
+            Update(current => awaiting.Received.Aggregate(current, (model, entry) => model.WithAccepted(entry.Key, AcceptedOf(entry.Value, entry.Value.Blob))));
+            _structure.Delete();
             return;
         }
 
@@ -164,5 +172,5 @@ public sealed partial class SyncCoordinator
         }
     }
 
-    private sealed record SyncAwaitingSessionModel(long SessionVersion, IReadOnlyDictionary<SyncCategory, SyncReceivedVersionModel> Received);
+    private sealed record SyncAwaitingSessionModel(long SessionVersion, bool Merged, IReadOnlyDictionary<SyncCategory, SyncReceivedVersionModel> Received);
 }

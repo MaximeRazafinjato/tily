@@ -20,6 +20,10 @@ public sealed record SyncPreviewInputModel
 
     public SyncSessionImportModel? Session { get; init; }
 
+    public SyncSessionMergeModel? Merge { get; init; }
+
+    public string? MergeRefused { get; init; }
+
     public IReadOnlyCollection<string> RunningPanes { get; init; } = [];
 
     public int DetachedWindows { get; init; }

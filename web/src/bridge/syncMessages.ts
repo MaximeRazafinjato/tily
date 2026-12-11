@@ -67,6 +67,11 @@ export enum SyncDisconnectReason {
   Revoked = 'revoked',
 }
 
+export enum SyncApplyMode {
+  Replace = 'replace',
+  Merge = 'merge',
+}
+
 export enum SyncPreviewNameKind {
   Workspace = 'workspace',
   Group = 'group',
@@ -176,7 +181,9 @@ export interface SyncPreviewSession {
   renames: SyncPreviewRename[]
   added: string[]
   removed: string[]
+  replaced: string[]
   rewrittenPaths: SyncPreviewPath[]
+  closedPanes: string[]
   runningPanes: number
   notesKept: number
   detachedWindows: number
@@ -206,6 +213,9 @@ export interface SyncPreview {
   automatic: boolean
   categories: SyncPreviewCategory[]
   session?: SyncPreviewSession
+  merge?: SyncPreviewSession
+  mergeRefused?: string
+  mode: SyncApplyMode
   notes: SyncPreviewNote[]
   text: SyncPreviewText[]
   addresses?: SyncPreviewAddresses
@@ -262,7 +272,7 @@ export type SyncWebMessage =
   | { type: 'sync.rename'; name: string }
   | { type: 'sync.send'; confirmed?: boolean }
   | { type: 'sync.receive' }
-  | { type: 'sync.accept'; id: string; validate: boolean }
+  | { type: 'sync.accept'; id: string; validate: boolean; mode: SyncApplyMode }
   | { type: 'sync.reject'; id: string }
   | { type: 'sync.sessionApplied'; request: number }
   | { type: 'sync.applyFailed'; request: number; message: string }

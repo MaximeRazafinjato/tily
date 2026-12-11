@@ -61,7 +61,7 @@ public sealed partial class SyncFeed
         _options.PostMain(new { type = "sync.preview", preview = PreviewOf(pending.Preview) });
     }
 
-    private void Accept(string? id, bool validate)
+    private void Accept(string? id, bool validate, SyncApplyMode mode)
     {
         var pending = TakePending(id);
         if (pending is null)
@@ -71,7 +71,7 @@ public sealed partial class SyncFeed
         }
 
         var request = Interlocked.Increment(ref _requests);
-        var application = _coordinator.Apply(pending, validate, request);
+        var application = _coordinator.Apply(pending, validate, request, mode);
         Publish(application, request, false);
     }
 
@@ -322,6 +322,9 @@ public sealed partial class SyncFeed
             omitted = category.OmittedChanges > 0 ? category.OmittedChanges : (int?)null
         }).ToList(),
         session = preview.Session,
+        merge = preview.Merge,
+        mergeRefused = preview.MergeRefused,
+        mode = preview.Mode,
         notes = preview.Notes,
         text = preview.Text,
         addresses = preview.Addresses,

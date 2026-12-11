@@ -12,6 +12,8 @@ public static class SyncSessionMessages
     public const string OtherVersionAddresses = "Adresses reçues pour une autre version de la session : elles sont ignorées.";
     public const string OtherVersionNotes = "Notes reçues pour une autre version de la session : elles sont ignorées.";
     public const string OtherVersionText = "Texte des panes reçu pour une autre version de la session : il est ignoré.";
+    public const string MergeTooLarge = "Ajout impossible : avec vos workspaces, la session dépasserait les limites (16 panes par onglet, 64 panes, 8 navigateurs, 64 workspaces et 256 onglets au plus). Remplacez vos workspaces ou fermez-en d'abord.";
+    public const string MergeInvalid = "Ajout impossible : la session obtenue serait invalide. Remplacez vos workspaces.";
     public const string NotesTooLong = "Des notes locales sans workspace correspondant sont trop longues pour être conservées : retrouvez-les dans la sauvegarde.";
 
     public static string RewrittenPaths(int count) =>

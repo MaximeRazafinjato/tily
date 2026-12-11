@@ -22,6 +22,28 @@ internal static class SyncPreviewSession
             Compare(before.Workspaces[index].Tabs, after.Workspaces[index].Tabs, tab => tab.Name, SyncSessionItemKind.Tab, renames, added, removed, prefix);
         }
 
+        return Summary(before, import, renames, added, removed, [], runningPanes, detachedWindows);
+    }
+
+    public static SyncPreviewSessionModel OfMerge(SessionModel local, SyncSessionMergeModel merge, IReadOnlyCollection<string> runningPanes, int detachedWindows) =>
+        Summary(local, merge.Import, [], merge.Added.Select(Name).ToList(), [], merge.Replaced.Select(Name).ToList(), runningPanes, detachedWindows);
+
+    public static string Name(string name) => SyncVisibleText.Of(SessionNames.Clean(name), SessionNames.MaxLength);
+
+    public static IEnumerable<PaneModel> PanesOf(SessionModel session) => TabsOf(session).SelectMany(tab => SplitTree.Panes(tab.Tree));
+
+    private static SyncPreviewSessionModel Summary(
+        SessionModel before,
+        SyncSessionImportModel import,
+        List<SyncPreviewRenameModel> renames,
+        List<string> added,
+        List<string> removed,
+        List<string> replaced,
+        IReadOnlyCollection<string> runningPanes,
+        int detachedWindows)
+    {
+        var after = import.Session;
+        var kept = SyncQuarantineModel.IdsOf(after);
         return new SyncPreviewSessionModel(
             Count(before, after, session => session.Workspaces.Count),
             Count(before, after, session => TabsOf(session).Count()),
@@ -30,20 +52,12 @@ internal static class SyncPreviewSession
             renames.Take(MaxItems).ToList(),
             added.Take(MaxItems).ToList(),
             removed.Take(MaxItems).ToList(),
+            replaced.Take(MaxItems).ToList(),
             import.RewrittenPaths,
-            Stopped(runningPanes, after),
+            PanesOf(before).Select(pane => pane.Id).Where(paneId => !kept.Contains(paneId)).ToList(),
+            runningPanes.Count(paneId => !kept.Contains(paneId)),
             import.NotesKept,
             detachedWindows);
-    }
-
-    public static string Name(string name) => SyncVisibleText.Of(SessionNames.Clean(name), SessionNames.MaxLength);
-
-    public static IEnumerable<PaneModel> PanesOf(SessionModel session) => TabsOf(session).SelectMany(tab => SplitTree.Panes(tab.Tree));
-
-    private static int Stopped(IReadOnlyCollection<string> runningPanes, SessionModel after)
-    {
-        var kept = SyncQuarantineModel.IdsOf(after);
-        return runningPanes.Count(paneId => !kept.Contains(paneId));
     }
 
     private static IEnumerable<TabModel> TabsOf(SessionModel session) => session.Workspaces.SelectMany(workspace => workspace.Tabs);

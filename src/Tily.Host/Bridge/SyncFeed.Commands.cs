@@ -57,7 +57,8 @@ public sealed partial class SyncFeed
                 Network(SyncFeedOperation.Receiving, token => FetchCoreAsync(false, token));
                 break;
             case "sync.accept":
-                Applying(() => Accept(command.Id, command.Validate));
+                var applyMode = SyncCommandValues.Parse<SyncApplyMode>(command.Mode);
+                Applying(() => Accept(command.Id, command.Validate, applyMode));
                 break;
             case "sync.reject":
                 TakePending(command.Id);

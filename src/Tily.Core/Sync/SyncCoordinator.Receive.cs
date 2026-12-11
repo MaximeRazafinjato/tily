@@ -102,6 +102,7 @@ public sealed partial class SyncCoordinator
         }
 
         var received = applicable.Order().ToDictionary(category => category, category => new SyncReceivedVersionModel(downloads[category].Version, downloads[category].Blob, downloads[category].Emitter));
+        var (merge, mergeRefused) = MergeOf(exports.Session, reception.Alone);
         var id = Guid.NewGuid().ToString("N");
         var emitter = downloads[received.ContainsKey(SyncCategory.Session) ? SyncCategory.Session : received.Keys.First()].Emitter;
         var device = registry.Devices.FirstOrDefault(candidate => string.Equals(candidate.Id, emitter, StringComparison.Ordinal));
@@ -118,6 +119,8 @@ public sealed partial class SyncCoordinator
                 entry.Key is SyncCategory.Preferences or SyncCategory.Shortcuts ? downloads[entry.Key].Payload : null)).ToList(),
             LocalSession = exports.Session,
             Session = reception.Import,
+            Merge = merge,
+            MergeRefused = mergeRefused,
             RunningPanes = request.RunningPanes ?? [],
             DetachedWindows = request.DetachedWindows,
             Conflicts = received.Keys.Where(category => IsLocallyChanged(category, exports, sync)).ToList(),
@@ -131,6 +134,7 @@ public sealed partial class SyncCoordinator
             Preferences = preferences,
             Shortcuts = shortcuts,
             Session = reception.Import,
+            ReceivedSession = merge is null ? null : reception.Alone,
             SessionKept = reception.Kept,
             SessionVersion = reception.SessionVersion,
             LocalStructure = exports.Structure
@@ -157,8 +161,10 @@ public sealed partial class SyncCoordinator
             var version = downloads[SyncCategory.Session].Version;
             try
             {
-                var import = SyncSessionCodec.Import(session, extras with { SessionVersion = version }, exports.Session, paths, sync.AcceptedUrls);
-                return new SyncReceptionModel(import, false, version);
+                var attached = extras with { SessionVersion = version };
+                var import = SyncSessionCodec.Import(session, attached, exports.Session, paths, sync.AcceptedUrls);
+                var alone = exports.Session is null ? null : SyncSessionCodec.Import(session, attached, null, paths, sync.AcceptedUrls);
+                return new SyncReceptionModel(import, false, version, alone);
             }
             catch (SyncException exception)
             {
@@ -185,7 +191,7 @@ public sealed partial class SyncCoordinator
             var import = SyncSessionCodec.ImportExtras(local, extras with { SessionVersion = sessionVersion }, sync.AcceptedUrls);
             if (import.Applied.Count > 0)
             {
-                return new SyncReceptionModel(import, true, sessionVersion);
+                return new SyncReceptionModel(import, true, sessionVersion, null);
             }
 
             warnings.AddRange(import.Warnings);
@@ -239,8 +245,8 @@ public sealed partial class SyncCoordinator
         }
     }
 
-    private sealed record SyncReceptionModel(SyncSessionImportModel? Import, bool Kept, long SessionVersion)
+    private sealed record SyncReceptionModel(SyncSessionImportModel? Import, bool Kept, long SessionVersion, SyncSessionImportModel? Alone)
     {
-        public static readonly SyncReceptionModel None = new(null, false, 0);
+        public static readonly SyncReceptionModel None = new(null, false, 0, null);
     }
 }

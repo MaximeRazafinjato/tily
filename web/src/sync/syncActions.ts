@@ -1,6 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import { PickTarget } from '../bridge/messages'
-import { SyncCategory, SyncPhase, SyncReleaseKind, type SyncAlertKind, type SyncMode, type SyncState, type SyncSuccessors } from '../bridge/syncMessages'
+import { SyncApplyMode, SyncCategory, SyncPhase, SyncReleaseKind, type SyncAlertKind, type SyncMode, type SyncPreview, type SyncState, type SyncSuccessors } from '../bridge/syncMessages'
 import { allPanes } from '../model/session'
 import { useSessionStore } from '../store/sessionStore'
 import { useSyncStore } from '../store/syncStore'
@@ -85,14 +85,17 @@ export const fetchSyncContent = (): void => bridge.send({ type: 'sync.receive' }
 
 export const republishSync = (): void => bridge.send({ type: 'sync.republish' })
 
-export const acceptSyncPreview = (validate: boolean): void => {
+const panesClosedBy = (preview: SyncPreview, mode: SyncApplyMode): string[] =>
+  mode === SyncApplyMode.Merge ? (preview.merge?.closedPanes ?? []) : currentPaneIds()
+
+export const acceptSyncPreview = (validate: boolean, mode: SyncApplyMode): void => {
   const store = useSyncStore.getState()
   const { preview } = store
   if (!preview) {
     return
   }
   store.setPreview(null)
-  const accept = (): void => bridge.send({ type: 'sync.accept', id: preview.id, validate })
+  const accept = (): void => bridge.send({ type: 'sync.accept', id: preview.id, validate, mode })
   if (!preview.session) {
     accept()
     return
@@ -110,7 +113,7 @@ export const acceptSyncPreview = (validate: boolean): void => {
       current.setPreview(preview)
     }
   }
-  requestClose(APPLY_TITLE, currentPaneIds(), proceed, APPLY_LABEL, cancelled)
+  requestClose(APPLY_TITLE, panesClosedBy(preview, mode), proceed, APPLY_LABEL, cancelled)
 }
 
 export const forgetPreviewAwaitingClose = (id?: string): void => {

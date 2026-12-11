@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { SyncCategory, type SyncPreview, type SyncPreviewCategory } from '../bridge/syncMessages'
+import { SyncApplyMode, SyncCategory, type SyncPreview, type SyncPreviewCategory } from '../bridge/syncMessages'
 import { acceptSyncPreview, rejectSyncPreview } from '../sync/syncActions'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SYNC_CATEGORY_LABELS } from '../sync/syncWarnings'
@@ -22,6 +22,7 @@ import {
   SYNC_VALUE,
   SYNC_WARNING_TEXT,
 } from './syncDialogStyles'
+import { SyncPreviewModeChoice } from './SyncPreviewModeChoice'
 import { SyncPreviewReceived } from './SyncPreviewReceived'
 import { SyncPreviewSession } from './SyncPreviewSession'
 import { keepSyncDialogFocus, syncDialogKeyDown, useSyncArmed, useSyncDialogFocus } from './useSyncDialog'
@@ -59,15 +60,18 @@ function SyncPreviewChanges({ category }: { category: SyncPreviewCategory }) {
 export function SyncPreviewDialog({ preview }: SyncPreviewDialogProps) {
   const refuseRef = useRef<HTMLButtonElement>(null)
   const [validate, setValidate] = useState(false)
+  const [mode, setMode] = useState(preview.mode)
   const armed = useSyncArmed()
   useSyncDialogFocus(refuseRef)
 
-  const { from, automatic, categories, session, notes, text, addresses, conflicts, warnings } = preview
+  const { from, automatic, categories, merge, mergeRefused, notes, text, addresses, conflicts, warnings } = preview
+  const session = mode === SyncApplyMode.Merge ? merge : preview.session
+  const choosable = merge !== undefined || mergeRefused !== undefined
   const canValidate = quarantinable(preview)
   const handleValidateChange = (event: ChangeEvent<HTMLInputElement>) => setValidate(event.target.checked)
   const handleApply = () => {
     if (armed) {
-      acceptSyncPreview(canValidate && validate)
+      acceptSyncPreview(canValidate && validate, mode)
     }
   }
 
@@ -85,8 +89,9 @@ export function SyncPreviewDialog({ preview }: SyncPreviewDialogProps) {
             <dd className={SYNC_FINGERPRINT}>{syncVisibleText(from.fingerprint)}</dd>
           </dl>
           {automatic && <p className={SYNC_HINT}>Récupérée automatiquement au démarrage de Tily. Rien n’est appliqué sans votre accord.</p>}
+          {choosable && <SyncPreviewModeChoice mode={mode} mergeRefused={mergeRefused} onChange={setMode} />}
           {conflicts.length > 0 && (
-            <p className={SYNC_WARNING_TEXT}>{`Conflit : vos modifications locales non envoyées (${conflicts.map((category) => SYNC_CATEGORY_LABELS[category]).join(', ')}) seront remplacées.`}</p>
+            <p className={SYNC_WARNING_TEXT}>{`Conflit : vos modifications locales non envoyées (${conflicts.map((category) => SYNC_CATEGORY_LABELS[category]).join(', ')}) ${mode === SyncApplyMode.Merge ? 'seront remplacées, sauf dans les workspaces gardés' : 'seront remplacées'}.`}</p>
           )}
           {categories.map((category) => (
             <section key={category.category} className="flex flex-col gap-2">

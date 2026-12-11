@@ -30,7 +30,7 @@ function SyncPreviewNames({ title, names }: { title: string; names: string[] }) 
 }
 
 export function SyncPreviewSession({ session }: SyncPreviewSessionProps) {
-  const { workspaces, tabs, panes, browserPanes, renames, added, removed, rewrittenPaths, runningPanes, notesKept, detachedWindows } = session
+  const { workspaces, tabs, panes, browserPanes, renames, added, removed, replaced, rewrittenPaths, runningPanes, notesKept, detachedWindows } = session
   return (
     <div className="flex flex-col gap-2">
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1">
@@ -57,6 +57,7 @@ export function SyncPreviewSession({ session }: SyncPreviewSessionProps) {
       )}
       <SyncPreviewNames title="Ajoutés" names={added} />
       <SyncPreviewNames title="Retirés" names={removed} />
+      <SyncPreviewNames title="Remplacés par la version reçue" names={replaced} />
       {rewrittenPaths.length > 0 && (
         <>
           <h4 className={SYNC_LABEL}>{`${rewrittenPaths.length} ${plural(rewrittenPaths.length, 'dossier reçu remplacé', 'dossiers reçus remplacés')} par votre dossier personnel`}</h4>

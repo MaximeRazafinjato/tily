@@ -13,17 +13,21 @@ public static partial class SyncPreviewBuilder
     public static SyncPreviewModel Build(SyncPreviewInputModel input)
     {
         var import = input.Session;
+        var merge = input.Merge is { } merged && input.LocalSession is { } local ? SyncPreviewSession.OfMerge(local, merged, input.RunningPanes, input.DetachedWindows) : null;
         return new SyncPreviewModel(
             input.Id,
             new SyncPreviewSourceModel(SyncPreviewSession.Name(input.FromName), SyncVisibleText.Of(input.FromFingerprint, MaxFingerprintShown)),
             input.Automatic,
             input.Categories.Select(CategoryOf).ToList(),
             import is null ? null : SyncPreviewSession.Of(input.LocalSession, import, input.RunningPanes, input.DetachedWindows),
+            merge,
+            input.MergeRefused is null ? null : SyncVisibleText.Of(input.MergeRefused, MaxTextShown),
+            merge is null ? SyncApplyMode.Replace : SyncApplyMode.Merge,
             import?.Notes.Select(note => new SyncPreviewNoteModel(note.Kind, SyncPreviewSession.Name(note.Name), SyncVisibleText.Of(note.Note, SyncSessionLimits.MaxNoteChars), note.Note.Length)).ToList() ?? [],
             import is null ? [] : TextOf(import),
             import is null || import.Urls.Count == 0 ? null : AddressesOf(import),
             input.Conflicts.Select(SyncCategories.Id).ToList(),
-            input.Warnings.Concat(import?.Warnings ?? []).Distinct(StringComparer.Ordinal).ToList());
+            input.Warnings.Concat(import?.Warnings ?? []).Concat(input.Merge?.Import.Warnings ?? []).Distinct(StringComparer.Ordinal).ToList());
     }
 
     private static SyncPreviewCategoryModel CategoryOf(SyncPreviewCategoryInputModel category)
