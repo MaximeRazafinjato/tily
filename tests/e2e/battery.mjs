@@ -678,6 +678,7 @@ const undoGit = async () => {
   await s.c.click({ expr: `[...document.querySelectorAll('[aria-label="Annuler"]')].find(b => b.getAttribute('aria-disabled') !== 'true' && !b.disabled)` })
   await sleep(500)
 }
+const stagedInUi = (name) => s.c.waitFor(`[...document.querySelectorAll('[data-git-row]')].some(r => r.getBoundingClientRect().width > 0 && r.dataset.gitRow === ${JSON.stringify('staged\n')} + ${JSON.stringify(name)})`, 10000)
 const gitIdle = () => s.c.waitFor(`!document.querySelector('[aria-label="Git"] [aria-busy=true]') && !document.body.innerText.includes('en cours…')`, 20000).catch(() => {})
 const waitGit = async (repo, args, predicate, timeout = 15000) => {
   const end = Date.now() + timeout
@@ -744,6 +745,7 @@ sections.G = async () => {
     await closeDiff()
     await gitButton('untracked.txt', 'Stage')
     await waitGit(repo, 'status --porcelain untracked.txt', (v) => v.startsWith('A '))
+    await stagedInUi('untracked.txt')
     await s.c.click('[aria-label="Message du commit"]')
     await s.c.key('a', { code: 'KeyA', vk: 65, mods: s.c.ctrl })
     await s.c.insert('Commit depuis Tily')
@@ -764,6 +766,7 @@ sections.G = async () => {
     await s.c.waitFor(`!!${gitRow('push.txt').expr}`, 8000)
     await gitButton('push.txt', 'Stage')
     await waitGit(repo, 'status --porcelain push.txt', (v) => v.startsWith('A '))
+    await stagedInUi('push.txt')
     await s.c.click('[aria-label="Message du commit"]')
     await s.c.key('a', { code: 'KeyA', vk: 65, mods: s.c.ctrl })
     await s.c.insert('Commit et push depuis Tily')
