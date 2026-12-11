@@ -15,4 +15,5 @@ public sealed record SyncHostOptionsModel(
     Action<object> PostMain,
     Action<object> Broadcast,
     Action Activate,
-    Action<string> CopySecret);
+    Action<string> CopySecret,
+    Action<string, string> SaveRecoveryKey);

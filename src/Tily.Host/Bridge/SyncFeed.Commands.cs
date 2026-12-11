@@ -106,6 +106,10 @@ public sealed partial class SyncFeed
             case "sync.copyRecoveryKey":
                 _options.CopySecret(Secret(command.RecoveryKey));
                 break;
+            case "sync.saveRecoveryKey":
+                var savedKey = Secret(command.RecoveryKey);
+                _queue.Enqueue(() => _options.SaveRecoveryKey(savedKey, LocalOr(_coordinator.Settings, SyncSettingsModel.Default).DeviceName));
+                break;
             case "sync.removeDevice":
                 Network(SyncFeedOperation.Rotating, token => RemoveDeviceAsync(command.Id, token));
                 break;

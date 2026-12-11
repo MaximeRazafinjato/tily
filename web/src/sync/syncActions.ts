@@ -173,6 +173,13 @@ export const copySyncRecoveryKey = (): void => {
   }
 }
 
+export const saveSyncRecoveryKey = (): void => {
+  const { recoveryKey } = useSyncStore.getState()
+  if (recoveryKey) {
+    bridge.send({ type: 'sync.saveRecoveryKey', recoveryKey })
+  }
+}
+
 export const closeSyncRecoveryKey = (): void => useSyncStore.getState().setRecoveryKey(null)
 
 export const acknowledgeSyncDevice = (id: string): void => {

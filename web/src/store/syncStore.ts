@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { BrowserPending } from '../bridge/browserMessages'
-import type { SyncAlert, SyncAlertKind, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRescue, SyncState } from '../bridge/syncMessages'
+import type { SyncAlert, SyncAlertKind, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRecoveryKeyFile, SyncRescue, SyncState } from '../bridge/syncMessages'
 import { EMPTY_SYNC_QUARANTINE } from '../sync/syncQuarantine'
 import type { SyncConfirmation } from '../sync/syncConfirmations'
 import type { SyncWarningRequest } from '../sync/syncWarnings'
@@ -8,6 +8,7 @@ import type { SyncWarningRequest } from '../sync/syncWarnings'
 interface SyncStoreState {
   state: SyncState | null
   recoveryKey: string | null
+  recoveryKeyFile: SyncRecoveryKeyFile | null
   pairingRequest: SyncPairingRequest | null
   preview: SyncPreview | null
   joinReview: SyncJoinReview | null
@@ -21,6 +22,7 @@ interface SyncStoreState {
   pendingUrls: Record<string, BrowserPending>
   setState: (state: SyncState) => void
   setRecoveryKey: (recoveryKey: string | null) => void
+  setRecoveryKeyFile: (recoveryKeyFile: SyncRecoveryKeyFile) => void
   setPairingRequest: (pairingRequest: SyncPairingRequest | null) => void
   setPreview: (preview: SyncPreview | null) => void
   setJoinReview: (joinReview: SyncJoinReview | null) => void
@@ -40,6 +42,7 @@ interface SyncStoreState {
 export const useSyncStore = create<SyncStoreState>()((set) => ({
   state: null,
   recoveryKey: null,
+  recoveryKeyFile: null,
   pairingRequest: null,
   preview: null,
   joinReview: null,
@@ -52,7 +55,8 @@ export const useSyncStore = create<SyncStoreState>()((set) => ({
   appliedAt: null,
   pendingUrls: {},
   setState: (state) => set({ state, deviceNotices: state.deviceNotices, alerts: state.alerts }),
-  setRecoveryKey: (recoveryKey) => set({ recoveryKey }),
+  setRecoveryKey: (recoveryKey) => set({ recoveryKey, recoveryKeyFile: null }),
+  setRecoveryKeyFile: (recoveryKeyFile) => set((current) => (current.recoveryKey ? { recoveryKeyFile } : current)),
   setPairingRequest: (pairingRequest) => set({ pairingRequest }),
   setPreview: (preview) => set({ preview }),
   setJoinReview: (joinReview) => set({ joinReview }),

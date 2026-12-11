@@ -241,6 +241,11 @@ export interface SyncPairingRequest {
   fingerprint: string
 }
 
+export interface SyncRecoveryKeyFile {
+  saved: boolean
+  message: string
+}
+
 export interface SyncRescue {
   backup: string
   at: string
@@ -249,6 +254,7 @@ export interface SyncRescue {
 export type SyncHostMessage =
   | ({ type: 'sync.state' } & SyncState)
   | { type: 'sync.recoveryKey'; key: string }
+  | ({ type: 'sync.recoveryKeySaved' } & SyncRecoveryKeyFile)
   | ({ type: 'sync.pairingRequest' } & SyncPairingRequest)
   | { type: 'sync.joinReview'; review: SyncJoinReview }
   | { type: 'sync.preview'; preview: SyncPreview }
@@ -286,6 +292,7 @@ export type SyncWebMessage =
   | { type: 'sync.recoveryJoin'; recoveryKey: string }
   | { type: 'sync.recoveryRenew' }
   | { type: 'sync.copyRecoveryKey'; recoveryKey: string }
+  | { type: 'sync.saveRecoveryKey'; recoveryKey: string }
   | { type: 'sync.joinConfirm'; confirmed: boolean }
   | { type: 'sync.removeDevice'; id: string }
   | { type: 'sync.acknowledgeDevice'; id: string }

@@ -1,6 +1,6 @@
 import { bridge } from '../bridge/bridge'
 import type { BrowserPending } from '../bridge/browserMessages'
-import type { SyncAlertKind, SyncCategory, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRescue, SyncState } from '../bridge/syncMessages'
+import type { SyncAlertKind, SyncCategory, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRecoveryKeyFile, SyncRescue, SyncState } from '../bridge/syncMessages'
 import type { Session } from '../model/session'
 import { StatusLevel, useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -63,6 +63,8 @@ export const receiveSyncRescueFailed = (message: string): void => {
 }
 
 export const receiveSyncRecoveryKey = (key: string): void => useSyncStore.getState().setRecoveryKey(key)
+
+export const receiveSyncRecoveryKeySaved = (recoveryKeyFile: SyncRecoveryKeyFile): void => useSyncStore.getState().setRecoveryKeyFile(recoveryKeyFile)
 
 export const receiveSyncPairingRequest = (request: SyncPairingRequest): void => useSyncStore.getState().setPairingRequest(request)
 

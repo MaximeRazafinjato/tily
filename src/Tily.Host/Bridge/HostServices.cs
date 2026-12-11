@@ -54,7 +54,8 @@ public sealed class HostServices : IDisposable
             message => Dispatcher.TryEnqueue(() => Main?.Post(message)),
             message => Dispatcher.TryEnqueue(() => Broadcast(message)),
             () => Dispatcher.TryEnqueue(() => Main?.Activate()),
-            text => Dispatcher.TryEnqueue(() => CopySecret(text))));
+            text => Dispatcher.TryEnqueue(() => CopySecret(text)),
+            (recoveryKey, deviceName) => Dispatcher.TryEnqueue(() => _ = SaveRecoveryKeyAsync(recoveryKey, deviceName))));
         Mcp = new McpFeed(dataDirectory, PostToPane, exception => Main?.PostError(exception)) { Quarantine = () => Sync.Quarantine };
         Activity = new ActivityFeed(Terminals);
         ApplySharedSettings(Settings);
@@ -165,6 +166,20 @@ public sealed class HostServices : IDisposable
         if (!SecretClipboard.TryCopy(text))
         {
             Main?.Post(new { type = "sync.warning", message = SecretClipboard.CopyFailed });
+        }
+    }
+
+    private async Task SaveRecoveryKeyAsync(string recoveryKey, string deviceName)
+    {
+        if (Main is not { } main)
+        {
+            return;
+        }
+
+        var result = await SecretFile.SaveRecoveryKeyAsync(main.WindowHandle, recoveryKey, deviceName);
+        if (result is { } saved)
+        {
+            main.Post(new { type = "sync.recoveryKeySaved", saved = saved.Saved, message = saved.Message });
         }
     }
 
