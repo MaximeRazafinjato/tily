@@ -39,3 +39,15 @@ export const SYNC_PRIMARY = `${BUTTON} border-tily-green text-tily-green-deep ho
 export const SYNC_SECONDARY = `${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-hover aria-disabled:hover:bg-transparent`
 
 export const SYNC_DANGER = `${BUTTON} border-tily-error text-tily-error hover:bg-tily-green-hover aria-disabled:hover:bg-transparent`
+
+export const SYNC_CALLOUT_WARNING = 'rounded-md border border-tily-warning/40 bg-tily-warning/10 px-3 py-2 text-[12px] text-tily-warning'
+
+export const SYNC_CARD = 'flex flex-col gap-3 rounded-md border border-tily-line bg-tily-paper/40 px-3 py-3'
+
+export const SYNC_CARD_TITLE = 'text-[13px] font-semibold text-tily-ink'
+
+export const SYNC_CHIP = 'rounded border px-2 py-0.5 text-[12px] break-all'
+
+export const SYNC_DISCLOSURE = 'group flex flex-col gap-1.5'
+
+export const SYNC_DISCLOSURE_SUMMARY = 'flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-tily-ink-soft select-none hover:text-tily-ink [&::-webkit-details-marker]:hidden'

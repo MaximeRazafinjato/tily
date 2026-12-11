@@ -1,51 +1,55 @@
-import type { SyncPreviewAddresses, SyncPreviewNote, SyncPreviewText } from '../bridge/syncMessages'
+import { SyncCategory, type SyncPreviewAddresses, type SyncPreviewNote, type SyncPreviewText } from '../bridge/syncMessages'
 import { formatSyncBytes, SYNC_NOTE_KIND_LABELS } from '../sync/syncLabels'
 import { syncVisibleLines, syncVisibleText } from '../sync/syncVisibleText'
-import { SYNC_HINT, SYNC_LABEL, SYNC_RECEIVED_TEXT, SYNC_SUBTITLE, SYNC_VALUE } from './syncDialogStyles'
+import { SyncPreviewDisclosure } from './SyncPreviewDisclosure'
+import { SYNC_HINT, SYNC_VALUE } from './syncDialogStyles'
 
 interface SyncPreviewReceivedProps {
+  category: SyncCategory
   notes: SyncPreviewNote[]
   text: SyncPreviewText[]
   addresses?: SyncPreviewAddresses
 }
 
-export function SyncPreviewReceived({ notes, text, addresses }: SyncPreviewReceivedProps) {
+const plural = (count: number, singular: string, several: string): string => `${count} ${count === 1 ? singular : several}`
+
+export function SyncPreviewReceived({ category, notes, text, addresses }: SyncPreviewReceivedProps) {
+  if (category === SyncCategory.Notes) {
+    if (notes.length === 0) {
+      return <p className={SYNC_HINT}>Aucune note.</p>
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        {notes.map((note, index) => (
+          <SyncPreviewDisclosure key={`${index}-${note.kind}-${note.name}`} label={`${SYNC_NOTE_KIND_LABELS[note.kind]} « ${syncVisibleText(note.name)} » · ${note.length} caractères`}>
+            {syncVisibleLines(note.text)}
+          </SyncPreviewDisclosure>
+        ))}
+      </div>
+    )
+  }
+  if (category === SyncCategory.Text) {
+    if (text.length === 0) {
+      return <p className={SYNC_HINT}>Aucun texte.</p>
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        <p className={SYNC_HINT}>Dernières lignes de chaque pane, masquées pour Claude Code jusqu’à « Valider le texte » dans le pane.</p>
+        {text.map((pane, index) => (
+          <SyncPreviewDisclosure key={`${index}-${pane.pane}`} label={`${syncVisibleText(pane.pane)} · ${formatSyncBytes(pane.bytes)}`}>
+            {syncVisibleLines(pane.lines)}
+          </SyncPreviewDisclosure>
+        ))}
+      </div>
+    )
+  }
+  if (!addresses || addresses.panes === 0) {
+    return <p className={SYNC_HINT}>Aucun pane navigateur.</p>
+  }
   return (
-    <>
-      {notes.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className={SYNC_SUBTITLE}>Notes reçues</h3>
-          {notes.map((note, index) => (
-            <div key={`${index}-${note.kind}-${note.name}`} className="flex flex-col gap-1">
-              <span className={SYNC_LABEL}>{`${SYNC_NOTE_KIND_LABELS[note.kind]} « ${syncVisibleText(note.name)} » · ${note.length} caractères`}</span>
-              <pre className={SYNC_RECEIVED_TEXT}>
-                {syncVisibleLines(note.text)}
-              </pre>
-            </div>
-          ))}
-        </section>
-      )}
-      {text.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className={SYNC_SUBTITLE}>Texte des panes</h3>
-          <p className={SYNC_HINT}>Dernières lignes de chaque pane. Ce texte reste masqué pour Claude Code jusqu’à « Valider le texte » dans le pane concerné.</p>
-          {text.map((pane, index) => (
-            <div key={`${index}-${pane.pane}`} className="flex flex-col gap-1">
-              <span className={SYNC_LABEL}>{`${syncVisibleText(pane.pane)} · ${formatSyncBytes(pane.bytes)}`}</span>
-              <pre className={SYNC_RECEIVED_TEXT}>
-                {syncVisibleLines(pane.lines)}
-              </pre>
-            </div>
-          ))}
-        </section>
-      )}
-      {addresses && addresses.panes > 0 && (
-        <section className="flex flex-col gap-1">
-          <h3 className={SYNC_SUBTITLE}>Adresses</h3>
-          <p className={SYNC_VALUE}>{`${addresses.panes} ${addresses.panes === 1 ? 'pane navigateur' : 'panes navigateur'} : ${addresses.hosts.map((host) => syncVisibleText(host)).join(', ')}`}</p>
-          <p className={SYNC_HINT}>Chaque adresse ne s’ouvre qu’après un clic sur « Ouvrir » dans l’en-tête de son pane.</p>
-        </section>
-      )}
-    </>
+    <div className="flex flex-col gap-1">
+      <p className={SYNC_VALUE}>{`${plural(addresses.panes, 'pane navigateur', 'panes navigateur')} : ${addresses.hosts.map((host) => syncVisibleText(host)).join(', ')}`}</p>
+      <p className={SYNC_HINT}>Chaque adresse ne s’ouvre qu’après un clic sur « Ouvrir » dans l’en-tête de son pane.</p>
+    </div>
   )
 }
