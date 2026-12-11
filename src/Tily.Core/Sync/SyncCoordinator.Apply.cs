@@ -161,7 +161,7 @@ public sealed partial class SyncCoordinator
             throw new SyncException(SyncCoordinatorMessages.MissingGenesis);
         }
 
-        if (pending.Received.Any(entry => entry.Value.Version <= (sync.AcceptedFor(entry.Key)?.Version ?? 0)))
+        if (pending.Reinstate ? pending.Received.Any(entry => !IsAccepted(entry.Key, entry.Value, sync)) : pending.Received.Any(entry => entry.Value.Version <= (sync.AcceptedFor(entry.Key)?.Version ?? 0)))
         {
             throw new SyncException(SyncCoordinatorMessages.OutdatedPreview);
         }
@@ -171,6 +171,11 @@ public sealed partial class SyncCoordinator
             throw new SyncException(SyncCoordinatorMessages.LocalSessionChanged);
         }
     }
+
+    private static bool IsAccepted(SyncCategory category, SyncReceivedVersionModel received, SyncSettingsModel sync) =>
+        sync.AcceptedFor(category) is { } accepted
+        && accepted.Version == received.Version
+        && string.Equals(accepted.Blob, received.Blob, StringComparison.Ordinal);
 
     private sealed record SyncAwaitingSessionModel(long SessionVersion, bool Merged, IReadOnlyDictionary<SyncCategory, SyncReceivedVersionModel> Received);
 }

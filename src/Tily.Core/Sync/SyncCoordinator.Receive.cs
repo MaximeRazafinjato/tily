@@ -31,36 +31,29 @@ public sealed partial class SyncCoordinator
 
         var departure = await AdoptDepartureAsync(request.Settings, token);
         var sync = AdoptGenesis(registry);
-        var warnings = new List<string>(departure);
-        var alerts = new List<SyncAlertKind>();
-        var downloads = new Dictionary<SyncCategory, SyncReceivedModel>();
+        var downloads = new SyncDownloads(departure);
         foreach (var category in sync.Categories.Included())
         {
-            try
+            await downloads.TryAsync(category, () => engine.DownloadAsync(category, sync.AcceptedFor(category), sync.MinimumFor(category), token));
+        }
+
+        var reinstate = downloads.Received.Count == 0 && !request.Automatic;
+        if (reinstate)
+        {
+            foreach (var category in ReinstatedCategories(request.Settings, sync).Except(downloads.Refused))
             {
-                if (await engine.DownloadAsync(category, sync.AcceptedFor(category), sync.MinimumFor(category), token) is { } received)
-                {
-                    downloads[category] = received;
-                }
-            }
-            catch (SyncStaleKeyException exception)
-            {
-                warnings.Add(SyncCoordinatorMessages.Refused(category, exception.Message));
-                alerts.Add(SyncAlertKind.StaleKey);
-            }
-            catch (SyncException exception) when (RefusalMessages.Contains(exception.Message))
-            {
-                warnings.Add(SyncCoordinatorMessages.Refused(category, exception.Message));
+                await downloads.TryAsync(category, () => engine.DownloadAcceptedAsync(category, sync.AcceptedFor(category)!, sync.MinimumFor(category), token));
             }
         }
 
-        if (alerts.Count > 0)
+        if (downloads.Alerts.Count > 0)
         {
             Update(current => current with { Alerts = [.. current.Alerts.Where(alert => alert.Kind != SyncAlertKind.StaleKey), new SyncAlertModel(SyncAlertKind.StaleKey, time.GetUtcNow())] });
         }
 
-        var pending = downloads.Count == 0 ? null : PendingOf(request, registry, sync, downloads, warnings);
-        return new SyncFetchResultModel(registry, pending, warnings, alerts);
+        var warnings = downloads.Warnings;
+        var pending = downloads.Received.Count == 0 ? null : PendingOf(request, registry, sync, downloads.Received, warnings, reinstate);
+        return new SyncFetchResultModel(registry, pending, warnings, downloads.Alerts, pending is null && warnings.Count == 0);
     }
 
     private SyncPendingModel? PendingOf(
@@ -68,7 +61,8 @@ public sealed partial class SyncCoordinator
         SyncRegistryUpdateModel registry,
         SyncSettingsModel sync,
         IReadOnlyDictionary<SyncCategory, SyncReceivedModel> downloads,
-        List<string> warnings)
+        List<string> warnings,
+        bool reinstate)
     {
         var preferences = Received(downloads, SyncCategory.Preferences, warnings, bytes => SyncJson.Read<SyncPreferencesPayloadModel>(bytes), SyncPreferencesCodec.Validate);
         var shortcuts = Received(downloads, SyncCategory.Shortcuts, warnings, bytes => SyncJson.Read<SyncShortcutsPayloadModel>(bytes), payload => SyncShortcutsCodec.Validate(payload));
@@ -121,9 +115,10 @@ public sealed partial class SyncCoordinator
             Session = reception.Import,
             Merge = merge,
             MergeRefused = mergeRefused,
+            Reinstate = reinstate,
             RunningPanes = request.RunningPanes ?? [],
             DetachedWindows = request.DetachedWindows,
-            Conflicts = received.Keys.Where(category => IsLocallyChanged(category, exports, sync)).ToList(),
+            Conflicts = reinstate ? [] : received.Keys.Where(category => IsLocallyChanged(category, exports, sync)).ToList(),
             Warnings = warnings.Distinct(StringComparer.Ordinal).ToList()
         });
         return new SyncPendingModel
@@ -135,6 +130,7 @@ public sealed partial class SyncCoordinator
             Shortcuts = shortcuts,
             Session = reception.Import,
             ReceivedSession = merge is null ? null : reception.Alone,
+            Reinstate = reinstate,
             SessionKept = reception.Kept,
             SessionVersion = reception.SessionVersion,
             LocalStructure = exports.Structure
@@ -242,6 +238,43 @@ public sealed partial class SyncCoordinator
         {
             warnings.Add(SyncCoordinatorMessages.Refused(category, exception.Message));
             return null;
+        }
+    }
+
+    private sealed class SyncDownloads(IEnumerable<string> warnings)
+    {
+        public Dictionary<SyncCategory, SyncReceivedModel> Received { get; } = [];
+
+        public List<string> Warnings { get; } = [.. warnings];
+
+        public List<SyncAlertKind> Alerts { get; } = [];
+
+        public HashSet<SyncCategory> Refused { get; } = [];
+
+        public async Task TryAsync(SyncCategory category, Func<Task<SyncReceivedModel?>> download)
+        {
+            try
+            {
+                if (await download() is { } received)
+                {
+                    Received[category] = received;
+                }
+            }
+            catch (SyncStaleKeyException exception)
+            {
+                Refuse(category, exception.Message);
+                Alerts.Add(SyncAlertKind.StaleKey);
+            }
+            catch (SyncException exception) when (RefusalMessages.Contains(exception.Message))
+            {
+                Refuse(category, exception.Message);
+            }
+        }
+
+        private void Refuse(SyncCategory category, string reason)
+        {
+            Warnings.Add(SyncCoordinatorMessages.Refused(category, reason));
+            Refused.Add(category);
         }
     }
 

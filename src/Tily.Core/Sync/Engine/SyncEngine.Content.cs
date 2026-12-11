@@ -57,16 +57,9 @@ public sealed partial class SyncEngine
     public async Task<SyncReceivedModel?> DownloadAsync(SyncCategory category, SyncAcceptedModel? accepted, long minimum, CancellationToken token)
     {
         var state = await MemberStateAsync(token);
-        var blobs = await ReadBlobsAsync(state, await store.ListAsync(token), category, token);
-        if (blobs.Count == 0)
+        if (await BestBlobAsync(state, category, token) is not { } best)
         {
             return null;
-        }
-
-        var best = Best(blobs);
-        if (best is null)
-        {
-            throw blobs.Any(blob => blob.StaleKey) ? new SyncStaleKeyException() : new SyncException(blobs[0].Error!);
         }
 
         var version = best.Header!.Version;
@@ -88,8 +81,31 @@ public sealed partial class SyncEngine
             throw new SyncException(SyncMessages.VersionJump);
         }
 
-        var payload = SyncBlobCodec.Open(best.Content, state.DataKey, SyncCategories.MaxPayloadBytes(category));
-        return new SyncReceivedModel(category, version, best.Header.Emitter, best.Hash, payload);
+        return Opened(state, category, best);
+    }
+
+    public async Task<SyncReceivedModel?> DownloadAcceptedAsync(SyncCategory category, SyncAcceptedModel accepted, long minimum, CancellationToken token)
+    {
+        var state = await MemberStateAsync(token);
+        if (await BestBlobAsync(state, category, token) is not { } best)
+        {
+            return null;
+        }
+
+        var version = best.Header!.Version;
+        if (version < Math.Max(accepted.Version, minimum))
+        {
+            throw new SyncException(SyncMessages.Rollback);
+        }
+
+        if (version != accepted.Version)
+        {
+            return null;
+        }
+
+        return string.Equals(best.Hash, accepted.Blob, StringComparison.Ordinal)
+            ? Opened(state, category, best)
+            : throw new SyncException(SyncMessages.ConcurrentVersion);
     }
 
     public async Task<IReadOnlyList<SyncUploadModel>> RepublishAsync(
@@ -208,6 +224,20 @@ public sealed partial class SyncEngine
 
         return new SyncBlobModel(file, content, header, hash, null, false);
     }
+
+    private async Task<SyncBlobModel?> BestBlobAsync(SyncEngineStateModel state, SyncCategory category, CancellationToken token)
+    {
+        var blobs = await ReadBlobsAsync(state, await store.ListAsync(token), category, token);
+        if (blobs.Count == 0)
+        {
+            return null;
+        }
+
+        return Best(blobs) ?? throw (blobs.Any(blob => blob.StaleKey) ? new SyncStaleKeyException() : new SyncException(blobs[0].Error!));
+    }
+
+    private static SyncReceivedModel Opened(SyncEngineStateModel state, SyncCategory category, SyncBlobModel best) =>
+        new(category, best.Header!.Version, best.Header.Emitter, best.Hash, SyncBlobCodec.Open(best.Content, state.DataKey, SyncCategories.MaxPayloadBytes(category)));
 
     private static SyncBlobModel? Best(IEnumerable<SyncBlobModel> blobs) =>
         blobs.Where(blob => blob.IsValid)

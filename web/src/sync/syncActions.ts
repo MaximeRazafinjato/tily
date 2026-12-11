@@ -13,6 +13,7 @@ export const SYNC_FOLDER_FIELD = 'sync.approvedFolder'
 const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions'
 
 const APPLY_TITLE = 'Appliquer la configuration reçue ?'
+const REINSTATE_TITLE = 'Remettre la configuration du Drive ?'
 const APPLY_LABEL = 'Arrêter et appliquer'
 const RESTORE_TITLE = 'Restaurer cette configuration ?'
 const RESTORE_LABEL = 'Arrêter et restaurer'
@@ -85,6 +86,8 @@ export const fetchSyncContent = (): void => bridge.send({ type: 'sync.receive' }
 
 export const republishSync = (): void => bridge.send({ type: 'sync.republish' })
 
+export const syncPreviewTitle = ({ reinstate }: SyncPreview): string => (reinstate ? REINSTATE_TITLE : APPLY_TITLE)
+
 const panesClosedBy = (preview: SyncPreview, mode: SyncApplyMode): string[] =>
   mode === SyncApplyMode.Merge ? (preview.merge?.closedPanes ?? []) : currentPaneIds()
 
@@ -113,7 +116,7 @@ export const acceptSyncPreview = (validate: boolean, mode: SyncApplyMode): void 
       current.setPreview(preview)
     }
   }
-  requestClose(APPLY_TITLE, panesClosedBy(preview, mode), proceed, APPLY_LABEL, cancelled)
+  requestClose(syncPreviewTitle(preview), panesClosedBy(preview, mode), proceed, APPLY_LABEL, cancelled)
 }
 
 export const forgetPreviewAwaitingClose = (id?: string): void => {

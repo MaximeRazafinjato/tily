@@ -23,6 +23,7 @@ public static partial class SyncPreviewBuilder
             merge,
             input.MergeRefused is null ? null : SyncVisibleText.Of(input.MergeRefused, MaxTextShown),
             merge is null ? SyncApplyMode.Replace : SyncApplyMode.Merge,
+            input.Reinstate,
             import?.Notes.Select(note => new SyncPreviewNoteModel(note.Kind, SyncPreviewSession.Name(note.Name), SyncVisibleText.Of(note.Note, SyncSessionLimits.MaxNoteChars), note.Note.Length)).ToList() ?? [],
             import is null ? [] : TextOf(import),
             import is null || import.Urls.Count == 0 ? null : AddressesOf(import),

@@ -45,7 +45,7 @@ public sealed partial class SyncFeed
         {
             if (!automatic || result.Warnings.Count > 0)
             {
-                _options.PostMain(new { type = "sync.applied", categories = Array.Empty<string>(), warnings = result.Warnings });
+                _options.PostMain(new { type = "sync.applied", categories = Array.Empty<string>(), warnings = result.Warnings, message = result.UpToDate ? SyncCoordinatorMessages.UpToDate : null });
             }
 
             return;
@@ -325,6 +325,7 @@ public sealed partial class SyncFeed
         merge = preview.Merge,
         mergeRefused = preview.MergeRefused,
         mode = preview.Mode,
+        reinstate = preview.Reinstate,
         notes = preview.Notes,
         text = preview.Text,
         addresses = preview.Addresses,

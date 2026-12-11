@@ -10,4 +10,5 @@ public sealed record SyncFetchResultModel(
     SyncRegistryUpdateModel Registry,
     SyncPendingModel? Pending,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<SyncAlertKind> Alerts);
+    IReadOnlyList<SyncAlertKind> Alerts,
+    bool UpToDate = false);

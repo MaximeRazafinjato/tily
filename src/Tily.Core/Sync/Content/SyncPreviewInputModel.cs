@@ -24,6 +24,8 @@ public sealed record SyncPreviewInputModel
 
     public string? MergeRefused { get; init; }
 
+    public bool Reinstate { get; init; }
+
     public IReadOnlyCollection<string> RunningPanes { get; init; } = [];
 
     public int DetachedWindows { get; init; }

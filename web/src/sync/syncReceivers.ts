@@ -115,9 +115,9 @@ export const receiveSyncApplySession = (request: number, session: Session, text:
 const appliedStatus = (categories: SyncCategory[]): string =>
   categories.length > 0 ? `Configuration appliquée : ${categories.map((category) => SYNC_CATEGORY_LABELS[category]).join(', ')}.` : 'Configuration reçue : rien à appliquer.'
 
-export const receiveSyncApplied = (categories: SyncCategory[], warnings: string[]): void => {
+export const receiveSyncApplied = (categories: SyncCategory[], warnings: string[], message?: string): void => {
   useSyncStore.getState().markApplied()
-  const status = [appliedStatus(categories), ...warnings].join(' ')
+  const status = [message ?? appliedStatus(categories), ...warnings].join(' ')
   useHostStore.getState().setStatus(status, warnings.length > 0 ? StatusLevel.Warning : StatusLevel.Info)
 }
 

@@ -216,6 +216,7 @@ export interface SyncPreview {
   merge?: SyncPreviewSession
   mergeRefused?: string
   mode: SyncApplyMode
+  reinstate: boolean
   notes: SyncPreviewNote[]
   text: SyncPreviewText[]
   addresses?: SyncPreviewAddresses
@@ -253,7 +254,7 @@ export type SyncHostMessage =
   | { type: 'sync.preview'; preview: SyncPreview }
   | { type: 'sync.previewClosed'; id: string }
   | { type: 'sync.applySession'; request: number; session: Session; text: Record<string, string>; restore: boolean }
-  | { type: 'sync.applied'; categories: SyncCategory[]; warnings: string[] }
+  | { type: 'sync.applied'; categories: SyncCategory[]; warnings: string[]; message?: string }
   | { type: 'sync.rescueFailed'; message: string }
   | { type: 'sync.quarantine'; quarantine: SyncQuarantine }
   | { type: 'sync.deviceAdded'; device: SyncDevice }

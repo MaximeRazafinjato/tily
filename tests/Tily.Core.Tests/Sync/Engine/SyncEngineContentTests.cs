@@ -179,6 +179,67 @@ public sealed class SyncEngineContentTests : IDisposable
         await Assert.ThrowsAsync<SyncStaleKeyException>(() => desktop.Engine.DownloadAsync(SyncCategory.Session, null, 0, _network.Token));
     }
 
+    [Fact]
+    public async Task DownloadAcceptedAsync_WhenSameVersionAndBlob_ThenPayloadReturned()
+    {
+        var (desktop, laptop) = await PairAsync();
+        var upload = await desktop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session"), 3, _network.Token);
+
+        var received = await laptop.Engine.DownloadAcceptedAsync(SyncCategory.Session, Accepted(3, upload.Blob), 0, _network.Token);
+
+        Assert.Equal(("session", 3L, upload.Blob), (Encoding.UTF8.GetString(received!.Payload), received.Version, received.Blob));
+    }
+
+    [Fact]
+    public async Task DownloadAcceptedAsync_WhenSameVersionWithOtherBlob_ThenConcurrentVersion()
+    {
+        var (desktop, laptop) = await PairAsync();
+        await desktop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session"), 3, _network.Token);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => laptop.Engine.DownloadAcceptedAsync(SyncCategory.Session, Accepted(3, SyncHex.Hash([1])), 0, _network.Token));
+
+        Assert.Equal(SyncMessages.ConcurrentVersion, exception.Message);
+    }
+
+    [Fact]
+    public async Task DownloadAcceptedAsync_WhenDriveOlderThanAccepted_ThenRollback()
+    {
+        var (desktop, laptop) = await PairAsync();
+        var upload = await desktop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session"), 3, _network.Token);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => laptop.Engine.DownloadAcceptedAsync(SyncCategory.Session, Accepted(4, upload.Blob), 0, _network.Token));
+
+        Assert.Equal(SyncMessages.Rollback, exception.Message);
+    }
+
+    [Fact]
+    public async Task DownloadAcceptedAsync_WhenDriveNewerThanAccepted_ThenNothing()
+    {
+        var (desktop, laptop) = await PairAsync();
+        var upload = await desktop.Engine.UploadAsync(SyncCategory.Session, SyncEngineNetwork.Payload("session"), 3, _network.Token);
+
+        var received = await laptop.Engine.DownloadAcceptedAsync(SyncCategory.Session, Accepted(2, upload.Blob), 0, _network.Token);
+
+        Assert.Null(received);
+    }
+
+    [Fact]
+    public async Task DownloadAcceptedAsync_WhenAcceptedBlobSignedByRemovedPc_ThenUnknownDevice()
+    {
+        var (desktop, laptop) = await PairAsync();
+        var tower = await _network.PairedAsync(desktop, "TOUR");
+        var removedKeys = laptop.DeviceKeys;
+        await desktop.Engine.RemoveDeviceAsync(laptop.Id, _ => null, _network.Token);
+        await tower.Engine.RefreshRegistryAsync(_network.Token);
+        var dataKey = desktop.CurrentDataKey();
+        var forged = SyncBlobCodec.Seal(new SyncBlobHeaderModel(SyncCategory.Session, 9, removedKeys.DeviceId, desktop.Head().DataKeyId), SyncEngineNetwork.Payload("piège"), dataKey, removedKeys.SigningPrivate);
+        await _network.Drive.CreateAsync(SyncContentKeys.FileNameOf(dataKey, SyncCategory.Session), forged, _network.Token);
+
+        var exception = await Assert.ThrowsAsync<SyncException>(() => tower.Engine.DownloadAcceptedAsync(SyncCategory.Session, Accepted(9, SyncHex.Hash(forged)), 0, _network.Token));
+
+        Assert.Equal(SyncMessages.UnknownDevice, exception.Message);
+    }
+
     private async Task<(SyncEngineTestPc Desktop, SyncEngineTestPc Laptop)> PairAsync()
     {
         var (desktop, _) = await _network.ActivatedAsync("PC-BUREAU");

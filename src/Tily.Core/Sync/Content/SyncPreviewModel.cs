@@ -9,6 +9,7 @@ public sealed record SyncPreviewModel(
     SyncPreviewSessionModel? Merge,
     string? MergeRefused,
     SyncApplyMode Mode,
+    bool Reinstate,
     IReadOnlyList<SyncPreviewNoteModel> Notes,
     IReadOnlyList<SyncPreviewTextModel> Text,
     SyncPreviewAddressesModel? Addresses,

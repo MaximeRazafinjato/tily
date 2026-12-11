@@ -20,6 +20,8 @@ public sealed record SyncPendingModel
 
     public SyncSessionImportModel? ReceivedSession { get; init; }
 
+    public bool Reinstate { get; init; }
+
     public bool SessionKept { get; init; }
 
     public long SessionVersion { get; init; }
