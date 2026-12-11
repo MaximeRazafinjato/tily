@@ -3,6 +3,7 @@ import { assert, sleep } from './helpers.mjs'
 import { mcpClient } from './mcpcli.mjs'
 import { contentScenarios } from './syncContent.mjs'
 import { changedLocalFiles, debugExe, driveFiles, filesContaining, filesOf, freePort, keyVariants, localHashes, panesOf, RECOVERY, startInstance, stopInstance, WARNING_ACTIVATION, workspaceNamed } from './syncDriver.mjs'
+import { mergeScenarios } from './syncMerge.mjs'
 import { safetyScenarios } from './syncSafety.mjs'
 
 const TEMP = realpathSync.native(process.env.TEMP)
@@ -157,7 +158,7 @@ export async function syncSection({ test, out, port }) {
   try {
     await ctx.launch('a')
     await ctx.launch('b')
-    for (const scenario of [activation, firstSend, pairing, pairingName, masking, contentScenarios, safetyScenarios]) {
+    for (const scenario of [activation, firstSend, pairing, pairingName, masking, contentScenarios, mergeScenarios, safetyScenarios]) {
       await scenario(ctx)
     }
   } finally {

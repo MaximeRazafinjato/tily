@@ -21,9 +21,12 @@ const RECORDER = `(() => {
 
 export const SETTINGS = '[role=dialog][aria-label="Paramètres"]'
 export const PREVIEW = 'Appliquer la configuration reçue ?'
+export const REINSTATE = 'Remettre la configuration du Drive ?'
+export const MERGE_MODE = 'Ajouter les workspaces reçus'
+export const REPLACE_MODE = 'Remplacer mes workspaces'
 export const RECOVERY = 'Votre clé de secours'
 export const WARNING_ACTIVATION = 'Activer la synchronisation ?'
-const dialogSelector = (label) => `[role=alertdialog][aria-label=${JSON.stringify(label)}]`
+export const dialogSelector = (label) => `[role=alertdialog][aria-label=${JSON.stringify(label)}]`
 
 export function debugExe() {
   if (process.env.TILY_E2E_EXE) return process.env.TILY_E2E_EXE
@@ -203,15 +206,19 @@ function instanceOf(base) {
       const warnings = (await i.messages('sync.warning')).slice(fromWarnings).map((m) => m.message)
       return [...applied, ...warnings]
     },
-    async applyPreview({ validate = false } = {}) {
+    async chooseMode(label, title = PREVIEW) {
+      return c.eval(`(() => { const option = [...document.querySelector(${JSON.stringify(dialogSelector(title))}).querySelectorAll('label')].find(l => l.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input[type=radio]'); if (!option) return false; if (!option.checked) option.click(); return true })()`)
+    },
+    async applyPreview({ validate = false, mode = REPLACE_MODE, title = PREVIEW } = {}) {
       const applied = await i.count('sync.applied')
-      const text = await i.dialog(PREVIEW, 40000).catch(async () => {
+      const text = await i.dialog(title, 40000).catch(async () => {
         const state = await i.state()
         throw new Error(`aucun aperçu sur ${i.name} : ${JSON.stringify({ error: state?.error, warnings: (await i.warnings()).slice(-3) })}`)
       })
-      if (validate) await c.eval(`(() => { const box = document.querySelector(${JSON.stringify(dialogSelector(PREVIEW))}).querySelector('input[type=checkbox]'); if (!box.checked) box.click(); return true })()`)
+      if (validate) await c.eval(`(() => { const box = document.querySelector(${JSON.stringify(dialogSelector(title))}).querySelector('input[type=checkbox]'); if (!box.checked) box.click(); return true })()`)
+      await i.chooseMode(mode, title)
       await sleep(900)
-      await i.clickButton('Appliquer', dialogSelector(PREVIEW))
+      await i.clickButton('Appliquer', dialogSelector(title))
       if (await c.waitFor(`[...document.querySelectorAll('[role=alertdialog] button')].some(b => b.textContent.trim() === 'Arrêter et appliquer')`, 2500).catch(() => false)) {
         await i.clickButton('Arrêter et appliquer', '[role=alertdialog]')
       }

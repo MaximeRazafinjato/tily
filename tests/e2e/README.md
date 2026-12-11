@@ -71,6 +71,8 @@ node tests\e2e\battery.mjs sync 9351 - Y
 | Y-06 | Un octet du bloc de session modifié sur le faux Drive : B refuse en bloc avec l’avertissement « Signature invalide », `session.json` inchangé. |
 | Y-07 | Préférences reçues : `shells.json`, `editor.json` et `updates.json` de B identiques octet pour octet à leur état d’avant la première application (Y-03). |
 | Y-09 | Démarrage de secours : `sync\applying.json` en phase `applied`, B relancé ; aucun shell enfant de `Tily.exe` (`Get-CimInstance Win32_Process`) ni invite avant « Garder la configuration reçue », un shell après. |
+| Y-14 | B crée un workspace propre à B et un homonyme d’un workspace que A crée et envoie, avec un programme en cours dans chacun ; l’aperçu propose « Ajouter les workspaces reçus » par défaut (un programme arrêté), puis « Remplacer mes workspaces » (deux) ; l’ajout garde le workspace et le pane de B, hors quarantaine, et remplace l’homonyme. |
+| Y-15 | A ferme tous ses workspaces après son envoi ; « Récupérer » ouvre « Remettre la configuration du Drive ? », sans choix, qui les remet ; « Récupérer » suivant : « Ce PC est déjà à jour avec le Drive. ». |
 | Y-10 | Pane navigateur reçu avec Adresses : « Ouvrir example.com » dans l’en-tête, rien chargé avant le clic, `tily_browser_snapshot` refusé. |
 | Y-12 | Fenêtre détachée de B : `sync.send` refusé ; renommer l’onglet reçu détaché lève sa quarantaine. |
 | Y-08 | A retire B : nouvelle clé de secours sur A, B en phase `removed`, aucun fichier d’avant le retrait ni ancien registre sur le faux Drive. |
