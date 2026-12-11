@@ -17,6 +17,7 @@ export interface SyncTransfer {
   action: SyncTransferAction
   status: SyncTransferStatus
   error?: string
+  outcome?: string
   finishedAt?: number
 }
 
@@ -27,6 +28,9 @@ const OPERATIONS: Record<SyncTransferAction, SyncOperation> = {
   [SyncTransferAction.ForceSend]: SyncOperation.Sending,
   [SyncTransferAction.Fetch]: SyncOperation.Receiving,
 }
+
+export const withSyncFetchOutcome = (transfer: SyncTransfer | null, outcome: string): SyncTransfer | null =>
+  transfer?.action === SyncTransferAction.Fetch ? { ...transfer, outcome } : transfer
 
 export const syncTransferOperation = (action: SyncTransferAction): SyncOperation => OPERATIONS[action]
 
@@ -60,7 +64,7 @@ export const syncTransferResult = (transfer: SyncTransfer | null, state: SyncSta
   }
   const time = timeFormat.format(transfer.finishedAt)
   if (transfer.action === SyncTransferAction.Fetch) {
-    return `Configuration récupérée à ${time}.`
+    return transfer.outcome ?? `Récupération terminée à ${time}.`
   }
   return state.conflicts.length > 0 ? `Envoi terminé à ${time}, sauf les catégories en conflit.` : `Configuration envoyée à ${time}.`
 }

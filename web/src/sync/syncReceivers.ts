@@ -73,6 +73,7 @@ export const receiveSyncJoinReview = (review: SyncJoinReview): void => useSyncSt
 export const receiveSyncPreview = (preview: SyncPreview): void => {
   forgetPreviewAwaitingClose()
   useSyncStore.getState().setPreview(preview)
+  useSyncStore.getState().noteFetchOutcome('Configuration du Drive à examiner dans l’aperçu.')
 }
 
 export const receiveSyncPreviewClosed = (id: string): void => {
@@ -119,7 +120,9 @@ const appliedStatus = (categories: SyncCategory[]): string =>
 
 export const receiveSyncApplied = (categories: SyncCategory[], warnings: string[], message?: string): void => {
   useSyncStore.getState().markApplied()
-  const status = [message ?? appliedStatus(categories), ...warnings].join(' ')
+  const outcome = message ?? appliedStatus(categories)
+  useSyncStore.getState().noteFetchOutcome(outcome)
+  const status = [outcome, ...warnings].join(' ')
   useHostStore.getState().setStatus(status, warnings.length > 0 ? StatusLevel.Warning : StatusLevel.Info)
 }
 

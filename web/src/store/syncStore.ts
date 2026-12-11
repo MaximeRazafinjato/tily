@@ -3,7 +3,7 @@ import type { BrowserPending } from '../bridge/browserMessages'
 import type { SyncAlert, SyncAlertKind, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRecoveryKeyFile, SyncRescue, SyncState } from '../bridge/syncMessages'
 import { EMPTY_SYNC_QUARANTINE } from '../sync/syncQuarantine'
 import type { SyncConfirmation } from '../sync/syncConfirmations'
-import { nextSyncTransfer, type SyncTransfer } from '../sync/syncTransfer'
+import { nextSyncTransfer, withSyncFetchOutcome, type SyncTransfer } from '../sync/syncTransfer'
 import type { SyncWarningRequest } from '../sync/syncWarnings'
 
 interface SyncStoreState {
@@ -26,6 +26,7 @@ interface SyncStoreState {
   setRecoveryKey: (recoveryKey: string | null) => void
   setRecoveryKeyFile: (recoveryKeyFile: SyncRecoveryKeyFile) => void
   setTransfer: (transfer: SyncTransfer) => void
+  noteFetchOutcome: (outcome: string) => void
   setPairingRequest: (pairingRequest: SyncPairingRequest | null) => void
   setPreview: (preview: SyncPreview | null) => void
   setJoinReview: (joinReview: SyncJoinReview | null) => void
@@ -62,6 +63,7 @@ export const useSyncStore = create<SyncStoreState>()((set) => ({
   setRecoveryKey: (recoveryKey) => set({ recoveryKey, recoveryKeyFile: null }),
   setRecoveryKeyFile: (recoveryKeyFile) => set((current) => (current.recoveryKey ? { recoveryKeyFile } : current)),
   setTransfer: (transfer) => set({ transfer }),
+  noteFetchOutcome: (outcome) => set((current) => ({ transfer: withSyncFetchOutcome(current.transfer, outcome) })),
   setPairingRequest: (pairingRequest) => set({ pairingRequest }),
   setPreview: (preview) => set({ preview }),
   setJoinReview: (joinReview) => set({ joinReview }),
