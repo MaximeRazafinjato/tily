@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { SyncCategory, SyncDisconnectReason, SyncPhase, type SyncState } from '../bridge/syncMessages'
+import { SyncCategory, SyncDisconnectReason, SyncOperation, SyncPhase, type SyncState } from '../bridge/syncMessages'
 import { useSyncStore } from '../store/syncStore'
 import {
   askSyncConfirmation,
@@ -19,6 +19,7 @@ import {
 import { SyncConfirmationKind } from '../sync/syncConfirmations'
 import { formatSyncDate } from '../sync/syncLabels'
 import { SYNC_OPERATION_LABELS, SYNC_PHASE_MESSAGES, SYNC_REVOKED_MESSAGE } from '../sync/syncSettingsText'
+import { SyncTransferAction, SyncTransferStatus, syncTransferPending, syncTransferResult, syncTransferRunning, type SyncTransfer } from '../sync/syncTransfer'
 import { syncVisibleText } from '../sync/syncVisibleText'
 import { SYNC_CATEGORY_LABELS } from '../sync/syncWarnings'
 import { Icon } from './Icon'
@@ -26,7 +27,7 @@ import { IconName } from './iconName'
 import { SettingsField } from './SettingsField'
 import { SettingsGroupTitle } from './SettingsGroupTitle'
 import { SettingsPanel } from './SettingsPanel'
-import { SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_LABEL, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
+import { SETTINGS_HINT, SETTINGS_INPUT, SETTINGS_LABEL } from './settingsStyles'
 import { Spinner } from './Spinner'
 import { SyncAlertBanner } from './SyncAlertBanner'
 import { SyncApprovedFolders } from './SyncApprovedFolders'
@@ -36,7 +37,8 @@ import { SyncDeviceList } from './SyncDeviceList'
 import { SyncPairingField } from './SyncPairingField'
 import { SyncPassphraseFields } from './SyncPassphraseFields'
 import { SyncRecoveryFields } from './SyncRecoveryFields'
-import { SYNC_DANGER } from './syncDialogStyles'
+import { SyncTransferButton } from './SyncTransferButton'
+import { SYNC_DANGER, SYNC_PRIMARY, SYNC_SECONDARY } from './syncDialogStyles'
 import { SYNC_ACTIONS, SYNC_FINGERPRINT, SYNC_WARNING } from './syncSettingsStyles'
 
 interface SyncSettingsSectionProps {
@@ -57,6 +59,7 @@ const UNSAVED_DRAFT = 'Modifications des Paramètres non enregistrées : l’env
 const QUARANTINE_TIP = 'Les noms, notes et adresses reçus restent masqués pour Claude Code jusqu’à leur validation, ou jusqu’à ce que vous les modifiiez. Le texte des panes se valide pane par pane, depuis son bandeau.'
 const REVOKE_TIP = 'Révoque le jeton Google de ce PC, qui devra se reconnecter. Pour couper l’accès d’un PC retiré, retirez aussi Tily des autorisations de votre compte Google, puis reconnectez vos autres PC.'
 const JOIN_PHASES = [SyncPhase.NeedsPairing, SyncPhase.KeysLost, SyncPhase.Removed, SyncPhase.Diverged]
+const TRANSFER_OPERATIONS = [SyncOperation.Sending, SyncOperation.Receiving]
 
 const askReset = (): void => askSyncConfirmation({ kind: SyncConfirmationKind.Reset })
 const askDisconnect = (): void => askSyncConfirmation({ kind: SyncConfirmationKind.Disconnect })
@@ -98,25 +101,39 @@ const phaseMessage = (phase: SyncPhase): ReactNode => {
   return message && <p className={`col-span-2 ${phase === SyncPhase.Unavailable ? SETTINGS_HINT : SYNC_WARNING}`}>{message}</p>
 }
 
-const statusField = (state: SyncState): ReactNode => {
-  if (!state.busy && !state.error) {
+const transferShown = (state: SyncState): boolean => state.phase === SyncPhase.Ready && state.busy !== undefined && TRANSFER_OPERATIONS.includes(state.busy)
+
+const statusField = (state: SyncState, transfer: SyncTransfer | null): ReactNode => {
+  const busy = state.busy && !transferShown(state)
+  const error = state.error && !(transfer?.status === SyncTransferStatus.Failed && transfer.error === state.error)
+  if (!busy && !error) {
     return null
   }
   return (
     <div role="status" className="col-span-2 flex flex-col gap-1">
-      {state.busy && (
+      {busy && state.busy && (
         <span className={`flex items-center gap-2 ${SETTINGS_LABEL}`}>
           <Spinner size={11} className="text-tily-green" />
           {SYNC_OPERATION_LABELS[state.busy]}
         </span>
       )}
-      {state.error && <span className="text-[12px] text-tily-error">{state.error}</span>}
+      {error && <span className="text-[12px] text-tily-error">{state.error}</span>}
     </div>
+  )
+}
+
+const transferResult = (state: SyncState, transfer: SyncTransfer | null): ReactNode => {
+  const failed = transfer?.status === SyncTransferStatus.Failed
+  return (
+    <span role="status" className={`text-[12px] empty:hidden ${failed ? 'text-tily-error' : 'text-tily-green-deep'}`}>
+      {failed ? transfer.error : syncTransferResult(transfer, state)}
+    </span>
   )
 }
 
 export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps) {
   const state = useSyncStore((store) => store.state)
+  const transfer = useSyncStore((store) => store.transfer)
   const deviceName = state?.device?.name ?? ''
   const [name, setName] = useState(deviceName)
   const [seenDeviceName, setSeenDeviceName] = useState(deviceName)
@@ -137,7 +154,10 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
     )
   }
 
-  const busy = state.busy !== undefined
+  const busy = state.busy !== undefined || syncTransferPending(transfer)
+  const transferButton = (action: SyncTransferAction, label: string, runningLabel: string, className: string, onClick: () => void) => (
+    <SyncTransferButton label={label} runningLabel={runningLabel} running={syncTransferRunning(transfer, state, action)} disabled={busy} className={className} onClick={onClick} />
+  )
   const trimmedName = name.trim()
   const nameValid = trimmedName.length > 0 && trimmedName.length <= NAME_MAX
   const renamable = !busy && nameValid && trimmedName !== deviceName
@@ -158,7 +178,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
     <input id={NAME_ID} type="text" className={SETTINGS_INPUT} value={name} maxLength={NAME_MAX} placeholder="Nom de Windows par défaut" autoComplete="off" spellCheck={false} data-sync-field="" onChange={handleNameChange} onKeyDown={handleNameKeyDown} />
   )
   const disconnectButton = (
-    <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : askDisconnect}>
+    <button type="button" className={SYNC_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : askDisconnect}>
       Se déconnecter
     </button>
   )
@@ -175,11 +195,11 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
       <SyncCategoryFields categories={state.categories} />
       <div className={`col-span-2 ${SYNC_ACTIONS}`}>
         {state.device ? (
-          <button type="button" className={SETTINGS_PRIMARY} aria-disabled={busy} onClick={busy ? undefined : connectSync}>
+          <button type="button" className={SYNC_PRIMARY} aria-disabled={busy} onClick={busy ? undefined : connectSync}>
             Se reconnecter
           </button>
         ) : (
-          <button type="button" className={SETTINGS_PRIMARY} aria-disabled={busy || trimmedName.length > NAME_MAX} onClick={busy ? undefined : handleActivate}>
+          <button type="button" className={SYNC_PRIMARY} aria-disabled={busy || trimmedName.length > NAME_MAX} onClick={busy ? undefined : handleActivate}>
             Activer la synchronisation
           </button>
         )}
@@ -191,7 +211,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
     <div className={`col-span-2 ${SYNC_ACTIONS}`}>
       <Spinner size={11} className="text-tily-green" />
       <span className={`${SETTINGS_LABEL} flex-1`}>Connexion à Google dans votre navigateur…</span>
-      <button type="button" className={SETTINGS_SECONDARY} onClick={cancelSyncConnect}>
+      <button type="button" className={SYNC_SECONDARY} onClick={cancelSyncConnect}>
         Annuler
       </button>
     </div>
@@ -216,7 +236,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
     <>
       {accountField(state)}
       <div className={`col-span-2 ${SYNC_ACTIONS}`}>
-        <button type="button" className={SETTINGS_PRIMARY} aria-disabled={busy} data-tip="Renvoie le registre des PC et la configuration de ce PC sur le Drive." onClick={busy ? undefined : republishSync}>
+        <button type="button" className={SYNC_PRIMARY} aria-disabled={busy} data-tip="Renvoie le registre des PC et la configuration de ce PC sur le Drive." onClick={busy ? undefined : republishSync}>
           Republier depuis ce PC
         </button>
         <button type="button" className={SYNC_DANGER} aria-disabled={busy} onClick={busy ? undefined : askReset}>
@@ -234,7 +254,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
       </SettingsField>
       <p className={`col-span-2 ${SETTINGS_LABEL}`}>Le PC appairé affiche le nom et l’empreinte de ce PC : vérifiez qu’elle est identique avant qu’il accepte.</p>
       <div className={`col-span-2 ${SYNC_ACTIONS}`}>
-        <button type="button" className={SETTINGS_SECONDARY} onClick={cancelSyncPairing}>
+        <button type="button" className={SYNC_SECONDARY} onClick={cancelSyncPairing}>
           Annuler
         </button>
       </div>
@@ -247,7 +267,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
       <SettingsField label="Nom de ce PC" htmlFor={NAME_ID} tip={NAME_TIP}>
         <span className="flex gap-1">
           {nameInput}
-          <button type="button" className={`${SETTINGS_SECONDARY} shrink-0`} aria-disabled={!renamable} data-tip="Entrée" onClick={handleRename}>
+          <button type="button" className={`${SYNC_SECONDARY} shrink-0`} aria-disabled={!renamable} data-tip="Entrée" onClick={handleRename}>
             Renommer
           </button>
         </span>
@@ -262,13 +282,10 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
       <SyncCategoryFields categories={state.categories} mode={state.mode} />
       <SettingsField label="Configuration" tip={TRANSFER_TIP}>
         <span className={SYNC_ACTIONS}>
-          <button type="button" className={SETTINGS_PRIMARY} aria-disabled={busy} onClick={busy ? undefined : send}>
-            Envoyer
-          </button>
-          <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : fetchSyncContent}>
-            Récupérer
-          </button>
+          {transferButton(SyncTransferAction.Send, 'Envoyer', 'Envoi…', SYNC_PRIMARY, send)}
+          {transferButton(SyncTransferAction.Fetch, 'Récupérer', 'Récupération…', SYNC_SECONDARY, fetchSyncContent)}
         </span>
+        {transferResult(state, transfer)}
         {unsaved && <span className={SYNC_WARNING}>{UNSAVED_DRAFT}</span>}
         <span className={SETTINGS_HINT}>{transferText(state)}</span>
       </SettingsField>
@@ -276,12 +293,8 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
         <SettingsField label="Conflit">
           <span className={SYNC_WARNING}>{conflictText(state.conflicts)}</span>
           <span className={SYNC_ACTIONS}>
-            <button type="button" className={SETTINGS_SECONDARY} aria-disabled={busy} onClick={busy ? undefined : fetchSyncContent}>
-              Récupérer
-            </button>
-            <button type="button" className={SYNC_DANGER} aria-disabled={busy} onClick={busy ? undefined : forceSend}>
-              Envoyer quand même
-            </button>
+            {transferButton(SyncTransferAction.Fetch, 'Récupérer', 'Récupération…', SYNC_SECONDARY, fetchSyncContent)}
+            {transferButton(SyncTransferAction.ForceSend, 'Envoyer quand même', 'Envoi…', SYNC_DANGER, forceSend)}
           </span>
         </SettingsField>
       )}
@@ -291,7 +304,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
             <>
               <span className={SETTINGS_LABEL}>{quarantineText(state.quarantined)}</span>
               <span>
-                <button type="button" className={SETTINGS_SECONDARY} onClick={validateAllSyncContent}>
+                <button type="button" className={SYNC_SECONDARY} onClick={validateAllSyncContent}>
                   Valider les noms, notes et adresses pour Claude Code
                 </button>
               </span>
@@ -308,7 +321,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
             <button type="button" className={SYNC_DANGER} aria-disabled={busy} onClick={busy ? undefined : revokeSyncAccess}>
               Révoquer l’accès Google de ce PC
             </button>
-            <button type="button" className={SETTINGS_SECONDARY} onClick={openGooglePermissions}>
+            <button type="button" className={SYNC_SECONDARY} onClick={openGooglePermissions}>
               Ouvrir les autorisations du compte Google
             </button>
           </span>
@@ -348,7 +361,7 @@ export function SyncSettingsSection({ title, unsaved }: SyncSettingsSectionProps
     <SettingsPanel title={title} tip={PANEL_TIP}>
       <SyncAlertBanner />
       {phaseMessage(state.phase)}
-      {statusField(state)}
+      {statusField(state, transfer)}
       {renderPhase()}
     </SettingsPanel>
   )

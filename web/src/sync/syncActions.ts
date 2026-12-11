@@ -7,6 +7,7 @@ import { useSyncStore } from '../store/syncStore'
 import { requestClose } from '../terminal/closeGuard'
 import { NO_DISCONNECT_OPTIONS, SyncConfirmationKind, type SyncConfirmation, type SyncDisconnectOptions } from './syncConfirmations'
 import type { SyncQuarantine } from './syncQuarantine'
+import { startSyncTransfer, SyncTransferAction } from './syncTransfer'
 import { effectiveSyncCategories, syncCategoryWarnings, SyncWarningKind } from './syncWarnings'
 
 export const SYNC_FOLDER_FIELD = 'sync.approvedFolder'
@@ -80,9 +81,15 @@ export const setSyncMode = (mode: SyncMode): void => bridge.send({ type: 'sync.s
 
 export const renameSyncDevice = (name: string): void => bridge.send({ type: 'sync.rename', name })
 
-export const sendSyncContent = (confirmed = false): void => bridge.send({ type: 'sync.send', confirmed })
+export const sendSyncContent = (confirmed = false): void => {
+  useSyncStore.getState().setTransfer(startSyncTransfer(confirmed ? SyncTransferAction.ForceSend : SyncTransferAction.Send))
+  bridge.send({ type: 'sync.send', confirmed })
+}
 
-export const fetchSyncContent = (): void => bridge.send({ type: 'sync.receive' })
+export const fetchSyncContent = (): void => {
+  useSyncStore.getState().setTransfer(startSyncTransfer(SyncTransferAction.Fetch))
+  bridge.send({ type: 'sync.receive' })
+}
 
 export const republishSync = (): void => bridge.send({ type: 'sync.republish' })
 

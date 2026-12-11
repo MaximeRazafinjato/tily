@@ -3,12 +3,14 @@ import type { BrowserPending } from '../bridge/browserMessages'
 import type { SyncAlert, SyncAlertKind, SyncDevice, SyncJoinReview, SyncPairingRequest, SyncPreview, SyncQuarantine, SyncRecoveryKeyFile, SyncRescue, SyncState } from '../bridge/syncMessages'
 import { EMPTY_SYNC_QUARANTINE } from '../sync/syncQuarantine'
 import type { SyncConfirmation } from '../sync/syncConfirmations'
+import { nextSyncTransfer, type SyncTransfer } from '../sync/syncTransfer'
 import type { SyncWarningRequest } from '../sync/syncWarnings'
 
 interface SyncStoreState {
   state: SyncState | null
   recoveryKey: string | null
   recoveryKeyFile: SyncRecoveryKeyFile | null
+  transfer: SyncTransfer | null
   pairingRequest: SyncPairingRequest | null
   preview: SyncPreview | null
   joinReview: SyncJoinReview | null
@@ -23,6 +25,7 @@ interface SyncStoreState {
   setState: (state: SyncState) => void
   setRecoveryKey: (recoveryKey: string | null) => void
   setRecoveryKeyFile: (recoveryKeyFile: SyncRecoveryKeyFile) => void
+  setTransfer: (transfer: SyncTransfer) => void
   setPairingRequest: (pairingRequest: SyncPairingRequest | null) => void
   setPreview: (preview: SyncPreview | null) => void
   setJoinReview: (joinReview: SyncJoinReview | null) => void
@@ -43,6 +46,7 @@ export const useSyncStore = create<SyncStoreState>()((set) => ({
   state: null,
   recoveryKey: null,
   recoveryKeyFile: null,
+  transfer: null,
   pairingRequest: null,
   preview: null,
   joinReview: null,
@@ -54,9 +58,10 @@ export const useSyncStore = create<SyncStoreState>()((set) => ({
   confirmation: null,
   appliedAt: null,
   pendingUrls: {},
-  setState: (state) => set({ state, deviceNotices: state.deviceNotices, alerts: state.alerts }),
+  setState: (state) => set((current) => ({ state, deviceNotices: state.deviceNotices, alerts: state.alerts, transfer: nextSyncTransfer(current.transfer, state) })),
   setRecoveryKey: (recoveryKey) => set({ recoveryKey, recoveryKeyFile: null }),
   setRecoveryKeyFile: (recoveryKeyFile) => set((current) => (current.recoveryKey ? { recoveryKeyFile } : current)),
+  setTransfer: (transfer) => set({ transfer }),
   setPairingRequest: (pairingRequest) => set({ pairingRequest }),
   setPreview: (preview) => set({ preview }),
   setJoinReview: (joinReview) => set({ joinReview }),
