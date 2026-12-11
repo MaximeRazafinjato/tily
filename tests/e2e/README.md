@@ -60,6 +60,7 @@ node tests\e2e\battery.mjs sync 9351 - Y
 - Ports DevTools : le premier libre à partir du port donné pour `A`, le suivant libre pour `B`.
 - Dossiers, sous le chemin long de `%TEMP%` (le faux Drive refuse un chemin court 8.3 du type `NOMUTI~1`) : `tily-sync-a`, `tily-sync-b`, `tily-fake-drive` (`TILY_SYNC_FAKE_DRIVE_DIR` des deux instances) et `tily-sync-projects` (racine des projets des deux PC). Ils sont recréés au début et supprimés à la fin (`Y-NET`).
 - Résultats et captures dans `%TILY_E2E_DIR%\results-sync\`.
+- Avant d’ouvrir ou d’attendre un pane navigateur (Y-10 sur B, Y-11 sur A), la fenêtre de l’instance est restaurée et remise au premier plan sans être activée : une fenêtre réduite ne rend plus son interface, et un pane navigateur ne démarre qu’une fois rendu.
 
 | Test | Scénario |
 | --- | --- |

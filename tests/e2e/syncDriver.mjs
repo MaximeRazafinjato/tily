@@ -63,6 +63,20 @@ export function freePort(start) {
   return port
 }
 
+const WINDOW_API = `Add-Type -Namespace TilyE2e -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int command); [DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr window, System.IntPtr after, int x, int y, int width, int height, uint flags);'`
+const SHOW_WITHOUT_ACTIVATION = 4
+const TOPMOST = -1
+const NOT_TOPMOST = -2
+const KEEP_GEOMETRY_WITHOUT_ACTIVATION = 0x13
+
+export function showWindow(pid) {
+  const script = `${WINDOW_API}
+$window = (Get-Process -Id ${Number(pid)}).MainWindowHandle
+if ([TilyE2e.Window]::IsIconic($window)) { [void][TilyE2e.Window]::ShowWindow($window, ${SHOW_WITHOUT_ACTIVATION}) }
+foreach ($after in ${TOPMOST}, ${NOT_TOPMOST}) { [void][TilyE2e.Window]::SetWindowPos($window, [System.IntPtr]$after, 0, 0, 0, 0, ${KEEP_GEOMETRY_WITHOUT_ACTIVATION}) }`
+  execSync(`powershell.exe -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(script, 'utf16le').toString('base64')}`, { stdio: 'ignore' })
+}
+
 const containsText = (buffer, text) => buffer.includes(Buffer.from(text, 'utf8')) || buffer.includes(Buffer.from(text, 'utf16le'))
 
 export const keyVariants = (key) => [key, key.replace(/-/g, ''), key.replace(/-/g, ' ')]
@@ -122,6 +136,10 @@ function instanceOf(base) {
     async messages(type) { return c.eval(`window.__e2eSync.filter(m => m.type === ${JSON.stringify(type)})`) },
     async sent() { return c.eval(`window.__e2eSent.slice()`) },
     async clipboardCalls() { return c.eval(`window.__e2eClipboard`) },
+    async reveal() {
+      showWindow(i.pid)
+      await c.waitFor(`document.visibilityState === 'visible'`, 5000)
+    },
     async post(message) { await c.eval(`chrome.webview.postMessage(${JSON.stringify(message)}), true`) },
     async state() { return (await i.messages('sync.state')).at(-1) },
     async waitState(predicate, timeout = 30000, label = 'état attendu') {

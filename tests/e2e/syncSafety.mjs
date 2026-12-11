@@ -30,6 +30,7 @@ const browserAddresses = (ctx) => ctx.test('Y-10', async () => {
   assert(sync.pendingUrls[pane.id] === RECEIVED_URL, 'adresse en attente : ' + JSON.stringify(sync.pendingUrls))
   assert(sync.quarantine.urlPanes.includes(pane.id), 'adresse reçue hors quarantaine')
   await b.s.escapeAll()
+  await b.reveal()
   await tool(b.dataDir, 'focus', b.s.caller, { pane: pane.id })
   const button = `[...document.querySelectorAll('[data-pane-id="${pane.id}"] button')].find(e => e.textContent.trim() === 'Ouvrir example.com')`
   await b.c.waitFor(`!!${button}`, 10000)
@@ -104,6 +105,7 @@ const downloads = (ctx) => ctx.test('Y-11', async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   try {
     await a.s.escapeAll()
+    await a.reveal()
     await tool(a.dataDir, 'browserOpen', a.s.caller, { url: `http://localhost:${server.address().port}/dl.html`, placement: 'tab' }, 60000)
     let target
     for (let attempt = 0; attempt < 40 && !target; attempt++) { await sleep(300); target = await pageTarget(a.port, '/dl.html') }
