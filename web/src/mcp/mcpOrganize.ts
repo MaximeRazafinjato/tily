@@ -1,8 +1,11 @@
 import { activePane, activeTab, createOwnedPane, createOwnedTab, createOwnedWorkspace, DEFAULT_SHELL, folderName, panesOf, splitLeaf, SplitAxis, type Pane, type Tab, type Workspace } from '../model/session'
 import { useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
+import type { SyncQuarantine } from '../sync/syncQuarantine'
 import { terminalRegistry } from '../terminal/terminalRegistry'
 import { flagArgument, textArgument, type McpArguments } from './mcpArguments'
+import type { McpCaller } from './mcpConsent'
+import { mcpTabName, mcpWorkspaceName } from './mcpNames'
 import { locationOf, placeOf, requirePlace, requireSession, requireTab, requireWorkspace } from './mcpPanes'
 
 enum SplitDirection {
@@ -60,15 +63,17 @@ const isDisplayed = (tabId: string): boolean => {
   return workspace?.active === tabId
 }
 
-const created = (workspace: Workspace, tab: Tab, pane: Pane, command: string | undefined, what: string): McpCreated => {
+const created = (workspace: Workspace, tab: Tab, pane: Pane, command: string | undefined, what: string, quarantine: SyncQuarantine): McpCreated => {
   const shown = isDisplayed(tab.id)
-  const where = `« ${workspace.name} › ${tab.name} »`
+  const workspaceName = mcpWorkspaceName(requireSession(), workspace, quarantine)
+  const tabName = mcpTabName(workspace, tab, quarantine)
+  const where = `« ${workspaceName} › ${tabName} »`
   const message = shown
     ? `${what} ${where}${command ? ` : la commande « ${command} » démarre dès l’invite.` : ', son shell démarre.'}`
     : `${what} ${where} sans changer l’affichage : son shell démarrera à son premier affichage (tily_focus).`
   return {
-    workspace: { id: workspace.id, name: workspace.name },
-    tab: { id: tab.id, name: tab.name },
+    workspace: { id: workspace.id, name: workspaceName },
+    tab: { id: tab.id, name: tabName },
     pane: { id: pane.id, path: pane.path, shell: pane.shell },
     shown,
     command,
@@ -82,8 +87,8 @@ const prepareStart = (pane: Pane, command: string | undefined): void => {
   }
 }
 
-export const openWorkspace = (values: McpArguments, caller: string | undefined): McpCreated => {
-  const owner = requireCaller(caller)
+export const openWorkspace = (values: McpArguments, caller: McpCaller): McpCreated => {
+  const owner = requireCaller(caller.pane)
   const path = textArgument(values, 'path')
   if (!path) {
     throw new Error('Indiquez le dossier du workspace.')
@@ -100,13 +105,13 @@ export const openWorkspace = (values: McpArguments, caller: string | undefined):
       draft.active = workspace.id
     }
   })
-  return created(workspace, tab, pane, command, 'Workspace ouvert, avec l’onglet')
+  return created(workspace, tab, pane, command, 'Workspace ouvert, avec l’onglet', caller.quarantine)
 }
 
-export const newTab = (values: McpArguments, caller: string | undefined): McpCreated => {
-  const owner = requireCaller(caller)
+export const newTab = (values: McpArguments, caller: McpCaller): McpCreated => {
+  const owner = requireCaller(caller.pane)
   const session = requireSession()
-  const callerPlace = placeOf(session, caller)
+  const callerPlace = placeOf(session, caller.pane)
   const workspace = requireWorkspace(textArgument(values, 'workspace') ?? callerPlace?.workspace.id ?? session.active)
   const reference = callerPlace?.workspace.id === workspace.id ? callerPlace.pane : activePane(activeTab(workspace))
   const command = textArgument(values, 'command')
@@ -126,7 +131,7 @@ export const newTab = (values: McpArguments, caller: string | undefined): McpCre
       }
     }
   })
-  return created(workspace, tab, pane, command, 'Onglet ouvert :')
+  return created(workspace, tab, pane, command, 'Onglet ouvert :', caller.quarantine)
 }
 
 const directionOf = (value: string | undefined): SplitDirection => {
@@ -137,9 +142,9 @@ const directionOf = (value: string | undefined): SplitDirection => {
   return direction as SplitDirection
 }
 
-export const splitPane = (values: McpArguments, caller: string | undefined): McpCreated => {
-  const owner = requireCaller(caller)
-  const place = requirePlace(textArgument(values, 'pane') ?? caller)
+export const splitPane = (values: McpArguments, caller: McpCaller): McpCreated => {
+  const owner = requireCaller(caller.pane)
+  const place = requirePlace(textArgument(values, 'pane') ?? caller.pane)
   const axis = AXES[directionOf(textArgument(values, 'direction'))]
   const command = textArgument(values, 'command')
   const focus = flagArgument(values, 'focus')
@@ -160,12 +165,17 @@ export const splitPane = (values: McpArguments, caller: string | undefined): Mcp
       draft.active = workspace.id
     }
   })
-  return created(place.workspace, place.tab, pane, command, 'Split ouvert dans')
+  return created(place.workspace, place.tab, pane, command, 'Split ouvert dans', caller.quarantine)
 }
 
-const shownContext = (paneId: string): McpShown => {
+const shownContext = (paneId: string, quarantine: SyncQuarantine): McpShown => {
   const place = requirePlace(paneId)
-  return { workspace: { id: place.workspace.id, name: place.workspace.name }, tab: { id: place.tab.id, name: place.tab.name }, pane: place.pane.id, message: `« ${locationOf(place)} » est affiché.` }
+  return {
+    workspace: { id: place.workspace.id, name: mcpWorkspaceName(requireSession(), place.workspace, quarantine) },
+    tab: { id: place.tab.id, name: mcpTabName(place.workspace, place.tab, quarantine) },
+    pane: place.pane.id,
+    message: `« ${locationOf(place, quarantine)} » est affiché.`,
+  }
 }
 
 const singleTarget = (values: McpArguments, names: string[], message: string): [string, string] => {
@@ -179,25 +189,25 @@ const singleTarget = (values: McpArguments, names: string[], message: string): [
   return given[0]
 }
 
-export const focusElement = (values: McpArguments): McpShown => {
+export const focusElement = (values: McpArguments, caller: McpCaller): McpShown => {
   const [kind, id] = singleTarget(values, ['pane', 'tab', 'workspace'], 'Indiquez un seul élément à afficher : pane, tab ou workspace.')
   const store = useSessionStore.getState()
   if (kind === 'pane') {
     requirePlace(id)
     store.selectPane(id)
-    return shownContext(id)
+    return shownContext(id, caller.quarantine)
   }
   if (kind === 'tab') {
     const { tab } = requireTab(id)
     store.selectPane(tab.active)
-    return shownContext(tab.active)
+    return shownContext(tab.active, caller.quarantine)
   }
   const workspace = requireWorkspace(id)
   store.selectWorkspace(workspace.id)
-  return shownContext(activeTab(workspace).active)
+  return shownContext(activeTab(workspace).active, caller.quarantine)
 }
 
-export const renameElement = (values: McpArguments): { kind: string; id: string; name: string; message: string } => {
+export const renameElement = (values: McpArguments, caller: McpCaller): { kind: string; id: string; name: string; message: string } => {
   const name = textArgument(values, 'name')
   if (!name) {
     throw new Error('Indiquez le nouveau nom.')
@@ -206,10 +216,12 @@ export const renameElement = (values: McpArguments): { kind: string; id: string;
   const store = useSessionStore.getState()
   if (kind === 'workspace') {
     const workspace = requireWorkspace(id)
+    const previous = mcpWorkspaceName(requireSession(), workspace, caller.quarantine)
     store.renameWorkspace(workspace.id, name)
-    return { kind, id, name, message: `Workspace « ${workspace.name} » renommé en « ${name} ».` }
+    return { kind, id, name, message: `Workspace « ${previous} » renommé en « ${name} ».` }
   }
-  const { tab } = requireTab(id)
+  const { workspace, tab } = requireTab(id)
+  const previous = mcpTabName(workspace, tab, caller.quarantine)
   store.renameTab(tab.id, name)
-  return { kind, id, name, message: `Onglet « ${tab.name} » renommé en « ${name} ».` }
+  return { kind, id, name, message: `Onglet « ${previous} » renommé en « ${name} ».` }
 }

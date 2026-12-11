@@ -1,22 +1,49 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { usePasteStore, type PasteRequest } from '../store/pasteStore'
+import { syncVisibleLines } from '../sync/syncVisibleText'
 import { cancelPaste, confirmPaste } from '../terminal/terminalActions'
 import { keepTabInside } from './focusTrap'
 
 const PREVIEW_LINES = 8
+const ARM_DELAY_MS = 600
 const BUTTON = 'cursor-pointer rounded border px-3 py-1.5 text-[12px]'
-const PRIMARY = `${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft`
+const PRIMARY = `${BUTTON} border-tily-green text-tily-green-deep hover:bg-tily-green-soft aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent`
 const SECONDARY = `${BUTTON} border-tily-line text-tily-ink hover:bg-tily-green-hover`
+const RUNS_EACH_LINE = 'Ce shell n’attend pas Entrée : chaque ligne collée s’exécute dès qu’elle arrive.'
+const RECEIVED_NOTE = 'Cette note vient d’un autre PC et n’a pas été modifiée sur ce PC. Vérifiez son texte avant de l’envoyer au terminal : les caractères invisibles sont affichés en clair.'
+const LINE_BREAK = '\n'
+const RECEIVED_KEY = 'received'
+const PASTE_KEY = 'paste'
 
 const hiddenLinesLabel = (hidden: number): string => (hidden === 1 ? '… et 1 autre ligne' : `… et ${hidden} autres lignes`)
 
+const titleOf = ({ visible, execute, lines }: PasteRequest): string => {
+  if (!visible) {
+    return `Coller ${lines.length} lignes ?`
+  }
+  return execute ? 'Exécuter la note reçue ?' : 'Envoyer la note reçue ?'
+}
+
+const confirmLabelOf = ({ visible, execute }: PasteRequest): string => {
+  if (!visible) {
+    return 'Coller et exécuter'
+  }
+  return execute ? 'Exécuter' : 'Envoyer'
+}
+
 function PasteConfirmContent({ request }: { request: PasteRequest }) {
+  const { visible = false, runsEachLine = false, lines } = request
   const confirmRef = useRef<HTMLButtonElement>(null)
-  const title = `Coller ${request.lines.length} lignes ?`
-  const hidden = request.lines.length - PREVIEW_LINES
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const [armed, setArmed] = useState(!visible)
+  const title = titleOf(request)
+  const shownLines = visible ? lines : lines.slice(0, PREVIEW_LINES)
+  const hidden = lines.length - shownLines.length
 
   useEffect(() => {
-    confirmRef.current?.focus()
+    const focusedButton = visible ? cancelRef : confirmRef
+    const timer = visible ? setTimeout(() => setArmed(true), ARM_DELAY_MS) : undefined
+    focusedButton.current?.focus()
     const handleDocumentKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -24,9 +51,17 @@ function PasteConfirmContent({ request }: { request: PasteRequest }) {
       }
     }
     document.addEventListener('keydown', handleDocumentKeyDown)
-    return () => document.removeEventListener('keydown', handleDocumentKeyDown)
-  }, [])
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('keydown', handleDocumentKeyDown)
+    }
+  }, [visible])
 
+  const handleConfirm = () => {
+    if (armed) {
+      confirmPaste()
+    }
+  }
   const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) {
       cancelPaste()
@@ -40,18 +75,19 @@ function PasteConfirmContent({ request }: { request: PasteRequest }) {
           <h2 className="text-[15px] font-semibold text-tily-ink">{title}</h2>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
-          <p className="text-[12px] text-tily-warning">Ce shell n’attend pas Entrée : chaque ligne collée s’exécute dès qu’elle arrive.</p>
+          {visible && <p className="text-[12px] text-tily-ink">{RECEIVED_NOTE}</p>}
+          {(!visible || runsEachLine) && <p className="text-[12px] text-tily-warning">{RUNS_EACH_LINE}</p>}
           <pre className="overflow-x-auto rounded border border-tily-line bg-tily-terminal px-3 py-2 font-mono text-[12px] text-tily-terminal-ink">
-            {request.lines.slice(0, PREVIEW_LINES).join('\n')}
+            {visible ? syncVisibleLines(shownLines.join(LINE_BREAK)) : shownLines.join(LINE_BREAK)}
           </pre>
           {hidden > 0 && <p className="text-[11px] text-tily-muted">{hiddenLinesLabel(hidden)}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-tily-line px-4 py-3">
-          <button type="button" className={SECONDARY} data-tip="Échap" onClick={cancelPaste}>
+          <button ref={cancelRef} type="button" className={SECONDARY} data-tip={visible ? 'Entrée ou Échap' : 'Échap'} onClick={cancelPaste}>
             Annuler
           </button>
-          <button ref={confirmRef} type="button" className={PRIMARY} data-tip="Entrée" onClick={confirmPaste}>
-            Coller et exécuter
+          <button ref={confirmRef} type="button" className={PRIMARY} data-tip={visible ? undefined : 'Entrée'} aria-disabled={!armed} onClick={handleConfirm}>
+            {confirmLabelOf(request)}
           </button>
         </div>
       </div>
@@ -61,5 +97,5 @@ function PasteConfirmContent({ request }: { request: PasteRequest }) {
 
 export function PasteConfirmDialog() {
   const request = usePasteStore((state) => state.request)
-  return request ? <PasteConfirmContent request={request} /> : null
+  return request ? <PasteConfirmContent key={request.visible ? RECEIVED_KEY : PASTE_KEY} request={request} /> : null
 }

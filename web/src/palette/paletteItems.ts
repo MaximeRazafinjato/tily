@@ -11,6 +11,7 @@ import { useAgentStore } from '../store/agentStore'
 import { useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { isDetachedWindow, useWindowStore } from '../store/windowStore'
+import { moveTabKeepingQuarantine } from '../sync/syncInheritance'
 import { attachTab, attachWorkspace, detachTab, detachWorkspace } from '../window/windowTransfer'
 import { MergePlacement, mergeTabIntoTab, tabMergeTargets } from '../terminal/tabMerge'
 import { movePaneToTab, restoreClosedTabAt } from '../terminal/tabLifecycle'
@@ -200,7 +201,7 @@ const commandItems = (session: Session, shells: ShellProfile[]): PaletteItem[] =
       }
     }
     for (const target of session.workspaces.filter((candidate) => candidate.id !== workspace?.id)) {
-      items.push(command(`${MOVE_TAB_PREFIX}${target.id}`, `Déplacer l’onglet vers${SEPARATOR}${distinctWorkspaceName(session.workspaces, target)}`, () => store.moveTab(tab.id, target.id)))
+      items.push(command(`${MOVE_TAB_PREFIX}${target.id}`, `Déplacer l’onglet vers${SEPARATOR}${distinctWorkspaceName(session.workspaces, target)}`, () => moveTabKeepingQuarantine(tab.id, target.id)))
     }
     const mergeTargets = tabMergeTargets(session, tab.id)
     if (mergeTargets.length > 0) {

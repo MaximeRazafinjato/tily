@@ -1,12 +1,14 @@
 import { memo, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { beginPaneDrag } from './paneDrag'
-import { goBack, navigateBrowser, openDevTools, reloadBrowser, setBrowserViewport } from '../browser/browserActions'
+import { goBack, navigateBrowser, openDevTools, openPendingBrowser, reloadBrowser, setBrowserViewport } from '../browser/browserActions'
 import { focusBrowser, snapshotShown } from '../browser/browserLayer'
 import { usePaneHeaderTips } from './paneHeaderTips'
 import { REVEALED_ON_HOVER } from './paneHeaderStyles'
 import { BrowserViewport } from '../model/browser'
 import { SplitAxis, type Pane } from '../model/session'
 import { useBrowserStore } from '../store/browserStore'
+import { useSyncStore } from '../store/syncStore'
+import { syncVisibleText } from '../sync/syncVisibleText'
 import { useUiStore } from '../store/uiStore'
 import { AgentOwnerMark } from './AgentOwnerMark'
 import { BrowserAddressBar } from './BrowserAddressBar'
@@ -23,6 +25,7 @@ interface BrowserPaneViewProps {
 
 const HEADER_BUTTON = 'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-tily-green-hover hover:text-tily-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
 const SECONDARY_BUTTON = `${HEADER_BUTTON} @max-[280px]:hidden`
+const PENDING_BUTTON = 'flex h-5 max-w-[40%] min-w-0 shrink-0 cursor-pointer items-center truncate rounded border border-tily-green px-2 text-tily-green-deep hover:bg-tily-green-soft'
 const BUTTON_SELECTOR = 'button, input'
 const SINGLE_CLICK = 1
 const MIDDLE_BUTTON = 1
@@ -98,6 +101,8 @@ const ErrorIcon = () => (
 
 const errorsLabel = (count: number): string => (count === 1 ? '1 erreur' : `${count} erreurs`)
 
+const pendingTip = (url: string): string => `Adresse reçue d’un autre PC : ${syncVisibleText(url)}. Rien n’est chargé avant ce clic.`
+
 const focusBlocked = (): boolean => {
   const { renamingWorkspaceId, renamingTabId, paletteOpen, projectPickerOpen, settingsOpen, closeConfirmation } = useUiStore.getState()
   return Boolean(renamingWorkspaceId || renamingTabId || paletteOpen || projectPickerOpen || settingsOpen || closeConfirmation)
@@ -108,6 +113,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
   const snapshot = useBrowserStore((store) => store.snapshots[pane.id])
   const failure = useBrowserStore((store) => store.failures[pane.id])
   const editing = useBrowserStore((store) => store.editingUrl === pane.id)
+  const pending = useSyncStore((store) => store.pendingUrls[pane.id])
   const tips = usePaneHeaderTips()
   const sectionRef = useRef<HTMLElement>(null)
   const mobile = (state?.viewport ?? pane.viewport) === BrowserViewport.Mobile
@@ -138,6 +144,7 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
   const handleReload = () => reloadBrowser(pane.id)
   const handleToggleViewport = () => setBrowserViewport(pane.id, mobile ? BrowserViewport.Desktop : BrowserViewport.Mobile)
   const handleDevTools = () => openDevTools(pane.id)
+  const handleOpenPending = () => openPendingBrowser(pane.id)
   const handleBodyMouseDown = () => onFocus(pane.id)
   const handleSnapshotLoad = () => snapshotShown(pane.id)
   const handleSplitSideBySide = () => onSplit(pane.id, SplitAxis.Horizontal)
@@ -176,6 +183,11 @@ export const BrowserPaneView = memo(function BrowserPaneView({ pane, active, zoo
           <ReloadIcon />
         </button>
         <BrowserAddressBar url={state?.url ?? pane.url} editing={editing} onNavigate={handleNavigate} onLeave={handleLeaveAddress} />
+        {pending && (
+          <button type="button" className={PENDING_BUTTON} data-tip={pendingTip(pending.url)} onClick={handleOpenPending}>
+            {`Ouvrir ${syncVisibleText(pending.host)}`}
+          </button>
+        )}
         {errors > 0 && (
           <button type="button" className="flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-tily-error hover:bg-tily-green-hover" data-tip={`${errorsLabel(errors)} depuis le dernier chargement`} aria-label={errorsLabel(errors)} onClick={handleDevTools}>
             <ErrorIcon />

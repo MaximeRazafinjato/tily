@@ -22,7 +22,7 @@ public static class GitHistoryReader
         var arguments = new List<string> { "log", "-z", "--topo-order", "--no-show-signature", $"-n{limit + 1}", CommitFormat };
         arguments.AddRange(revisions);
         arguments.Add("--");
-        var records = repository.Read(arguments.ToArray()).Split('\0', StringSplitOptions.RemoveEmptyEntries)
+        var records = repository.Read(GitRunOptionsModel.Reading, arguments.ToArray()).Split('\0', StringSplitOptions.RemoveEmptyEntries)
             .Select(record => record.Trim('\n').Split(Separator))
             .Where(fields => fields.Length >= 6)
             .ToList();
@@ -72,8 +72,8 @@ public static class GitHistoryReader
         }
 
         var output = tracked
-            ? repository.Run("rev-list", $"-n{limit}", "--ancestry-path", $"refs/remotes/{head.Upstream}..HEAD", "--")
-            : repository.Run("rev-list", $"-n{limit}", "HEAD", "--not", "--remotes", "--");
+            ? repository.Run(GitRunOptionsModel.Reading, "rev-list", $"-n{limit}", "--ancestry-path", $"refs/remotes/{head.Upstream}..HEAD", "--")
+            : repository.Run(GitRunOptionsModel.Reading, "rev-list", $"-n{limit}", "HEAD", "--not", "--remotes", "--");
         return output.Succeeded ? [.. output.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)] : [];
     }
 

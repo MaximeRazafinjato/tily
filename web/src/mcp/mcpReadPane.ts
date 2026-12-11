@@ -2,7 +2,8 @@ import { commandTracking, finishedCommandOutput, OutputFailure } from '../termin
 import { capText, recentText } from '../terminal/terminalText'
 import { flagArgument, numberArgument, textArgument, type McpArguments } from './mcpArguments'
 import { describeCommand, type McpCommand } from './mcpCommands'
-import { locationOf, requireStartedPane } from './mcpPanes'
+import type { McpCaller } from './mcpConsent'
+import { locationOf, requireStartedPane, restoredFloor } from './mcpPanes'
 
 const DEFAULT_LINES = 100
 const MAX_TEXT_CHARS = 40_000
@@ -29,13 +30,14 @@ const withText = (context: PaneContext, text: string): McpPaneReading => {
   return capped.truncated ? { ...context, text: capped.text, lines: capped.lines, truncated: true } : { ...context, text: capped.text, lines: capped.lines }
 }
 
-export const readPane = (values: McpArguments): McpPaneReading => {
-  const target = requireStartedPane(textArgument(values, 'pane'))
+export const readPane = (values: McpArguments, caller: McpCaller): McpPaneReading => {
+  const { quarantine } = caller
+  const target = requireStartedPane(textArgument(values, 'pane'), quarantine)
   const { terminal } = target.handle
-  const context: PaneContext = { pane: target.pane.id, location: locationOf(target), shell: target.pane.shell, path: target.pane.path, screen: terminal.buffer.active.type }
+  const context: PaneContext = { pane: target.pane.id, location: locationOf(target, quarantine), shell: target.pane.shell, path: target.pane.path, screen: terminal.buffer.active.type }
   const commandId = numberArgument(values, 'commandId')
   if (commandId === undefined && !flagArgument(values, 'lastCommand')) {
-    return withText(context, recentText(terminal, numberArgument(values, 'lines') ?? DEFAULT_LINES))
+    return withText(context, recentText(terminal, numberArgument(values, 'lines') ?? DEFAULT_LINES, restoredFloor(target, quarantine)))
   }
   const { finished } = commandTracking(terminal)
   const command = commandId === undefined ? finished.at(-1) : finished.find((candidate) => candidate.id === commandId)
@@ -46,5 +48,5 @@ export const readPane = (values: McpArguments): McpPaneReading => {
   if ('failure' in output && output.failure !== OutputFailure.Empty) {
     throw new Error(TRIMMED)
   }
-  return { ...withText(context, 'text' in output ? output.text : ''), command: describeCommand(target, command, false) }
+  return { ...withText(context, 'text' in output ? output.text : ''), command: describeCommand(target, command, false, quarantine) }
 }

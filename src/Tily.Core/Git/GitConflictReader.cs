@@ -29,7 +29,7 @@ public static class GitConflictReader
         }
 
         var blobs = new[] { BaseStage, OursStage, TheirsStage }.Select(stage => stages.GetValueOrDefault(stage)).ToList();
-        var contents = blobs.Select(blob => blob is null ? [] : repository.ReadBytes("cat-file", "blob", blob)).ToList();
+        var contents = blobs.Select(blob => blob is null ? [] : repository.ReadBytes(GitRunOptionsModel.Reading, "cat-file", "blob", blob)).ToList();
         if (contents.Any(bytes => bytes.Length > MaxBytes))
         {
             return model with { View = GitConflictView.TooLarge };
@@ -60,7 +60,7 @@ public static class GitConflictReader
 
     public static IReadOnlyDictionary<int, string> Stages(GitRepository repository, string path)
     {
-        var output = repository.Read(new GitRunOptionsModel(LiteralPaths: true), "ls-files", "-u", "-z", "--", path);
+        var output = repository.Read(new GitRunOptionsModel(LiteralPaths: true, WithoutHooks: true), "ls-files", "-u", "-z", "--", path);
         var stages = new Dictionary<int, string>();
         foreach (var entry in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -90,5 +90,5 @@ public static class GitConflictReader
     }
 
     private static IReadOnlyList<GitLineHunkModel> Diff(GitRepository repository, string from, string to) =>
-        from == to ? [] : GitMergeAligner.ParseHunks(repository.Read([.. DiffOptions, from, to]));
+        from == to ? [] : GitMergeAligner.ParseHunks(repository.Read(GitRunOptionsModel.Reading, [.. DiffOptions, from, to]));
 }

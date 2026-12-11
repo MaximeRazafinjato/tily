@@ -6,7 +6,7 @@ import { useAgentStore } from '../store/agentStore'
 import { useGitStore } from '../store/gitStore'
 import { usePaneStore } from '../store/paneStore'
 import { StatusLevel, useHostStore } from '../store/hostStore'
-import { usePasteStore } from '../store/pasteStore'
+import { usePasteStore, type PasteRequest } from '../store/pasteStore'
 import { useSessionStore } from '../store/sessionStore'
 import { CommandDirection, lastCommandOutput, OutputFailure, scrollToCommand } from './commandOutput'
 import { terminalRegistry } from './terminalRegistry'
@@ -27,15 +27,41 @@ const PASTED_LINE_BREAK = /\r\n|\r|\n/
 const TRAILING_LINE_BREAK = /(\r\n|\r|\n)$/
 const SEVERAL_LINES_NOT_RUN = 'Plusieurs lignes : Ctrl+Maj+Entrée n’exécute qu’une ligne. Ctrl+Entrée les colle avec confirmation.'
 const PASTE_CANCELLED = 'Collage annulé : rien n’a été envoyé au terminal.'
+const RECEIVED_NOTE_CANCELLED = 'Note reçue non envoyée : rien n’a été envoyé au terminal.'
 
 const reportFailure = (message: string) => (): void => useHostStore.getState().setStatus(message, StatusLevel.Error)
 
+const pastedLinesOf = (text: string): string[] => text.replace(TRAILING_LINE_BREAK, '').split(PASTED_LINE_BREAK)
+
+const runsEachLine = (paneId: string, lines: string[]): boolean => lines.length > 1 && !hasPaneAgent(paneId)
+
 const pasteGuarded = (paneId: string, terminal: Terminal, text: string): void => {
-  const lines = text.replace(TRAILING_LINE_BREAK, '').split(PASTED_LINE_BREAK)
-  if (lines.length > 1 && !hasPaneAgent(paneId)) {
+  const lines = pastedLinesOf(text)
+  if (runsEachLine(paneId, lines)) {
     usePasteStore.getState().ask({ paneId, text, lines })
   } else {
     terminal.paste(text)
+  }
+}
+
+const readyTerminalOf = (paneId: string | undefined): Terminal | undefined => {
+  const handle = paneId ? terminalRegistry.get(paneId) : undefined
+  return paneId && handle?.created && !handle.restoring && !usePaneStore.getState().states[paneId] ? handle.terminal : undefined
+}
+
+const pasteConfirmed = ({ paneId, text, visible, execute }: PasteRequest): void => {
+  if (!visible) {
+    terminalRegistry.get(paneId)?.terminal.paste(text)
+    return
+  }
+  const terminal = readyTerminalOf(paneId)
+  if (!terminal) {
+    useHostStore.getState().setStatus(PANE_BUSY)
+    return
+  }
+  terminal.paste(text)
+  if (execute) {
+    terminal.input(RUN_KEY)
   }
 }
 
@@ -43,7 +69,7 @@ export const confirmPaste = (): void => {
   const { request, clear } = usePasteStore.getState()
   clear()
   if (request) {
-    terminalRegistry.get(request.paneId)?.terminal.paste(request.text)
+    pasteConfirmed(request)
     focusPane(request.paneId)
   }
 }
@@ -51,7 +77,7 @@ export const confirmPaste = (): void => {
 export const cancelPaste = (): void => {
   const { request, clear } = usePasteStore.getState()
   clear()
-  useHostStore.getState().setStatus(PASTE_CANCELLED)
+  useHostStore.getState().setStatus(request?.visible ? RECEIVED_NOTE_CANCELLED : PASTE_CANCELLED)
   if (request) {
     focusPane(request.paneId)
   }
@@ -112,18 +138,38 @@ export const isPaneOnAlternateScreen = (paneId: string): boolean => terminalRegi
 
 const NOTHING_TO_SEND = 'Ligne vide : rien à envoyer au terminal.'
 const PANE_BUSY = 'Le terminal actif affiche un message : rien n’y a été envoyé.'
+const CONTROL_CHARACTERS_REFUSED = 'La note contient des caractères de contrôle : rien n’a été envoyé.'
+const TAB_CODE = 0x09
+const LINE_FEED_CODE = 0x0a
+const LAST_C0_CODE = 0x1f
+const DELETE_CODE = 0x7f
+const LAST_C1_CODE = 0x9f
 
-export const sendTextToActivePane = (text: string, execute = false): void => {
+const isRefusedControl = (code: number): boolean =>
+  (code <= LAST_C0_CODE && code !== TAB_CODE && code !== LINE_FEED_CODE) || (code >= DELETE_CODE && code <= LAST_C1_CODE)
+
+const hasRefusedControl = (text: string): boolean => [...text].some((character) => isRefusedControl(character.charCodeAt(0)))
+
+const askReceivedNoteConfirmation = (paneId: string, text: string, execute: boolean): void => {
+  const lines = pastedLinesOf(text)
+  usePasteStore.getState().ask({ paneId, text, lines, visible: true, execute, runsEachLine: !execute && runsEachLine(paneId, lines) })
+}
+
+export const sendTextToActivePane = (text: string, execute = false, received = false): void => {
   const { session } = useSessionStore.getState()
   const workspace = session ? activeWorkspace(session) : undefined
   const paneId = workspace ? activeTab(workspace).active : undefined
-  const terminal = paneId ? terminalRegistry.get(paneId)?.terminal : undefined
+  const terminal = readyTerminalOf(paneId)
   if (text.trim().length === 0) {
     useHostStore.getState().setStatus(NOTHING_TO_SEND)
-  } else if (!paneId || !terminal || usePaneStore.getState().states[paneId]) {
+  } else if (hasRefusedControl(text)) {
+    useHostStore.getState().setStatus(CONTROL_CHARACTERS_REFUSED, StatusLevel.Warning)
+  } else if (!paneId || !terminal) {
     useHostStore.getState().setStatus(PANE_BUSY)
   } else if (execute && PASTED_LINE_BREAK.test(text)) {
     useHostStore.getState().setStatus(SEVERAL_LINES_NOT_RUN)
+  } else if (received) {
+    askReceivedNoteConfirmation(paneId, text, execute)
   } else if (execute) {
     focusPane(paneId)
     terminal.paste(text)

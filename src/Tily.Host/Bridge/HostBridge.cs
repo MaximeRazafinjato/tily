@@ -28,7 +28,7 @@ public sealed class HostBridge : IDisposable
     private const string InvalidDroppedPath = "Chemin déposé invalide.";
     private const string AttentionDone = "done";
     private const string MainWindowId = "main";
-    private const string MainWindowOnly = "Les paramètres et les mises à jour se gèrent dans la fenêtre principale de Tily.";
+    internal const string MainWindowOnly = "Les paramètres, les mises à jour et la synchronisation se gèrent dans la fenêtre principale de Tily.";
     private static readonly HashSet<string> MainWindowCommands = ["settings.save", "settings.export", "settings.import", "appearance.fontSize", "appearance.ambianceEnabled", "appearance.projectColor", "appearance.importMedia", "agents.installHooks", "agents.removeHooks", "mcp.install", "mcp.remove", "featureFlags.save", "achievements.unlockAll", "achievements.reset"];
     private static readonly TimeSpan WriteDrainTimeout = TimeSpan.FromSeconds(10);
     internal static readonly JsonSerializerOptions JsonOptions = new(SessionRepository.JsonOptions) { WriteIndented = false };
@@ -84,7 +84,7 @@ public sealed class HostBridge : IDisposable
         _forge = new ForgeFeed(Post, () => Settings.Worktrees.DefaultBase, _git.RefreshSoon, () => services.Stats.Add(StatKind.MergeRequests), PostError);
         _worktrees = new WorktreeFeed(Post, () => Settings, RememberWorktreeFolder, _git.RefreshSoon, () => services.Stats.Add(StatKind.WorktreesCreated), PostError, dataDirectory);
         _clones = new CloneFeed(Post, () => Settings, PostError);
-        _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts));
+        _browsers = new BrowserFeed(browserLayer, () => _core?.Environment, Post, focusInterface, () => ShortcutRules.InterceptedChords(Settings.Shortcuts), services.Sync.PendingUrl, services.Sync.AcceptUrl, services.Sync.ForgetUrl);
         _appearance = new AppearanceFeed(() => Settings, (stored, requested) => services.Stats.LockedReason(stored, requested) ?? services.Season.LockedReason(stored, requested), services.SettingsService, Post, colors => _dispatcher.TryEnqueue(() => ApplyWindowColors(applyWindowColors, colors)), PostError, dataDirectory);
         ApplyWindowColors(applyWindowColors, _appearance.Start());
         _browsers.UpdateShortcuts();
@@ -130,7 +130,7 @@ public sealed class HostBridge : IDisposable
         }
         else
         {
-            Receive(json);
+            Receive(json, TilyWindow.IsInterfaceUrl(args.Source));
         }
     }
 
@@ -170,7 +170,7 @@ public sealed class HostBridge : IDisposable
         });
     }
 
-    private void Receive(string json)
+    private void Receive(string json, bool trusted)
     {
         if (json.StartsWith(BrowserFeed.Prefix, StringComparison.Ordinal))
         {
@@ -178,15 +178,15 @@ public sealed class HostBridge : IDisposable
         }
         else if (json.StartsWith(TextSavePrefix, StringComparison.Ordinal))
         {
-            _writes.Enqueue(() => Handle(json));
+            _writes.Enqueue(() => Handle(json, trusted));
         }
         else
         {
-            Handle(json);
+            Handle(json, trusted);
         }
     }
 
-    private void Handle(string json)
+    private void Handle(string json, bool trusted)
     {
         BridgeCommandModel? command;
         try
@@ -206,7 +206,7 @@ public sealed class HostBridge : IDisposable
 
         try
         {
-            Dispatch(command);
+            Dispatch(command, trusted);
         }
         catch (Exception exception)
         {
@@ -247,7 +247,7 @@ public sealed class HostBridge : IDisposable
         _closeTimer = null;
     }
 
-    private void Dispatch(BridgeCommandModel command)
+    private void Dispatch(BridgeCommandModel command, bool trusted)
     {
         if (Role == WindowRole.Detached)
         {
@@ -256,7 +256,7 @@ public sealed class HostBridge : IDisposable
                 return;
             }
 
-            if (MainWindowCommands.Contains(command.Type) || command.Type.StartsWith("update.", StringComparison.Ordinal))
+            if (MainWindowCommands.Contains(command.Type) || command.Type.StartsWith("update.", StringComparison.Ordinal) || (command.Type.StartsWith(SyncFeed.Prefix, StringComparison.Ordinal) && !SyncFeed.DetachedCommands.Contains(command.Type)))
             {
                 throw new InvalidOperationException(MainWindowOnly);
             }
@@ -414,6 +414,9 @@ public sealed class HostBridge : IDisposable
             case var type when type.StartsWith("update.", StringComparison.Ordinal):
                 _services.Updates.Handle(command);
                 break;
+            case var type when type.StartsWith(SyncFeed.Prefix, StringComparison.Ordinal):
+                _services.Sync.Handle(command, Role, trusted);
+                break;
             case var type when type.StartsWith("statusLog.", StringComparison.Ordinal):
                 _statusLog.Handle(command);
                 break;
@@ -453,6 +456,7 @@ public sealed class HostBridge : IDisposable
             _services.Mcp.MarkReady();
             _services.Season.Check();
             _services.Updates.PostState();
+            _services.Sync.InterfaceReady();
         }
 
         _services.RepostAgents();
@@ -608,12 +612,14 @@ public sealed class HostBridge : IDisposable
     {
         Settings.Appearance = _services.SettingsService.SaveAppearance(Settings.Appearance with { FontSize = command.FontSize });
         _services.Broadcast(new { type = "appearance.changed", fontSize = Settings.Appearance.FontSize });
+        _services.Sync.LocalChanged();
     }
 
     private void SaveAmbianceEnabled(BridgeCommandModel command)
     {
         Settings.Appearance = _services.SettingsService.SaveAppearance(Settings.Appearance with { Ambiance = Settings.Appearance.Ambiance with { Enabled = command.Enabled } });
         _services.Broadcast(new { type = "appearance.ambiance", ambiance = Settings.Appearance.Ambiance });
+        _services.Sync.LocalChanged();
     }
 
     private void SaveSettings(BridgeCommandModel command)
@@ -627,7 +633,12 @@ public sealed class HostBridge : IDisposable
 
         _services.ApplySettings(settings);
         PostSettings(true);
+        _services.Sync.LocalChanged();
     }
+
+    public void PostSettingsSnapshot() => PostSettings(false);
+
+    public void Activate() => _activateWindow();
 
     private void SendHello()
     {
@@ -660,7 +671,10 @@ public sealed class HostBridge : IDisposable
             achievements = _services.Stats.Snapshot(),
             season = _services.Season.Snapshot(),
             statusLog = _statusLog.Entries(),
-            recovery = recovery.Length > 0 ? recovery : null
+            recovery = recovery.Length > 0 ? recovery : null,
+            syncQuarantine = _services.Sync.Quarantine,
+            syncRescue = main && _services.Sync.Rescue is { } rescue ? new { backup = rescue.Backup, at = rescue.At } : null,
+            holdTerminals = main && _services.Sync.Rescue is not null ? true : (bool?)null
         });
     }
 
@@ -679,6 +693,7 @@ public sealed class HostBridge : IDisposable
                 }
 
                 _services.Stats.ObserveSession(session);
+                _services.Sync.SessionSaved(session);
                 return null;
             });
         });

@@ -30,6 +30,11 @@ import { filePickerOpen } from '../store/filePickerStore'
 import { commitPickerOpen } from '../store/commitPickerStore'
 import { tabMergePickerOpen } from '../store/tabMergePickerStore'
 import { globalSearchOpen } from '../store/terminalSearchStore'
+import { downloadConfirmationOpen } from '../store/browserStore'
+import { syncDialogOpen } from '../store/syncStore'
+import { SyncReleaseKind } from '../bridge/syncMessages'
+import { moveTabKeepingQuarantine } from '../sync/syncInheritance'
+import { renameReleasingQuarantine } from '../sync/syncRenames'
 import { changePaneShell, dismissPaneState, restartPane, restartPaneIn } from '../terminal/paneLifecycle'
 import { closeOtherTabsKeepingText, closePaneKeepingText, closeTabKeepingText, closeWorkspaceKeepingText, duplicateTabKeepingLayout, restoreClosedTab } from '../terminal/tabLifecycle'
 import { focusPane, joinPane } from '../terminal/terminalActions'
@@ -40,6 +45,8 @@ import { SeasonLayers } from './SeasonLayers'
 import { useSeasonStore } from '../store/seasonStore'
 import { AttentionToasts } from './AttentionToasts'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
+import { DownloadConfirmDialog } from './DownloadConfirmDialog'
+import { SyncDialogs } from './SyncDialogs'
 import { McpConsentDialog } from './McpConsentDialog'
 import { MergeRequestContextMenu } from './MergeRequestContextMenu'
 import { MergeRequestDialog } from './MergeRequestDialog'
@@ -103,7 +110,7 @@ const finishRename = (): void => {
 const handleCommitRename = (name: string): void => {
   const { renamingWorkspaceId } = useUiStore.getState()
   if (renamingWorkspaceId) {
-    useSessionStore.getState().renameWorkspace(renamingWorkspaceId, name)
+    renameReleasingQuarantine(SyncReleaseKind.Workspace, renamingWorkspaceId, () => useSessionStore.getState().renameWorkspace(renamingWorkspaceId, name))
   }
   finishRename()
 }
@@ -118,7 +125,7 @@ const finishTabRename = (): void => {
 const handleCommitTabRename = (name: string): void => {
   const { renamingTabId } = useUiStore.getState()
   if (renamingTabId) {
-    useSessionStore.getState().renameTab(renamingTabId, name)
+    renameReleasingQuarantine(SyncReleaseKind.Tab, renamingTabId, () => useSessionStore.getState().renameTab(renamingTabId, name))
   }
   finishTabRename()
 }
@@ -203,7 +210,7 @@ const handleCancelGit = (): void => {
 
 const confirmationOpen = (): boolean => {
   const { settingsOpen, closeConfirmation } = useUiStore.getState()
-  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen
+  return settingsOpen || closeConfirmation !== null || useExplorerStore.getState().deleteRequest !== null || useGitStore.getState().confirmation !== null || usePasteStore.getState().request !== null || useMcpConsentStore.getState().queue.length > 0 || worktreeModalOpen() || cloneDialogOpen() || mergeRequestFormOpen() || filePickerOpen() || commitPickerOpen() || tabMergePickerOpen() || globalSearchOpen() || usePreviewStore.getState().pendingAction !== null || useAppearanceStore.getState().colorTarget !== null || useSeasonStore.getState().calendarOpen || useSeasonStore.getState().wrappedOpen || downloadConfirmationOpen() || syncDialogOpen()
 }
 
 const modalOpen = (): boolean => {
@@ -231,14 +238,14 @@ const panelActions: WorkspacePanelActions = {
   commitRenameTab: handleCommitTabRename,
   cancelRenameTab: finishTabRename,
   closeTab: closeTabKeepingText,
-  moveTab: (tabId, workspaceId, beforeTabId) => useSessionStore.getState().moveTab(tabId, workspaceId, beforeTabId),
+  moveTab: moveTabKeepingQuarantine,
   joinPane: handleJoinPane,
   newWorkspace: handleNewWorkspace,
   openProjects: handleOpenProjects,
 }
 
 export function AppShell({ session }: AppShellProps) {
-  const { selectTab, selectPane, toggleSidebar, setSidebarWidth, setExplorerWidth, newTab, moveTab, shiftTab, setSplitRatio } = useSessionStore.getState()
+  const { selectTab, selectPane, toggleSidebar, setSidebarWidth, setExplorerWidth, newTab, shiftTab, setSplitRatio } = useSessionStore.getState()
   const { leaderActive, shells, settingsSnapshot, pickedPath, importedPreferences } = useHostStore(
     useShallow((state) => ({
       leaderActive: state.leaderActive,
@@ -366,7 +373,7 @@ export function AppShell({ session }: AppShellProps) {
           onShift={shiftTab}
           onDuplicate={duplicateTabKeepingLayout}
           onNew={newTab}
-          onMove={moveTab}
+          onMove={moveTabKeepingQuarantine}
         />
         <div data-surface="panel" data-perch="" className="relative min-h-0 flex-1 border-t border-tily-line bg-tily-panel p-1">
           <SplitView key={currentTab.id} node={zoomedPane ? { pane: zoomedPane } : currentTab.tree} zoomed={zoomedPane !== undefined} onToggleZoom={togglePaneZoom} activePaneId={currentTab.active} onFocus={selectPane} onClose={closePaneKeepingText} onSplit={handleSplit} onResize={handleResize} shells={availableShells} onRestart={restartPane} onRestartIn={restartPaneIn} onChangeShell={changePaneShell} onDismissState={dismissPaneState} />
@@ -441,7 +448,9 @@ export function AppShell({ session }: AppShellProps) {
       <LazyCompanionWardrobe />
       <SeasonLayers />
       {unsavedPreview && <UnsavedPreviewDialog />}
+      <SyncDialogs />
       <McpConsentDialog />
+      <DownloadConfirmDialog />
       <PaneDropIndicator />
       <TransferDragGhost />
       <Tooltip />

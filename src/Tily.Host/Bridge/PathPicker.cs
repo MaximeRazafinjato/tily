@@ -65,4 +65,13 @@ public static class PathPicker
         var file = await picker.PickSaveFileAsync();
         return file?.Path;
     }
+
+    public static async Task<string?> SaveTextAsync(nint windowHandle, string suggestedName)
+    {
+        var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = suggestedName };
+        picker.FileTypeChoices.Add("Texte", new List<string> { ".txt" });
+        InitializeWithWindow.Initialize(picker, windowHandle);
+        var file = await picker.PickSaveFileAsync();
+        return file?.Path;
+    }
 }

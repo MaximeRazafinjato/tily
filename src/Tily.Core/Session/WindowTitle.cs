@@ -11,7 +11,7 @@ public static class WindowTitle
 
     public static string For(string? context)
     {
-        var cleaned = new string((context ?? string.Empty).Where(character => !char.IsControl(character)).ToArray()).Trim();
+        var cleaned = SessionNames.Allowed(context ?? string.Empty).Trim();
         if (cleaned.Length == 0)
         {
             return ApplicationName;

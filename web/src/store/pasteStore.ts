@@ -4,6 +4,9 @@ export interface PasteRequest {
   paneId: string
   text: string
   lines: string[]
+  visible?: boolean
+  execute?: boolean
+  runsEachLine?: boolean
 }
 
 interface PasteState {

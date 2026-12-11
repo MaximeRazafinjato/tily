@@ -8,7 +8,7 @@ public static class GitStateReader
     {
         var refsRead = Task.Run(() => GitRefsReader.Read(repository));
         var stashesRead = Task.Run(() => GitRefsReader.ReadStashes(repository));
-        var messageRead = Task.Run(() => repository.Run("log", "-1", "--no-show-signature", "--format=%B", "HEAD"));
+        var messageRead = Task.Run(() => repository.Run(GitRunOptionsModel.Reading, "log", "-1", "--no-show-signature", "--format=%B", "HEAD"));
         var worktreesRead = Task.Run(() => WorktreeLister.TryList(repository));
         var publication = GitUndo.StartPublicationCheck(repository, undo);
         var status = repository.Status();

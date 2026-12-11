@@ -1,4 +1,4 @@
-import { current, produce } from 'immer'
+import { produce } from 'immer'
 import { create } from 'zustand'
 import type { BrowserViewport } from '../model/browser'
 import { insertPaneBesideIn, setBrowserPageIn, setPaneViewportIn } from './browserPanes'
@@ -9,6 +9,7 @@ import {
   activeWorkspace,
   CLOSED_TABS_MAX,
   clampGitGraph,
+  cleanName,
   cloneTabWithNewIds,
   createPane,
   createTab,
@@ -35,6 +36,7 @@ import {
   SIDEBAR_MAX,
   SIDEBAR_MIN,
   SplitAxis,
+  type ClonedTab,
   type ClosedTab,
   type GitGraphLayout,
   type Pane,
@@ -78,10 +80,10 @@ interface SessionState {
   moveTab: (tabId: string, targetWorkspaceId: string, beforeTabId?: string) => void
   moveActiveTab: (offset: number) => void
   shiftTab: (tabId: string, offset: number) => void
-  duplicateTab: (tabId: string) => void
+  duplicateTab: (tabId: string) => ClonedTab | null
   selectAdjacentTab: (offset: number) => void
   closeTab: (tabId: string) => void
-  restoreTab: (position?: number) => { tab: Tab; paneIds: Record<string, string> } | null
+  restoreTab: (position?: number) => ClonedTab | null
   splitPane: (axis: SplitAxis) => void
   insertPaneBeside: (paneId: string, axis: SplitAxis, pane: Pane) => void
   newTabWithPane: (pane: Pane) => void
@@ -234,9 +236,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         const workspace = findWorkspace(draft, workspaceId)
-        const trimmed = name.trim()
-        if (workspace && trimmed.length > 0) {
-          workspace.name = trimmed
+        const cleaned = cleanName(name.trim()).trim()
+        if (workspace && cleaned.length > 0) {
+          workspace.name = cleaned
         }
       }),
     })),
@@ -288,9 +290,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         const tab = draft.workspaces.flatMap((workspace) => workspace.tabs).find((candidate) => candidate.id === tabId)
-        const trimmed = name.trim()
-        if (tab && trimmed.length > 0) {
-          tab.name = trimmed
+        const cleaned = cleanName(name.trim()).trim()
+        if (tab && cleaned.length > 0) {
+          tab.name = cleaned
           tab.manual = true
         }
       }),
@@ -368,20 +370,27 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       }),
     })),
 
-  duplicateTab: (tabId) =>
+  duplicateTab: (tabId) => {
+    const source = get()
+      .session?.workspaces.flatMap((workspace) => workspace.tabs)
+      .find((tab) => tab.id === tabId)
+    if (!source) {
+      return null
+    }
+    const cloned = cloneTabWithNewIds(disownTab(source))
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         const workspace = draft.workspaces.find((candidate) => candidate.tabs.some((tab) => tab.id === tabId))
-        const index = workspace ? workspace.tabs.findIndex((tab) => tab.id === tabId) : -1
-        if (!workspace || index < 0) {
+        if (!workspace) {
           return
         }
-        const { tab } = cloneTabWithNewIds(disownTab(current(workspace.tabs[index])))
-        workspace.tabs.splice(index + 1, 0, tab)
-        workspace.active = tab.id
+        workspace.tabs.splice(workspace.tabs.findIndex((tab) => tab.id === tabId) + 1, 0, cloned.tab)
+        workspace.active = cloned.tab.id
         draft.active = workspace.id
       }),
-    })),
+    }))
+    return cloned
+  },
 
   selectAdjacentTab: (offset) =>
     set((state) => ({
@@ -431,7 +440,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     if (!entry) {
       return null
     }
-    const { tab, paneIds } = cloneTabWithNewIds(entry.tab)
+    const cloned = cloneTabWithNewIds(entry.tab)
+    const { tab } = cloned
     set((state) => ({
       session: mutateSession(state.session, (draft) => {
         draft.closed = draft.closed.filter((_, candidate) => candidate !== index)
@@ -448,7 +458,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         draft.active = workspace.id
       }),
     }))
-    return { tab, paneIds }
+    return cloned
   },
 
   splitPane: (axis) =>

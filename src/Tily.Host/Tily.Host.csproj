@@ -29,6 +29,10 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="GoogleClientId" Value="$(GoogleClientId)" Condition="'$(GoogleClientId)' != ''" />
+    <AssemblyMetadata Include="GoogleClientSecret" Value="$(GoogleClientSecret)" Condition="'$(GoogleClientSecret)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
   <ItemGroup>

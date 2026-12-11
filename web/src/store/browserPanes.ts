@@ -1,5 +1,5 @@
-import { pageName, type BrowserViewport } from '../model/browser'
-import { panesOf, splitLeaf, updatePane, type Pane, type Session, type SplitAxis } from '../model/session'
+import { BROWSER_LABEL, pageName, type BrowserViewport } from '../model/browser'
+import { automaticName, panesOf, splitLeaf, updatePane, type Pane, type Session, type SplitAxis } from '../model/session'
 
 export const insertPaneBesideIn = (draft: Session, paneId: string, axis: SplitAxis, pane: Pane): void => {
   for (const workspace of draft.workspaces) {
@@ -24,7 +24,7 @@ export const setBrowserPageIn = (draft: Session, paneId: string, url: string, ti
       if (pane.url !== url) {
         tab.tree = updatePane(tab.tree, paneId, { url })
       }
-      const name = pageName(url, title)
+      const name = automaticName(pageName(url, title)) || BROWSER_LABEL
       if (!tab.manual && tab.active === paneId && tab.name !== name) {
         tab.name = name
       }

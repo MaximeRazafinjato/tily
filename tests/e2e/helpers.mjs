@@ -2,6 +2,7 @@ import { connect, tool, sleep, assert } from './lib.mjs'
 import { spawn, execSync } from 'node:child_process'
 import { existsSync, readFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
 
 export const T = process.env.TILY_E2E_DIR ?? process.env.TEMP + '\\tily-e2e'
 mkdirSync(T, { recursive: true })
@@ -9,8 +10,12 @@ export const HERE = fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]+
 export const FX = T + '\\fx'
 
 export async function launch(build, port, dataDir) {
-  const env = { ...process.env, TILY_DATA_DIR: dataDir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }
-  const child = spawn(`${T}\\${build}\\Tily.exe`, [], { env, detached: true, stdio: 'ignore', cwd: `${T}\\${build}` })
+  return launchExe(`${T}\\${build}\\Tily.exe`, port, dataDir)
+}
+
+export async function launchExe(exe, port, dataDir, extraEnv = {}) {
+  const env = { ...process.env, ...extraEnv, TILY_DATA_DIR: dataDir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }
+  const child = spawn(exe, [], { env, detached: true, stdio: 'ignore', cwd: dirname(exe) })
   child.unref()
   const started = Date.now()
   while (Date.now() - started < 120000) {

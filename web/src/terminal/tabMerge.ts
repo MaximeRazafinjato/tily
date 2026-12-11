@@ -3,6 +3,7 @@ import { useHostStore } from '../store/hostStore'
 import { useSessionStore } from '../store/sessionStore'
 import { useTabMergePickerStore } from '../store/tabMergePickerStore'
 import { useUiStore } from '../store/uiStore'
+import { moveTabIntoPaneKeepingQuarantine } from '../sync/syncInheritance'
 import { focusPane } from './terminalActions'
 
 export enum MergePlacement {
@@ -60,7 +61,7 @@ export const mergeTabIntoPane = (tabId: string, paneId: string, edge: PaneEdge):
   if (zoomedPaneId && [source, target].some((tab) => panesOf(tab.tree).some((pane) => pane.id === zoomedPaneId))) {
     clearPaneZoom()
   }
-  useSessionStore.getState().moveTabIntoPane(tabId, paneId, edge)
+  moveTabIntoPaneKeepingQuarantine(tabId, paneId, edge)
   useHostStore.getState().setStatus(`Onglet « ${source.name} » fusionné dans « ${target.name} » : ses terminaux continuent de tourner.`)
   requestAnimationFrame(() => focusPane(source.active))
 }

@@ -9,8 +9,9 @@ namespace Tily.Mcp;
 internal static class TilyActions
 {
     private const string Ownership =
-        "Les onglets et panes que vous créez vous appartiennent et sont marqués « créé par Claude » : "
-        + "vous pouvez y écrire (tily_run), les interrompre (tily_interrupt) et les fermer quand rien n’y tourne (tily_close) sans confirmation.";
+        "Les onglets et panes que vous créez sont marqués « créé par Claude » et, jusqu’à la fermeture de Tily, "
+        + "vous pouvez y écrire (tily_run), les interrompre (tily_interrupt) et les fermer quand rien n’y tourne (tily_close) sans confirmation, "
+        + "sauf si leur onglet contient du contenu reçu d’un autre PC et pas encore validé par l’utilisateur.";
 
     private const string Display =
         "Avec command, l’onglet est affiché et la commande y est lancée dès l’invite ; avec focus, il est affiché sans commande. "
@@ -33,7 +34,8 @@ internal static class TilyActions
         "Renomme un workspace ou un onglet (un seul des deux). Un onglet renommé garde ce nom au lieu de suivre le dossier de son pane.";
 
     private const string Consent =
-        "Hors des panes qui vous appartiennent, Tily demande l’accord de l’utilisateur (au plus 2 minutes) ; un refus revient en erreur : ne réessayez pas sans lui demander.";
+        "Hors des panes que vous avez créés depuis le lancement de Tily, et toujours dans un onglet qui contient du contenu reçu d’un autre PC non validé, "
+        + "Tily demande l’accord de l’utilisateur (au plus 2 minutes) ; un refus revient en erreur : ne réessayez pas sans lui demander.";
 
     private const string RunDescription =
         "Écrit une commande d’une ligne dans un pane, puis Entrée, comme une frappe. Le pane ne doit avoir ni commande en cours ni programme plein écran. "
@@ -45,7 +47,8 @@ internal static class TilyActions
 
     private const string CloseDescription =
         "Ferme un pane ou un onglet (un seul des deux) et arrête ses programmes ; un onglet fermé se rouvre dans Tily par Ctrl + Maj + Z. "
-        + "Sans confirmation s’il vous appartient et qu’aucun programme n’y tourne ; sinon, Tily demande l’accord de l’utilisateur (au plus 2 minutes). "
+        + "Sans confirmation si vous l’avez créé depuis le lancement de Tily, qu’aucun programme n’y tourne et que son onglet ne contient aucun contenu reçu d’un autre PC non validé ; "
+        + "sinon, Tily demande l’accord de l’utilisateur (au plus 2 minutes). "
         + "Votre propre pane et son onglet ne peuvent pas être fermés.";
 
     private const string PathDescription = "Dossier : chemin absolu, ou relatif à votre dossier courant.";

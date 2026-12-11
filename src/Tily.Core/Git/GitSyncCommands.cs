@@ -137,8 +137,7 @@ public static class GitSyncCommands
             throw new GitCommandException("Aucun dépôt distant configuré : ajoutez-en un avec « git remote add ».", string.Empty);
         }
 
-        string[] fetch = withoutHooks ? ["-c", "core.hooksPath=NUL", "fetch", "--all"] : ["fetch", "--all"];
-        GitRepository.Require(repository.Run(fetch), "Le fetch a échoué.");
+        GitRepository.Require(repository.Run(new GitRunOptionsModel(WithoutHooks: withoutHooks), "fetch", "--all"), "Le fetch a échoué.");
         return new GitOutcomeModel("Fetch terminé.");
     }
 

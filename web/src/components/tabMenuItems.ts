@@ -1,6 +1,6 @@
 import { distinctWorkspaceName, type Session } from '../model/session'
-import { useSessionStore } from '../store/sessionStore'
 import { useWindowStore } from '../store/windowStore'
+import { moveTabKeepingQuarantine } from '../sync/syncInheritance'
 import { copyPanePath } from '../terminal/contextActions'
 import { mergeTabIntoTab, tabMergeTargets } from '../terminal/tabMerge'
 import { attachTab, detachTab } from '../window/windowTransfer'
@@ -32,7 +32,7 @@ export const tabTransferItems = (session: Session | null, tabId: string): Action
   return [
     ...workspaces
       .filter((workspace) => workspace !== source)
-      .map((workspace) => ({ id: `move-to-${workspace.id}`, label: `Déplacer vers « ${distinctWorkspaceName(workspaces, workspace)} »`, run: () => useSessionStore.getState().moveTab(tabId, workspace.id) })),
+      .map((workspace) => ({ id: `move-to-${workspace.id}`, label: `Déplacer vers « ${distinctWorkspaceName(workspaces, workspace)} »`, run: () => moveTabKeepingQuarantine(tabId, workspace.id) })),
     ...(session ? tabMergeTargets(session, tabId, true) : []).map((target) => ({
       id: `merge-${target.placement}-${target.tab.id}`,
       label: `Fusionner dans « ${target.name} », ${target.placementLabel}`,

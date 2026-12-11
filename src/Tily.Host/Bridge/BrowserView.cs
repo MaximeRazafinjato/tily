@@ -28,7 +28,10 @@ internal sealed class BrowserView : IDisposable
     private readonly BrowserNavigations _navigations;
     private readonly List<CoreWebView2DevToolsProtocolEventReceiver> _receivers = [];
     private readonly SemaphoreSlim _driving = new(1, 1);
+    private readonly List<BrowserPopupWindow> _popups = [];
     private CoreWebView2? _core;
+    private CoreWebView2Environment? _environment;
+    private bool _disposed;
     private string? _keysScriptId;
     private readonly string _keysSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private Rect _bounds;
@@ -75,16 +78,18 @@ internal sealed class BrowserView : IDisposable
         var options = environment.CreateCoreWebView2ControllerOptions();
         options.ProfileName = ProfileName;
         await Control.EnsureCoreWebView2Async(environment, options);
+        _environment = environment;
         var core = Control.CoreWebView2;
         core.Settings.IsGeneralAutofillEnabled = true;
         core.Settings.IsPasswordAutosaveEnabled = true;
         core.NavigationStarting += HandleNavigationStarting;
-        core.FrameNavigationStarting += HandleFrameNavigationStarting;
+        core.FrameNavigationStarting += CancelNetworkFile;
         core.NavigationCompleted += HandleNavigationCompleted;
         core.SourceChanged += (_, _) => PostState();
         core.DocumentTitleChanged += (_, _) => PostState();
         core.HistoryChanged += (_, _) => PostState();
         core.NewWindowRequested += HandleNewWindowRequested;
+        core.DownloadStarting += HandleDownloadStarting;
         core.WebMessageReceived += HandleWebMessage;
         core.AddWebResourceRequestedFilter(FileResources, CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.Document);
         core.WebResourceRequested += (_, args) => BlockNetworkFile(environment, args);
@@ -297,7 +302,7 @@ internal sealed class BrowserView : IDisposable
         PostState();
     }
 
-    private static void BlockNetworkFile(CoreWebView2Environment environment, CoreWebView2WebResourceRequestedEventArgs args)
+    public static void BlockNetworkFile(CoreWebView2Environment environment, CoreWebView2WebResourceRequestedEventArgs args)
     {
         if (BrowserAddress.IsNetworkFile(args.Request.Uri))
         {
@@ -305,7 +310,7 @@ internal sealed class BrowserView : IDisposable
         }
     }
 
-    private static void HandleFrameNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args) =>
+    public static void CancelNetworkFile(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args) =>
         args.Cancel = BrowserAddress.IsNetworkFile(args.Uri);
 
     private void HandleNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
@@ -320,16 +325,52 @@ internal sealed class BrowserView : IDisposable
 
     private void HandleNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
     {
-        if (args.WindowFeatures.HasSize || args.WindowFeatures.HasPosition)
+        args.Handled = true;
+        if (_disposed || !BrowserAddress.IsAllowed(args.Uri))
         {
             return;
         }
 
-        args.Handled = true;
-        if (BrowserAddress.IsAllowed(args.Uri))
+        if (args.WindowFeatures.HasSize || args.WindowFeatures.HasPosition)
         {
-            _callbacks.NewPane(this, args.Uri);
+            _ = OpenPopupAsync(args);
+            return;
         }
+
+        _callbacks.NewPane(this, args.Uri);
+    }
+
+    private async Task OpenPopupAsync(CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        if (_environment is null)
+        {
+            return;
+        }
+
+        if (await BrowserPopupWindow.OpenAsync(_environment, args, HandleNewWindowRequested, HandleDownloadStarting) is not { } popup)
+        {
+            return;
+        }
+
+        if (_disposed)
+        {
+            popup.Close();
+            return;
+        }
+
+        _popups.Add(popup);
+        popup.Closed += (_, _) => _popups.Remove(popup);
+    }
+
+    private void HandleDownloadStarting(CoreWebView2 sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        if (_disposed)
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        _callbacks.Download(this, sender, args);
     }
 
     private void HandleWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
@@ -474,6 +515,12 @@ internal sealed class BrowserView : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
+        foreach (var popup in _popups.ToList())
+        {
+            popup.Close();
+        }
+
         _navigations.Close();
         _errorsTimer.Stop();
         _hiddenTimer.Stop();

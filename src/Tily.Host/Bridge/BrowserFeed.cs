@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using Tily.Core.Browser;
 using Tily.Core.Session;
+using Tily.Core.Sync.Content;
 using Windows.Foundation;
 
 namespace Tily.Host.Bridge;
@@ -18,17 +19,25 @@ public sealed class BrowserFeed : IDisposable
     private readonly Action<object> _post;
     private readonly Action _focusInterface;
     private readonly Func<IReadOnlyList<string>> _shortcutChords;
+    private readonly Func<string, string?> _pendingUrl;
+    private readonly Func<string, string?> _acceptUrl;
+    private readonly Action<string> _forgetUrl;
     private readonly Dictionary<string, BrowserView> _views = new();
     private readonly BrowserCallbacks _callbacks;
+    private readonly BrowserDownloads _downloads;
 
-    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords)
+    public BrowserFeed(Canvas layer, Func<CoreWebView2Environment?> environment, Action<object> post, Action focusInterface, Func<IReadOnlyList<string>> shortcutChords, Func<string, string?> pendingUrl, Func<string, string?> acceptUrl, Action<string> forgetUrl)
     {
         _shortcutChords = shortcutChords;
+        _pendingUrl = pendingUrl;
+        _acceptUrl = acceptUrl;
+        _forgetUrl = forgetUrl;
         _layer = layer;
         _environment = environment;
         _post = post;
         _focusInterface = focusInterface;
-        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused);
+        _downloads = new BrowserDownloads(layer.DispatcherQueue, post);
+        _callbacks = new BrowserCallbacks(PostState, PostNewPane, PostKey, PostFocused, StartDownload);
     }
 
     public void Receive(string json)
@@ -118,6 +127,12 @@ public sealed class BrowserFeed : IDisposable
                 return await BrowserDriver.ScrollAsync(Require(command), command.Target, BrowserScroll.Direction(command.Direction), command.Amount);
             case "browser.evaluate":
                 return await BrowserDriver.EvaluateAsync(Require(command), command.Expression ?? string.Empty);
+            case "browser.downloadAnswer":
+                _downloads.Answer(command.Pane, command.Id, command.Confirmed);
+                return null;
+            case "browser.openPending":
+                OpenPending(Require(command));
+                return null;
             default:
                 throw new InvalidOperationException($"Commande inconnue : {command.Type}");
         }
@@ -135,14 +150,27 @@ public sealed class BrowserFeed : IDisposable
         var view = new BrowserView(paneId, BrowserViewports.Parse(command.Viewport), _callbacks);
         _views[paneId] = view;
         _layer.Children.Add(view.Control);
+        var pending = HasAddress(command.Url) ? null : _pendingUrl(paneId);
         try
         {
-            await view.InitializeAsync(environment, BrowserAddress.IsAllowed(command.Url) ? command.Url! : BrowserAddress.Blank, _shortcutChords());
+            await view.InitializeAsync(environment, pending is null && BrowserAddress.IsAllowed(command.Url) ? command.Url! : BrowserAddress.Blank, _shortcutChords());
+            if (pending is not null)
+            {
+                _post(new { type = "browser.pending", pane = paneId, url = pending, host = SyncUrlPolicy.HostOf(pending) ?? pending });
+            }
         }
         catch (Exception exception) when (exception is COMException or InvalidOperationException or ArgumentException)
         {
             Close(paneId);
             _post(new { type = "browser.failed", pane = paneId, message = $"Le navigateur n’a pas pu démarrer : {exception.Message}" });
+        }
+    }
+
+    private void OpenPending(BrowserView view)
+    {
+        if (_acceptUrl(view.PaneId) is { } url && BrowserAddress.IsAllowed(url))
+        {
+            view.Navigate(url);
         }
     }
 
@@ -192,16 +220,30 @@ public sealed class BrowserFeed : IDisposable
     {
         if (paneId is not null && _views.Remove(paneId, out var view))
         {
+            _downloads.Forget(paneId);
             _layer.Children.Remove(view.Control);
             view.Dispose();
         }
     }
 
-    private void PostState(BrowserView view) => _post(new { type = "browser.state", state = view.State() });
+    private void PostState(BrowserView view)
+    {
+        var state = view.State();
+        if (HasAddress(state.Url))
+        {
+            _forgetUrl(view.PaneId);
+        }
+
+        _post(new { type = "browser.state", state });
+    }
+
+    private static bool HasAddress(string? url) => BrowserAddress.IsAllowed(url) && !string.Equals(url, BrowserAddress.Blank, StringComparison.OrdinalIgnoreCase);
 
     private void PostNewPane(BrowserView view, string url) => _post(new { type = "browser.newPane", pane = view.PaneId, url });
 
     private void PostFocused(BrowserView view) => _post(new { type = "browser.focused", pane = view.PaneId });
+
+    private void StartDownload(BrowserView view, CoreWebView2 source, CoreWebView2DownloadStartingEventArgs args) => _downloads.Start(view.PaneId, source, args);
 
     private void PostKey(BrowserView view, BrowserPageKeyModel key)
     {
@@ -211,6 +253,7 @@ public sealed class BrowserFeed : IDisposable
 
     public void Dispose()
     {
+        _downloads.Dispose();
         foreach (var paneId in _views.Keys.ToList())
         {
             Close(paneId);
@@ -246,4 +289,6 @@ internal sealed class BrowserCommandModel
     public string? Direction { get; init; }
     public double? Amount { get; init; }
     public string? Expression { get; init; }
+    public string? Id { get; init; }
+    public bool Confirmed { get; init; }
 }

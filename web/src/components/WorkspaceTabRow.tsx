@@ -11,6 +11,7 @@ import { commandNoticeTip, tabCommandNotice } from '../terminal/commandNotices'
 import { Icon } from './Icon'
 import { IconName } from './iconName'
 import { InlineNameEditor } from './InlineNameEditor'
+import { SyncReceivedMark } from './SyncReceivedMark'
 import { TabLayoutGlyph } from './TabLayoutGlyph'
 import { beginTabDrag } from './tabDrag'
 import { TruncatedName } from './TruncatedName'
@@ -132,6 +133,7 @@ export function WorkspaceTabRow({ workspaceId, tab, siblings, active, renaming, 
             </span>
             <TruncatedName name={tab.name} siblings={siblings} className="flex-1" highlight={tab.color} />
             {tab.owner && <AgentOwnerMark owner={tab.owner} />}
+            <SyncReceivedMark workspaceId={workspaceId} tab={tab} />
             {customShell && <span className="shrink-0 text-[11px] text-tily-muted/70 @max-[260px]:hidden">{SHELL_LABELS[customShell] ?? customShell}</span>}
           </button>
         )}

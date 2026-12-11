@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { connect, recorder, tool } from './lib.mjs'
 import { createSession, launch, sleep, assert, countImage, keyChar, T as SHORT_T, HERE, processAlive } from './helpers.mjs'
 import { realpathSync } from 'node:fs'
+import { syncSection } from './sync.mjs'
 const T = realpathSync.native(SHORT_T)
 const FX = T + '\\' + (process.env.FXDIR ?? 'fx')
 
@@ -17,7 +18,7 @@ const shot = async (name) => s.c.shot(`${out}\\${name}.png`)
 let s
 const sections = {}
 let forced = false
-const SPECIAL = ['FRESH', 'PRE', 'RESTORE', 'CORRUPT1', 'CORRUPT2']
+const SPECIAL = ['FRESH', 'PRE', 'RESTORE', 'CORRUPT1', 'CORRUPT2', 'Y']
 const want = (id) => forced || !only || only.split(',').some((prefix) => id.startsWith(prefix))
 const visibleRows = () => s.c.eval(`[...document.querySelectorAll('[data-git-row]')].filter(r => r.getBoundingClientRect().width > 0).map(r => r.dataset.gitRow.split(String.fromCharCode(10)).join(':') + '[' + [...r.querySelectorAll('button')].map(b => b.getAttribute('aria-label')).join(',') + ']').join(' ')`)
 const test = async (id, fn) => {
@@ -677,6 +678,7 @@ const undoGit = async () => {
   await s.c.click({ expr: `[...document.querySelectorAll('[aria-label="Annuler"]')].find(b => b.getAttribute('aria-disabled') !== 'true' && !b.disabled)` })
   await sleep(500)
 }
+const stagedInUi = (name) => s.c.waitFor(`[...document.querySelectorAll('[data-git-row]')].some(r => r.getBoundingClientRect().width > 0 && r.dataset.gitRow === ${JSON.stringify('staged\n')} + ${JSON.stringify(name)})`, 10000)
 const gitIdle = () => s.c.waitFor(`!document.querySelector('[aria-label="Git"] [aria-busy=true]') && !document.body.innerText.includes('en cours…')`, 20000).catch(() => {})
 const waitGit = async (repo, args, predicate, timeout = 15000) => {
   const end = Date.now() + timeout
@@ -743,6 +745,7 @@ sections.G = async () => {
     await closeDiff()
     await gitButton('untracked.txt', 'Stage')
     await waitGit(repo, 'status --porcelain untracked.txt', (v) => v.startsWith('A '))
+    await stagedInUi('untracked.txt')
     await s.c.click('[aria-label="Message du commit"]')
     await s.c.key('a', { code: 'KeyA', vk: 65, mods: s.c.ctrl })
     await s.c.insert('Commit depuis Tily')
@@ -763,6 +766,7 @@ sections.G = async () => {
     await s.c.waitFor(`!!${gitRow('push.txt').expr}`, 8000)
     await gitButton('push.txt', 'Stage')
     await waitGit(repo, 'status --porcelain push.txt', (v) => v.startsWith('A '))
+    await stagedInUi('push.txt')
     await s.c.click('[aria-label="Message du commit"]')
     await s.c.key('a', { code: 'KeyA', vk: 65, mods: s.c.ctrl })
     await s.c.insert('Commit et push depuis Tily')
@@ -1590,6 +1594,8 @@ sections.CORRUPT2 = async () => {
   })
 }
 
+sections.Y = () => syncSection({ test, out, port: Number(port) })
+
 const resetUi = async () => {
   for (let i = 0; i < 3; i++) {
     const cancelled = await s.c.eval(`(() => { const d = document.querySelector('[role=alertdialog]'); const b = d && [...d.querySelectorAll('button')].find(b => /^(Annuler|Refuser)/.test(b.textContent.trim())); if (b) { b.click(); return true } return false })()`)
@@ -1600,18 +1606,21 @@ const resetUi = async () => {
 }
 
 const main = async () => {
-  s = createSession(await connect(port), dataDir)
-  s.caller = await s.firstPane()
+  const twoInstances = only === 'Y'
+  if (!twoInstances) {
+    s = createSession(await connect(port), dataDir)
+    s.caller = await s.firstPane()
+  }
   for (const [name, fn] of Object.entries(sections)) {
     const explicit = (only ?? '').split(',').includes(name)
     const selected = SPECIAL.includes(name) ? explicit : !only || explicit || only.split(',').some((p) => p.startsWith(name))
     if (selected) {
       forced = explicit
-      await resetUi()
+      if (s) await resetUi()
       try { await fn() } catch (e) { rec.results.push({ id: name, status: 'KO', detail: 'section interrompue : ' + e.message }); console.log('KO section', name, e.message) }
     }
   }
-  s.c.close()
+  s?.c.close()
 }
 
 await main()

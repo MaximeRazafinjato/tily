@@ -6,6 +6,7 @@ import type { WorktreeProjectFolder, WorktreeSettings } from '../bridge/worktree
 import { revealInExplorer } from '../explorer/fileExplorerActions'
 import { sameFolder } from '../worktree/worktreePaths'
 import { useHostStore } from '../store/hostStore'
+import { useSyncStore } from '../store/syncStore'
 import { useUiStore } from '../store/uiStore'
 import { adminCodeTyped, countsForAdminCode, withTypedKey, type TypedKey } from './adminCode'
 import { AchievementsSettingsSection } from './AchievementsSettingsSection'
@@ -25,6 +26,7 @@ import { PUBLIC_SETTINGS_SECTIONS, SETTINGS_SECTION_LABELS, SettingsSection, set
 import { SETTINGS_HINT, SETTINGS_ICON_BUTTON, SETTINGS_PRIMARY, SETTINGS_SECONDARY } from './settingsStyles'
 import { ShellSettingsSection } from './ShellSettingsSection'
 import { ShortcutSettingsSection } from './ShortcutSettingsSection'
+import { SyncSettingsSection } from './SyncSettingsSection'
 import { TerminalSettingsSection } from './TerminalSettingsSection'
 import { UpdateSettingsSection } from './UpdateSettingsSection'
 
@@ -59,8 +61,14 @@ const EXPORT = 'Exporter la configuration enregistrée'
 const REVEAL_FILES = 'Ouvrir le dossier des réglages'
 const NOTICE = 'rounded border bg-tily-paper px-3 py-2 text-[12px]'
 const ADMIN_SECTIONS = Object.values(SettingsSection)
+const SYNC_FIELD = '[data-sync-field]'
+const RECEIVED_WHILE_EDITING = 'Une configuration reçue a changé les réglages enregistrés : Enregistrer la remplace par vos modifications, Annuler les abandonne.'
 
 const comparable = (settings: Settings): Settings => ({ ...settings, shells: Object.fromEntries(Object.entries(settings.shells).filter(([, path]) => path.trim().length > 0)) })
+
+const differs = (draft: Settings, settings: Settings): boolean => JSON.stringify(comparable(draft)) !== JSON.stringify(comparable(settings))
+
+const fromSyncField = (target: EventTarget): boolean => target instanceof Element && target.closest(SYNC_FIELD) !== null
 
 export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave, onPick, onExport, onImport, onInstallHooks, onRemoveHooks, onTestNotification }: SettingsDialogProps) {
   const version = useHostStore((state) => state.version)
@@ -76,12 +84,25 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   const [section, setSection] = useState(openedSection)
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
   const [adminUnlocked, setAdminUnlocked] = useState(false)
+  const appliedAt = useSyncStore((state) => state.appliedAt)
+  const [seenAppliedAt, setSeenAppliedAt] = useState(appliedAt)
+  const [receivedWhileEditing, setReceivedWhileEditing] = useState(false)
+  const [settingsMovedWhileEditing, setSettingsMovedWhileEditing] = useState(false)
+  let settingsMoved = settingsMovedWhileEditing
   if (snapshot !== seenSnapshot) {
+    const edited = Boolean(draft && seenSnapshot && (importSource !== null || differs(draft, seenSnapshot.settings)))
     setSeenSnapshot(snapshot)
-    setDraft(snapshot ? structuredClone(snapshot.settings) : null)
-    setImportSource(null)
-    setImportWarnings([])
-    setNumberTexts({})
+    if (!snapshot || !edited) {
+      setDraft(snapshot ? structuredClone(snapshot.settings) : null)
+      setImportSource(null)
+      setImportWarnings([])
+      setNumberTexts({})
+      setReceivedWhileEditing(false)
+      settingsMoved = false
+    } else if (seenSnapshot && differs(seenSnapshot.settings, snapshot.settings)) {
+      settingsMoved = true
+    }
+    setSettingsMovedWhileEditing(settingsMoved)
   }
   if (imported !== seenImport) {
     setSeenImport(imported)
@@ -95,7 +116,7 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
 
   useEffect(() => {
     const handleDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault()
         onClose()
       }
@@ -140,9 +161,17 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
     }
   }, [focusRequest])
 
-  const unsaved = Boolean(draft && snapshot && (importSource !== null || JSON.stringify(comparable(draft)) !== JSON.stringify(comparable(snapshot.settings))))
+  const unsaved = Boolean(draft && snapshot && (importSource !== null || differs(draft, snapshot.settings)))
   if (closeHeld && !unsaved) {
     setCloseHeld(false)
+  }
+  if (appliedAt !== seenAppliedAt) {
+    setSeenAppliedAt(appliedAt)
+    setReceivedWhileEditing(receivedWhileEditing || (unsaved && settingsMoved))
+    setSettingsMovedWhileEditing(false)
+  }
+  if (receivedWhileEditing && !unsaved) {
+    setReceivedWhileEditing(false)
   }
   const handleBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget && unsaved) {
@@ -171,6 +200,9 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
   }
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && event.ctrlKey) {
+      if (fromSyncField(event.target)) {
+        return
+      }
       event.preventDefault()
       handleSave()
     } else {
@@ -291,6 +323,8 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
         )
       case SettingsSection.Agents:
         return <AgentSettingsSection title={title} agents={current.agents} mcp={current.mcp} onInstallHooks={onInstallHooks} onRemoveHooks={onRemoveHooks} />
+      case SettingsSection.Sync:
+        return <SyncSettingsSection title={title} unsaved={unsaved} />
       case SettingsSection.Updates:
         return <UpdateSettingsSection title={title} autoCheck={settings.updates.autoCheck} onAutoCheckChange={handleAutoCheckChange} />
       case SettingsSection.ReleaseNotes:
@@ -304,6 +338,7 @@ export function SettingsDialog({ snapshot, pickedPath, imported, onClose, onSave
 
   const renderBody = (settings: Settings, current: SettingsSnapshot) => (
     <>
+      {receivedWhileEditing && <p className={`${NOTICE} border-tily-warning/50 text-tily-warning`}>{RECEIVED_WHILE_EDITING}</p>}
       {importSource && <p className={`${NOTICE} border-tily-green/50 text-tily-green`}>Préférences lues depuis {importSource}. Rien n’est écrit tant que vous n’enregistrez pas ; Enregistrer remplace la configuration actuelle.</p>}
       {importWarnings.length > 0 && (
         <ul className={`${NOTICE} border-tily-warning/50 text-tily-warning`}>

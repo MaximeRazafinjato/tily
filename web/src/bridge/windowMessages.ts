@@ -23,6 +23,7 @@ export interface TransferredTerminal {
   cols: number
   rows: number
   started: boolean
+  restoredRows?: number
 }
 
 export interface TransferLayout {

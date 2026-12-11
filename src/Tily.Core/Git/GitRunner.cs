@@ -4,7 +4,10 @@ using System.Text.RegularExpressions;
 
 namespace Tily.Core.Git;
 
-public sealed record GitRunOptionsModel(string? Input = null, bool NeutralLocale = false, bool LiteralPaths = false, TimeSpan? Timeout = null, Action<string>? Progress = null);
+public sealed record GitRunOptionsModel(string? Input = null, bool NeutralLocale = false, bool LiteralPaths = false, TimeSpan? Timeout = null, Action<string>? Progress = null, bool WithoutHooks = false, IReadOnlyList<string>? Settings = null)
+{
+    public static GitRunOptionsModel Reading { get; } = new(WithoutHooks: true);
+}
 
 public sealed record GitOutputModel(int ExitCode, string Output, string Error)
 {
@@ -22,6 +25,7 @@ public sealed partial class GitRunner
     private static readonly UTF8Encoding Utf8 = new(false);
     private static readonly Lazy<GitInstallationModel?> InstalledGit = new(() => FindGit() is { } launcher ? GitInstallationModel.Of(launcher) : null);
     private static readonly string[] CommonArguments = ["-c", "core.quotepath=false", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "--no-optional-locks"];
+    private static readonly string[] WithoutHooksArguments = ["-c", "core.hooksPath=NUL"];
 
     private readonly IReadOnlyDictionary<string, string?> _environment;
 
@@ -41,9 +45,11 @@ public sealed partial class GitRunner
         return new GitOutputModel(process.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
     }
 
-    public byte[] ReadBytes(string directory, params string[] arguments)
+    public byte[] ReadBytes(string directory, params string[] arguments) => ReadBytes(directory, new GitRunOptionsModel(), arguments);
+
+    public byte[] ReadBytes(string directory, GitRunOptionsModel options, params string[] arguments)
     {
-        using var process = new Process { StartInfo = StartInfo(directory, arguments, new GitRunOptionsModel()) };
+        using var process = new Process { StartInfo = StartInfo(directory, arguments, options) };
         process.Start();
         using var buffer = new MemoryStream();
         var copy = process.StandardOutput.BaseStream.CopyToAsync(buffer);
@@ -81,9 +87,15 @@ public sealed partial class GitRunner
             StandardOutputEncoding = Utf8,
             StandardErrorEncoding = Utf8
         };
-        foreach (var argument in CommonArguments)
+        foreach (var argument in options.WithoutHooks ? [.. CommonArguments, .. WithoutHooksArguments] : CommonArguments)
         {
             info.ArgumentList.Add(argument);
+        }
+
+        foreach (var setting in options.Settings ?? [])
+        {
+            info.ArgumentList.Add("-c");
+            info.ArgumentList.Add(setting);
         }
 
         if (options.LiteralPaths)

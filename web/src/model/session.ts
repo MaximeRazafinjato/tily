@@ -1,4 +1,4 @@
-import { BrowserViewport, pageName, PaneKind } from './browser'
+import { BROWSER_LABEL, BrowserViewport, pageName, PaneKind } from './browser'
 
 export enum SplitAxis {
   Horizontal = 'x',
@@ -140,6 +140,9 @@ export const FAVORITES_MAX = 50
 export const NOTE_MAX_CHARS = 100_000
 const NOTE_PREVIEW_CHARS = 80
 const LOCATION_SEPARATOR = ' › '
+export const NAME_MAX_LENGTH = 100
+const INVISIBLE_NAME_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu
+const NAME_GRAPHEMES = new Intl.Segmenter('fr', { granularity: 'grapheme' })
 export const SPLIT_RATIO_MIN = 0.15
 export const SPLIT_RATIO_MAX = 0.85
 export const SPLIT_RATIO_DEFAULT = 0.5
@@ -160,6 +163,17 @@ export const clampGitGraph = (layout: GitGraphLayout): GitGraphLayout => ({
 export const notePreview = (note: string | undefined): string => {
   const line = (note ?? '').split(/\r?\n/).map((candidate) => candidate.trim()).find((candidate) => candidate.length > 0) ?? ''
   return line.length > NOTE_PREVIEW_CHARS ? `${line.slice(0, NOTE_PREVIEW_CHARS - 1)}…` : line
+}
+
+export const cleanName = (name: string): string => {
+  let cleaned = ''
+  for (const { segment } of NAME_GRAPHEMES.segment(name.replace(INVISIBLE_NAME_CHARACTERS, ''))) {
+    if (cleaned.length + segment.length > NAME_MAX_LENGTH) {
+      break
+    }
+    cleaned += segment
+  }
+  return cleaned
 }
 
 export const distinctWorkspaceName = (workspaces: Workspace[], workspace: Workspace): string =>
@@ -203,9 +217,11 @@ export const isBrowserPane = (pane: Pane): boolean => pane.kind === PaneKind.Bro
 
 export const createBrowserPane = (path: string, shell: string, url: string, viewport = BrowserViewport.Desktop): Pane => ({ ...createPane(path, shell), kind: PaneKind.Browser, url, viewport })
 
-export const paneName = (pane: Pane): string => (isBrowserPane(pane) ? pageName(pane.url) : folderName(pane.path) || pane.shell)
+export const automaticName = (name: string): string => cleanName(name).trim()
 
-export const tabNameFor = (tab: Tab, paneId: string, path: string): string => (!tab.manual && tab.active === paneId ? folderName(path) || tab.name : tab.name)
+export const paneName = (pane: Pane): string => (isBrowserPane(pane) ? automaticName(pageName(pane.url)) || BROWSER_LABEL : automaticName(folderName(pane.path)) || pane.shell)
+
+export const tabNameFor = (tab: Tab, paneId: string, path: string): string => (!tab.manual && tab.active === paneId ? automaticName(folderName(path)) || tab.name : tab.name)
 
 export const tabOfPane = (pane: Pane): Tab => ({ id: newId(), name: paneName(pane), manual: false, active: pane.id, tree: { pane } })
 
@@ -213,7 +229,7 @@ export const createTab = (path: string, shell: string): Tab => tabOfPane(createP
 
 export const createWorkspace = (name: string, path: string, shell: string): Workspace => {
   const tab = createTab(path, shell)
-  return { id: newId(), name, tabs: [tab], active: tab.id, expanded: true }
+  return { id: newId(), name: automaticName(name), tabs: [tab], active: tab.id, expanded: true }
 }
 
 export const createWorkspaceGroup = (name: string): WorkspaceGroup => ({ id: newId(), name, collapsed: false })
@@ -226,7 +242,7 @@ export const createOwnedTab = (path: string, shell: string, owner: string): Tab 
 
 export const createOwnedWorkspace = (name: string, path: string, shell: string, owner: string): Workspace => {
   const tab = createOwnedTab(path, shell, owner)
-  return { id: newId(), name, tabs: [tab], active: tab.id, expanded: true }
+  return { id: newId(), name: automaticName(name), tabs: [tab], active: tab.id, expanded: true }
 }
 
 export const panesOf = (node: SplitNode): Pane[] => (isLeaf(node) ? [node.pane] : [...panesOf(node.a), ...panesOf(node.b)])
@@ -335,10 +351,16 @@ export const disownTab = (tab: Tab): Tab => {
   return { ...rest, tree: disownNode(tab.tree) }
 }
 
-export const cloneTabWithNewIds = (tab: Tab): { tab: Tab; paneIds: Record<string, string> } => {
+export interface ClonedTab {
+  tab: Tab
+  paneIds: Record<string, string>
+  sourceTabId: string
+}
+
+export const cloneTabWithNewIds = (tab: Tab): ClonedTab => {
   const paneIds: Record<string, string> = {}
   const tree = renewPaneIds(tab.tree, paneIds)
-  return { tab: { ...tab, id: newId(), tree, active: paneIds[tab.active] ?? panesOf(tree)[0].id }, paneIds }
+  return { tab: { ...tab, id: newId(), tree, active: paneIds[tab.active] ?? panesOf(tree)[0].id }, paneIds, sourceTabId: tab.id }
 }
 
 export const isManuallyNamed = (session: Session | null, tabId: string): boolean =>

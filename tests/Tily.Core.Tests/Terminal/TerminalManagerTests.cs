@@ -60,6 +60,23 @@ public sealed class TerminalManagerTests
     }
 
     [Fact]
+    public async Task Start_WhenEnvironmentTriesToAllowCurrentDirectoryLookup_ThenForcesItOff()
+    {
+        using var manager = new TerminalManager();
+        manager.UpdateEnvironment(new Dictionary<string, string> { ["nodefaultcurrentdirectoryinexepath"] = "0" });
+        var directory = new TaskCompletionSource<string>();
+        var output = new StringBuilder();
+        manager.CurrentDirectoryChanged += (_, path) => directory.TrySetResult(path);
+        manager.OutputReceived += (_, data) => { lock (output) { output.Append(Encoding.UTF8.GetString(data.Span)); } };
+
+        var session = manager.Start("pane-exe", ShellCatalog.DefaultShellId, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), 100, 30);
+        await directory.Task.WaitAsync(Timeout);
+        session.Write(Encoding.UTF8.GetBytes("Write-Host ('EXE|' + $env:NoDefaultCurrentDirectoryInExePath + '|FIN')\r"));
+
+        await WaitForAsync(() => { lock (output) { return output.ToString().Contains("EXE|1|FIN"); } });
+    }
+
+    [Fact]
     public async Task Stop_WhenChildProcessesRunning_ThenNoneSurvive()
     {
         using var manager = new TerminalManager();

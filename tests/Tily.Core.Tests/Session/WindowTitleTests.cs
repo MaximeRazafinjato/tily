@@ -30,6 +30,22 @@ public sealed class WindowTitleTests
     }
 
     [Fact]
+    public void For_WhenContextHasBidiOrZeroWidthCharacters_ThenRemovesThem()
+    {
+        var title = WindowTitle.For("Pro\u202Ejet\u200B › \u2066web\uFEFF");
+
+        Assert.Equal("Projet › web - Tily", title);
+    }
+
+    [Fact]
+    public void For_WhenContextHasTagsSeparatorsOrLoneSurrogates_ThenRemovesThem()
+    {
+        var title = WindowTitle.For("Pro\U000E0041jet\U0001BCA0 \u2028› web\u2029\uD800");
+
+        Assert.Equal("Projet › web - Tily", title);
+    }
+
+    [Fact]
     public void For_WhenCutFallsInsideSurrogatePair_ThenKeepsThePairOut()
     {
         var context = new string('a', WindowTitle.MaxContextLength - 1) + "😀suite";

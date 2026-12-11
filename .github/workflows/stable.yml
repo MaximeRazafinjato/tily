@@ -75,6 +75,9 @@ jobs:
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
       - name: Installeur
         shell: cmd
+        env:
+          GoogleClientId: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GoogleClientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: scripts\build-installer.cmd stable ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v7
         with:
