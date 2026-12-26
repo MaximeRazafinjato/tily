@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MaximeRazafinjato/tily" alt="Licence : GPL-3.0"></a>
 </p>
 
-![Tily avec plusieurs workspaces et un onglet découpé en trois terminaux](docs/images/overview.png)
+![Claude Code ajoute un filtre à une application, visible à côté dans le navigateur intégré, au-dessus du serveur de développement ; le panneau des workspaces montre l’état des autres agents](docs/images/overview.png)
 
 ## Fonctionnalités
 
@@ -44,17 +44,23 @@
 
 ## Aperçu
 
-### Palette Ctrl + P
+### Plusieurs Claude Code en parallèle
 
-![Palette de commandes ouverte par-dessus les terminaux](docs/images/palette.png)
+Un agent travaille avec trois sous-agents, un autre attend une réponse, un troisième a terminé : chaque état se lit d’un coup d’œil, et une carte signale celui qui attend.
+
+![Trois sessions Claude Code dans le même onglet, avec leurs états et la notification de celle qui attend une réponse](docs/images/agents.png)
 
 ### Vue Git
 
-![Vue Git avec les branches, le graphe de l’historique et le détail d’un commit](docs/images/git.png)
+Branches, graphe, stage et commit, sans taper de commande.
 
-### Explorateur de fichiers
+![Vue Git avec les branches, le graphe de l’historique et un commit prêt](docs/images/git.png)
 
-![Explorateur de fichiers ouvert à droite du terminal](docs/images/files.png)
+### Relire avant de commiter
+
+Le diff de chaque fichier modifié, à côté du commit en préparation.
+
+![Diff coloré d’un fichier modifié, à côté du message de commit](docs/images/diff.png)
 
 ## Installation
 
